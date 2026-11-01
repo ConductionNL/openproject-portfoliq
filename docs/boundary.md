@@ -16,10 +16,9 @@ A test: if the work still makes sense in an OpenProject without portfolios, it i
 | Top bar, apps menu with external apps (Nextcloud, Element, BigBlueButton) | thematiq | Shell |
 | Tabs on every page that can be moved and keep their order | thematiq | A behaviour of a shared component, not of content |
 | Insights behind the sparkle, the AI disclosure | planniq, drawn in thematiq's style | The advice is content; the panel is a component |
-| Portfolio level, value stream label, parent rules | planniq | Data and rules |
-| Portfolios, Programs, Release train, Scrum team pages | planniq | Pages with content of their own |
-| Lean budget and guardrails per value stream | planniq | Data and rules |
-| Goals and key results | planniq | Data and rules |
+| Portfolio level (train, team, project), value stream label, parent rules | planniq | Data and rules |
+| Release train and Scrum team pages | planniq | Pages with content of their own |
+| Portfolios, programs, lean budget with guardrails, goals and key results, intake, resource management | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0016); thematiq styles the locked state |
 | Delivery: code, pipelines, packages, tests from Forgejo | planniq | An integration |
 | Global Boards, Timelines and Finances across projects | planniq | Queries across projects |
 | The colour of a status chip | thematiq | A token |
