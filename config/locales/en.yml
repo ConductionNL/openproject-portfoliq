@@ -2,3 +2,28 @@ en:
   plugin_openproject_planniq:
     name: "Planniq"
     description: "Scaled agile, goals and delivery for OpenProject."
+  planniq:
+    attributes:
+      section: "Way of working and level"
+      level: "Portfolio level"
+      way: "Way of working"
+    hierarchy:
+      solution_train_parent: "A solution train sits under a portfolio or a program."
+      release_train_parent: "A release train sits under a portfolio, a program or a solution train."
+      scrum_team_parent: "A Scrum team sits under a release train."
+      kanban_team_parent: "A Kanban team sits under a release train."
+      project_parent: "A project cannot sit under a train, a team or a subproject."
+      subproject_parent: "A subproject sits under a project."
+    new_project:
+      title: "New project"
+      what: "What do you create?"
+      way: "Way of working"
+      portfolio_level: "Portfolio level"
+      switches_on: "This switches on"
+      continue: "Continue"
+      cancel: "Cancel"
+      create:
+        portfolio: "Create portfolio"
+        project: "Create project"
+        team: "Create Scrum team"
+        subproject: "Create subproject"

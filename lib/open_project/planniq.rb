@@ -16,6 +16,8 @@ module OpenProject
 
     require "open_project/planniq/compatible"
     require "open_project/planniq/health"
+    require "open_project/planniq/hierarchy"
+    require "open_project/planniq/ways_of_working"
 
     require "open_project/planniq/engine" if defined?(::Rails::Engine)
   end

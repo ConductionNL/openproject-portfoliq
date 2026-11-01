@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+module OpenProject
+  module Planniq
+    # What New project offers, as the twin's OpCreateProject draws it (change portfolio-levels-and-hierarchy): first the
+    # choice of what to create, then the ways of working that fit it, each with the modules it switches on. Plain data
+    # without Rails, so it is tested under plain Ruby.
+    module WaysOfWorking
+      Choice = Struct.new(:key, :label, :help, keyword_init: true)
+      Way = Struct.new(:key, :family, :label, :help, :choices, :summary, :modules, keyword_init: true)
+
+      CHOICES = [
+        Choice.new(key: :portfolio, label: "Portfolio",
+                   help: "Groups work with portfolio fields: a portfolio, a program or a solution train, with goals and a budget."),
+        Choice.new(key: :project, label: "Project",
+                   help: "Temporary work with a goal, a budget and an end, in a portfolio or program."),
+        Choice.new(key: :team, label: "Scrum team",
+                   help: "A long-lived, multidisciplinary team in a release train, with people from any team. No finish date, no budget."),
+        Choice.new(key: :subproject, label: "Subproject",
+                   help: "A project under a parent, such as a release train under a portfolio or a part of a project.")
+      ].freeze
+
+      # The modules are OpenProject's module names; the summary is the list the twin shows.
+      WAYS = [
+        Way.new(key: :safe, family: "Scaled agile", label: "SAFe", choices: %i[portfolio],
+                help: "Release trains and program increments, a lean budget with guardrails per value stream label.",
+                summary: ["Strategic goals", "Portfolio backlog", "Portfolio kanban", "PI planner", "Roadmaps by PI", "Lean budget"],
+                modules: %w[work_package_tracking board_view gantt budgets wiki news]),
+        Way.new(key: :classic, family: "Classic", label: "Project portfolio or program", choices: %i[portfolio],
+                help: "Projects grouped by portfolio or program, with status, budget and milestones.",
+                summary: ["Strategic goals", "Project list", "Roadmaps", "Budgets", "Status reports"],
+                modules: %w[work_package_tracking gantt budgets wiki news]),
+        Way.new(key: :waterfall, family: "Classic", label: "Waterfall", choices: %i[project subproject],
+                help: "Stages one after another (PMI, PRINCE2), with a board, tolerances and a fixed budget.",
+                summary: ["Roadmaps (Gantt)", "Stages and gates", "Project board", "Budgets with SPI and CPI", "Risk and issue register", "Meetings"],
+                modules: %w[work_package_tracking gantt budgets costs meetings wiki]),
+        Way.new(key: :pm2, family: "Classic", label: "PM²", choices: %i[project subproject],
+                help: "The EU method: Initiating, Planning, Executing and Closing, with gates and a steering committee.",
+                summary: ["Phases and gates", "Steering committee", "Project charter and handbook", "Work plan (Gantt)", "Risk, issue and decision logs", "Budgets"],
+                modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
+        Way.new(key: :hybrid, family: "Hybrid", label: "Waterfall with sprints", choices: %i[project subproject],
+                help: "A plan with stages and milestones, delivered by an agile team in sprints.",
+                summary: ["Roadmaps (Gantt)", "Milestones", "Delivered by a team", "Backlogs and sprints", "Budgets"],
+                modules: %w[work_package_tracking gantt backlogs board_view budgets costs meetings]),
+        Way.new(key: :pm2agile, family: "Hybrid", label: "PM²-Agile", choices: %i[project],
+                help: "PM² governance and phases, with an agile team that executes in iterations.",
+                summary: ["Phases and gates", "Steering committee", "Delivered by a team", "Backlogs and sprints", "Budgets"],
+                modules: %w[work_package_tracking gantt backlogs board_view budgets costs meetings documents]),
+        Way.new(key: :scrum, family: "Agile", label: "Scrum", choices: %i[team],
+                help: "Sprints of two weeks with a team backlog, a sprint goal and a burndown.",
+                summary: ["Team backlog and sprints", "Sprint board", "Burndown", "Velocity and capacity", "Team planner", "Meetings"],
+                modules: %w[work_package_tracking backlogs board_view team_planner_view meetings wiki]),
+        Way.new(key: :kanban, family: "Agile", label: "Kanban", choices: %i[team],
+                help: "A continuous flow on a board, with WIP limits and quick filters.",
+                summary: ["Kanban board", "WIP limits", "Quick filters", "Flow metrics", "Meetings"],
+                modules: %w[work_package_tracking board_view meetings wiki]),
+        Way.new(key: :art, family: "Scaled agile", label: "Agile release train", choices: %i[subproject],
+                help: "A train of long-lived teams under a portfolio, labelled with its value stream, planning together each PI.",
+                summary: ["ART backlog", "Release train board", "PI planner", "PI objectives", "Teams under it"],
+                modules: %w[work_package_tracking backlogs board_view gantt meetings wiki])
+      ].freeze
+
+      # What a portfolio choice may be: OpenProject's own workspace types, or planniq's solution train.
+      PORTFOLIO_LEVELS = %i[portfolio program solution_train].freeze
+
+      def self.choice(key) = CHOICES.find { |choice| choice.key == key.to_sym }
+      def self.way(key) = WAYS.find { |way| way.key == key.to_sym }
+
+      def self.for_choice(key)
+        WAYS.select { |way| way.choices.include?(key.to_sym) }
+      end
+
+      # The way that is selected when the choice changes: the first that fits, as the twin does.
+      def self.default_for(key)
+        for_choice(key).first
+      end
+
+      # What the choice and the way make. Returns [workspace_type, level]: a portfolio or program is OpenProject's own
+      # workspace type without a planniq level; everything else is a project with a level.
+      def self.result(choice:, way:, portfolio_level: :portfolio)
+        case [choice.to_sym, way.to_sym]
+        in [:portfolio, _]
+          level = portfolio_level.to_sym
+          raise ArgumentError, "unknown portfolio level #{level}" unless PORTFOLIO_LEVELS.include?(level)
+
+          level == :solution_train ? ["project", :solution_train] : [level.to_s, nil]
+        in [:team, :kanban] then ["project", :kanban_team]
+        in [:team, _] then ["project", :scrum_team]
+        in [:subproject, :art] then ["project", :release_train]
+        in [:subproject, _] then ["project", :subproject]
+        in [:project, _] then ["project", :project]
+        end
+      end
+    end
+  end
+end
