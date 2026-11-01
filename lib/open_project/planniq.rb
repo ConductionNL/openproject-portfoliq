@@ -20,5 +20,15 @@ module OpenProject
     require "open_project/planniq/ways_of_working"
 
     require "open_project/planniq/engine" if defined?(::Rails::Engine)
+
+    # The kind of a workspace in the twin's words ("Portfolio", "Release train", "Scrum team", ...), or nil when it has
+    # none. Thematiq's project switcher shows it in place of "Project" when this method is defined (OpNav).
+    def self.level_label(project)
+      return nil unless defined?(Attributes)
+
+      Hierarchy.label(Attributes.kind_of(project))
+    rescue StandardError
+      nil
+    end
   end
 end

@@ -76,4 +76,12 @@ class HierarchyTest < Minitest::Test
       refute_empty way.summary, way.key
     end
   end
+
+  def test_every_choice_has_the_icon_of_the_twin
+    W::CHOICES.each { |choice| assert_match(/\AM[0-9 .a-zA-Z-]+\z/, choice.icon, choice.key) }
+  end
+
+  def test_the_level_label_is_nil_without_rails
+    assert_nil OpenProject::Planniq.level_label(Object.new)
+  end
 end

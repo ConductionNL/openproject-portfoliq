@@ -6,17 +6,22 @@ module OpenProject
     # choice of what to create, then the ways of working that fit it, each with the modules it switches on. Plain data
     # without Rails, so it is tested under plain Ruby.
     module WaysOfWorking
-      Choice = Struct.new(:key, :label, :help, keyword_init: true)
+      # The icon is the path data of the outline icon in OpCreateProject (24 px grid).
+      Choice = Struct.new(:key, :label, :help, :icon, keyword_init: true)
       Way = Struct.new(:key, :family, :label, :help, :choices, :summary, :modules, keyword_init: true)
 
       CHOICES = [
-        Choice.new(key: :portfolio, label: "Portfolio",
+        Choice.new(key: :portfolio, icon: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
+                   label: "Portfolio",
                    help: "Groups work with portfolio fields: a portfolio, a program or a solution train, with goals and a budget."),
-        Choice.new(key: :project, label: "Project",
+        Choice.new(key: :project, icon: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+                   label: "Project",
                    help: "Temporary work with a goal, a budget and an end, in a portfolio or program."),
-        Choice.new(key: :team, label: "Scrum team",
+        Choice.new(key: :team, icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+                   label: "Scrum team",
                    help: "A long-lived, multidisciplinary team in a release train, with people from any team. No finish date, no budget."),
-        Choice.new(key: :subproject, label: "Subproject",
+        Choice.new(key: :subproject, icon: "M6 3v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9",
+                   label: "Subproject",
                    help: "A project under a parent, such as a release train under a portfolio or a part of a project.")
       ].freeze
 
