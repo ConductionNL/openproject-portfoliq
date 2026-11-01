@@ -201,6 +201,9 @@ module OpenProject
           pairs.select { |_, wp| open.include?(wp) }.map(&:first)
         end
 
+        # Work items group by project with the same label and way of working (change work-items).
+        public :attribute_values
+
         def percent(done, work)
           [[(done.to_f / work.to_f * 100).round, 0].max, 100].min
         end

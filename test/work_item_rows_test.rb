@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "open_project/planniq/project_rows"
+require "open_project/planniq/work_item_rows"
+
+# The rows of the global Work items list (change work-items): groups per project, nesting and the views.
+class WorkItemRowsTest < Minitest::Test
+  W = OpenProject::Planniq::WorkItemRows
+  P = W::Project
+  TODAY = Date.new(2026, 10, 14) # a Wednesday
+
+  def projects
+    [P.new(id: 1, name: "Digital Schleswig-Holstein", label: "Portfolio"),
+     P.new(id: 41, name: "Northwind rollout Lyon", label: "Project", way: "PM²-Agile", portfolio: "Customer rollouts"),
+     P.new(id: 44, name: "OpenProject core", label: "Project")]
+  end
+
+  def entries
+    [{ id: 10, subject: "Digital sovereignty", project_id: 1, type: "Goal", status: "In development", assignee_id: 7 },
+     { id: 11, subject: "2,000 civil servants", project_id: 1, parent_id: 10, type: "Key result", status: "In development" },
+     { id: 58_412, subject: "Link Nextcloud project folders", project_id: 41, type: "Feature", status: "New",
+       due: Date.new(2026, 10, 30), assignee_id: 7 },
+     { id: 58_455, subject: "Prepare demo", project_id: 41, type: "Task", status: "New", due: Date.new(2026, 10, 13) },
+     { id: 58_440, subject: "Send OIDC settings", project_id: 41, type: "Task", status: "In development", due: Date.new(2026, 10, 16) },
+     { id: 99, subject: "Child of a work item elsewhere", project_id: 41, parent_id: 12_345, type: "Task", status: "New" }]
+  end
+
+  def test_grouped_by_project_in_the_order_of_projects_with_children_one_step_in
+    built = W.build(entries, projects)
+
+    assert_equal ["Digital Schleswig-Holstein", "Northwind rollout Lyon"], built[:groups].keys
+    assert_equal [[10, 0], [11, 1], [99, 0], [58_412, 0], [58_440, 0], [58_455, 0]], built[:rows].map { |r| [r[:id], r[:level]] }
+    assert_equal "Project · PM²-Agile", built[:groups]["Northwind rollout Lyon"][:kind]
+    assert_equal "portfolio Customer rollouts", built[:groups]["Northwind rollout Lyon"][:owner]
+    assert_equal "Portfolio", built[:groups]["Digital Schleswig-Holstein"][:kind]
+  end
+
+  def test_the_views
+    assert_equal [10, 58_412], W.view(entries, "mine", user_id: 7, today: TODAY).map(&:id)
+    assert_equal [58_440], W.view(entries, "due_this_week", user_id: 7, today: TODAY).map(&:id)
+    assert_equal [58_455], W.view(entries, "overdue", user_id: 7, today: TODAY).map(&:id)
+    assert_equal 6, W.view(entries, "open", user_id: 7, today: TODAY).length
+  end
+
+  def test_due_dates_and_facets
+    row = W.build(entries, projects)[:rows].find { |r| r[:id] == 58_412 }
+
+    assert_equal "30 Oct", W.due_text(Date.new(2026, 10, 30), today: TODAY)
+    assert_equal "15 Jan 2027", W.due_text(Date.new(2027, 1, 15), today: TODAY)
+    assert_equal "no date", W.due_text(nil)
+    assert_equal({ "Type" => "Feature", "Status" => "New", "Priority" => "Not set" }, row[:facets])
+  end
+end

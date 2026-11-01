@@ -59,4 +59,16 @@ class DemoTest < Minitest::Test
     assert File.exist?(File.join(D::ROOT, "wiki", D::GUIDE))
     assert_equal ["Meeting notes"], pages.filter_map { |page| page["parent"] }.uniq
   end
+
+  def test_work_items_name_their_parents_and_projects
+    D::ORGANISATIONS.each do |organisation|
+      items = YAML.safe_load_file(File.join(D::ROOT, "work_items_#{organisation}.yml"))["work_items"]
+      refs = items.map { |item| item["ref"] }
+      items.each do |item|
+        assert(item["parent"].nil? || refs.index(item["parent"]) < refs.index(item["ref"]), "#{item['ref']} comes before its parent")
+        refute_empty item["project"].to_s, item["ref"]
+        refute_includes item["project"], "·", item["ref"]
+      end
+    end
+  end
 end

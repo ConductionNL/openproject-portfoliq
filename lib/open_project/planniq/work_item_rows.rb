@@ -1,0 +1,115 @@
+# frozen_string_literal: true
+
+require "date"
+require "set"
+
+module OpenProject
+  module Planniq
+    # The rows of the global Work items list as the twin's OpAllWorkItems draws it (change work-items, ADR 0026):
+    # grouped by project in the order of Projects, each child one step in under its parent, with the type, status,
+    # assignee, priority and due date of each, and the standard views.
+    #
+    # .build and .view are plain Ruby over entries (hashes), tested without Rails; .load fetches the open work items
+    # a person can see from OpenProject in a fixed number of queries.
+    module WorkItemRows
+      Entry = Struct.new(:id, :subject, :project_id, :parent_id, :type, :status, :assignee_id, :assignee_name, :priority,
+                         :due, keyword_init: true)
+      Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
+
+      VIEWS = %w[open mine due_this_week overdue].freeze
+      # Above this many open work items the list shows the first ones and says how many there are.
+      LIMIT = 2000
+
+      class << self
+        # The entries of one view: everything open, assigned to the person, due this week, or overdue.
+        def view(entries, name, user_id:, today: Date.today)
+          entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
+          week_end = today + (7 - today.cwday)
+          case name.to_s
+          when "mine" then entries.select { |e| e.assignee_id && e.assignee_id == user_id }
+          when "due_this_week" then entries.select { |e| e.due && e.due >= today && e.due <= week_end }
+          when "overdue" then entries.select { |e| e.due && e.due < today }
+          else entries
+          end
+        end
+
+        # projects: Project structs in the order of Projects. Returns { groups: { name => info }, rows: [...] } with rows
+        # in tree order per project: { id:, subject:, level:, group:, type:, status:, assignee_id:, assignee_name:,
+        # priority:, due_text:, due_sort:, facets: }.
+        def build(entries, projects)
+          entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
+          by_project = entries.group_by(&:project_id)
+          groups = {}
+          rows = []
+          projects.each do |project|
+            items = by_project[project.id]
+            next if items.nil? || items.empty?
+
+            kind = [project.label, project.way].compact.join(" · ")
+            groups[project.name] = { id: project.id, identifier: project.identifier, kind: kind.empty? ? nil : kind,
+                                     owner: project.portfolio && "portfolio #{project.portfolio}" }
+            ids = items.to_set(&:id)
+            children = items.group_by { |item| ids.include?(item.parent_id) ? item.parent_id : nil }
+            walk(children[nil] || [], 0, project.name, children, rows)
+          end
+          { groups:, rows: }
+        end
+
+        def due_text(date, today: Date.today)
+          return "no date" if date.nil?
+
+          date.year == today.year ? "#{date.day} #{Date::ABBR_MONTHNAMES[date.month]}" : "#{date.day} #{Date::ABBR_MONTHNAMES[date.month]} #{date.year}"
+        end
+
+        # The open work items a user can see, and the projects they are in, from OpenProject. Needs Rails.
+        def load(user:)
+          scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
+          total = scope.count
+          records = scope.includes(:type, :status, :assigned_to, :priority).order(:project_id, :id).limit(LIMIT).to_a
+          entries = records.map do |wp|
+            Entry.new(id: wp.id, subject: wp.subject, project_id: wp.project_id, parent_id: wp.parent_id, type: wp.type&.name,
+                      status: wp.status&.name, assignee_id: wp.assigned_to_id, assignee_name: wp.assigned_to&.name,
+                      priority: wp.priority&.name, due: wp.due_date)
+          end
+          { entries:, projects: projects_of(records.map(&:project_id).uniq), total: }
+        end
+
+        private
+
+        def walk(items, level, group, children, rows)
+          items.sort_by(&:id).each do |item|
+            rows << row(item, level, group)
+            walk(children[item.id] || [], level + 1, group, children, rows)
+          end
+        end
+
+        def row(item, level, group)
+          {
+            id: item.id, subject: item.subject, level:, group:, type: item.type, status: item.status,
+            assignee_id: item.assignee_id, assignee_name: item.assignee_name, priority: item.priority,
+            due_text: due_text(item.due), due_sort: item.due&.iso8601,
+            facets: { "Type" => item.type || "Not set", "Status" => item.status || "Not set", "Priority" => item.priority || "Not set" }
+          }
+        end
+
+        # The projects in the order of Projects (their place in the tree), with label, way of working and portfolio.
+        def projects_of(ids)
+          return [] if ids.empty?
+
+          settings = Attributes.read
+          values = ProjectRows.attribute_values(ids, settings)
+          projects = ::Project.where(id: ids).order(:lft).to_a
+          portfolios = ::Project.where(workspace_type: "portfolio").to_a
+          projects.map do |project|
+            v = values[project.id] || {}
+            kind = %w[portfolio program].include?(project.workspace_type.to_s) ? project.workspace_type.to_sym : v[:level]
+            portfolio = portfolios.find { |p| p.lft < project.lft && p.rgt > project.rgt }
+            Project.new(id: project.id, name: project.name, identifier: project.identifier, label: ProjectRows.label(kind),
+                        way: v[:way] && WaysOfWorking.way(v[:way])&.label, portfolio: portfolio&.name)
+          end
+        end
+      end
+    end
+  end
+end
+
