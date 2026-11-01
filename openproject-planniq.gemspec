@@ -8,10 +8,10 @@ Gem::Specification.new do |s|
   s.authors     = ["Conduction"]
   s.email       = ["info@conduction.nl"]
   s.homepage    = "https://github.com/ConductionNL/openproject-planniq"
-  s.summary     = "Scaled agile and delivery for OpenProject: the business logic of the OpenProject twin"
-  s.description = "Adds what the OpenProject twin designs and OpenProject does not have: release trains and Scrum teams, " \
-                  "projects with a level and hierarchy rules, value streams as labels and delivery from Forgejo. " \
-                  "Portfolios, programs and goals stay OpenProject's Enterprise features. The look comes from openproject-thematiq; this plugin has none of its own."
+  s.summary     = "Teams, ways of working and delivery for OpenProject: the business logic of the OpenProject twin"
+  s.description = "Adds what the OpenProject twin designs and OpenProject's Community edition does not have: projects and " \
+                  "long-lived Scrum and Kanban teams with a level and hierarchy rules, a way of working per project, and delivery from Forgejo. " \
+                  "Portfolio management, trains and goals stay OpenProject's Enterprise features. The look comes from openproject-thematiq; this plugin has none of its own."
   s.license     = "EUPL-1.2"
 
   s.required_ruby_version = ">= 3.3"
