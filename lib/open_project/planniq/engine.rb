@@ -15,6 +15,19 @@ module OpenProject
                bundled: false,
                settings: { default: {} }
 
+      # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails
+      # callbacks and an included validation on OpenProject's own classes; no core file is changed (ADR 0018).
+      config.to_prepare do
+        require "open_project/planniq/attributes"
+        require "open_project/planniq/project_rules"
+        require "open_project/planniq/new_project_flow"
+
+        project = ::Project
+        project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
+        project.include(OpenProject::Planniq::ProjectRules) unless project.include?(OpenProject::Planniq::ProjectRules)
+        OpenProject::Planniq::NewProjectFlow.install!
+      end
+
       config.after_initialize do
         next if OpenProject::Planniq::Compatible.tested?
 
