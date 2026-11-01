@@ -1,0 +1,4 @@
+en:
+  plugin_openproject_planniq:
+    name: "Planniq"
+    description: "Portfolios, scaled agile and delivery for OpenProject."

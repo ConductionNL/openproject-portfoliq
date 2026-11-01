@@ -1,0 +1,76 @@
+# Try the plugin on your own machine: OpenProject 17 with planniq, on localhost only.
+# From the repository root: docker compose -f docker/compose.yml up -d --build
+# This is for trying it out. It is not a production setup: it runs without HTTPS.
+#
+# With openproject-thematiq next to it, as the designs are meant to be seen. It expects the thematiq checkout
+# next to this one (OPschermen/openproject-thematiq):
+#   docker compose -f docker/compose.yml --profile both up -d --build openproject-both
+# Name the service: without it, the profile starts both instances. They keep their data in separate volumes.
+name: openproject-planniq-try
+
+services:
+  openproject: &openproject
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: openproject-planniq:try
+    # Only this machine can reach it. Port 8082, so it runs next to thematiq's 8080 and 8081.
+    ports:
+      - "127.0.0.1:${PLANNIQ_PORT:-8082}:80"
+    environment: &environment
+      OPENPROJECT_HOST__NAME: "localhost:${PLANNIQ_PORT:-8082}"
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_DEFAULT__LANGUAGE: "en"
+    # OpenProject needs the same SECRET_KEY_BASE on every start. No secret is written in this file: the first start
+    # makes a random one and keeps it in the "secret" volume. The login script lets `docker compose exec
+    # openproject bash -lc '...'` read it too, so `rails runner` works. The script holds only the path.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        file=/var/openproject/secret/secret_key_base
+        if [ ! -s "$$file" ]; then
+          (umask 077 && openssl rand -hex 64 > "$$file")
+        fi
+        printf '%s\n' \
+          "# Written by docker/compose.yml: the secret of this instance for login shells." \
+          "if [ -r $$file ]; then SECRET_KEY_BASE=\"\$$(cat $$file)\"; export SECRET_KEY_BASE; fi" \
+          > /etc/profile.d/planniq-secret.sh
+        SECRET_KEY_BASE="$$(cat "$$file")"
+        export SECRET_KEY_BASE
+        exec ./docker/prod/entrypoint.sh ./docker/prod/supervisord
+    volumes:
+      - pgdata:/var/openproject/pgdata
+      - assets:/var/openproject/assets
+      - secret:/var/openproject/secret
+    stop_grace_period: 90s
+
+  # Planniq with thematiq, on a port and volumes of its own. Only started with --profile both.
+  openproject-both:
+    <<: *openproject
+    profiles: [both]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: both
+      additional_contexts:
+        thematiq: ../../openproject-thematiq
+    image: openproject-planniq:both
+    ports:
+      - "127.0.0.1:${PLANNIQ_BOTH_PORT:-8083}:80"
+    environment:
+      <<: *environment
+      OPENPROJECT_HOST__NAME: "localhost:${PLANNIQ_BOTH_PORT:-8083}"
+    volumes:
+      - both-pgdata:/var/openproject/pgdata
+      - both-assets:/var/openproject/assets
+      - both-secret:/var/openproject/secret
+
+volumes:
+  pgdata:
+  assets:
+  secret:
+  both-pgdata:
+  both-assets:
+  both-secret:

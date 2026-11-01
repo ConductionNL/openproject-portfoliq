@@ -1,0 +1,7 @@
+# Local logs and scratch output
+/tmp/
+*.log
+*.gem
+/pkg/
+/.bundle/
+Gemfile.lock
