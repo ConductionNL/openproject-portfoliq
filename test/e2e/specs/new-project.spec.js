@@ -18,7 +18,8 @@ const identifier = (label) => `${label}-${run}`.toLowerCase().replace(/[^a-z0-9-
 // New project from the plus menu's address, through planniq's page and every step of OpenProject's wizard.
 async function create(page, { choice, way, level, parent, label }) {
   await page.goto("/projects/new");
-  await expect(page).toHaveURL(/\/planniq\/projects\/new/);
+  // Since change projects-list the chooser opens as a dialog over Projects.
+  await expect(page).toHaveURL(/\/projects\?new=1/);
   const form = page.locator("#planniq-new-project");
   await form.locator("label", { has: page.locator(`input[name=choice][value=${choice}]`) }).click();
   await form.locator("label", { has: page.locator(`input[name=way][value=${way}]`) }).click();
@@ -101,7 +102,7 @@ test.describe.serial("New project", () => {
     const menu = page.locator("#main-menu");
     await expect(menu.getByRole("link", { name: "Backlogs", exact: true })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Boards", exact: true })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Team planners", exact: true })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Team planner", exact: true })).toBeVisible();
   });
 
   test("A Scrum team under a project is refused in plain words", async ({ page }) => {

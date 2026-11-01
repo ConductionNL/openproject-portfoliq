@@ -24,6 +24,22 @@ A test: if the work still makes sense in an OpenProject without portfolios, it i
 | Global Boards, Timelines and Finances across projects | planniq | Queries across projects |
 | The colour of a status chip | thematiq | A token |
 
+## Thematiq's components on planniq's pages
+
+Thematiq builds the shared parts of the twin's pages once (change `components`, its `docs/components.md`); planniq's
+pages render them and add no list styles of their own:
+
+- `Thematiq::Components::ListTableComponent`: the ID first, each level 34 px in, folding parents and groups, sorting
+  that keeps children under their parent.
+- `Thematiq::Components::FilterComponent`: the funnel filter, in the browser or as a GET form.
+- `Thematiq::Components::InsightsToggleComponent`, `InsightsComponent`, `InsightTileComponent`: insights behind the sparkle.
+- `Thematiq::Components::ViewPillsComponent`: saved views as pills.
+- Portraits for people and movable tabs need nothing from planniq.
+
+A page checks `defined?(Thematiq::Components::ListTableComponent)` and falls back to plain markup without thematiq
+(Projects does). The look of planniq's own markup, with class names prefixed `planniq-`, lives in thematiq's
+`stylesheets/components/20-planniq-pages.css`.
+
 ## What planniq may not do
 
 - Write CSS that sets colours, fonts, radii or sizes. It uses OpenProject's components and classes, or a CSS variable thematiq defines. A new visual need goes to thematiq as a component first.

@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+module Planniq
+  # The cells of the Projects list (change projects-list): the label and the status as pills, the way of working, the
+  # lead with OpenProject's avatar (thematiq turns it into the twin's portrait) and the progress as a bar. Only markup
+  # and class names: the look is thematiq's (ADR 0015, stylesheets/components/20-planniq-pages.css).
+  module ProjectsHelper
+    KIND_GROUP = { solution_train: "trains", release_train: "trains", scrum_team: "teams", kanban_team: "teams",
+                   portfolio: "portfolio-level", program: "portfolio-level" }.freeze
+
+    def planniq_kind_cell(row)
+      tag.span(row[:label], class: ["planniq-kind", ("planniq-kind--#{KIND_GROUP[row[:kind]]}" if KIND_GROUP[row[:kind]])])
+    end
+
+    def planniq_way_cell(row)
+      return "–" if row[:way].blank?
+
+      tag.span(row[:way], class: "planniq-way")
+    end
+
+    def planniq_lead_cell(row, leads)
+      user = leads[row[:lead_id]]
+      return "–" if user.nil?
+
+      tag.span(class: "planniq-lead") do
+        safe_join([
+                    avatar(user, size: "default", hide_name: true, hover_card: { active: false }),
+                    tag.span(class: "planniq-lead__text") do
+                      safe_join([tag.span(user.name, class: "planniq-lead__name"),
+                                 (tag.span(row[:lead_role], class: "planniq-lead__role") if row[:lead_role].present?)].compact)
+                    end
+                  ])
+      end
+    end
+
+    def planniq_status_cell(row)
+      return "–" if row[:status_key].nil?
+
+      tag.span(row[:status], class: "planniq-status planniq-status--#{row[:status_key].to_s.tr('_', '-')}")
+    end
+
+    def planniq_progress_cell(row)
+      return row[:progress_text] if row[:progress].nil?
+
+      tag.span(class: "planniq-progress planniq-progress--#{row[:status_key].to_s.tr('_', '-')}") do
+        safe_join([
+                    tag.span(tag.span(class: "planniq-progress__done", style: "width: #{row[:progress].to_i}%"),
+                             class: "planniq-progress__bar", role: "img", "aria-label": row[:progress_text]),
+                    tag.span(row[:progress_text], class: "planniq-progress__text")
+                  ])
+      end
+    end
+
+    # The rows for thematiq's ListTable: { id:, href:, level:, group:, name:, line:, cells:, sort:, filters: }.
+    def planniq_table_rows(rows, leads)
+      rows.map do |row|
+        { id: row[:id], href: project_path(row[:identifier]), level: row[:level], group: row[:group], name: row[:name],
+          line: row[:note],
+          cells: { label: planniq_kind_cell(row), way: planniq_way_cell(row), lead: planniq_lead_cell(row, leads),
+                   status: planniq_status_cell(row), progress: planniq_progress_cell(row), finish: row[:finish_text] },
+          sort: { label: row[:label].to_s, way: row[:way].to_s, lead: row[:lead_name].to_s, status: row[:status],
+                  progress: row[:progress] || -1, finish: row[:finish_sort] || "" },
+          filters: row[:facets] }
+      end
+    end
+
+    # The group rows for thematiq's ListTable.
+    def planniq_table_groups(groups)
+      groups.transform_values do |group|
+        { id: group[:id], kind: group[:kind], owner: group[:owner] && t("planniq.projects.owner", name: group[:owner]),
+          href: group[:identifier] && project_path(group[:identifier]) }
+      end
+    end
+
+    def planniq_columns
+      [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :label, label: t("planniq.projects.columns.label") },
+       { key: :way, label: t("planniq.projects.columns.way") }, { key: :lead, label: t("planniq.projects.columns.lead") },
+       { key: :status, label: t("planniq.projects.columns.status") }, { key: :progress, label: t("planniq.projects.columns.progress") },
+       { key: :finish, label: t("planniq.projects.columns.finish") }]
+    end
+  end
+end

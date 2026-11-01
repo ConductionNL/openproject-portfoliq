@@ -14,6 +14,33 @@ en:
       kanban_team_parent: "A Kanban team sits under a release train."
       project_parent: "A project cannot sit under a train, a team or a subproject."
       subproject_parent: "A subproject sits under a project."
+    projects:
+      title: "Projects"
+      lead: "All projects you can see, in the portfolio they belong to. Every level is a project; the label says which."
+      export: "Export"
+      search: "Search by name, key or lead"
+      advanced: "Advanced list: OpenProject's own project list"
+      grouped: "Grouped by portfolio"
+      owner: "owner %{name}"
+      views:
+        all: "All projects"
+      insights:
+        active: "Active projects"
+        active_advice: "in %{portfolios} portfolios · teams and trains not counted"
+        attention: "Need attention"
+        attention_advice: "%{at_risk} at risk, %{off_track} off track"
+      columns:
+        id: "ID"
+        portfolio: "Portfolio"
+        name: "Name"
+        note: "Note"
+        label: "Label"
+        way: "Way of working"
+        lead: "Lead"
+        role: "Role"
+        status: "Status"
+        progress: "Progress"
+        finish: "Finish"
     new_project:
       title: "New project"
       lead: "A portfolio and a subproject are projects too: a portfolio has portfolio fields, a subproject has a parent."
