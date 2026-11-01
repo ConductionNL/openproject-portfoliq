@@ -7,7 +7,7 @@ Gem::Specification.new do |s|
   s.version     = OpenProject::Planniq::VERSION
   s.authors     = ["Conduction"]
   s.email       = ["info@conduction.nl"]
-  s.homepage    = "https://github.com/ConductionNL/openproject-planniq"
+  s.homepage    = "https://github.com/Giplat/planniq"
   s.summary     = "Classic projects, Scrum teams and delivery for OpenProject: the business logic of the OpenProject twin"
   s.description = "Adds what the OpenProject twin designs for OpenProject's Community edition: classic projects with their subprojects " \
                   "and long-lived Scrum teams with a level and hierarchy rules, and delivery from Forgejo. " \

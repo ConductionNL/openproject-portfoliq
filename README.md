@@ -23,16 +23,17 @@ The decisions behind this are in `design-system/docs/adr/`, from [0011](https://
 You need Docker with Compose and about 4 GB of free memory. It is for trying the plugin out, not for production: it runs without HTTPS and only your own machine can reach it.
 
 ```bash
-git clone https://github.com/ConductionNL/openproject-planniq.git
+git clone https://github.com/Giplat/planniq.git openproject-planniq
 cd openproject-planniq
 docker compose -f docker/compose.yml up -d --build
 ```
 
 Open <http://localhost:8082> and sign in as `admin` with password `admin`; OpenProject asks for a new password. **Administration**, then **Plugins**, lists "Planniq" with its version.
 
-With thematiq next to it, as the screens are meant to be seen, clone openproject-thematiq next to this checkout and start the second profile. It opens on port 8083:
+With thematiq next to it, as the screens are meant to be seen, clone thematiq next to this checkout under the name `openproject-thematiq` and start the second profile. It opens on port 8083:
 
 ```bash
+git clone https://github.com/Giplat/thematiq.git ../openproject-thematiq
 docker compose -f docker/compose.yml --profile both up -d --build openproject-both
 ```
 
