@@ -16,11 +16,10 @@ A test: if the work still makes sense in an OpenProject without portfolios, it i
 | Top bar, apps menu with external apps (Nextcloud, Element, BigBlueButton) | thematiq | Shell |
 | Tabs on every page that can be moved and keep their order | thematiq | A behaviour of a shared component, not of content |
 | Insights behind the sparkle, the AI disclosure | planniq, drawn in thematiq's style | The advice is content; the panel is a component |
-| Portfolio level (Scrum team, project, subproject), parent rules | planniq | Data and rules |
-| Classic project and Scrum team pages | planniq | Pages with content of their own |
-| Reports and Decisions | planniq | Community modules with content of their own |
-| Workflow editor, service desk | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0033) |
-| Portfolios, programs, solution and release trains, PI planning, value stream label, lean budget with guardrails, goals and key results, intake, resource management | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0016); thematiq styles the locked state |
+| Portfolio level (trains, teams, projects), value stream label, parent rules | planniq | Data and rules |
+| Portfolios and programs, resource management | OpenProject Enterprise, extended by planniq | OpenProject's own feature (ADR 0038); planniq adds what the twin shows beyond it |
+| Train, team and project pages, PI planning, lean budget, goals, intake | planniq | Pages and data OpenProject lacks |
+| Reports, Decisions, workflow editor, service desk | planniq | Modules OpenProject lacks |
 | Delivery: code, pipelines, packages, tests from Forgejo | planniq | An integration |
 | Global Boards, Timelines and Finances across projects | planniq | Queries across projects |
 | The colour of a status chip | thematiq | A token |
