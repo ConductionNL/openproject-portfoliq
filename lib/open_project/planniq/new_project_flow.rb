@@ -6,7 +6,9 @@ module OpenProject
     # and the way of working, on planniq's page, then OpenProject's own wizard for the template, name and attributes.
     #
     # Rails callbacks on OpenProject's ProjectsController, added in to_prepare; no core file is changed:
-    # - new: without a workspace type and without a template, the person is sent to planniq's page first.
+    # - new: a bare /projects/new (no wizard step, no template, not coming from planniq's page) sends the person to
+    #   planniq's page first. OpenProject's routes always set workspace_type (/projects, /programs and /portfolios
+    #   each have their own new), so that parameter says nothing about where the person came from.
     # - create: the choice kept in the session gives the new workspace its level and way of working, unless the person
     #   set them in the wizard; the session is cleared when the workspace is saved.
     module NewProjectFlow
@@ -42,7 +44,8 @@ module OpenProject
         private
 
         def planniq_choose_first
-          return if params[:workspace_type].present? || params[:template_id].present? || params[:planniq].present?
+          return if params[:workspace_type].to_s != "project"
+          return if %i[step template_id planniq].any? { |key| params[key].present? }
 
           redirect_to planniq_new_project_path(parent_id: params[:parent_id])
         end
