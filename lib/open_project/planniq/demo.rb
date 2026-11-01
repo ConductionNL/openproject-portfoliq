@@ -177,7 +177,12 @@ module OpenProject
           attach_types(project)
           staff(project, lead, row)
           progress(project, row["progress"]) if row["progress"]
-          finish(project, row["finish"]) if row["finish"]
+          if row["finish"]
+            finish(project, row["finish"])
+            # The phases of its way of working over the year before its finish (change project-overview).
+            last = Date.parse(row["finish"].to_s)
+            LifeCycle.activate!(project, row["way"], start: last - 365, finish: last) if row["way"]
+          end
           request!(project, row["lead"]) if row["status"] == "requested"
           project.update_columns(active: false) if row["status"] == "archived"
           project
@@ -210,7 +215,9 @@ module OpenProject
         def staff(project, lead, row)
           add_member(project, lead, role(row["role"])) if lead
           wanted = members_wanted(row["note"]) - (lead ? 1 : 0)
-          ::User.active.where("mail LIKE ?", "%@example.org").where.not(id: lead&.id).order(:id).limit([wanted, 0].max).each do |user|
+          # Only the twin's people: test users of the e2e suites have example.org addresses too.
+          ::User.active.where("mail LIKE ?", "%@example.org").where.not("login LIKE ?", "thematiq-e2e%")
+                .where.not(id: lead&.id).order(:id).limit([wanted, 0].max).each do |user|
             add_member(project, user, role(nil))
           end
         end

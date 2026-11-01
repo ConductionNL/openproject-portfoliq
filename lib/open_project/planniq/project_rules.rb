@@ -27,6 +27,8 @@ module OpenProject
         return unless way
 
         self.enabled_module_names = (enabled_module_names | way.modules)
+        # And its phases or stages on OpenProject's project life cycle (change project-overview).
+        LifeCycle.activate!(self, way.key) if defined?(LifeCycle)
       rescue StandardError => e
         Rails.logger.error("[openproject-planniq] The modules of the way of working were not switched on: #{e.class}: #{e.message}")
       end

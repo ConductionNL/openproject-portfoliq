@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # A project's overview as the twin draws it (change project-overview, ADR 0025): the frame of its way of working on
+    # top (phases or stages with their gates), then the cards every project has (description, work items by status,
+    # members, milestones, latest activity) and its subprojects. A callback on OpenProject's overview renders planniq's
+    # page for a project with a way of working that has phases; any other project keeps OpenProject's grid of widgets.
+    module ProjectOverview
+      ACTIVITY = 12
+
+      # Work items by status, open ones first, then by count: [[status, count, closed], ...]. Plain Ruby.
+      def self.by_status(rows)
+        rows.group_by { |row| [row[:status], row[:closed]] }
+            .map { |(status, closed), items| [status, items.length, closed] }
+            .sort_by { |status, count, closed| [closed ? 1 : 0, -count, status.to_s] }
+      end
+
+      # Journal entries grouped by day, newest first: [[date, [entries]], ...]. Plain Ruby.
+      def self.by_day(entries)
+        entries.sort_by { |entry| entry[:at] }.reverse.group_by { |entry| entry[:at].to_date }.to_a
+      end
+
+      def self.install!
+        controller = ::Overviews::OverviewsController
+        return if controller.include?(ControllerCallbacks)
+
+        controller.include(ControllerCallbacks)
+        controller.helper(::Planniq::ProjectsHelper)
+      end
+
+      # Everything the page shows, from OpenProject. Needs Rails.
+      def self.load(project, user)
+        settings = Attributes.read
+        way = Attributes.value_key(project, :way, settings)
+        phases = ::Project::Phase.where(project:, active: true).includes(:definition).sort_by { |p| p.definition.position }.map do |phase|
+          { name: phase.definition.name, start: phase.start_date, finish: phase.finish_date,
+            gate: phase.definition.finish_gate ? phase.definition.finish_gate_name : nil }
+        end
+        work = ::WorkPackage.visible(user).where(project:).includes(:status, :type, :assigned_to).to_a
+        milestones = work.select { |wp| wp.type&.is_milestone? || wp.type&.name == "Milestone" }.sort_by { |wp| wp.due_date || Date.new(9999) }
+        members = ::Member.where(project:, entity_id: nil).includes(:principal, :roles).to_a
+                          .select { |m| m.principal.is_a?(::User) }
+                          .sort_by { |m| [m.roles.all? { |r| r.name == "Member" } ? 1 : 0, m.principal.name.to_s] }
+        child_ids = ::Project.where(parent_id: project.id).pluck(:id)
+        children = child_ids.empty? ? [] : ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| child_ids.include?(row[:id]) }
+        {
+          way: way && WaysOfWorking.way(way), kind: Attributes.kind_of(project, settings), phases:,
+          current: LifeCycle.current(phases), status: project.status_code, explanation: project.status_explanation,
+          by_status: by_status(work.map { |wp| { status: wp.status&.name, closed: wp.status&.is_closed } }),
+          open_count: work.count { |wp| !wp.status&.is_closed }, milestones: milestones.first(6), members: members.first(8),
+          member_count: members.length, children:, activity: by_day(activity(project, user))
+        }
+      end
+
+      # The latest changes of the project's work items, as { at:, kind:, user:, subject:, id: }.
+      def self.activity(project, user)
+        subjects = ::WorkPackage.visible(user).where(project:).pluck(:id, :subject).to_h
+        ::Journal.where(journable_type: "WorkPackage", journable_id: subjects.keys).includes(:user).order(created_at: :desc).limit(ACTIVITY)
+                 .map do |journal|
+          { at: journal.created_at, kind: journal.version == 1 ? :created : :changed, user: journal.user&.name,
+            subject: subjects[journal.journable_id], id: journal.journable_id }
+        end
+      end
+
+      module ControllerCallbacks
+        def self.included(base)
+          base.before_action :planniq_overview, only: :show
+        end
+
+        private
+
+        def planniq_overview
+          return unless request.format.html? && @project
+
+          way = Attributes.value_key(@project, :way)
+          return if LifeCycle.phases_for(way).empty? && @project.workspace_type.to_s != "program"
+
+          @planniq_overview = ProjectOverview.load(@project, User.current)
+          render "planniq/overviews/show", layout: "base"
+        end
+      end
+    end
+  end
+end

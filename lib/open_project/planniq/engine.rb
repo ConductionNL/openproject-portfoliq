@@ -26,6 +26,8 @@ module OpenProject
         require "open_project/planniq/demo"
         require "open_project/planniq/work_item_rows"
         require "open_project/planniq/work_items_page"
+        require "open_project/planniq/life_cycle"
+        require "open_project/planniq/project_overview"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -33,6 +35,7 @@ module OpenProject
         OpenProject::Planniq::NewProjectFlow.install!
         OpenProject::Planniq::ProjectsPage.install!
         OpenProject::Planniq::WorkItemsPage.install!
+        OpenProject::Planniq::ProjectOverview.install!
       end
 
       config.after_initialize do

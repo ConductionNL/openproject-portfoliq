@@ -11,6 +11,7 @@ namespace :planniq do
   task seed: :environment do
     attributes = OpenProject::Planniq::Attributes
     settings = attributes.seed!
+    OpenProject::Planniq::LifeCycle.seed_definitions!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)
