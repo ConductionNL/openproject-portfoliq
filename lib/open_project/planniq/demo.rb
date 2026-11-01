@@ -1,0 +1,229 @@
+# frozen_string_literal: true
+
+require "yaml"
+require "securerandom"
+
+module OpenProject
+  module Planniq
+    # The twin's example organisations in a running OpenProject (change demo-data, ADR 0020): their portfolios,
+    # programs, trains, teams and projects with the twin's IDs where they are free, their levels, ways of working,
+    # leads with their roles, members, statuses, progress and finish dates, so a built page can be put next to its
+    # screen. The data is db/demo/<organisation>.yml, taken once from the twin's screens.
+    #
+    # It refuses an instance that holds more than OpenProject's own demo projects, unless forced, and it never
+    # changes a project it did not make: a project whose identifier exists is left alone.
+    module Demo
+      ROOT = File.expand_path("../../../db/demo", __dir__)
+      ORGANISATIONS = %w[schleswig_holstein european_commission].freeze
+      # OpenProject's own demo projects; an instance with only these counts as empty.
+      CORE_DEMO = %w[demo-project your-scrum-project].freeze
+      MEMBER_ROLE = "Member"
+      DG_FIELD = "DG"
+      # The object guide every project's wiki gets when it has none of its own (ADR 0034).
+      GUIDE = "object-guide-nrl.md"
+      GUIDE_TITLE = "OpenProject object guide"
+
+      Refused = Class.new(StandardError)
+
+      class << self
+        def fixture(organisation)
+          raise ArgumentError, "unknown organisation #{organisation}" unless ORGANISATIONS.include?(organisation.to_s)
+
+          YAML.safe_load_file(File.join(ROOT, "#{organisation}.yml"), permitted_classes: [Date])
+        end
+
+        # Plain Ruby, tested without Rails: what the seed makes of a project row. The note of the twin starts with
+        # the member count, which planniq's list writes itself, so the explanation is the rest.
+        def explanation(note)
+          note.to_s.sub(/\A\d+ (?:members?|people from \d+ home teams?) · /, "").strip
+        end
+
+        def members_wanted(note)
+          note.to_s[/\A(\d+) (?:members?|people)/, 1]&.to_i || 3
+        end
+
+        def identifier(name)
+          name.to_s.unicode_normalize(:nfkd).encode("ASCII", invalid: :replace, undef: :replace, replace: "")
+              .downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")[0, 100]
+        end
+
+        # Parents before children: portfolios first, then projects in the order of the fixture, which is the twin's.
+        def plan(data)
+          data["portfolios"].map { |p| p.merge("kind" => "portfolio") } + data["projects"]
+        end
+
+        # Fills the instance. Returns a list of what it did. Needs Rails.
+        def run!(organisation, force: false)
+          data = fixture(organisation)
+          refuse_unless_empty! unless force
+          settings = Attributes.seed!
+          dg = data["portfolios"].any? { |p| p["dg"] } ? dg_field(data) : nil
+          report = []
+          ids = {}
+          # All or nothing: a run that fails leaves no half-made projects that a next run would keep.
+          ::Project.transaction do
+            seed_rows(data, ids, settings, dg, report)
+            seed_wiki(data, report) if organisation.to_s == "schleswig_holstein"
+          end
+          reset_sequence!
+          report
+        end
+
+        private
+
+        # The wiki pages of the twin (db/demo/wiki.yml): ways of working, the object guide and minutes. A page that
+        # exists is kept; a page of a project the fixture does not hold is skipped and named in the report.
+        def seed_wiki(data, report)
+          pages = YAML.safe_load_file(File.join(ROOT, "wiki.yml"))["pages"]
+          pages.each do |page|
+            project = ::Project.find_by(identifier: identifier(page["project"]))
+            next report << "no project for the wiki page #{page['title']} (#{page['project']})" unless project
+
+            write_page(project, page["title"], File.read(File.join(ROOT, "wiki", page["file"])), page["parent"], report)
+          end
+          guide = File.read(File.join(ROOT, "wiki", GUIDE))
+          data["portfolios"].map { |p| p["name"] }.concat(data["projects"].map { |p| p["name"] }).each do |name|
+            project = ::Project.find_by(identifier: identifier(name))
+            write_page(project, GUIDE_TITLE, guide, nil, report) if project
+          end
+        end
+
+        def write_page(project, title, text, parent_title, report)
+          project.enabled_module_names = (project.enabled_module_names | ["wiki"])
+          wiki = project.wiki || ::Wiki.create!(project:, start_page: "Wiki")
+          return if wiki.pages.exists?(title:)
+
+          parent = parent_title && (wiki.pages.find_by(title: parent_title) ||
+                                    ::WikiPage.create!(wiki:, title: parent_title, text: "", author: ::User.system))
+          ::WikiPage.create!(wiki:, title:, text:, parent:, author: ::User.system)
+          report << "wiki #{project.identifier}: #{title}"
+        end
+
+        def seed_rows(data, ids, settings, dg, report)
+          plan(data).each do |row|
+            project = ::Project.find_by(identifier: identifier(row["name"]))
+            if project
+              report << "kept #{project.identifier}"
+            else
+              project = create_project(row, ids, settings, dg)
+              report << "made ##{project.id} #{project.identifier}"
+            end
+            ids[row["id"]] = project
+          end
+        end
+
+        def refuse_unless_empty!
+          others = ::Project.where.not(identifier: CORE_DEMO).count
+          raise Refused, "This instance already holds #{others} projects. The demo seed is for an empty instance; run it with FORCE=1 to add it anyway." if others.positive?
+        end
+
+        def create_project(row, ids, settings, dg)
+          kind = row["kind"] || row["level"]
+          workspace_type = %w[portfolio program].include?(kind) ? kind : "project"
+          project = ::Project.new(name: row["name"], identifier: identifier(row["name"]), workspace_type:,
+                                  parent: ids[row["parent"]], public: false, active: true)
+          project.id = row["id"] unless ::Project.exists?(row["id"])
+          Attributes.assign(project, :level, kind, settings) unless %w[portfolio program].include?(kind)
+          Attributes.assign(project, :way, row["way"], settings) if row["way"]
+          project.status_code = row["status"] if ::Project.status_codes.key?(row["status"].to_s)
+          project.status_explanation = explanation(row["note"]) if row["note"].present?
+          lead = person(row["lead"] || row["owner"])
+          project.custom_field_values = { settings["lead_field"] => lead.id.to_s } if lead && settings["lead_field"]
+          project.custom_field_values = { dg.id => dg_option(dg, row["dg"]).to_s } if dg && row["dg"]
+          # The twin's data puts a project under a release train (#215); the rules refuse that, the demo keeps it.
+          project.save(validate: true) || project.save!(validate: false)
+          attach_types(project)
+          staff(project, lead, row)
+          progress(project, row["progress"]) if row["progress"]
+          finish(project, row["finish"]) if row["finish"]
+          request!(project, row["lead"]) if row["status"] == "requested"
+          project.update_columns(active: false) if row["status"] == "archived"
+          project
+        end
+
+        # Every work package type in the project, as OpenProject's own demo projects have.
+        def attach_types(project)
+          link = ::Project.reflect_on_association(:project_types).klass
+          ::Type.ids.each { |type_id| link.find_or_create_by!(project_id: project.id, type_id:) }
+          project.reload
+        end
+
+        # A person of the twin, made when missing, with a login from the name and an address at example.org.
+        def person(name)
+          return if name.blank?
+
+          login = identifier(name).tr("-", ".")
+          ::User.find_by(login:) || ::User.create!(login:, firstname: name.split.first, lastname: name.split.drop(1).join(" "),
+                                                   mail: "#{login}@example.org", status: :active, language: "en",
+                                                   password: "#{SecureRandom.base58(20)}aA1%")
+        end
+
+        def role(name)
+          return ::ProjectRole.find_by(name: MEMBER_ROLE) if name.blank?
+
+          ::ProjectRole.find_by(name:) || ::ProjectRole.create!(name:, permissions: ::ProjectRole.find_by(name: MEMBER_ROLE)&.permissions || [])
+        end
+
+        # The lead with their role, and other people of the organisation as members until the twin's count.
+        def staff(project, lead, row)
+          add_member(project, lead, role(row["role"])) if lead
+          wanted = members_wanted(row["note"]) - (lead ? 1 : 0)
+          ::User.active.where("mail LIKE ?", "%@example.org").where.not(id: lead&.id).order(:id).limit([wanted, 0].max).each do |user|
+            add_member(project, user, role(nil))
+          end
+        end
+
+        def add_member(project, user, role)
+          member = ::Member.find_by(project:, principal: user)
+          return ::Member.create!(project:, principal: user, roles: [role]) unless member
+
+          member.roles << role unless member.roles.include?(role)
+        end
+
+        # One root work package that carries the project's work, so planniq's list shows the twin's progress.
+        def progress(project, percent)
+          wp = ::WorkPackage.new(project:, subject: "Work of #{project.name}", type: ::Type.order(:position).first,
+                                 status: ::Status.default || ::Status.first, author: ::User.system, priority: ::IssuePriority.default)
+          wp.save!(validate: false)
+          remaining = 100 - percent.to_i
+          wp.update_columns(estimated_hours: 100, remaining_hours: remaining, done_ratio: percent, derived_estimated_hours: 100,
+                            derived_remaining_hours: remaining, derived_done_ratio: percent)
+        end
+
+        def finish(project, date)
+          ::Version.create!(project:, name: "Finish", effective_date: Date.parse(date.to_s), status: "open", sharing: "none")
+        end
+
+        # An open initiation request: the work package OpenProject's creation wizard keeps in the project's settings.
+        def request!(project, requester)
+          wp = ::WorkPackage.new(project:, subject: "Project initiation request: #{project.name}", type: ::Type.order(:position).first,
+                                 status: ::Status.default || ::Status.first, author: person(requester) || ::User.system,
+                                 priority: ::IssuePriority.default)
+          wp.save!(validate: false)
+          project.project_creation_wizard_artifact_work_package_id = wp.id if project.respond_to?(:project_creation_wizard_artifact_work_package_id=)
+          project.save!(validate: false)
+        end
+
+        def dg_field(data)
+          field = ::ProjectCustomField.find_by(name: DG_FIELD) ||
+                  ::ProjectCustomField.create!(name: DG_FIELD, field_format: "list", is_for_all: true, is_required: false,
+                                               multi_value: false, admin_only: false,
+                                               project_custom_field_section: ::ProjectCustomFieldSection.find_by(id: Attributes.read["section"]))
+          (data["portfolios"].map { |p| p["dg"] } + data["projects"].map { |p| p["dg"] }).compact.uniq.each_with_index do |value, index|
+            field.custom_options.find_or_create_by!(value:) { |option| option.position = index + 1 }
+          end
+          field
+        end
+
+        def dg_option(field, value)
+          field.custom_options.find_by(value:)&.id
+        end
+
+        # After rows with the twin's IDs, the next project gets an ID above all of them.
+        def reset_sequence!
+          ::Project.connection.execute("SELECT setval(pg_get_serial_sequence('projects', 'id'), (SELECT MAX(id) FROM projects))")
+        end
+      end
+    end
+  end
+end

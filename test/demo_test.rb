@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "open_project/planniq/demo"
+
+# The demo seed's fixtures and its plain rules (change demo-data). Seeding itself is checked on a running instance.
+class DemoTest < Minitest::Test
+  D = OpenProject::Planniq::Demo
+
+  def test_both_organisations_load_with_parents_before_children
+    D::ORGANISATIONS.each do |organisation|
+      data = D.fixture(organisation)
+      seen = []
+      D.plan(data).each do |row|
+        assert(row["parent"].nil? || seen.include?(row["parent"]), "#{organisation}: #{row['name']} comes before its parent")
+        seen << row["id"]
+      end
+    end
+  end
+
+  def test_every_level_and_way_is_one_planniq_knows
+    levels = OpenProject::Planniq::Hierarchy::LEVELS.map(&:to_s) + %w[program]
+    ways = OpenProject::Planniq::WaysOfWorking::WAYS.map { |way| way.key.to_s }
+    D::ORGANISATIONS.each do |organisation|
+      D.fixture(organisation)["projects"].each do |row|
+        assert_includes levels, row["level"], row["name"]
+        assert(row["way"].nil? || ways.include?(row["way"]), "#{row['name']}: #{row['way']}")
+      end
+    end
+  end
+
+  def test_schleswig_holstein_is_the_twins
+    data = D.fixture("schleswig_holstein")
+
+    assert_equal ["Customer rollouts", "Product", "Digital Schleswig-Holstein", "Internal"], data["portfolios"].map { |p| p["name"] }
+    team = data["projects"].find { |p| p["name"] == "Team Lyon" }
+    assert_equal [61, 31, "scrum_team", "Olivia Brandt", "Product owner"], team.values_at("id", "parent", "level", "lead", "role")
+  end
+
+  def test_the_note_loses_its_member_count
+    assert_equal "phase 1 report due 30 October", D.explanation("8 members · phase 1 report due 30 October")
+    assert_equal "delivers Northwind rollout Lyon", D.explanation("4 people from 3 home teams · delivers Northwind rollout Lyon")
+    assert_equal "value stream Digital workplace", D.explanation("value stream Digital workplace")
+    assert_equal 8, D.members_wanted("8 members · x")
+    assert_equal 3, D.members_wanted("value stream y")
+  end
+
+  def test_identifiers_are_plain
+    assert_equal "netzausbau-nord", D.identifier("Netzausbau Nord")
+    assert_equal "jana-kohler", D.identifier("Jana Köhler")
+    assert_equal "northwind-rollout-lyon-phase-1", D.identifier("Northwind rollout Lyon, phase 1")
+  end
+
+  def test_every_wiki_page_has_its_file_and_the_guide_exists
+    pages = YAML.safe_load_file(File.join(D::ROOT, "wiki.yml"))["pages"]
+
+    assert_equal 30, pages.length
+    pages.each { |page| assert File.exist?(File.join(D::ROOT, "wiki", page["file"])), page["file"] }
+    assert File.exist?(File.join(D::ROOT, "wiki", D::GUIDE))
+    assert_equal ["Meeting notes"], pages.filter_map { |page| page["parent"] }.uniq
+  end
+end
