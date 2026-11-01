@@ -64,12 +64,54 @@ module OpenProject
           ::Project.transaction do
             seed_rows(data, ids, settings, dg, report)
             seed_wiki(data, report) if organisation.to_s == "schleswig_holstein"
+            seed_work_items(organisation, report)
           end
           reset_sequence!
           report
         end
 
         private
+
+        # The work items of the twin's Work items screens (db/demo/work_items_<organisation>.yml, change work-items):
+        # types and statuses the twin uses are made when missing; an item that exists by subject in its project is
+        # kept; an item of a project the fixture does not hold is skipped and counted in the report.
+        def seed_work_items(organisation, report)
+          path = File.join(ROOT, "work_items_#{organisation}.yml")
+          return unless File.exist?(path)
+
+          items = YAML.safe_load_file(path)["work_items"]
+          made = {}
+          skipped = Hash.new(0)
+          items.each do |item|
+            project = ::Project.find_by(identifier: identifier(item["project"]))
+            next skipped[item["project"]] += 1 unless project
+
+            wp = project.work_packages.find_by(subject: item["subject"]) || make_work_item(project, item, made)
+            made[item["ref"]] = wp
+          end
+          report << "work items: #{made.size} in place" << skipped.map { |name, n| "work items skipped for #{name} (#{n}): no such project" }
+          report.flatten!
+        end
+
+        def make_work_item(project, item, made)
+          type = work_type(item["type"])
+          link = ::Project.reflect_on_association(:project_types).klass
+          link.find_or_create_by!(project_id: project.id, type_id: type.id)
+          wp = ::WorkPackage.new(project:, subject: item["subject"], type:, status: work_status(item["status"]),
+                                 author: ::User.system, assigned_to: person(item["assignee"]),
+                                 priority: ::IssuePriority.find_by(name: item["priority"].to_s) || ::IssuePriority.default,
+                                 due_date: item["due"] && Date.parse(item["due"].to_s), parent: made[item["parent"]])
+          wp.save!(validate: false)
+          wp
+        end
+
+        def work_type(name)
+          ::Type.find_by(name:) || ::Type.create!(name:, position: ::Type.maximum(:position).to_i + 1, is_in_roadmap: true)
+        end
+
+        def work_status(name)
+          ::Status.find_by(name:) || ::Status.create!(name:, is_closed: %w[Done Closed].include?(name), position: ::Status.maximum(:position).to_i + 1)
+        end
 
         # The wiki pages of the twin (db/demo/wiki.yml): ways of working, the object guide and minutes. A page that
         # exists is kept; a page of a project the fixture does not hold is skipped and named in the report.
@@ -180,10 +222,11 @@ module OpenProject
           member.roles << role unless member.roles.include?(role)
         end
 
-        # One root work package that carries the project's work, so planniq's list shows the twin's progress.
+        # One root work package that carries the project's work, so planniq's list shows the twin's progress. It is
+        # closed, so it stays out of the open work items (its hours still count for progress).
         def progress(project, percent)
           wp = ::WorkPackage.new(project:, subject: "Work of #{project.name}", type: ::Type.order(:position).first,
-                                 status: ::Status.default || ::Status.first, author: ::User.system, priority: ::IssuePriority.default)
+                                 status: ::Status.where(is_closed: true).order(:position).first || ::Status.default, author: ::User.system, priority: ::IssuePriority.default)
           wp.save!(validate: false)
           remaining = 100 - percent.to_i
           wp.update_columns(estimated_hours: 100, remaining_hours: remaining, done_ratio: percent, derived_estimated_hours: 100,

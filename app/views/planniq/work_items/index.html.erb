@@ -1,0 +1,85 @@
+<%# The global Work items list as the twin's OpAllWorkItems draws it (change work-items): grouped by project, each
+    child one step in, views as pills, the filter in place of tabs. A row opens beside OpenProject's list. Thematiq's
+    components draw it; without thematiq a plain table shows the same rows. See OpenProject::Planniq::WorkItemsPage. %>
+<% html_title t("planniq.work_items.title") %>
+<% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
+<% views = OpenProject::Planniq::WorkItemRows::VIEWS %>
+
+<div class="planniq-projects planniq-work-items" data-test-selector="planniq-work-items">
+  <section class="planniq-projects__head">
+    <div>
+      <h1 class="planniq-projects__title"><%= t("planniq.work_items.title") %>
+        <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
+      <p class="planniq-projects__lead"><%= t("planniq.work_items.lead") %></p>
+    </div>
+    <div class="planniq-projects__actions">
+      <%= link_to t("planniq.projects.export"), planniq_work_items_export_path(format: :csv, view: @planniq_view), class: "Button Button--secondary Button--medium" %>
+      <%= link_to t("planniq.work_items.new"), new_work_package_path, class: "Button Button--primary Button--medium" %>
+    </div>
+  </section>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["open"], label: t("planniq.work_items.views.open"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["due_this_week"], label: t("planniq.work_items.views.due_this_week"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["overdue"], label: t("planniq.work_items.views.overdue"),
+                                                                advice: (t("planniq.work_items.insights.overdue_advice") if @planniq_counts["overdue"].positive?))) %>
+    <% end %>
+    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, views:
+          views.map { |name| { key: name, label: t("planniq.work_items.views.#{name}"), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
+          @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
+  <% end %>
+
+  <div class="planniq-projects__bar">
+    <div class="planniq-projects__tools">
+      <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.work_items.search") %>"
+             aria-label="<%= t("planniq.work_items.search") %>" data-planniq-search="#planniq-work-items-list">
+      <% if thematiq %>
+        <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
+                                                              facets: @planniq_facets)) %>
+      <% end %>
+    </div>
+    <div class="planniq-projects__tools">
+      <span class="planniq-projects__grouped"><%= t("planniq.work_items.grouped") %></span>
+    </div>
+  </div>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::ListTableComponent.new(
+          id: "planniq-work-items-list", label: t("planniq.work_items.title"), columns: planniq_work_item_columns,
+          rows: planniq_work_item_rows(@planniq_rows, @planniq_assignees), groups: planniq_work_item_groups(@planniq_groups))) %>
+  <% else %>
+    <table id="planniq-work-items-list" class="Box width-full">
+      <thead><tr><th>ID</th><% planniq_work_item_columns.each do |column| %><th><%= column[:label] %></th><% end %></tr></thead>
+      <tbody>
+        <% planniq_work_item_rows(@planniq_rows, @planniq_assignees).each do |row| %>
+          <tr data-filter-row>
+            <td>#<%= row[:id] %></td>
+            <td style="padding-left: <%= row[:level] * 34 %>px"><%= link_to row[:name], row[:href] %></td>
+            <% planniq_work_item_columns.drop(1).each do |column| %><td><%= row[:cells][column[:key]] %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <% if @planniq_total > @planniq_rows.length && @planniq_view == "open" %>
+    <p class="planniq-projects__lead"><%= t("planniq.work_items.limited", shown: @planniq_rows.length, total: @planniq_total) %></p>
+  <% end %>
+  <p><%= link_to t("planniq.work_items.advanced"), work_packages_path(query_props: "{}"), data: { turbo: false } %></p>
+</div>
+
+<%= nonced_javascript_tag do %>
+  (() => {
+    // Search on ID, subject and assignee, in the browser.
+    const search = document.querySelector('[data-planniq-search]');
+    const list = search && document.querySelector(search.dataset.planniqSearch);
+    if (!search || !list) return;
+    search.addEventListener('input', () => {
+      const words = search.value.trim().toLowerCase();
+      list.querySelectorAll('tbody tr[data-filter-row]').forEach((row) => {
+        row.classList.toggle('planniq-searched-out', words !== '' && !row.textContent.toLowerCase().includes(words));
+      });
+    });
+  })();
+<% end %>

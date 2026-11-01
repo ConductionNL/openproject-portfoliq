@@ -14,6 +14,29 @@ en:
       kanban_team_parent: "A Kanban team sits under a release train."
       project_parent: "A project cannot sit under a train, a team or a subproject."
       subproject_parent: "A subproject sits under a project."
+    work_items:
+      title: "Work items"
+      lead: "Work items of all your projects, whatever their way of working: goals and epics of the portfolio, features and stories from the trains, work packages and milestones from the classic projects, and the risks and decisions that go with them."
+      new: "New work item"
+      search: "Search by ID, subject or assignee"
+      grouped: "Grouped by project"
+      advanced: "Advanced list: OpenProject's own work package table"
+      limited: "Showing the first %{shown} of %{total} open work items. Use a view or the filter to narrow them."
+      views:
+        open: "All open"
+        mine: "Assigned to me"
+        due_this_week: "Due this week"
+        overdue: "Overdue"
+      insights:
+        overdue_advice: "Past their due date and still open."
+      columns:
+        project: "Project"
+        subject: "Subject"
+        type: "Type"
+        status: "Status"
+        assignee: "Assignee"
+        priority: "Priority"
+        due: "Due date"
     projects:
       title: "Projects"
       lead: "All projects you can see, in the portfolio they belong to. Every level is a project; the label says which."
