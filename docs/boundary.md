@@ -18,6 +18,8 @@ A test: if the work still makes sense in an OpenProject without portfolios, it i
 | Insights behind the sparkle, the AI disclosure | planniq, drawn in thematiq's style | The advice is content; the panel is a component |
 | Portfolio level (Scrum team, project, subproject), parent rules | planniq | Data and rules |
 | Classic project and Scrum team pages | planniq | Pages with content of their own |
+| Reports and Decisions | planniq | Community modules with content of their own |
+| Workflow editor, service desk | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0033) |
 | Portfolios, programs, solution and release trains, PI planning, value stream label, lean budget with guardrails, goals and key results, intake, resource management | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0016); thematiq styles the locked state |
 | Delivery: code, pipelines, packages, tests from Forgejo | planniq | An integration |
 | Global Boards, Timelines and Finances across projects | planniq | Queries across projects |
