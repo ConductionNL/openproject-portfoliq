@@ -17,7 +17,7 @@ A test: if the work still makes sense in an OpenProject without portfolios, it i
 | Tabs on every page that can be moved and keep their order | thematiq | A behaviour of a shared component, not of content |
 | Insights behind the sparkle, the AI disclosure | planniq, drawn in thematiq's style | The advice is content; the panel is a component |
 | Portfolio level (Scrum team, project, subproject), parent rules | planniq | Data and rules |
-| Scrum and Kanban team pages | planniq | Pages with content of their own |
+| Classic project and Scrum team pages | planniq | Pages with content of their own |
 | Portfolios, programs, solution and release trains, PI planning, value stream label, lean budget with guardrails, goals and key results, intake, resource management | neither: OpenProject Enterprise | Greyed with a lock without a token (ADR 0016); thematiq styles the locked state |
 | Delivery: code, pipelines, packages, tests from Forgejo | planniq | An integration |
 | Global Boards, Timelines and Finances across projects | planniq | Queries across projects |

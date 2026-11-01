@@ -1,6 +1,6 @@
 # openproject-planniq
 
-An OpenProject plugin with the business logic of the OpenProject twin: what the twin's screens show and OpenProject's Community edition does not have. Projects and long-lived Scrum and Kanban teams with a level and hierarchy rules, a way of working per project, and delivery from Forgejo next to the plan.
+An OpenProject plugin with the business logic of the OpenProject twin: what the twin's screens show and OpenProject's Community edition does not have. Classic projects with their subprojects and long-lived Scrum teams, with a level and hierarchy rules, and delivery from Forgejo next to the plan. In principle that is all OpenProject's Community edition has.
 
 Portfolio management (portfolios, programs, solution and release trains, PI planning, value streams, lean budgets, goals) and resource management are OpenProject's Enterprise offering. Planniq does not build them: without an Enterprise token they show greyed with a lock, and with one OpenProject's own features open ([ADR 0016](https://github.com/Giplat/OPschermen/blob/main/docs/adr/0016-build-on-openproject-17-community.md)).
 
