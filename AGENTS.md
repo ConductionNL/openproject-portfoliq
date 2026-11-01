@@ -15,7 +15,7 @@ When the screen and the spec disagree, the screen wins: correct the spec in the 
 
 ## While you write code
 
-- One change per branch: `feat/<change-name>`. The pull request names the change and the screens.
+- One change per branch: `feat/<change-name>`. When every test passes, merge it into `main` with `--no-ff` and push to `origin`; there is no pull request.
 - Use OpenProject's own extension points: the plugin's `register` block, the menu API, view hooks, Primer view components, project custom fields and work package types. Prefer them to a core patch. A core patch needs an ADR and a checksum guard, as thematiq's `core_guard.rb` does.
 - No colours, fonts, radii or sizes in this plugin. That is thematiq's.
 - All text a user reads goes in `config/locales/`, in the words of the screen.
@@ -23,7 +23,7 @@ When the screen and the spec disagree, the screen wins: correct the spec in the 
 
 ## When the change is built
 
-1. Compare the result with each named screen and list the differences in the pull request.
+1. Compare the result with each named screen and list the differences in the merge commit.
 2. Tick the tasks of the change in the design repository, and archive the change there with `openspec archive <name>`, so its specs describe what was built.
 
 ## Writing style
