@@ -21,11 +21,14 @@ module OpenProject
         require "open_project/planniq/attributes"
         require "open_project/planniq/project_rules"
         require "open_project/planniq/new_project_flow"
+        require "open_project/planniq/project_rows"
+        require "open_project/planniq/projects_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
         project.include(OpenProject::Planniq::ProjectRules) unless project.include?(OpenProject::Planniq::ProjectRules)
         OpenProject::Planniq::NewProjectFlow.install!
+        OpenProject::Planniq::ProjectsPage.install!
       end
 
       config.after_initialize do

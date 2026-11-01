@@ -47,7 +47,8 @@ module OpenProject
           return if params[:workspace_type].to_s != "project"
           return if %i[step template_id planniq].any? { |key| params[key].present? }
 
-          redirect_to planniq_new_project_path(parent_id: params[:parent_id])
+          # Projects with the New project dialog open (change projects-list).
+          redirect_to projects_path(new: 1, parent_id: params[:parent_id].presence)
         end
 
         def planniq_hold_choice

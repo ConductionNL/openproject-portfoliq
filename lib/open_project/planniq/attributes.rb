@@ -2,17 +2,19 @@
 
 module OpenProject
   module Planniq
-    # The two project attributes planniq owns (ADR 0017): Portfolio level and Way of working, list attributes active
-    # for every workspace, in a section of their own. Planniq finds them, and each of their values, by the ids it keeps
+    # The project attributes planniq owns (ADR 0017, ADR 0024): Portfolio level and Way of working, list attributes
+    # active for every workspace, and Lead, a user (change projects-list), in a section of their own. Planniq finds them, and each of their values, by the ids it keeps
     # in its plugin settings under fixed keys, never by name, so an administrator may rename or translate them.
     #
     #   level_field, level_options: { "release_train" => <custom option id>, ... }
     #   way_field,   way_options:   { "scrum" => <custom option id>, ... }
+    #   lead_field
     module Attributes
       FIELDS = {
         level: { name: "Portfolio level", values: Hierarchy::LEVELS.to_h { |key| [key, Hierarchy.label(key)] } },
         way: { name: "Way of working", values: WaysOfWorking::WAYS.to_h { |way| [way.key, way.label] } }
       }.freeze
+      LEAD = "Lead"
       SECTION = "Way of working and level"
 
       class << self
@@ -27,6 +29,7 @@ module OpenProject
             settings["#{key}_field"] = field.id
             settings["#{key}_options"] = options_for(field, settings["#{key}_options"] || {}, spec[:values])
           end
+          settings["lead_field"] = (field_for(settings, :lead) || create_field(LEAD, section, format: "user")).id
           write(settings)
           settings
         end
@@ -46,6 +49,14 @@ module OpenProject
           return project.workspace_type.to_sym if %w[portfolio program].include?(project.workspace_type.to_s)
 
           value_key(project, :level, settings)
+        end
+
+        # The id of the lead of a workspace, or nil.
+        def lead_id(project, settings = read)
+          id = settings["lead_field"]
+          return if id.blank?
+
+          project.custom_field_values.find { |v| v.custom_field_id == id }&.value.presence&.to_i
         end
 
         # Sets the option of a field on an unsaved or saved workspace.
@@ -74,8 +85,8 @@ module OpenProject
           ::ProjectCustomField.find_by(id: settings["#{key}_field"])
         end
 
-        def create_field(name, section)
-          ::ProjectCustomField.create!(name:, field_format: "list", is_for_all: true, is_required: false,
+        def create_field(name, section, format: "list")
+          ::ProjectCustomField.create!(name:, field_format: format, is_for_all: true, is_required: false,
                                        multi_value: false, admin_only: false, project_custom_field_section: section)
         end
 
