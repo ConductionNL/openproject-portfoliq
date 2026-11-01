@@ -22,6 +22,9 @@ en:
       switches_on: "This switches on"
       continue: "Continue"
       cancel: "Cancel"
+      parent: "Parent"
+      no_parent: "None, at the top"
+      invalid: "That combination cannot be created. Pick what to create and a way of working that fits it."
       create:
         portfolio: "Create portfolio"
         project: "Create project"

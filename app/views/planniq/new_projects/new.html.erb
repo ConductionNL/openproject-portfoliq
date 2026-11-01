@@ -1,0 +1,87 @@
+<%# The first page of New project, as the twin's OpCreateProject draws it: what you create, the way of working that
+    fits it, and what it switches on. Continue sends the person to OpenProject's own wizard. The script only filters the
+    ways of working and the summary; without it every way shows and the server still checks the choice. %>
+<% html_title t("planniq.new_project.title") %>
+<%= render(Primer::OpenProject::PageHeader.new) do |header| %>
+  <% header.with_title { t("planniq.new_project.title") } %>
+<% end %>
+
+<%= form_tag(planniq_new_project_path, method: :post, id: "planniq-new-project", class: "planniq-new-project") do %>
+  <%= hidden_field_tag :parent_id, @parent_id if @parent_id.present? %>
+
+  <fieldset class="planniq-new-project--choices">
+    <legend class="planniq-new-project--legend"><%= t("planniq.new_project.what") %></legend>
+    <% @choices.each do |choice| %>
+      <label class="planniq-new-project--choice">
+        <%= radio_button_tag :choice, choice.key, choice.key == :project, data: { planniq_choice: choice.key } %>
+        <span><strong><%= choice.label %></strong><span class="planniq-new-project--help"><%= choice.help %></span></span>
+      </label>
+    <% end %>
+  </fieldset>
+
+  <div class="planniq-new-project--portfolio" data-planniq-only="portfolio">
+    <label for="portfolio_level"><%= t("planniq.new_project.portfolio_level") %></label>
+    <%= select_tag :portfolio_level, options_for_select([["Portfolio", "portfolio"], ["Program", "program"], ["Solution train", "solution_train"]]) %>
+  </div>
+
+  <fieldset class="planniq-new-project--ways">
+    <legend class="planniq-new-project--legend"><%= t("planniq.new_project.way") %></legend>
+    <% @ways.each do |way| %>
+      <label class="planniq-new-project--way" data-planniq-fits="<%= way.choices.join(" ") %>">
+        <%= radio_button_tag :way, way.key, way.key == :waterfall %>
+        <span>
+          <span class="planniq-new-project--family"><%= way.family %></span>
+          <strong><%= way.label %></strong>
+          <span class="planniq-new-project--help"><%= way.help %></span>
+          <span class="planniq-new-project--summary" hidden><%= t("planniq.new_project.switches_on") %>: <%= way.summary.join(", ") %></span>
+        </span>
+      </label>
+    <% end %>
+  </fieldset>
+
+  <% if @parents.any? %>
+    <div class="planniq-new-project--parent">
+      <label for="parent_id_select"><%= t("planniq.new_project.parent") %></label>
+      <%= select_tag :parent_id, options_for_select([[t("planniq.new_project.no_parent"), ""]] + @parents.map { |p| [p.name, p.id] }, @parent_id),
+                     id: "parent_id_select" %>
+    </div>
+  <% end %>
+
+  <div class="planniq-new-project--actions">
+    <%= link_to t("planniq.new_project.cancel"), projects_path, class: "Button Button--secondary" %>
+    <button type="submit" class="Button Button--primary" data-planniq-submit
+            data-labels="<%= { portfolio: t("planniq.new_project.create.portfolio"), project: t("planniq.new_project.create.project"),
+                               team: t("planniq.new_project.create.team"), subproject: t("planniq.new_project.create.subproject") }.to_json %>">
+      <%= t("planniq.new_project.continue") %>
+    </button>
+  </div>
+<% end %>
+
+<%= nonced_javascript_tag do %>
+  (() => {
+    const form = document.getElementById('planniq-new-project');
+    if (!form) { return; }
+    const submit = form.querySelector('[data-planniq-submit]');
+    const labels = JSON.parse(submit.dataset.labels || '{}');
+    const update = () => {
+      const choice = form.querySelector('input[name="choice"]:checked')?.value;
+      let selectedFits = false;
+      form.querySelectorAll('[data-planniq-fits]').forEach((row) => {
+        const fits = row.dataset.planniqFits.split(' ').includes(choice);
+        row.hidden = !fits;
+        const input = row.querySelector('input');
+        input.disabled = !fits;
+        if (fits && input.checked) { selectedFits = true; }
+        row.querySelector('.planniq-new-project--summary').hidden = !(fits && input.checked);
+      });
+      if (!selectedFits) {
+        const first = form.querySelector('[data-planniq-fits]:not([hidden]) input');
+        if (first) { first.checked = true; first.closest('label').querySelector('.planniq-new-project--summary').hidden = false; }
+      }
+      form.querySelectorAll('[data-planniq-only]').forEach((el) => { el.hidden = el.dataset.planniqOnly !== choice; });
+      if (labels[choice]) { submit.textContent = labels[choice]; }
+    };
+    form.addEventListener('change', update);
+    update();
+  })();
+<% end %>
