@@ -21,3 +21,14 @@ namespace :planniq do
     puts "Portfolio level and Way of working are in place; #{count} workspaces got a level."
   end
 end
+
+namespace :planniq do
+  desc "Fills an empty instance with the twin's example organisation: rake planniq:demo[schleswig_holstein] or " \
+       "planniq:demo[european_commission]; FORCE=1 adds it to an instance that already holds projects"
+  task :demo, [:organisation] => :environment do |_task, args|
+    organisation = args[:organisation].presence || "schleswig_holstein"
+    OpenProject::Planniq::Demo.run!(organisation, force: ENV["FORCE"] == "1").each { |line| puts line }
+  rescue OpenProject::Planniq::Demo::Refused => e
+    abort e.message
+  end
+end

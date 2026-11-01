@@ -1,0 +1,40 @@
+# The example organisation European Commission, taken once from the twin's OpEcProjects (change demo-data).
+# Read by rake planniq:demo. IDs are the twin's; a portfolio is OpenProject's workspace type portfolio.
+organisation: "European Commission"
+portfolios:
+  - { id: 11, name: "Digital Commission", owner: null, dg: "DIGIT" }
+  - { id: 12, name: "Cloud and data centres", owner: null, dg: "DIGIT" }
+  - { id: 21, name: "Customs union IT", owner: null, dg: "TAXUD" }
+  - { id: 31, name: "Health data", owner: null, dg: "SANTE" }
+  - { id: 91, name: "Web and communication", owner: null, dg: "COMM" }
+projects:
+  - { id: 201, name: "Corporate services ART", parent: 11, level: "release_train", way: "safe", dg: "DIGIT", lead: "Katarzyna Nowak", role: "Release train engineer", status: "on_track", progress: 62, finish: "2027-01-15", note: "value stream Corporate services · guardrail € 14.8m · 6 teams of 6 DGs · PI 26.4" }
+  - { id: 211, name: "EU Login", parent: 201, level: "scrum_team", way: "scrum", dg: "DIGIT", lead: "Jan Vermeulen", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 212, name: "Payments", parent: 201, level: "scrum_team", way: "scrum", dg: "BUDG", lead: "Sofie Claes", role: "Product owner", status: "at_risk", progress: null, finish: null, note: "Sprint 3 extended to 20 November" }
+  - { id: 213, name: "HR self-service", parent: 201, level: "scrum_team", way: "scrum", dg: "HR", lead: "Ana Ferreira", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 3 weeks" }
+  - { id: 214, name: "Data platform", parent: 201, level: "scrum_team", way: "scrum", dg: "CNECT", lead: "Matteo Rossi", role: "Product owner", status: "at_risk", progress: null, finish: null, note: "A sprint change waits for approval" }
+  - { id: 215, name: "Grants portal", parent: 201, level: "project", way: "pm2agile", dg: "RTD", lead: "Elena Popescu", role: "Project manager", status: "on_track", progress: 40, finish: "2027-06-30", note: "Executing phase, sprints of 2 weeks" }
+  - { id: 216, name: "Translation tools", parent: 201, level: "scrum_team", way: "kanban", dg: "DGT", lead: "Lukas Schmid", role: "Service owner", status: "on_track", progress: null, finish: null, note: "Continuous flow, WIP 4 of 5" }
+  - { id: 202, name: "Customs ART", parent: 11, level: "release_train", way: "safe", dg: "TAXUD", lead: "Nikos Papadakis", role: "Release train engineer", status: "on_track", progress: 68, finish: "2027-01-15", note: "value stream Customs for traders · guardrail € 11.2m · 8 teams · PI 26.4" }
+  - { id: 221, name: "Trader portal", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Eva Lindgren", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 222, name: "Declarations", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Marco Ferri", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 223, name: "Risk engine", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Jens Larsen", role: "Product owner", status: "at_risk", progress: null, finish: null, note: "Asks to shorten Sprint 6" }
+  - { id: 224, name: "Guarantees", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Agnieszka Lis", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 1 week" }
+  - { id: 225, name: "Transit", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Johan Smit", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Starts its sprints on Wednesdays" }
+  - { id: 226, name: "Notices", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Léa Fontaine", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Starts its sprints on Wednesdays" }
+  - { id: 227, name: "Data exchange", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Stefan Ionescu", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 228, name: "Customs API", parent: 202, level: "scrum_team", way: "scrum", dg: "TAXUD", lead: "Rui Costa", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 203, name: "Health data ART", parent: 11, level: "release_train", way: "safe", dg: "SANTE", lead: "Birgit Hofer", role: "Release train engineer", status: "at_risk", progress: 51, finish: "2027-01-15", note: "value stream Health data for citizens · guardrail € 8.6m · 5 teams · PI 26.4" }
+  - { id: 231, name: "Exchange", parent: 203, level: "scrum_team", way: "scrum", dg: "SANTE", lead: "Sara Lindqvist", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 232, name: "Records", parent: 203, level: "scrum_team", way: "scrum", dg: "SANTE", lead: "Pavel Horák", role: "Product owner", status: "at_risk", progress: null, finish: null, note: "Waits for hall B in Luxembourg" }
+  - { id: 233, name: "Patient summary", parent: 203, level: "scrum_team", way: "scrum", dg: "SANTE", lead: "Noor Hassan", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 3 weeks" }
+  - { id: 234, name: "Registries", parent: 203, level: "scrum_team", way: "scrum", dg: "SANTE", lead: "Lotte Peeters", role: "Product owner", status: "on_track", progress: null, finish: null, note: "Sprints of 2 weeks" }
+  - { id: 235, name: "Analytics", parent: 203, level: "scrum_team", way: "kanban", dg: "SANTE", lead: "Ivan Petrov", role: "Service owner", status: "on_track", progress: null, finish: null, note: "Continuous flow, WIP 3 of 4" }
+  - { id: 310, name: "EU audit trail", parent: 11, level: "project", way: "pm2", dg: "DIGIT", lead: "Marta Silva", role: "Project manager", status: "on_track", progress: 18, finish: "2027-09-30", note: "Planning phase, gate Ready for executing on 30 November" }
+  - { id: 314, name: "Agile coaching for the DGs", parent: 11, level: "project", way: "kanban", dg: "DIGIT", lead: "Frank Meyer", role: "Project manager", status: "on_track", progress: 55, finish: "2026-12-31", note: "Coaches and training for teams joining a train" }
+  - { id: 311, name: "Data centre Luxembourg move", parent: 12, level: "project", way: null, dg: "DIGIT", lead: "Jean Muller", role: "Project manager", status: "off_track", progress: 58, finish: "2027-03-31", note: "Acceptance of hall B on 15 December" }
+  - { id: 321, name: "Hall B fit-out", parent: 311, level: "subproject", way: null, dg: "DIGIT", lead: "Jean Muller", role: "Project manager", status: "off_track", progress: 70, finish: "2026-12-15", note: "Contractor late with the power supply" }
+  - { id: 312, name: "Customs data model 2027", parent: 21, level: "project", way: "pm2", dg: "TAXUD", lead: "Ilse Vos", role: "Project manager", status: "on_track", progress: 85, finish: "2027-01-08", note: "Gate Ready for closing on 8 January" }
+  - { id: 322, name: "Customs decisions portal", parent: 21, level: "project", way: "pm2", dg: "TAXUD", lead: "Paolo Bianchi", role: "Project owner", status: "at_risk", progress: 44, finish: "2027-10-29", note: "Executing, two member states late" }
+  - { id: 330, name: "Patient summary exchange pilot", parent: 31, level: "project", way: "pm2agile", dg: "SANTE", lead: "Sara Lindqvist", role: "Project manager", status: "at_risk", progress: 30, finish: "2027-03-31", note: "Sprints in the executing phase, six countries" }
+  - { id: 313, name: "Web presence renewal", parent: 91, level: "project", way: "pm2agile", dg: "COMM", lead: "Sophie Martin", role: "Project manager", status: "on_track", progress: 55, finish: "2027-06-30", note: "Release 2 on 9 December" }

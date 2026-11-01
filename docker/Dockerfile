@@ -1,4 +1,4 @@
-# Development image: OpenProject with this plugin installed.
+# OpenProject with this plugin installed: a development image, and with --target production the twin's image.
 # Build from the repository root: docker build -f docker/Dockerfile -t openproject-planniq:dev .
 # See https://www.openproject.org/docs/installation-and-operations/installation/docker/ ("Using this container with custom plugins").
 #
@@ -18,6 +18,12 @@ COPY . /app/custom-plugins/openproject-planniq
 COPY docker/Gemfile.plugins.both /app/Gemfile.plugins
 
 RUN bundle config unset deployment && bundle install && bundle config set deployment 'true'
+
+# The production image of the twin (change demo-data): the same as "both", with labels. Nothing is seeded at build
+# time; docs/production.md says how to start it and fill it with an example organisation.
+FROM both AS production
+
+LABEL org.opencontainers.image.title="OpenProject twin"       org.opencontainers.image.description="OpenProject 17.9.1 with openproject-thematiq (look) and openproject-planniq (logic)"       org.opencontainers.image.source="https://github.com/Giplat/planniq"
 
 # Planniq alone. It stays the last stage, so a build without --target gives this image.
 FROM base AS planniq

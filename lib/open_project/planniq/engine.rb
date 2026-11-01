@@ -23,6 +23,7 @@ module OpenProject
         require "open_project/planniq/new_project_flow"
         require "open_project/planniq/project_rows"
         require "open_project/planniq/projects_page"
+        require "open_project/planniq/demo"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
