@@ -90,6 +90,14 @@ module OpenProject
             by_score: (1..5).to_h { |s| [s, votes.count(s)] } }
         end
 
+        # The train's predictability (OpReleaseTrain): the actual business value of the committed objectives that have
+        # one, against what was planned for them, in percent; nil before any is scored.
+        def predictability(objectives)
+          scored = objectives.select { |o| o[:committed] && o[:planned].to_i.positive? && !o[:actual].nil? }
+          planned = scored.sum { |o| o[:planned].to_i }
+          planned.positive? ? (100.0 * scored.sum { |o| o[:actual].to_i } / planned).round : nil
+        end
+
         # What a sprint change does: { start:, finish:, past_pi_end:, too_big:, late: [dependencies], capacity: }.
         # sprint: { start:, finish:, capacity: }; dependencies: [{ name:, needed_by: }] that wait for this sprint.
         def change(sprint, kind:, days:, pi_end: nil, dependencies: [])

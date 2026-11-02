@@ -1,7 +1,11 @@
-<%# A train's own page as OpReleaseTrain and OpSolutionTrain draw it (change trains-and-pi): its PI and iteration, its
-    Scrum teams with their running sprint, PI objectives with business value, the features of the PI (the ART
-    backlog) and milestones; a solution train lists its release trains and capabilities. %>
+<%# A train's own page as OpReleaseTrain and OpSolutionTrain draw it (change trains-and-pi, ADR 0039): the head with
+    its PI and iteration, PI planner and a new team; four tiles; then two columns. On the left the Scrum teams as cards
+    with their velocity, sprint load and members, the PI objectives with business value, and the features of the PI
+    (the ART backlog); on the right the train's attributes, its place in the hierarchy and its milestones. A solution
+    train lists its release trains and capabilities. %>
 <% d = @planniq_train %>
+<% pi = OpenProject::Planniq::Pi %>
+<% solution = d[:kind] == :solution_train %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-train" data-test-selector="planniq-train">
   <% chips = [(["#{d[:pi].name}", (t("planniq.pi.iteration", name: d[:iteration]) if d[:iteration])].compact.join(" · ") if d[:pi]),
@@ -9,71 +13,145 @@
                        class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
   <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
                         description: (format_text(@project.description) if @project.description.present?)) do %>
-    <%= link_to t("planniq.pi.team_members"), project_members_path(@project), class: "button" %>
-    <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button -primary" %>
+    <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button" %>
+    <% if User.current.allowed_in_project?(:add_subprojects, @project) %>
+      <%= link_to "+ #{t(solution ? "planniq.pi.new_train" : "planniq.pi.new_team")}", planniq_new_project_path(parent_id: @project.id), class: "button -primary" %>
+    <% end %>
   <% end %>
 
-  <% if d[:iterations].any? %>
-    <ol class="planniq-frame__phases planniq-train__iterations" aria-label="<%= d[:pi].name %>">
-      <% d[:iterations].each do |it| %>
-        <li class="planniq-phase <%= "planniq-phase--current" if it[:name] == d[:iteration] %> <%= "planniq-phase--done" if it[:finish] < Date.today %>" <%= "aria-current=step" if it[:name] == d[:iteration] %>>
-          <strong class="planniq-phase__name"><%= it[:name] %></strong><span class="planniq-phase__dates"><%= planniq_date_range(it[:start], it[:finish]) %></span>
-        </li>
-      <% end %>
-    </ol>
-  <% end %>
+  <% done = d[:features].count { |f| f[:wp].status&.is_closed } %>
+  <% predictability = pi.predictability(d[:objectives]) %>
+  <% people = d[:teams].sum { |c| c[:member_count] } %>
+  <div class="planniq-tiles planniq-train__tiles">
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= d[:pi]&.name || t("planniq.pi.no_pi_short") %></span>
+      <strong class="planniq-tile__value"><%= d[:features].any? ? "#{done * 100 / d[:features].length} %" : "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.pi.progress_note", done:, count: d[:features].length) %><%= " · #{t("planniq.pi.iteration", name: d[:iteration])}" if d[:iteration] %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.pi.predictability_label") %></span>
+      <strong class="planniq-tile__value"><%= predictability ? "#{predictability} %" : "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.pi.predictability_note") %></span></div>
+    <% if solution %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.pi.release_trains") %></span><strong class="planniq-tile__value"><%= d[:trains].length %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.pi.trains_note") %></span></div>
+    <% else %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.pi.teams") %></span><strong class="planniq-tile__value"><%= d[:teams].length %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.pi.people", count: people) %></span></div>
+    <% end %>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t(d[:kind] == :solution_train ? "planniq.pi.capabilities_tile" : "planniq.pi.features_tile") %></span>
+      <strong class="planniq-tile__value"><%= d[:features].length %></strong>
+      <span class="planniq-tile__note"><%= d[:pi] ? planniq_date_range(d[:pi].start_date, d[:pi].end_date) : "" %></span></div>
+  </div>
 
-  <% if d[:trains].any? %>
-    <section class="planniq-card" data-test-selector="planniq-train-trains">
-      <h2 class="planniq-card__title"><%= t("planniq.pi.release_trains") %></h2>
-      <ul class="planniq-list"><% d[:trains].each do |train| %><li><%= link_to train.name, project_path(train) %></li><% end %></ul>
-    </section>
-  <% end %>
-
-  <section class="planniq-card" data-test-selector="planniq-train-teams">
-    <h2 class="planniq-card__title"><%= t("planniq.pi.teams") %> <span class="planniq-tabs__count"><%= d[:teams].length %></span></h2>
-    <% if d[:teams].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_teams") %></p><% end %>
-    <div class="planniq-cards">
-      <% d[:teams].each do |c| %>
-        <article class="planniq-train__team">
-          <h3 class="planniq-train__team-name"><%= link_to c[:team].name, project_path(c[:team]) %></h3>
-          <% if c[:sprint] %>
-            <p class="planniq-list__meta"><%= c[:sprint].name %> · <%= planniq_date_range(c[:sprint].start_date, c[:sprint].finish_date) %></p>
-            <p class="planniq-train__load planniq-load--<%= OpenProject::Planniq::Agile.load_state(c[:points][:planned], c[:capacity]) %>">
-              <%= c[:capacity] ? t("planniq.agile.points_of_capacity", points: c[:points][:planned], capacity: c[:capacity]) : planniq_points(c[:points][:planned]) %></p>
-            <% if c[:goal].present? %><p class="planniq-sprint__goal"><%= c[:goal] %></p><% end %>
-          <% else %>
-            <p class="planniq-card__empty"><%= t("planniq.agile.no_running_sprint") %></p>
+  <div class="planniq-train__columns">
+    <div class="planniq-train__main">
+      <% if solution %>
+        <section class="planniq-card" data-test-selector="planniq-train-trains">
+          <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.pi.release_trains") %> <span class="planniq-tabs__count"><%= d[:trains].length %></span></h2>
+            <span class="planniq-list__meta"><%= t("planniq.pi.trains_note") %></span></div>
+          <% if d[:trains].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_trains") %></p><% else %>
+            <ul class="planniq-home__items">
+              <% d[:trains].each do |train| %>
+                <li class="planniq-home__item"><span class="planniq-home__initials" aria-hidden="true"><%= train.name.to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
+                  <span class="planniq-home__what"><%= link_to train.name, project_path(train), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= OpenProject::Planniq::Hierarchy.label(:release_train) %></span></span></li>
+              <% end %>
+            </ul>
           <% end %>
-          <p class="planniq-list__meta"><%= c[:members].map { |m| m.principal.name }.join(", ") %><%= " +#{c[:member_count] - 5}" if c[:member_count] > 5 %></p>
-        </article>
+        </section>
       <% end %>
+
+      <% if !solution || d[:teams].any? %>
+      <section class="planniq-card" data-test-selector="planniq-train-teams">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.pi.teams") %> <span class="planniq-tabs__count"><%= d[:teams].length %></span></h2>
+          <span class="planniq-list__meta"><%= t("planniq.pi.teams_note") %></span></div>
+        <% if d[:teams].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_teams") %></p><% end %>
+        <div class="planniq-train__teams">
+          <% d[:teams].each do |c| %>
+            <article class="planniq-train__team">
+              <span class="planniq-train__team-head">
+                <span class="planniq-home__initials" aria-hidden="true"><%= c[:team].name.to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
+                <span class="planniq-home__what"><%= link_to c[:team].name, project_path(c[:team]), class: "planniq-home__subject planniq-train__team-name" %>
+                  <span class="planniq-list__meta"><%= t("planniq.pi.team_line", count: c[:member_count]) %></span></span>
+              </span>
+              <div class="planniq-train__figures">
+                <span><span class="planniq-tile__label"><%= t("planniq.agile.velocity") %></span><strong><%= c[:velocity] || "–" %></strong></span>
+                <span class="planniq-load--<%= c[:points] ? OpenProject::Planniq::Agile.load_state(c[:points][:planned], c[:capacity]) : "none" %>"><span class="planniq-tile__label"><%= t("planniq.pi.sprint_load") %></span>
+                  <strong class="planniq-tile__value"><%= c[:points] ? (c[:capacity] ? t("planniq.pi.of", points: c[:points][:planned], capacity: c[:capacity]) : c[:points][:planned]) : "–" %></strong></span>
+                <span><span class="planniq-tile__label"><%= t("planniq.agile.done") %></span><strong><%= c[:points] ? c[:points][:done] : "–" %></strong></span>
+              </div>
+              <% if c[:sprint] %>
+                <p class="planniq-train__sprint"><%= c[:sprint].name %>, <%= planniq_date_range(c[:sprint].start_date, c[:sprint].finish_date) %><%= " · #{c[:goal]}" if c[:goal].present? %></p>
+              <% else %>
+                <p class="planniq-card__empty"><%= t("planniq.agile.no_running_sprint") %></p>
+              <% end %>
+              <ul class="planniq-people planniq-train__members">
+                <% c[:members].each do |m| %>
+                  <li class="planniq-lead"><%= avatar(m.principal, size: "mini", hide_name: true, hover_card: { active: false }) %>
+                    <span class="planniq-lead__text"><span class="planniq-lead__name"><%= m.principal.name %></span><span class="planniq-lead__role"><%= m.roles.map(&:name).join(", ") %></span></span></li>
+                <% end %>
+              </ul>
+              <%= link_to t("planniq.agile.team_backlog"), project_backlogs_backlog_path(c[:team]) %>
+            </article>
+          <% end %>
+        </div>
+      </section>
+      <% end %>
+
+      <section class="planniq-card planniq-card--table" data-test-selector="planniq-train-objectives">
+        <div class="planniq-card__head planniq-train__table-head"><h2 class="planniq-card__title"><%= d[:pi] ? t("planniq.pi.objectives", pi: d[:pi].name) : t("planniq.pi.objectives_plain") %></h2>
+          <span class="planniq-list__meta"><%= t("planniq.pi.objectives_note") %></span></div>
+        <%= render "planniq/pi/objectives", objectives: d[:objectives] %>
+      </section>
+
+      <section class="planniq-card planniq-card--table" data-test-selector="planniq-train-features">
+        <div class="planniq-card__head planniq-train__table-head"><h2 class="planniq-card__title"><%= d[:pi] ? t(solution ? "planniq.pi.capabilities" : "planniq.pi.features", pi: d[:pi].name) : t(solution ? "planniq.pi.capabilities_tile" : "planniq.pi.features_tile") %> <span class="planniq-tabs__count"><%= d[:features].length %></span></h2>
+          <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project) %></div>
+        <% if d[:features].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
+          <table class="planniq-subprojects">
+            <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.pi.epic") %></th><th><%= t("planniq.pi.team") %></th><th><%= t("planniq.pi.when") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+            <tbody><% d[:features].each do |f| %>
+              <tr><td class="planniq-portfolio__id"><%= link_to "##{f[:wp].id}", work_package_path(f[:wp]) %></td><td><%= link_to f[:wp].subject, work_package_path(f[:wp]), class: "planniq-home__subject" %></td>
+                <td><%= f[:wp].parent ? link_to(f[:wp].parent.subject, work_package_path(f[:wp].parent)) : "–" %></td>
+                <td><%= f[:wp].project&.name %></td><td><%= f[:iteration] || format_date(f[:wp].due_date) %></td><td><%= planniq_status_pill(f[:wp].status&.name) %></td></tr>
+            <% end %></tbody>
+          </table>
+        <% end %>
+      </section>
     </div>
-  </section>
 
-  <section class="planniq-card" data-test-selector="planniq-train-objectives">
-    <h2 class="planniq-card__title"><%= t("planniq.pi.objectives", pi: d[:pi]&.name) %></h2>
-    <%= render "planniq/pi/objectives", objectives: d[:objectives] %>
-  </section>
+    <aside class="planniq-train__side">
+      <section class="planniq-card" data-test-selector="planniq-train-attributes">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.attributes") %></h2>
+        <dl class="planniq-overview__facts">
+          <dt><%= t("planniq.pi.level") %></dt><dd><%= OpenProject::Planniq::Hierarchy.label(d[:kind]) %></dd>
+          <% if @project.parent&.visible? %><dt><%= t("planniq.pi.parent") %></dt><dd><%= link_to @project.parent.name, project_path(@project.parent) %></dd><% end %>
+          <% if d[:pi] %><dt><%= t("planniq.pi.cadence") %></dt><dd><%= t("planniq.pi.cadence_value", count: d[:iterations].length) %></dd>
+            <dt><%= t("planniq.pi.this_pi") %></dt><dd><%= planniq_date_range(d[:pi].start_date, d[:pi].end_date) %></dd><% end %>
+          <% if d[:stream] %><dt><%= t("planniq.pi.value_stream") %></dt><dd><%= d[:stream] %></dd><% end %>
+        </dl>
+      </section>
 
-  <div class="planniq-cards">
-    <section class="planniq-card" data-test-selector="planniq-train-features">
-      <h2 class="planniq-card__title"><%= t(d[:kind] == :solution_train ? "planniq.pi.capabilities" : "planniq.pi.features", pi: d[:pi]&.name) %> <span class="planniq-tabs__count"><%= d[:features].length %></span></h2>
-      <% if d[:features].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
-        <table class="planniq-subprojects">
-          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.pi.team") %></th><th><%= t("planniq.pi.when") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
-          <tbody><% d[:features].each do |f| %>
-            <tr><td>#<%= f[:wp].id %></td><td><%= link_to f[:wp].subject, work_package_path(f[:wp]) %><% if f[:wp].parent %><br><span class="planniq-list__meta"><%= f[:wp].parent.subject %></span><% end %></td>
-              <td><%= f[:wp].project&.name %></td><td><%= f[:iteration] || format_date(f[:wp].due_date) %></td><td><%= planniq_status_pill(f[:wp].status&.name) %></td></tr>
-          <% end %></tbody>
-        </table>
-      <% end %>
-    </section>
-    <section class="planniq-card" data-test-selector="planniq-train-milestones">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.milestones") %></h2>
-      <% if d[:milestones].empty? %><p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p><% else %>
-        <ul class="planniq-list"><% d[:milestones].each do |m| %><li class="planniq-home__row"><span><%= link_to m.subject, work_package_path(m) %> <span class="planniq-list__meta"><%= m.project&.name %></span></span><span><%= format_date(m.due_date) %></span></li><% end %></ul>
-      <% end %>
-    </section>
+      <section class="planniq-card" data-test-selector="planniq-train-hierarchy">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.hierarchy") %></h2>
+        <ul class="planniq-train__tree">
+          <% @project.ancestors.select(&:visible?).each_with_index do |a, i| %>
+            <li style="--planniq-depth: <%= i %>"><%= link_to a.name, project_path(a) %></li>
+          <% end %>
+          <% depth = @project.ancestors.select(&:visible?).length %>
+          <li class="planniq-train__here" style="--planniq-depth: <%= depth %>" aria-current="page"><%= @project.name %></li>
+          <% d[:teams].each do |c| %><li style="--planniq-depth: <%= depth + 1 %>"><%= link_to c[:team].name, project_path(c[:team]) %></li><% end %>
+        </ul>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-train-milestones">
+        <h2 class="planniq-card__title"><%= t("planniq.overview.milestones") %></h2>
+        <% if d[:milestones].empty? %><p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p><% else %>
+          <ul class="planniq-home__items">
+            <% d[:milestones].each do |m| %>
+              <li class="planniq-home__item"><span class="planniq-home__day-block"><span><%= l(m.due_date, format: "%b").upcase %></span><strong><%= m.due_date.day %></strong></span>
+                <span class="planniq-home__what"><%= link_to m.subject, work_package_path(m), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= m.project&.name %></span></span></li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+    </aside>
   </div>
 </div>

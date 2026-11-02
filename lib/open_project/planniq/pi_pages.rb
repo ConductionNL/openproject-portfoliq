@@ -140,7 +140,7 @@ module OpenProject
           points = sprint ? Agile.sprint_points(sprint.work_packages_for(team).includes(:status).map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } }) : nil
           members = ::Member.where(project: team, entity_id: nil).includes(:principal, :roles).to_a.select { |m| m.principal.is_a?(::User) }
           { team:, sprint:, goal: sprint&.goal_text_for(team), points:, capacity: note&.capacity,
-            members: members.first(5), member_count: members.length }
+            members: members.first(5), member_count: members.length, velocity: AgilePages.sprints(team)[:velocity] }
         end
 
         def sprints_of(team)

@@ -57,6 +57,14 @@ class PiTest < Minitest::Test
     assert_nil P.confidence([])[:average]
   end
 
+  def test_predictability_counts_the_scored_committed_objectives
+    list = [{ committed: true, planned: 10, actual: 9 }, { committed: true, planned: 10, actual: 8 },
+            { committed: true, planned: 10, actual: nil }, { committed: false, planned: 6, actual: 6 }]
+    assert_equal 85, P.predictability(list)
+    assert_nil P.predictability([{ committed: true, planned: 10, actual: nil }])
+    assert_nil P.predictability([])
+  end
+
   def test_a_sprint_change_shows_its_impact
     sprint = { start: Date.new(2026, 11, 9), finish: Date.new(2026, 11, 20), capacity: 30 }
     deps = [{ name: "D-3", needed_by: Date.new(2026, 11, 23) }, { name: "D-4", needed_by: Date.new(2026, 12, 7) }]
