@@ -40,6 +40,24 @@ module Planniq
       end
     end
 
+    # The head of a page as the boards draw it: the project's place in the tree, the title with its kind and chips
+    # beside it, the actions on the right and the description under it. The actions come from the block.
+    #   planniq_page_head(@project.name, kind: :scrum_team, chips: ["Long-lived"], description: text) { buttons }
+    # crumbs: false leaves out the trail; a page outside a project has none.
+    def planniq_page_head(title, kind: nil, chips: [], description: nil, crumbs: true, test_selector: nil, &actions)
+      render(partial: "planniq/shared/page_head",
+             locals: { title:, kind:, chips: Array(chips).compact_blank, description:, test_selector:,
+                       trail: crumbs && @project&.persisted? ? planniq_trail(@project, title) : [],
+                       actions: actions ? capture(&actions) : nil })
+    end
+
+    # The visible ancestors of a project, then the project itself when the page is one of its modules.
+    def planniq_trail(project, title)
+      steps = project.ancestors.select(&:visible?).map { |a| { name: a.name, href: project_path(a) } }
+      steps << { name: project.name, href: project_path(project) } unless title == project.name
+      steps
+    end
+
     def planniq_date_range(from, to)
       return t("planniq.overview.no_dates") unless from && to
 

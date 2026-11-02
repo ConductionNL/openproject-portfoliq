@@ -4,15 +4,9 @@
 <% o = @planniq_overview %>
 <% html_title @project.name %>
 <div class="planniq-overview" data-test-selector="planniq-overview">
-  <header class="planniq-overview__head">
-    <div>
-      <span class="planniq-overview__kind"><%= [OpenProject::Planniq::ProjectRows.label(o[:kind]), o[:way]&.label].compact.join(" · ") %></span>
-      <h1 class="planniq-overview__title"><%= @project.name %></h1>
-    </div>
-    <% if o[:status] %>
-      <span class="planniq-status planniq-status--<%= o[:status].to_s.tr("_", "-") %>"><%= OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym] %></span>
-    <% end %>
-  </header>
+  <%= planniq_page_head(@project.name, kind: o[:kind],
+                        chips: [o[:way]&.label,
+                                (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) %>
   <% if o[:explanation].present? %>
     <p class="planniq-overview__explanation"><%= strip_tags(o[:explanation].to_s).truncate(240) %></p>
   <% end %>

@@ -6,17 +6,11 @@
 <% s = d[:sprint] %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-team" data-test-selector="planniq-team">
-  <header class="planniq-overview__head">
-    <div>
-      <span class="planniq-overview__kind"><%= t("planniq.agile.scrum_team") %> · <%= t("planniq.agile.long_lived") %></span>
-      <h1 class="planniq-overview__title"><%= @project.name %></h1>
-    </div>
-    <div class="planniq-agile__actions">
-      <%= link_to t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button" %>
-      <%= link_to t("planniq.agile.backlogs"), project_backlogs_backlog_path(@project), class: "button" %>
-    </div>
-  </header>
-  <% if @project.description.present? %><div class="planniq-overview__explanation"><%= format_text(@project.description) %></div><% end %>
+  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived")],
+                        description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= link_to t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button" %>
+    <%= link_to t("planniq.agile.backlogs"), project_backlogs_backlog_path(@project), class: "button" %>
+  <% end %>
 
   <% if s %>
     <section class="planniq-frame" data-test-selector="planniq-team-sprint">

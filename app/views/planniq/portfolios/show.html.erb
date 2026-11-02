@@ -3,13 +3,9 @@
 <% p = @planniq_portfolio %>
 <% html_title @project.name %>
 <div class="planniq-overview" data-test-selector="planniq-portfolio">
-  <header class="planniq-overview__head">
-    <div>
-      <span class="planniq-overview__kind"><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %> / <%= t("planniq.portfolios.portfolio") %> · #<%= @project.id %></span>
-      <h1 class="planniq-overview__title"><%= @project.name %></h1>
-    </div>
-    <% if p[:status] %><span class="planniq-status planniq-status--<%= p[:status].to_s.tr("_", "-") %>"><%= OpenProject::Planniq::ProjectRows::STATUS[p[:status].to_sym] %></span><% end %>
-  </header>
+  <%= planniq_page_head(@project.name, kind: :portfolio,
+                        chips: [("#" + @project.id.to_s),
+                                (tag.span(OpenProject::Planniq::ProjectRows::STATUS[p[:status].to_sym], class: "planniq-status planniq-status--#{p[:status].to_s.tr("_", "-")}") if p[:status])]) %>
   <div class="planniq-overview__explanation" data-test-selector="planniq-portfolio-purpose">
     <%= @project.description.present? ? format_text(@project.description) : t("planniq.portfolios.no_purpose") %>
   </div>

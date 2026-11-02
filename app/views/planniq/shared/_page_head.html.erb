@@ -1,0 +1,22 @@
+<%# The head of a planniq page (OpTeam, OpPeople and the other boards): trail, title with kind and chips, actions,
+    description. Rendered by Planniq::AgileHelper#planniq_page_head; the look is thematiq's 98-page-head.css. %>
+<header class="planniq-head"<% if test_selector %> data-test-selector="<%= test_selector %>"<% end %>>
+  <% if trail.any? %>
+    <nav class="planniq-head__trail" aria-label="<%= t("planniq.head.trail") %>">
+      <% trail.each do |step| %><%= link_to step[:name], step[:href] %><span aria-hidden="true">/</span><% end %>
+      <span><%= title %></span>
+    </nav>
+  <% end %>
+  <div class="planniq-head__row">
+    <div class="planniq-head__name">
+      <h1 class="planniq-head__title planniq-overview__title"><%= title %></h1>
+      <% if kind && (label = OpenProject::Planniq::Hierarchy.label(kind)) %>
+        <span class="planniq-chip planniq-chip--kind planniq-chip--<%= kind.to_s.dasherize %>"><%= label %></span>
+      <% end %>
+      <%# A chip that is markup already (a status pill, a link) comes as it is; text gets the plain chip. %>
+      <% chips.each do |chip| %><%= chip.html_safe? ? chip : tag.span(chip, class: "planniq-chip") %><% end %>
+    </div>
+    <% if actions.present? %><div class="planniq-head__actions"><%= actions %></div><% end %>
+  </div>
+  <% if description.present? %><div class="planniq-head__description"><%= description %></div><% end %>
+</header>
