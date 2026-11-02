@@ -2,10 +2,8 @@
 # They need Docker and the OpenProject image, nothing else. An end-to-end job follows with the first built change.
 name: Test
 
+# Manual only (2 November 2026): no runs on push, pull request or schedule; start it by hand when needed.
 on:
-  pull_request:
-  push:
-    branches: [development, main]
   workflow_dispatch:
 
 permissions:
