@@ -1,0 +1,18 @@
+<%# A + on the canvas: opens the palette to put a step in here. %>
+<details class="planniq-canvas__add" data-test-selector="planniq-canvas-add" data-path="<%= path.join(".") %>">
+  <summary title="<%= t("planniq.workflows.add") %>" aria-label="<%= t("planniq.workflows.add") %>">+</summary>
+  <%= form_with url: planniq_workflow_steps_path(workflow), method: :post, class: "planniq-card planniq-workflows__form", data: { turbo: false } do %>
+    <input type="hidden" name="path" value="<%= path.join(".") %>">
+    <label><%= t("planniq.workflows.step") %>
+      <select name="step" class="form--select">
+        <% planniq_workflow_palette.each do |group, items| %>
+          <optgroup label="<%= t("planniq.workflows.kinds.#{group}") %>">
+            <% items.each do |(value, label)| %><option value="<%= value %>"><%= label %></option><% end %>
+          </optgroup>
+        <% end %>
+      </select></label>
+    <label><%= t("planniq.workflows.value") %> <input type="text" name="value" class="form--text-field" placeholder="<%= t("planniq.workflows.value_hint") %>"></label>
+    <label><%= t("planniq.workflows.approvers") %> <input type="text" name="approvers" class="form--text-field" placeholder="admin"></label>
+    <button type="submit" class="button -small -primary"><%= t("planniq.workflows.add") %></button>
+  <% end %>
+</details>

@@ -41,6 +41,16 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
   # Reports and their dashboards (change reports).
+  # Workflows (change workflows).
+  get "planniq/workflows", to: "planniq/workflows#index", as: :planniq_workflows
+  post "planniq/workflows", to: "planniq/workflows#create"
+  patch "planniq/workflows/connectors", to: "planniq/workflows#connectors", as: :planniq_workflow_connectors
+  patch "planniq/workflows/:id", to: "planniq/workflows#update", as: :planniq_workflow
+  delete "planniq/workflows/:id", to: "planniq/workflows#destroy"
+  post "planniq/workflows/:id/steps", to: "planniq/workflows#add_step", as: :planniq_workflow_steps
+  delete "planniq/workflows/:id/steps", to: "planniq/workflows#remove_step"
+  get "planniq/workflows/:id/runs", to: "planniq/workflows#runs", as: :planniq_workflow_runs
+
   get "planniq/reports", to: "planniq/reports#index", as: :planniq_reports
   post "planniq/reports", to: "planniq/reports#create"
   put "planniq/reports/:id/layout", to: "planniq/reports#layout", as: :planniq_dashboard_layout

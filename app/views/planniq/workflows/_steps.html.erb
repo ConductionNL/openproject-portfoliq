@@ -1,0 +1,24 @@
+<%# A list of steps on the canvas with a + before each and at the end; an approval draws its two branches side by
+    side, each a list of its own. %>
+<% steps.each_with_index do |step, i| %>
+  <%= render "planniq/workflows/add", workflow:, path: prefix + [i] %>
+  <div class="planniq-canvas__step planniq-canvas__step--<%= step["kind"] %>" data-test-selector="planniq-canvas-step">
+    <div class="planniq-canvas__body">
+      <span class="planniq-canvas__kind"><%= t("planniq.workflows.kinds.#{step["kind"]}") %></span>
+      <strong><%= planniq_workflow_step(step) %></strong>
+    </div>
+    <%= button_to planniq_workflow_steps_path(workflow), method: :delete, params: { path: (prefix + [i]).join(".") }, class: "planniq-canvas__remove",
+                  form_class: "planniq-inline", title: t("planniq.workflows.remove"), "aria-label": t("planniq.workflows.remove"), data: { turbo: false } do %>×<% end %>
+  </div>
+  <% if step["kind"] == "approval" %>
+    <div class="planniq-canvas__branches">
+      <% %w[approved rejected].each do |branch| %>
+        <div class="planniq-canvas__branch planniq-canvas__branch--<%= branch %>" data-test-selector="planniq-canvas-<%= branch %>">
+          <span class="planniq-canvas__label"><%= t("planniq.workflows.branches.#{branch}") %></span>
+          <%= render "planniq/workflows/steps", workflow:, steps: Array(step[branch]), prefix: prefix + [i, branch] %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
+<%= render "planniq/workflows/add", workflow:, path: prefix + [steps.length] %>

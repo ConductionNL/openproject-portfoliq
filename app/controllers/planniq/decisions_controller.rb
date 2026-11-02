@@ -68,7 +68,9 @@ module Planniq
       status = ::Status.find_by!(name: params[:status].to_s)
       deny_access and return unless OpenProject::Planniq::Decide::INTAKE.include?(status.name)
 
+      changed = status.id != wp.status_id
       wp.update_columns(status_id: status.id, updated_at: Time.current)
+      OpenProject::Planniq::WorkflowsPage.status_reached(wp) if changed
       if status.name == "Ready for decision" && !Approval.exists?(work_package: wp)
         portfolio = ([wp.project] + wp.project.ancestors.to_a).find { |p| p.workspace_type.to_s == "portfolio" }
         lead = portfolio && ::User.find_by(id: OpenProject::Planniq::Attributes.lead_id(portfolio))
