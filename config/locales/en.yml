@@ -55,6 +55,8 @@ en:
       new_team: "Team"
       new_train: "Release train"
       objectives_plain: "PI objectives"
+      plan_other: "Plan %{pi}"
+      add_feature: "Feature"
       trains_note: "Subprojects of this solution train, each with its own Scrum teams"
       no_trains: "No release trains under this solution train yet."
       no_pi_short: "No PI"
