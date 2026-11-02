@@ -1,0 +1,7 @@
+<% if d[:rows].blank? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+  <% top = [d[:rows].map { |r| r[:done] }.max.to_i, 1].max %>
+  <ul class="planniq-bars" data-test-selector="planniq-velocity-bars">
+    <% d[:rows].each do |r| %><li class="planniq-bars__row"><span class="planniq-bars__label"><%= r[:name] %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= r[:done] * 100 / top %>%"></span></span><span class="planniq-bars__count"><%= r[:done] %></span></li><% end %>
+  </ul>
+  <% if d[:average] %><p class="planniq-list__meta"><%= t("planniq.agile.average_velocity", points: d[:average]) %></p><% end %>
+<% end %>

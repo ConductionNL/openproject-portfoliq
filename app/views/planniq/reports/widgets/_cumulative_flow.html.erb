@@ -1,0 +1,14 @@
+<% weeks = d[:weeks] || [] %>
+<% statuses = weeks.flat_map { |w| w[:counts].keys }.uniq.compact %>
+<% top = [weeks.map { |w| w[:counts].values.sum }.max.to_i, 1].max %>
+<div class="planniq-flow" role="img" aria-label="<%= t("planniq.reports.widgets.cumulative_flow") %>" data-test-selector="planniq-flow">
+  <% weeks.each do |w| %>
+    <span class="planniq-flow__week" title="<%= l(w[:week], format: "%-d %b") %>: <%= w[:counts].map { |s, n| "#{n} #{s}" }.join(", ") %>">
+      <span class="planniq-flow__stack" style="height: <%= w[:counts].values.sum * 100 / top %>%">
+        <% statuses.each do |s| %><% n = w[:counts][s].to_i %><% next if n.zero? %><span class="planniq-flow__part planniq-status--<%= s.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
+      </span>
+      <span class="planniq-list__meta"><%= l(w[:week], format: "%-d/%-m") %></span>
+    </span>
+  <% end %>
+</div>
+<p class="planniq-list__meta"><%= statuses.join(" · ") %></p>
