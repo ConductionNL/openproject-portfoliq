@@ -1,0 +1,59 @@
+<%# A portfolio's own page as OpPortfolioPage draws it (change portfolios): purpose, owner, ways of working, budget,
+    strategic goals, the portfolio items with their next milestone, and the decisions waiting for its board. %>
+<% p = @planniq_portfolio %>
+<% html_title @project.name %>
+<div class="planniq-overview" data-test-selector="planniq-portfolio">
+  <header class="planniq-overview__head">
+    <div>
+      <span class="planniq-overview__kind"><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %> / <%= t("planniq.portfolios.portfolio") %> · #<%= @project.id %></span>
+      <h1 class="planniq-overview__title"><%= @project.name %></h1>
+    </div>
+    <% if p[:status] %><span class="planniq-status planniq-status--<%= p[:status].to_s.tr("_", "-") %>"><%= OpenProject::Planniq::ProjectRows::STATUS[p[:status].to_sym] %></span><% end %>
+  </header>
+  <div class="planniq-overview__explanation" data-test-selector="planniq-portfolio-purpose">
+    <%= @project.description.present? ? format_text(@project.description) : t("planniq.portfolios.no_purpose") %>
+  </div>
+
+  <div class="planniq-tiles">
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.owner") %></span><strong class="planniq-tile__value"><%= p[:lead]&.name || "–" %></strong></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.projects.columns.way") %></span><span><%= planniq_ways_cell(p[:ways].map(&:first)) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.budget") %></span><span><%= planniq_money_cell(p[:money]) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.items") %></span><strong class="planniq-tile__value"><%= p[:item_count] %></strong></div>
+  </div>
+
+  <section class="planniq-card" data-test-selector="planniq-portfolio-goals">
+    <h2 class="planniq-card__title"><%= t("planniq.portfolios.tabs.goals") %></h2>
+    <% if p[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.no_goals") %></p><% else %><%= render "planniq/portfolios/goals", list: p[:goals] %><% end %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-portfolio-items">
+    <h2 class="planniq-card__title"><%= t("planniq.portfolios.items") %></h2>
+    <table class="planniq-subprojects">
+      <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.projects.columns.name") %></th><th><%= t("planniq.projects.columns.way") %></th>
+        <th><%= t("planniq.projects.columns.lead") %></th><th><%= t("planniq.projects.columns.status") %></th><th><%= t("planniq.portfolios.budget") %></th><th><%= t("planniq.portfolios.next") %></th></tr></thead>
+      <tbody>
+        <% p[:items].each do |row| %>
+          <tr><td>#<%= row[:id] %></td><td><%= link_to row[:name], project_path(row[:identifier]) %><br><span class="planniq-list__meta"><%= row[:note] %></span></td>
+            <td><%= planniq_way_cell(row) %></td><td><%= row[:lead_name] || "–" %><% if row[:lead_role] %><br><span class="planniq-list__meta"><%= row[:lead_role] %></span><% end %></td>
+            <td><%= planniq_status_cell(row) %></td><td><%= planniq_money_cell(row[:money]) %></td>
+            <td><%= row[:next] ? "#{row[:next][:subject]}, #{format_date(row[:next][:due])}" : "–" %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-portfolio-decisions">
+    <h2 class="planniq-card__title"><%= t("planniq.portfolios.decisions") %></h2>
+    <% if p[:decisions][:items].empty? && p[:decisions][:requests].empty? %>
+      <p class="planniq-card__empty"><%= t("planniq.portfolios.no_decisions") %></p>
+    <% else %>
+      <ul class="planniq-list">
+        <% p[:decisions][:requests].each do |r| %><li><span class="planniq-chip"><%= t("planniq.portfolios.request") %></span> <%= link_to r[:name], project_path(r[:identifier]) %></li><% end %>
+        <% p[:decisions][:items].each do |wp| %>
+          <li><span class="planniq-chip"><%= wp.type&.name %></span> <%= link_to wp.subject, work_package_path(wp) %>
+            <span class="planniq-list__meta"><%= wp.project&.name %><%= " · #{format_date(wp.due_date)}" if wp.due_date %></span> <%= planniq_status_pill(wp.status&.name) %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>

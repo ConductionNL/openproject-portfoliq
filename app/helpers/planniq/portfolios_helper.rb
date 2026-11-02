@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+module Planniq
+  # The cells of the portfolio backlog (change portfolios): the ways of working as chips and the budget as a bar of
+  # spent against budget. Only markup and class names; the look is thematiq's.
+  module PortfoliosHelper
+    def planniq_ways_cell(ways)
+      return "–" if ways.blank?
+
+      safe_join(ways.map { |way| tag.span(way, class: "planniq-way") }, " ")
+    end
+
+    def planniq_money_cell(money)
+      return tag.span("–", class: "planniq-list__meta") if money.nil?
+
+      text = t("planniq.portfolios.spent_of", spent: planniq_amount(money[:spent]), budget: planniq_amount(money[:budget]))
+      tag.span(class: ["planniq-money", ("planniq-money--over" if money[:share] > 100)]) do
+        safe_join([tag.span(tag.span(class: "planniq-money__spent", style: "width: #{[money[:share], 100].min}%"),
+                            class: "planniq-money__bar", role: "img", "aria-label": text),
+                   tag.span(text, class: "planniq-money__text")])
+      end
+    end
+
+    def planniq_amount(value)
+      value = value.to_f
+      return "€ #{(value / 1_000_000).round(1)}m" if value >= 1_000_000
+      return "€ #{(value / 1000).round}k" if value >= 1000
+
+      "€ #{value.round}"
+    end
+
+    def planniq_backlog_rows(rows, leads)
+      planniq_table_rows(rows, leads).each_with_index.map do |table_row, i|
+        row = rows[i]
+        table_row.merge(cells: table_row[:cells].merge(way: planniq_ways_cell(row[:ways]), budget: planniq_money_cell(row[:money]),
+                                                       goals: row[:goals].to_i.zero? ? "–" : row[:goals].to_s))
+      end
+    end
+
+    def planniq_backlog_columns
+      [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :lead, label: t("planniq.portfolios.owner") },
+       { key: :way, label: t("planniq.projects.columns.way") }, { key: :budget, label: t("planniq.portfolios.budget") },
+       { key: :status, label: t("planniq.projects.columns.status") }, { key: :goals, label: t("planniq.portfolios.goals") }]
+    end
+  end
+end
