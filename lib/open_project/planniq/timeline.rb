@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # The scale of the global Timelines page (change timelines, ADRs 0030, 0037; OpTimelines, OpEcTimelines): the
+    # months on top, where a bar or a milestone sits on it, what a what-if scenario does to dates, and which
+    # dependencies are late. Plain Ruby, tested without Rails; TimelinesPage loads from OpenProject.
+    module Timeline
+      TABS = %w[roadmap gantt milestones capacity].freeze
+      # The scale starts this many months before today and runs this many months; a person moves it by a quarter.
+      BEFORE = 3
+      MONTHS = 15
+
+      class << self
+        def first_of_month(date) = Date.new(date.year, date.month, 1)
+
+        # The scale: { from:, to:, months: [{ date:, left:, width: }] } with left and width in percent.
+        def scale(today: Date.today, offset: 0, months: MONTHS)
+          from = first_of_month(today) << (BEFORE - offset.to_i)
+          to = (from >> months) - 1
+          days = (to - from + 1).to_f
+          list = Array.new(months) do |i|
+            start = from >> i
+            finish = (start >> 1) - 1
+            { date: start, left: ((start - from) / days * 100).round(3), width: ((finish - start + 1) / days * 100).round(3) }
+          end
+          { from:, to:, months: list }
+        end
+
+        # Where a bar from start to finish sits on the scale, cut at its edges: { left:, width:, cut_start:, cut_end: }
+        # in percent, or nil when it falls outside or has no dates.
+        def place(start, finish, scale)
+          return nil if start.nil? && finish.nil?
+
+          start ||= finish
+          finish ||= start
+          start, finish = finish, start if finish < start
+          return nil if finish < scale[:from] || start > scale[:to]
+
+          days = (scale[:to] - scale[:from] + 1).to_f
+          from = [start, scale[:from]].max
+          to = [finish, scale[:to]].min
+          { left: ((from - scale[:from]) / days * 100).round(3), width: [((to - from + 1) / days * 100).round(3), 0.4].max,
+            cut_start: start < scale[:from], cut_end: finish > scale[:to] }
+        end
+
+        # The spot of a single day (a milestone, today) in percent, or nil outside the scale.
+        def spot(date, scale)
+          return nil if date.nil? || date < scale[:from] || date > scale[:to]
+
+          ((date - scale[:from] + 0.5) / (scale[:to] - scale[:from] + 1) * 100).round(3)
+        end
+
+        # A what-if scenario moves projects by days: { project_id => days }. Returns the date moved, or the date.
+        def shift(date, project_id, scenario)
+          days = scenario.to_h.transform_keys(&:to_s)[project_id.to_s].to_i
+          date && days != 0 ? date + days : date
+        end
+
+        # Milestones a scenario moves past their own due date: [{ id:, subject:, from:, to: }].
+        def impact(milestones, scenario)
+          milestones.filter_map do |m|
+            moved = shift(m[:due], m[:project_id], scenario)
+            { id: m[:id], subject: m[:subject], project: m[:project], from: m[:due], to: moved } if moved != m[:due]
+          end
+        end
+
+        # A dependency is late when what follows starts before what it follows has finished.
+        def late?(predecessor_finish, successor_start)
+          return false if predecessor_finish.nil? || successor_start.nil?
+
+          successor_start <= predecessor_finish
+        end
+
+        # Planned points against capacity per sprint: { planned:, capacity:, state: :ok | :over | :none }.
+        def load(planned, capacity)
+          state = if capacity.to_i <= 0 then :none
+                  elsif planned.to_i > capacity.to_i then :over
+                  else :ok
+                  end
+          { planned: planned.to_i, capacity: capacity&.to_i, state: }
+        end
+      end
+    end
+  end
+end
