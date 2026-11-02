@@ -6,6 +6,7 @@ module Planniq
     before_action :require_login
     no_authorization_required! :index
     menu_item :planniq_people
+    helper ::Planniq::AgileHelper
 
     def index
       @query = params[:q].to_s.strip

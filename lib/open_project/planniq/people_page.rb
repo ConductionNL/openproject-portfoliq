@@ -18,16 +18,36 @@ module OpenProject
           teams = AgilePages.teams_of_people(users.map(&:id))
           load_rows = ResourcesPage.load(user)[:people].to_h { |r| [r[:user].id, People.allocated(r[:weeks].first(2))] }
           rates = rates?(user) ? hourly_rates(users) : {}
+          hours = rates.empty? ? {} : ::TimeEntry.where(user_id: users.map(&:id), spent_on: People.quarter(Date.today)).group(:user_id).sum(:hours)
+          settings = Attributes.read
+          groups_of = Hash.new { |h, project| h[project] = People.role_group(Attributes.kind_of(project, settings)) }
+          titles = job_titles(users)
           people = users.map do |u|
-            roles = members.select { |m| m.principal == u }.flat_map { |m| m.roles.map { |r| { role: r.name, project: m.project.name, project_obj: m.project } } }
-            { user: u, name: u.name, login: u.login, mail: u.mail, home: groups[u.id], team: teams[u.id], roles:,
-              allocated: load_rows[u.id], rate: rates[u.id] }
+            roles = members.select { |m| m.principal == u }.flat_map do |m|
+              m.roles.map { |r| { role: r.name, project: m.project.name, project_obj: m.project, group: groups_of[m.project] } }
+            end
+            { user: u, id: People.id_label(u.id), name: u.name, login: u.login, mail: u.mail, title: titles[u.id], home: groups[u.id],
+              team: teams[u.id], roles:, allocated: load_rows[u.id], rate: rates[u.id], cost: People.cost(rates[u.id], hours[u.id]) }
           end
           found = people.select { |p| People.matches?(p, query) }
-          { people: found.select { |p| People.in_filter?(p, filter) }, counts: People.counts(found), rates: rates?(user) }
+          shown = found.select { |p| People.in_filter?(p, filter) }
+          { people: shown, counts: People.counts(found), rates: rates?(user), quarter: People.quarter_name(Date.today),
+            homes: shown.filter_map { |p| p[:home] }.uniq.size, roles: shown.sum { |p| p[:roles].size },
+            cost: shown.sum { |p| p[:cost].to_i } }
         end
 
         private
+
+        # { user_id => job title } from a user attribute named "Job title", when the organisation keeps one.
+        def job_titles(users)
+          field = ::UserCustomField.find_by(name: "Job title")
+          return {} unless field
+
+          ::CustomValue.where(customized_type: "Principal", customized_id: users.map(&:id), custom_field_id: field.id)
+                       .where.not(value: [nil, ""]).pluck(:customized_id, :value).to_h
+        rescue StandardError
+          {}
+        end
 
         # { user_id => the name of their first group }.
         def homes(users)

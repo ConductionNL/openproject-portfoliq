@@ -338,7 +338,7 @@ en:
     people:
       title: "People"
       intro: "Everyone in your projects: their home team, their team and every role they have in a project, train or team."
-      manager_view: "Manager view: rates are visible."
+      manager_view: "Manager view: rates and cost visible"
       search: "Search people, roles or projects"
       count:
         one: "1 person"
@@ -349,8 +349,22 @@ en:
       roles: "Roles in projects and teams"
       allocated: "Allocated, 2 weeks"
       rate: "Cost rate"
+      cost: "Cost, %{quarter}"
       per_hour: "%{rate} an hour"
       not_planned: "Not planned"
+      export: "Export"
+      invite: "Invite person"
+      footer: "%{people} in %{homes} home teams · %{roles} roles"
+      footer_cost: "cost in %{quarter} %{cost}"
+      source: "Roles come from the members of each project; profile fields from the person's profile."
+      columns:
+        id: "ID"
+        person: "Person"
+        title: "Job title"
+        mail: "E-mail"
+        home: "Home team"
+        roles: "Roles in projects and teams"
+        allocated: "Allocated, 2 weeks"
       filters:
         all: "All"
         team: "In a Scrum team"

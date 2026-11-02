@@ -1,41 +1,57 @@
-<%# People as OpPeople draws it (change people-and-account): a search, filters with counts, and per person their
-    portrait, home team, every role in a project, train or team, the allocation of the next two weeks and, for who may
-    see them, the cost rate. %>
+<%# People as OpPeople draws it (change people-and-account, ADR 0039): the head with Export and Invite, filter pills
+    with the count and the search on the right, and per person their ID, portrait with job title, home team, every
+    role as a chip in the colour of where it is held, the allocation of the next two weeks as a bar and, for who may
+    see them, the cost rate and the cost this quarter. %>
 <% d = @people %>
 <% html_title t("planniq.people.title") %>
-<div class="planniq-agile" data-test-selector="planniq-people">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.people.title") %></h1>
+<div class="planniq-agile planniq-people-page" data-test-selector="planniq-people">
+  <% description = capture do %><span><%= t("planniq.people.intro") %></span><% if d[:rates] %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.manager_view") %></span><% end %><% end %>
+  <%= planniq_page_head(t("planniq.people.title"), crumbs: false, description:) do %>
+    <%= link_to t("planniq.people.export"), planniq_people_export_path(filter: @filter, q: @query.presence), class: "button", data: { test_selector: "planniq-people-export" } %>
+    <% if User.current.admin? %><%= link_to t("planniq.people.invite"), new_user_path, class: "button -primary" %><% end %>
+  <% end %>
+  <div class="planniq-people__bar">
+    <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
+      <% OpenProject::Planniq::People::FILTERS.each do |f| %>
+        <%= link_to planniq_people_path(filter: f, q: @query.presence), class: "planniq-tabs__tab", "aria-current": (f == @filter ? "page" : nil) do %><%= t("planniq.people.filters.#{f}") %> <span class="planniq-tabs__count"><%= d[:counts][f] %></span><% end %>
+      <% end %>
+    </nav>
     <%= form_with url: planniq_people_path, method: :get, class: "planniq-people__search", data: { test_selector: "planniq-people-search" } do %>
       <input type="hidden" name="filter" value="<%= @filter %>">
       <label class="sr-only" for="people-q"><%= t("planniq.people.search") %></label>
       <input type="search" id="people-q" name="q" value="<%= @query %>" placeholder="<%= t("planniq.people.search") %>" class="form--text-field">
-    <% end %></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.people.intro") %><% if d[:rates] %> <strong><%= t("planniq.people.manager_view") %></strong><% end %></p>
-  <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
-    <% OpenProject::Planniq::People::FILTERS.each do |f| %>
-      <%= link_to planniq_people_path(filter: f, q: @query.presence), class: "planniq-tabs__tab", "aria-current": (f == @filter ? "page" : nil) do %><%= t("planniq.people.filters.#{f}") %> <span class="planniq-tabs__count"><%= d[:counts][f] %></span><% end %>
     <% end %>
-  </nav>
-  <section class="planniq-card" data-test-selector="planniq-people-list">
-    <h2 class="planniq-card__title"><%= t("planniq.people.count", count: d[:people].length) %></h2>
+    <span class="planniq-people__count" aria-live="polite"><%= t("planniq.people.count", count: d[:people].length) %></span>
+  </div>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-people-list">
+    <h2 class="sr-only"><%= t("planniq.people.count", count: d[:people].length) %></h2>
     <% if d[:people].empty? %><p class="planniq-card__empty"><%= t("planniq.people.none") %></p><% end %>
     <table class="planniq-subprojects planniq-people">
-      <thead><tr><th><%= t("planniq.people.person") %></th><th><%= t("planniq.people.home") %></th><th><%= t("planniq.people.roles") %></th>
-        <th><%= t("planniq.people.allocated") %></th><% if d[:rates] %><th><%= t("planniq.people.rate") %></th><% end %></tr></thead>
+      <thead><tr><th><%= t("planniq.people.columns.id") %></th><th><%= t("planniq.people.person") %></th><th><%= t("planniq.people.home") %></th>
+        <th><%= t("planniq.people.roles") %></th><th><%= t("planniq.people.allocated") %></th>
+        <% if d[:rates] %><th class="planniq-people__num"><%= t("planniq.people.rate") %></th><th class="planniq-people__num"><%= t("planniq.people.cost", quarter: d[:quarter]) %></th><% end %></tr></thead>
       <tbody>
         <% d[:people].each do |p| %>
           <tr data-test-selector="planniq-person">
-            <td><span class="planniq-people__who"><%= avatar(p[:user], size: "mini") if respond_to?(:avatar) %>
-              <span><%= link_to p[:name], user_path(p[:user]) %><br><span class="planniq-list__meta"><%= p[:mail] %></span></span></span></td>
-            <td><%= p[:home] || "—" %><% if p[:team] %><br><span class="planniq-list__meta"><%= p[:team] %></span><% end %></td>
-            <td><ul class="planniq-people__roles">
-              <% p[:roles].each do |r| %><li><span class="planniq-chip"><%= r[:role] %></span> <%= link_to r[:project], project_path(r[:project_obj]) %></li><% end %>
-            </ul></td>
-            <td><% if p[:allocated] %><span class="planniq-people__load<%= " planniq-people__load--over" if p[:allocated] > 100 %>"><%= p[:allocated] %> %</span><% else %><span class="planniq-list__meta"><%= t("planniq.people.not_planned") %></span><% end %></td>
-            <% if d[:rates] %><td><%= t("planniq.people.per_hour", rate: number_with_precision(p[:rate], precision: 0)) %></td><% end %>
+            <td class="planniq-people__id"><%= link_to p[:id], user_path(p[:user]) %></td>
+            <td><span class="planniq-people__who"><%= avatar(p[:user], size: "default") if respond_to?(:avatar) %>
+              <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></span></td>
+            <td class="planniq-people__home"><%= p[:home] || "—" %><% if p[:team] %><span class="planniq-list__meta"><%= p[:team] %></span><% end %></td>
+            <td><span class="planniq-people__roles">
+              <% p[:roles].each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %>
+            </span></td>
+            <td><% if p[:allocated] %><span class="planniq-people__load<%= " planniq-people__load--over" if p[:allocated] > 100 %>"><span><%= p[:allocated] %> %</span><span class="planniq-people__bar-track"><span class="planniq-people__bar-fill" style="width: <%= [p[:allocated], 100].min %>%"></span></span></span><% else %><span class="planniq-list__meta"><%= t("planniq.people.not_planned") %></span><% end %></td>
+            <% if d[:rates] %>
+              <td class="planniq-people__num"><%= p[:rate] ? t("planniq.people.per_hour", rate: number_to_currency(p[:rate], unit: "€ ", precision: 0, format: "%u%n")) : "–" %></td>
+              <td class="planniq-people__num planniq-people__cost"><%= OpenProject::Planniq::People.money(p[:cost]) %></td>
+            <% end %>
           </tr>
         <% end %>
       </tbody>
     </table>
+    <footer class="planniq-people__footer">
+      <span><%= t("planniq.people.footer", people: t("planniq.people.count", count: d[:people].length), homes: d[:homes], roles: d[:roles]) %><% if d[:rates] %> · <%= t("planniq.people.footer_cost", quarter: d[:quarter], cost: OpenProject::Planniq::People.money(d[:cost])) %><% end %></span>
+      <span><%= t("planniq.people.source") %></span>
+    </footer>
   </section>
 </div>

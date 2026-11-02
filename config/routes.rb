@@ -52,6 +52,7 @@ Rails.application.routes.draw do
 
   # People (change people-and-account).
   get "planniq/people", to: "planniq/people#index", as: :planniq_people
+  get "planniq/people/export", to: "planniq/people_exports#show", as: :planniq_people_export, defaults: { format: :csv }
 
   # Delivery (change delivery): pages, and the API a Forgejo pipeline calls with the delivery token.
   get "planniq/delivery", to: "planniq/delivery#index", as: :planniq_delivery

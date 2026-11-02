@@ -29,6 +29,16 @@ test.describe("People and account", () => {
     await expect(page.locator('[data-test-selector="planniq-people-list"] th', { hasText: "Cost rate" })).toBeVisible();
   });
 
+  test("People as the board draws it: ID first, role chips, and an export of what is shown", async ({ page }) => {
+    await page.goto("/planniq/people?q=kohler");
+    const jana = page.locator('[data-test-selector="planniq-person"]', { hasText: "Jana Köhler" });
+    await expect(jana.locator("td").first()).toHaveText(/^U-\d+$/);
+    await expect(jana.locator(".planniq-role").first()).toBeVisible();
+    const csv = await page.request.get("/planniq/people/export?q=kohler");
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect(await csv.text()).toContain("Jana Köhler");
+  });
+
   test("Account settings and Notifications open in the thematiq look", async ({ page }) => {
     await page.goto("/my/account");
     await expect(page.locator("#menu-sidebar, .op-sidebar, nav").first()).toBeVisible();

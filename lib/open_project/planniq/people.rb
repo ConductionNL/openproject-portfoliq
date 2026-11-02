@@ -40,6 +40,40 @@ module OpenProject
         end
 
         def counts(people) = FILTERS.to_h { |f| [f, people.count { |p| in_filter?(p, f) }] }
+
+        # The colour group of a role chip, by the kind of workspace it is held in (OpPeople): a value stream, a train,
+        # a team or, for everything else, a project.
+        def role_group(kind)
+          case kind&.to_sym
+          when :portfolio then "stream"
+          when :solution_train, :release_train then "train"
+          when :scrum_team, :kanban_team then "team"
+          else "project"
+          end
+        end
+
+        # The calendar quarter a date falls in, as a range of dates, and its short name ("Q4").
+        def quarter(date)
+          first = Date.new(date.year, (((date.month - 1) / 3) * 3) + 1, 1)
+          first..((first >> 3) - 1)
+        end
+
+        def quarter_name(date) = "Q#{((date.month - 1) / 3) + 1}"
+
+        # What booked hours cost at a rate, in whole euros; nil without a rate or hours.
+        def cost(rate, hours) = rate && hours.to_f.positive? ? (rate.to_f * hours.to_f).round : nil
+
+        def id_label(id) = "U-#{id}"
+
+        # A cost as OpPeople writes it: "€ 33.4k" from a thousand, else whole euros.
+        def money(amount)
+          return "–" if amount.nil?
+          return "€ #{amount.round}" if amount.abs < 1000
+
+          whole, tenth = ((amount / 100.0).round / 10.0).to_s.split(".")
+          whole = whole.gsub(/(\d)(?=(\d{3})+\z)/, '\1,')
+          "€ #{whole}#{".#{tenth}" unless tenth == '0'}k"
+        end
       end
     end
   end
