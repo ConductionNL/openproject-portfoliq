@@ -1,0 +1,54 @@
+<%# Finances across projects as OpFinances and OpEcFinances draw it (change money-and-time): every project's budget,
+    spent and forecast with what is left and its state, by portfolio; the lean budgets of the year. %>
+<% d = @finances %>
+<% html_title t("planniq.money.finances") %>
+<div class="planniq-agile" data-test-selector="planniq-finances">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.money.finances") %></h1>
+    <nav class="planniq-agile__actions" aria-label="<%= t("planniq.money.year") %>">
+      <% [d[:year] - 1, d[:year], d[:year] + 1].each do |y| %><%= link_to y, planniq_finances_path(tab: @tab, year: y), class: "planniq-pill", "aria-pressed": (y == d[:year]).to_s %><% end %>
+    </nav>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.money.finances_intro", rate: planniq_euro(OpenProject::Planniq::MoneyPages.rate)) %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.money.finances") %>">
+    <%= link_to t("planniq.money.tabs.projects"), planniq_finances_path(year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "projects" ? "page" : nil) %>
+    <%= link_to t("planniq.money.tabs.lean"), planniq_finances_path(tab: "lean", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "lean" ? "page" : nil) %>
+  </nav>
+  <% if @tab == "projects" %>
+    <div class="planniq-tiles">
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.budget") %></span><strong class="planniq-tile__value"><%= planniq_euro(d[:totals][:budget]) %></strong></div>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.spent") %></span><strong class="planniq-tile__value"><%= planniq_euro(d[:totals][:spent]) %></strong></div>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.forecast") %></span><strong class="planniq-tile__value"><%= planniq_euro(d[:totals][:forecast]) %></strong></div>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.over") %></span><strong class="planniq-tile__value"><%= d[:lines].count { |l| l[:state] == :red } %></strong></div>
+    </div>
+    <section class="planniq-card" data-test-selector="planniq-finance-lines">
+      <% if d[:lines].empty? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.projects.columns.name") %></th><% if d[:lines].any? { |l| l[:dg] } %><th><%= t("planniq.home.dg") %></th><% end %>
+            <th><%= t("planniq.money.budget") %></th><th><%= t("planniq.money.spent") %></th><th><%= t("planniq.money.forecast") %></th><th><%= t("planniq.money.left") %></th>
+            <th></th><th>SPI</th><th>CPI</th><th><%= t("planniq.money.state") %></th></tr></thead>
+          <tbody>
+            <% group = nil %>
+            <% d[:lines].each do |l| %>
+              <% if l[:group] != group %><% group = l[:group] %><tr class="planniq-finance__group"><th colspan="10"><%= group %></th></tr><% end %>
+              <tr data-test-selector="planniq-finance-line"><td><%= link_to l[:name], planniq_money_path(l[:identifier], tab: "budget") %></td><% if d[:lines].any? { |x| x[:dg] } %><td><%= l[:dg] || "–" %></td><% end %>
+                <td class="planniq-backlog__points"><%= planniq_euro(l[:budget]) %></td><td class="planniq-backlog__points"><%= planniq_euro(l[:spent]) %></td>
+                <td class="planniq-backlog__points"><%= planniq_euro(l[:forecast]) %></td><td class="planniq-backlog__points <%= "planniq-timelines__late" if l[:left].negative? %>"><%= planniq_euro(l[:left]) %></td>
+                <td><%= planniq_budget_bar(l[:spent], l[:budget], l[:forecast]) %></td>
+                <td><%= planniq_ratio(l[:value][:spi]) %></td><td><%= planniq_ratio(l[:value][:cpi]) %></td><td><%= planniq_money_state(l[:state]) %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </section>
+  <% else %>
+    <section class="planniq-card" data-test-selector="planniq-lean-list">
+      <% if d[:lean].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_lean", year: d[:year]) %></p><% end %>
+      <table class="planniq-subprojects">
+        <tbody><% d[:lean].each do |lb| %>
+          <tr><td><%= link_to lb.project.name, planniq_lean_budget_path(lb.project, year: d[:year]) %></td><td class="planniq-backlog__points"><%= planniq_euro(lb.amount) %></td>
+            <td><%= lb.guardrails.map { |g| "#{g.label} #{planniq_euro(g.amount)}" }.join(" · ") %></td></tr>
+        <% end %></tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

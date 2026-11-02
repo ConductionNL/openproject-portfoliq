@@ -106,4 +106,13 @@ class DemoTest < Minitest::Test
       (train["risks"] || []).each { |r| assert_includes OpenProject::Planniq::Pi::ROAM, r["roam"] }
     end
   end
+
+  def test_the_guardrails_of_schleswig_holstein_add_up_to_its_lean_budget
+    lean = YAML.safe_load_file(File.join(D::ROOT, "finances.yml"))["lean"]
+    dsh = lean.find { |l| l["portfolio"] == "Digital Schleswig-Holstein" }
+
+    assert_equal dsh["amount"], dsh["guardrails"].values.sum
+    assert_equal ["Digital workplace", "Citizen services", "Grid and infrastructure"], dsh["guardrails"].keys
+    lean.each { |l| assert_operator l["guardrails"].values.sum, :<=, l["amount"], l["portfolio"] }
+  end
 end

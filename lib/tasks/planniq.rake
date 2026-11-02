@@ -37,6 +37,13 @@ namespace :planniq do
     abort e.message
   end
 
+  desc "Adds the budgets of the twin's projects and the portfolios' lean budgets"
+  task demo_finances: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.seed_finances(report) }
+    report.each { |line| puts line }
+  end
+
   desc "Adds the twin's strategic goals with their key results, links and check-ins"
   task demo_goals: :environment do
     report = []
