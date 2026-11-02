@@ -49,9 +49,16 @@ module OpenProject
         # The profile: roles per project, counts, activity and the person's week.
         def profile(user, today: Date.today)
           members = ::Member.where(user_id: user.id, entity_id: nil).includes(:project, :roles).to_a.select { |m| m.project&.active? }
+          settings = Attributes.read
+          mine = open_work(user).where(assigned_to: user)
+          week = Home.week(today)
           {
             members: members.sort_by { |m| m.project.lft },
-            open: open_work(user).where(assigned_to: user).count,
+            kinds: members.to_h { |m| [m.project_id, Hierarchy.label(Attributes.kind_of(m.project, settings))] },
+            roles: members.sum { |m| m.roles.length },
+            due: mine.where(due_date: week.first..week.last).count,
+            allocated: allocated(user),
+            open: mine.count,
             projects: members.length,
             week: time_week(user, today),
             activity: ::Journal.where(user_id: user.id, journable_type: "WorkPackage").order(created_at: :desc).limit(10)
@@ -60,6 +67,14 @@ module OpenProject
         end
 
         private
+
+        # The person's allocation over the next two weeks, as People shows it; nil when not planned.
+        def allocated(user)
+          row = ResourcesPage.load(user)[:people].find { |r| r[:user].id == user.id }
+          row && People.allocated(row[:weeks].first(2))
+        rescue StandardError
+          nil
+        end
 
         def install(controller, callbacks)
           return if controller.include?(callbacks)
