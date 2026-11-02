@@ -26,6 +26,10 @@ module OpenProject
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
              if: ->(project) { project.module_enabled?(:work_package_tracking) }
+        # Workflows, for administrators (change workflows).
+        menu :global_menu, :planniq_workflows, { controller: "/planniq/workflows", action: :index },
+             caption: :"planniq.workflows.title", after: :projects, icon: "workflow",
+             if: ->(*) { User.current.admin? }
         # Reports (change reports).
         menu :global_menu, :planniq_reports, { controller: "/planniq/reports", action: :index },
              caption: :"planniq.reports.title", after: :projects, icon: "graph"
@@ -85,6 +89,8 @@ module OpenProject
         require "open_project/planniq/reports_page"
         require "open_project/planniq/decide"
         require "open_project/planniq/decide_pages"
+        require "open_project/planniq/flow"
+        require "open_project/planniq/workflows_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -96,6 +102,7 @@ module OpenProject
         OpenProject::Planniq::AgilePages.install!
         OpenProject::Planniq::HomePage.install!
         OpenProject::Planniq::CollaboratePages.install!
+        OpenProject::Planniq::WorkflowsPage.install!
         # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or
         # decide on one.
         unless OpenProject::AccessControl.permission(:view_pi_planning)

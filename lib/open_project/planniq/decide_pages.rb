@@ -67,6 +67,7 @@ module OpenProject
             note = I18n.t("planniq.decisions.note.#{outcome}", name: user.name, comment: comment.to_s.strip)
             ::WorkPackages::UpdateService.new(user:, model: wp).call(journal_notes: note)
             finish!(wp, steps, state, user) if %i[approved rejected].include?(state)
+            WorkflowsPage.resume(wp)
             state
           end
         end
@@ -127,7 +128,10 @@ module OpenProject
 
         def close(wp, user, note, status_name: nil)
           status = (status_name && ::Status.find_by(name: status_name)) || ::Status.where(is_closed: true).order(:position).first
-          wp.update_columns(status_id: status.id, updated_at: Time.current) if status
+          if status && status.id != wp.status_id
+            wp.update_columns(status_id: status.id, updated_at: Time.current)
+            WorkflowsPage.status_reached(wp)
+          end
           ::WorkPackages::UpdateService.new(user:, model: wp.reload).call(journal_notes: note) if note
         end
 

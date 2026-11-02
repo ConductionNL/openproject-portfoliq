@@ -1,0 +1,17 @@
+<%# The fields of a trigger: what happens, to which type, and the status it reaches. %>
+<label><%= t("planniq.workflows.trigger.event") %>
+  <select name="event" class="form--select">
+    <% OpenProject::Planniq::Flow::EVENTS.each do |e| %>
+      <option value="<%= e %>" <%= "selected" if trigger["event"] == e %>><%= t("planniq.workflows.events.#{e}") %></option>
+    <% end %>
+  </select></label>
+<label><%= t("planniq.workflows.trigger.type") %>
+  <select name="trigger_type" class="form--select">
+    <option value=""><%= t("planniq.workflows.trigger.any_type") %></option>
+    <% ::Type.order(:position).pluck(:name).each do |name| %><option <%= "selected" if trigger["type"] == name %>><%= name %></option><% end %>
+  </select></label>
+<label><%= t("planniq.workflows.trigger.status") %>
+  <select name="status" class="form--select">
+    <option value=""></option>
+    <% ::Status.order(:position).pluck(:name).each do |name| %><option <%= "selected" if trigger["status"] == name %>><%= name %></option><% end %>
+  </select></label>

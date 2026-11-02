@@ -45,6 +45,13 @@ namespace :planniq do
     report.each { |line| puts line }
   end
 
+  desc "Adds the demo workflows"
+  task demo_workflows: :environment do
+    report = []
+    OpenProject::Planniq::Demo.seed_workflows(report)
+    report.each { |line| puts line }
+  end
+
   desc "Adds the shared report dashboards of the twin"
   task demo_dashboards: :environment do
     report = []

@@ -73,6 +73,7 @@ module OpenProject
             seed_resources(report)
             seed_dashboards(report)
             seed_decisions(report)
+            seed_workflows(report)
           end
           reset_sequence!
           report
@@ -320,6 +321,12 @@ module OpenProject
 
         # The decisions with their chains, intake requests with WSJF, and the logs of the twin (db/demo/decisions.yml,
         # change decisions-intake). A work item that exists by subject is kept. Needs Rails.
+        def seed_workflows(report)
+          before = ::Planniq::Workflow.count
+          WorkflowsPage.seed_demo!
+          report << "Workflows: #{::Planniq::Workflow.count - before} made"
+        end
+
         def seed_decisions(report)
           settings = DecidePages.seed!
           data = YAML.safe_load_file(File.join(ROOT, "decisions.yml"))
