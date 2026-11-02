@@ -29,6 +29,7 @@ module OpenProject
 
         controller.include(ControllerCallbacks)
         controller.helper(::Planniq::ProjectsHelper)
+        controller.helper(::Planniq::AgileHelper)
       end
 
       # Everything the page shows, from OpenProject. Needs Rails.
@@ -74,6 +75,12 @@ module OpenProject
 
         def planniq_overview
           return unless request.format.html? && @project
+
+          # A Scrum team opens on its team page (change boards-backlogs-teams).
+          if Attributes.kind_of(@project) == :scrum_team && defined?(AgilePages)
+            @planniq_team = AgilePages.team(@project, User.current)
+            return render("planniq/teams/show", layout: "base")
+          end
 
           way = Attributes.value_key(@project, :way)
           return if LifeCycle.phases_for(way).empty? && @project.workspace_type.to_s != "program"

@@ -1,0 +1,73 @@
+<%# All sprints of a team as OpSprints draws it (change boards-backlogs-teams): the running sprint with its goal and
+    day, then sprint by sprint the goal, planned and done points, goal met, carry-over and the retrospective action,
+    and the average velocity. OpenProject's own list stays at ?classic=1. %>
+<% d = @planniq_sprints %>
+<% html_title t("planniq.agile.sprints"), @project.name %>
+<% edit = User.current.allowed_in_project?(:create_sprints, @project) %>
+<div class="planniq-agile" data-test-selector="planniq-sprints">
+  <header class="planniq-agile__head">
+    <div>
+      <span class="planniq-overview__kind"><%= @project.name %></span>
+      <h1 class="planniq-overview__title"><%= t("planniq.agile.sprints") %></h1>
+    </div>
+    <div class="planniq-agile__actions">
+      <%= link_to t("planniq.agile.plan_in_backlogs"), project_backlogs_backlog_path(@project), class: "button" %>
+      <%= link_to t("planniq.agile.classic_sprints"), project_backlogs_sprints_path(@project, classic: 1), class: "button" %>
+      <% if edit %>
+        <%= link_to t("planniq.agile.new_sprint"), new_dialog_project_backlogs_sprints_path(@project), class: "button -primary", data: { controller: "async-dialog" } %>
+      <% end %>
+    </div>
+  </header>
+
+  <% if (c = d[:current]) %>
+    <% day, of = OpenProject::Planniq::Agile.sprint_day(c[:sprint].start_date, c[:sprint].finish_date) %>
+    <section class="planniq-frame" data-test-selector="planniq-current-sprint">
+      <h2 class="planniq-card__title"><%= t("planniq.agile.sprint_now", name: c[:sprint].name) %></h2>
+      <span class="planniq-list__meta"><%= planniq_date_range(c[:sprint].start_date, c[:sprint].finish_date) %> · <%= t("planniq.agile.day_of", day:, of:) %></span>
+      <% if c[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.goal") %></strong> <%= c[:goal] %></p><% end %>
+      <div class="planniq-tiles">
+        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.planned") %></span>
+          <strong class="planniq-tile__value"><%= c[:capacity] ? t("planniq.agile.points_of_capacity", points: c[:planned], capacity: c[:capacity]) : planniq_points(c[:planned]) %></strong></div>
+        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.done") %></span><strong class="planniq-tile__value"><%= planniq_points(c[:done]) %></strong></div>
+        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.items") %></span><strong class="planniq-tile__value"><%= c[:count] %></strong></div>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="planniq-card" data-test-selector="planniq-all-sprints">
+    <h2 class="planniq-card__title"><%= t("planniq.agile.all_sprints") %> <span class="planniq-tabs__count"><%= d[:rows].length %></span></h2>
+    <% if d[:velocity] %><p class="planniq-list__meta" data-test-selector="planniq-velocity"><%= t("planniq.agile.average_velocity", points: d[:velocity]) %></p><% end %>
+    <table class="planniq-subprojects">
+      <thead><tr><th><%= t("planniq.agile.sprint") %></th><th><%= t("planniq.agile.dates") %></th><th><%= t("planniq.agile.goal") %></th>
+        <th><%= t("planniq.agile.planned") %></th><th><%= t("planniq.agile.done") %></th><th><%= t("planniq.agile.goal_met") %></th>
+        <th><%= t("planniq.agile.carry_over") %></th><th><%= t("planniq.agile.retro_action") %></th></tr></thead>
+      <tbody>
+        <% d[:rows].each do |row| %>
+          <tr data-test-selector="planniq-sprint-row">
+            <td><strong><%= row[:sprint].name %></strong> <span class="planniq-chip planniq-chip--<%= row[:sprint].status %>"><%= t("planniq.agile.sprint_states.#{row[:sprint].status}") %></span></td>
+            <td><%= planniq_date_range(row[:sprint].start_date, row[:sprint].finish_date) %></td>
+            <td class="planniq-sprints__goal"><%= row[:goal] || "–" %></td>
+            <td><%= row[:planned] %></td>
+            <td><%= row[:sprint].in_planning? ? "–" : row[:done] %></td>
+            <td><% if row[:goal_met].nil? %>–<% else %><span class="planniq-ready planniq-ready--<%= row[:goal_met] ? "yes" : "no" %>"><%= t(row[:goal_met] ? "planniq.agile.met" : "planniq.agile.not_met") %></span><% end %></td>
+            <td><%= row[:sprint].completed? ? planniq_points(row[:carry]) : "–" %></td>
+            <td>
+              <% if edit %>
+                <%= form_with url: planniq_sprint_note_path(@project, row[:sprint].id), method: :patch, class: "planniq-note-form" do |f| %>
+                  <label class="sr-only" for="retro-<%= row[:sprint].id %>"><%= t("planniq.agile.retro_action") %></label>
+                  <%= f.text_field :retro_action, value: row[:retro_action], id: "retro-#{row[:sprint].id}", maxlength: 500, class: "form--text-field" %>
+                  <label class="planniq-note-form__check"><%= f.check_box :goal_met, { checked: row[:goal_met] }, "1", "0" %> <%= t("planniq.agile.goal_met") %></label>
+                  <label class="sr-only" for="capacity-<%= row[:sprint].id %>"><%= t("planniq.agile.capacity") %></label>
+                  <%= f.number_field :capacity, value: row[:capacity], id: "capacity-#{row[:sprint].id}", min: 1, placeholder: t("planniq.agile.capacity"), class: "form--text-field planniq-note-form__capacity" %>
+                  <%= f.submit t("planniq.agile.save"), class: "button -small" %>
+                <% end %>
+              <% else %>
+                <%= row[:retro_action] || "–" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+</div>

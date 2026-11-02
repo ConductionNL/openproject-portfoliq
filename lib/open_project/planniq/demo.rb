@@ -65,12 +65,111 @@ module OpenProject
             seed_rows(data, ids, settings, dg, report)
             seed_wiki(data, report) if organisation.to_s == "schleswig_holstein"
             seed_work_items(organisation, report)
+            seed_sprints(report) if organisation.to_s == "schleswig_holstein"
           end
           reset_sequence!
           report
         end
 
+        # The dates of sprint number in a cadence of two weeks; the running sprint holds today and is at least four
+        # days under way. Plain Ruby.
+        def sprint_dates(number, running:, today: Date.today)
+          day = today - 4
+          monday = day - (day.cwday - 1)
+          start = monday + ((number - running) * 14)
+          [start, start + 11]
+        end
+
+        def sprint_status(number, running)
+          return "completed" if number < running
+
+          number == running ? "active" : "in_planning"
+        end
+
+        # The working day of a sprint that starts on a Monday: day 1 is the Monday.
+        def sprint_working_day(start, day)
+          date = start
+          (day - 1).times { date += 1; date += 1 while date.saturday? || date.sunday? }
+          date
+        end
+
+        # The sprints of the twin's Scrum teams (db/demo/sprints.yml): OpenProject's own sprints with their goals,
+        # planniq's capacity, goal met and retrospective action, the items with story points, the ranked product
+        # backlog with Ready, the members with their hours. A team that already has sprints is left alone. Needs Rails.
+        def seed_sprints(report, today: Date.today)
+          AgilePages.seed!
+          ready = AgilePages.ready_field
+          YAML.safe_load_file(File.join(ROOT, "sprints.yml"))["teams"].each do |team|
+            project = ::Project.find_by(identifier: identifier(team["project"]))
+            next report << "sprints skipped for #{team['project']}: no such project" unless project
+            next report << "sprints of #{project.name}: kept" if ::Sprint.where(project:).exists?
+
+            project.enabled_module_names = project.enabled_module_names | %w[backlogs board_view work_package_tracking time_tracking]
+            attach_types(project)
+            team["members"].each { |m| (user = person(m["name"])) && add_member(project, user, role(m["role"])) }
+            running = nil
+            team["sprints"].each do |row|
+              start, finish = sprint_dates(row["number"], running: team["running"], today:)
+              sprint = ::Sprint.new(name: "Sprint #{row['number']}", project:, start_date: start, finish_date: finish,
+                                    status: sprint_status(row["number"], team["running"]))
+              sprint.save!(validate: false)
+              ::SprintGoal.create!(sprint:, project:, text: row["goal"]) if row["goal"]
+              ::Planniq::SprintNote.create!(sprint:, capacity: team["capacity"], goal_met: row["goal_met"], retro_action: row["retro"])
+              running = sprint if sprint.active?
+              (row["done"] || []).each { |item| sprint_item(project, sprint, item.merge("status" => "Closed"), closed_on: finish - 1) }
+              (row["open"] || []).each { |item| sprint_item(project, sprint, item.merge("status" => "New")) }
+              (row["items"] || []).each do |item|
+                sprint_item(project, sprint, item, closed_on: item["closed_day"] && sprint_working_day(start, item["closed_day"]))
+              end
+            end
+            team["backlog"].each_with_index do |item, index|
+              wp = sprint_item(project, nil, item)
+              wp.update_column(:position, index + 1)
+              wp.custom_field_values = { ready.id => item["ready"] ? "1" : "0" } if ready
+              wp.save!(validate: false) if ready
+            end
+            log_hours(project, running, team["members"]) if running
+            report << "sprints of #{project.name}: #{team['sprints'].length} with their items"
+          end
+        end
+
         private
+
+        def sprint_item(project, sprint, item, closed_on: nil)
+          type = work_type(item["type"] || "User story")
+          link = ::Project.reflect_on_association(:project_types).klass
+          link.find_or_create_by!(project_id: project.id, type_id: type.id)
+          wp = ::WorkPackage.new(project:, subject: item["subject"], type:, status: work_status(item["status"]), author: ::User.system,
+                                 assigned_to: item["assignee"] && person(item["assignee"]), priority: ::IssuePriority.default,
+                                 story_points: item["points"], sprint:)
+          wp.save!(validate: false)
+          backdate(wp, closed_on) if closed_on
+          wp
+        end
+
+        # A seeded item closed on a day in the past: its journals say so, the burndown reads them.
+        def backdate(wp, date)
+          at = date.to_time.change(hour: 16)
+          ::Journal.where(journable: wp).update_all(created_at: at, updated_at: at)
+          wp.update_columns(created_at: at, updated_at: at)
+        end
+
+        # The hours of the members in the running sprint, on its first item.
+        def log_hours(project, sprint, members)
+          activity = ::TimeEntryActivity.where(active: true).order(:position).first || ::TimeEntryActivity.first
+          wp = sprint.work_packages.first
+          return unless activity && wp
+
+          members.each do |m|
+            user = person(m["name"])
+            next unless user && m["hours"]
+
+            entry = ::TimeEntry.new(project:, user:, logged_by: user, entity: wp, activity:, hours: m["hours"], spent_on: sprint.start_date)
+            entry.save!(validate: false)
+          end
+        rescue StandardError => e
+          Rails.logger.warn("[openproject-planniq] demo hours not logged: #{e.class}: #{e.message}")
+        end
 
         # The work items of the twin's Work items screens (db/demo/work_items_<organisation>.yml, change work-items):
         # types and statuses the twin uses are made when missing; an item that exists by subject in its project is

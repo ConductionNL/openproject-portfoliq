@@ -1,0 +1,11 @@
+<%# The Swimlanes button with its menu (OpBoards, OpAllBoards): each choice is a link that keeps the page's other
+    choices. Locals: board, choices. %>
+<details class="planniq-menu" data-test-selector="planniq-lanes-menu">
+  <summary class="button"><%= t("planniq.agile.swimlanes") %>: <span class="planniq-menu__current"><%= t("planniq.agile.lanes.#{board[:lanes]}") %></span></summary>
+  <ul class="planniq-menu__list" role="menu">
+    <% choices.each do |choice| %>
+      <li role="none"><%= link_to t("planniq.agile.lanes.#{choice}"), planniq_agile_url(lanes: choice), role: "menuitemradio",
+                                  "aria-checked": (choice == board[:lanes]).to_s, class: "planniq-menu__item" %></li>
+    <% end %>
+  </ul>
+</details>

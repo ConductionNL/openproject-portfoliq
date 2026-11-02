@@ -71,4 +71,23 @@ class DemoTest < Minitest::Test
       end
     end
   end
+
+  def test_sprints_run_in_two_week_cadence_around_today
+    today = Date.new(2026, 11, 2) # a Monday
+    assert_equal [Date.new(2026, 10, 26), Date.new(2026, 11, 6)], D.sprint_dates(21, running: 21, today:)
+    assert_equal [Date.new(2026, 10, 12), Date.new(2026, 10, 23)], D.sprint_dates(20, running: 21, today:)
+    assert_equal %w[completed active in_planning], [20, 21, 22].map { |n| D.sprint_status(n, 21) }
+    assert_equal Date.new(2026, 11, 2), D.sprint_working_day(Date.new(2026, 10, 26), 6)
+  end
+
+  def test_the_sprints_fixture_has_one_running_sprint_per_team_and_known_projects
+    teams = YAML.safe_load_file(File.join(D::ROOT, "sprints.yml"))["teams"]
+    names = D.fixture("schleswig_holstein")["projects"].map { |p| p["name"] }
+
+    teams.each do |team|
+      assert_includes names, team["project"]
+      assert_equal 1, team["sprints"].count { |s| s["number"] == team["running"] }, team["project"]
+      assert(team["sprints"].all? { |s| s["goal"] }, team["project"])
+    end
+  end
 end
