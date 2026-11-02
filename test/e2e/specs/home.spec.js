@@ -64,9 +64,12 @@ test.describe.serial("Home", () => {
     const widget = page.locator('[data-widget-key="assigned"]');
     const size = await widget.getAttribute("data-widget-size");
     let save = saved(page);
+    // The buttons show when the pointer is on the widget, as on OpHome.
+    await widget.hover();
     await widget.getByRole("button", { name: /^Resize/ }).click();
     await save;
     save = saved(page);
+    await page.locator('[data-widget-key="time_week"]').hover();
     await page.locator('[data-widget-key="time_week"]').getByRole("button", { name: /^Remove/ }).click();
     await save;
     await page.reload();

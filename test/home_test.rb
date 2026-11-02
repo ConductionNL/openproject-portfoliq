@@ -27,7 +27,12 @@ class HomeTest < Minitest::Test
 
   def test_a_stored_layout_is_cleaned
     layout = [{ "key" => "due_week", "size" => "full" }, { "key" => "nope" }, { key: "due_week" }, { "key" => "assigned", "size" => "huge" }]
-    assert_equal [{ "key" => "due_week", "size" => "full" }, { "key" => "assigned", "size" => "half" }], H.normalise(layout)
+    assert_equal [{ "key" => "due_week", "size" => "full" }, { "key" => "assigned", "size" => "third" }], H.normalise(layout)
+  end
+
+  def test_the_member_start_is_three_to_a_row_as_on_the_board
+    assert(H.default_layout(:member).all? { |w| w["size"] == "third" })
+    assert_equal %w[assigned due_week projects time_week today_tomorrow news welcome files mail], H.default_layout(:member).map { |w| w["key"] }
   end
 
   def test_add_puts_new_widgets_on_top_once

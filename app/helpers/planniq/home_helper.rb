@@ -31,6 +31,14 @@ module Planniq
       end
     end
 
+    # The link in a widget's head, as OpHome draws it ("All 5" over the list it opens), or nil.
+    def planniq_home_link(key, data)
+      case key
+      when "assigned" then [t("planniq.home.all_count", count: data[:total]), work_packages_path(view: "mine")] if data[:total]
+      when "projects" then [t("planniq.home.all_count", count: data[:total]), projects_path] if data[:total]
+      end
+    end
+
     def planniq_wp_line(wp)
       safe_join([planniq_type_label(wp.type&.name), " ", link_to(wp.subject, work_package_path(wp)),
                  tag.span(" #{wp.project&.name}", class: "planniq-list__meta")])

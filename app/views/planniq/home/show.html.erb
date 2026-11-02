@@ -10,7 +10,7 @@
     <div>
       <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %></h1>
       <p class="planniq-home__summary" data-test-selector="planniq-home-summary">
-        <%= l(Date.today, format: :long) %> ·
+        <%= l(Date.today, format: "%A %-d %B %Y") %> ·
         <%= t("planniq.home.summary", open: s[:open], due: s[:due], mentions: s[:mentions], hours: format("%g", s[:hours].round(1))) %>
       </p>
     </div>
@@ -50,7 +50,7 @@
   <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
     <% h[:layout].each do |w| %>
       <% d = @planniq_data[w["key"]] || {} %>
-      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), movable: !h[:simple]) do %>
+      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), link: (planniq_home_link(w["key"], d) unless d[:error]), movable: !h[:simple]) do %>
         <% if d[:error] %>
           <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
         <% else %>

@@ -1,10 +1,17 @@
-<ol class="planniq-home__days">
-  <% d[:days].each do |day, items| %>
-    <li class="planniq-home__day <%= "planniq-home__day--today" if day == Date.today %>">
-      <span class="planniq-home__date"><%= l(day, format: "%a %-d") %></span>
-      <% if items.empty? %><span class="planniq-list__meta">–</span><% else %>
-        <ul class="planniq-list"><% items.each do |wp| %><li><%= planniq_wp_line(wp) %></li><% end %></ul>
-      <% end %>
+<%# Due this week as OpHome draws it: only the days with work, each item with its day as a block (weekday over the
+    date), the type and ID over the subject and who has it. Today is tinted. %>
+<% rows = d[:days].flat_map { |day, items| items.map { |wp| [day, wp] } } %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_due") %></p><% else %>
+<ul class="planniq-home__items">
+  <% rows.each do |day, wp| %>
+    <li class="planniq-home__item <%= "planniq-home__item--today" if day == Date.today %>">
+      <span class="planniq-home__day-block"><span><%= l(day, format: "%a").upcase %></span><strong><%= day.day %></strong></span>
+      <span class="planniq-home__what">
+        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %></span>
+        <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
+        <span class="planniq-list__meta"><%= wp.assigned_to&.name || wp.project&.name %></span>
+      </span>
     </li>
   <% end %>
-</ol>
+</ul>
+<% end %>

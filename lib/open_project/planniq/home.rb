@@ -11,18 +11,18 @@ module OpenProject
       SIZES = %w[third half two_thirds full].freeze
       CATEGORIES = %w[work projects team planning time collaborate nextcloud].freeze
       # key => [category, default size]. Only widgets planniq can fill from OpenProject; the twin's other widgets come
-      # with the changes that build their pages.
+      # with the changes that build their pages. The member's start is three to a row, as OpHome draws it (ADR 0039).
       WIDGETS = {
-        "assigned" => %w[work half], "due_week" => %w[work half], "overdue" => %w[work half],
+        "assigned" => %w[work third], "due_week" => %w[work third], "overdue" => %w[work half],
         "status_per_project" => %w[work half], "mentions" => %w[work third],
-        "projects" => %w[projects two_thirds], "project_status" => %w[projects half], "milestones" => %w[projects third],
+        "projects" => %w[projects third], "project_status" => %w[projects half], "milestones" => %w[projects third],
         "ways_of_working" => %w[projects half], "directorates" => %w[projects full],
         "current_sprint" => %w[team two_thirds], "velocity" => %w[team third], "team_backlog" => %w[team third],
         "today_tomorrow" => %w[planning third],
         "time_week" => %w[time third],
-        "news" => %w[collaborate two_thirds], "meetings" => %w[collaborate third], "activity" => %w[collaborate half],
-        "welcome" => %w[collaborate full],
-        "files" => %w[nextcloud half], "mail" => %w[nextcloud half]
+        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "activity" => %w[collaborate half],
+        "welcome" => %w[collaborate third],
+        "files" => %w[nextcloud third], "mail" => %w[nextcloud third]
       }.freeze
 
       ROLE_STARTS = {

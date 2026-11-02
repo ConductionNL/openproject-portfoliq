@@ -1,10 +1,16 @@
+<%# My projects and teams as OpHome draws it: the initials of each project in a block, its name over its kind and
+    the person's role, then its progress as a bar the width of the widget. "All" is a link in the widget's head. %>
 <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_projects") %></p><% else %>
-<ul class="planniq-list">
+<ul class="planniq-home__items">
   <% d[:rows].each do |row| %>
-    <li class="planniq-home__row"><span><%= link_to row[:name], project_path(row[:identifier]) %>
-      <span class="planniq-list__meta"><%= [row[:label], (t("planniq.home.you_are", role: d[:roles][row[:id]]) if d[:roles][row[:id]].present?)].compact.join(" · ") %></span></span>
-      <span class="planniq-home__end"><%= planniq_progress_cell(row) %></span></li>
+    <li class="planniq-home__project">
+      <span class="planniq-home__initials" aria-hidden="true"><%= row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
+      <span class="planniq-home__what">
+        <%= link_to row[:name], project_path(row[:identifier]), class: "planniq-home__subject" %>
+        <span class="planniq-list__meta"><%= [row[:label], (t("planniq.home.you_are", role: d[:roles][row[:id]]) if d[:roles][row[:id]].present?)].compact.join(" · ") %></span>
+      </span>
+      <span class="planniq-home__progress"><%= planniq_progress_cell(row) %></span>
+    </li>
   <% end %>
 </ul>
 <% end %>
-<%= link_to t("planniq.home.all_count", count: d[:total]), projects_path %>
