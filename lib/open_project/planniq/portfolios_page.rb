@@ -60,8 +60,22 @@ module OpenProject
             goals: tab == "goals" ? goal_tree(user, groups) : nil,
             trains: rows.select { |row| TRAINS.include?(row[:kind]) },
             programs: rows.select { |row| row[:kind] == :program },
-            by_dg: dg_groups(rows, groups)
+            by_dg: dg_groups(rows, groups),
+            kanban: tab == "kanban" ? kanban(user, groups, rows) : nil
           }
+        end
+
+        # The portfolio kanban across trains (change trains-and-pi, OpEcBoards): the epics of every portfolio and what
+        # is under it, as cards with their portfolio, on a status board with WIP limits.
+        def kanban(user, groups, rows)
+          ids = groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] }
+          group_of = rows.to_h { |r| [r[:id], r[:group]] }.merge(groups.to_h { |name, g| [g[:id], name] })
+          ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: "Epic" }).includes(:status, :type, :project, :assigned_to)
+                       .to_a.map do |wp|
+            Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
+                            project_id: wp.project_id, project_name: wp.project&.name, portfolio: group_of[wp.project_id],
+                            assignee_id: wp.assigned_to_id, assignee_name: wp.assigned_to&.name, due: wp.due_date)
+          end
         end
 
         # A portfolio's own page: purpose, owner, ways of working, budget, goals, items and its board's decisions.

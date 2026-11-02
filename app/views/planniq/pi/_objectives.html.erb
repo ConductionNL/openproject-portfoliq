@@ -1,0 +1,18 @@
+<%# PI objectives with business value set by the business owners (OpReleaseTrain, OpPiPlanning). Locals: objectives. %>
+<% if objectives.empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.pi.no_objectives") %></p>
+<% else %>
+  <table class="planniq-subprojects" data-test-selector="planniq-objectives">
+    <thead><tr><th><%= t("planniq.pi.team") %></th><th><%= t("planniq.pi.objective") %></th><th><%= t("planniq.pi.commitment") %></th><th><%= t("planniq.pi.planned_bv") %></th><th><%= t("planniq.pi.actual_bv") %></th></tr></thead>
+    <tbody>
+      <% objectives.each do |o| %>
+        <tr><td><%= o[:team] %></td><td><%= link_to o[:wp].subject, work_package_path(o[:wp]) %></td>
+          <td><span class="planniq-chip <%= "planniq-chip--active" if o[:committed] %>"><%= t(o[:committed] ? "planniq.pi.committed" : "planniq.pi.uncommitted") %></span></td>
+          <td class="planniq-backlog__points"><%= o[:planned] || "–" %></td><td class="planniq-backlog__points"><%= o[:actual] || "–" %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% planned = objectives.select { |o| o[:committed] }.sum { |o| o[:planned].to_i } %>
+  <% actual = objectives.sum { |o| o[:actual].to_i } %>
+  <% if planned.positive? && actual.positive? %><p class="planniq-list__meta"><%= t("planniq.pi.predictability", percent: (actual * 100 / planned)) %></p><% end %>
+<% end %>

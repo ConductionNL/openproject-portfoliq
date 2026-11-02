@@ -32,7 +32,7 @@ test.describe("Portfolios", () => {
     expect(Number(await child.getAttribute("data-level"))).toBe(Number(await art.getAttribute("data-level")) + 1);
   });
 
-  test("The other tabs: goals, trains, programs; the kanban comes with PI planning", async ({ page }) => {
+  test("The other tabs: goals, trains, programs and the kanban", async ({ page }) => {
     await page.goto("/planniq/portfolios?tab=goals");
     await expect(page.locator('[data-test-selector="planniq-goal"]', { hasText: "Digital sovereignty" })).toBeVisible();
     await page.goto("/planniq/portfolios?tab=trains");

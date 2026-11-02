@@ -13,6 +13,12 @@ Rails.application.routes.draw do
     post "backlog/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
     post "backlog/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
     patch "sprints/:sprint_id/note", to: "planniq/sprint_notes#update", as: :sprint_note
+    # PI planning of a train (change trains-and-pi).
+    get "pi", to: "planniq/pi#index", as: :pi
+    post "pi/vote", to: "planniq/pi#vote", as: :pi_vote
+    post "pi/changes", to: "planniq/pi#create_change", as: :pi_changes
+    post "pi/changes/:id/approve", to: "planniq/pi#approve", as: :pi_change_approve
+    post "pi/changes/:id/decline", to: "planniq/pi#decline", as: :pi_change_decline
   end
   # A person's Home (change home).
   put "planniq/home/layout", to: "planniq/home#layout", as: :planniq_home_layout
