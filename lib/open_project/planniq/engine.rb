@@ -20,6 +20,9 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # Resource management across projects (change resources).
+        menu :global_menu, :planniq_resources, { controller: "/planniq/resources", action: :index },
+             caption: :"planniq.resources.title", after: :projects, icon: "people"
         # Finances across projects, and a project's hours and budget (change money-and-time).
         menu :global_menu, :planniq_finances, { controller: "/planniq/money", action: :finances },
              caption: :"planniq.money.finances", after: :projects, icon: "op-cost-reports"
@@ -62,6 +65,8 @@ module OpenProject
         require "open_project/planniq/goals_page"
         require "open_project/planniq/money"
         require "open_project/planniq/money_pages"
+        require "open_project/planniq/resources"
+        require "open_project/planniq/resources_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

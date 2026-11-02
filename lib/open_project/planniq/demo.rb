@@ -70,6 +70,7 @@ module OpenProject
             label_streams(report)
             seed_goals(report)
             seed_finances(report)
+            seed_resources(report)
           end
           reset_sequence!
           report
@@ -282,6 +283,37 @@ module OpenProject
             end
           end
           report << "finances: #{made} budgets, #{data['lean'].length} lean budgets"
+        end
+
+        # People's availability, time off and allocations, and open roles (db/demo/resources.yml, change resources). A
+        # person with allocations keeps them. Needs Rails.
+        def seed_resources(report, today: Date.today)
+          data = YAML.safe_load_file(File.join(ROOT, "resources.yml"))
+          monday = Resources.monday(today)
+          made = 0
+          data["people"].each do |row|
+            user = person(row["name"]) || next
+            next if ::Planniq::Allocation.exists?(principal: user)
+
+            ::Planniq::Availability.for(user).update!(contract_hours: row["contract"], preferred_hours: row["preferred"], max_on_one: row["max_on_one"],
+                                                      note: row["note"])
+            (row["time_off"] || []).each do |from, to, note|
+              ::Planniq::TimeOff.create!(user:, from_date: monday + from, to_date: monday + to, note:)
+            end
+            row["allocations"].each do |name, hours|
+              project = ::Project.find_by(identifier: identifier(name)) || next
+              ::Planniq::Allocation.create!(principal: user, project:, hours:)
+              made += 1
+            end
+          end
+          (data["roles"] || []).each do |row|
+            project = ::Project.find_by(identifier: identifier(row["project"])) || next
+            next unless defined?(::PlaceholderUser)
+
+            role = ::PlaceholderUser.find_by(lastname: row["name"]) || ::PlaceholderUser.create!(name: row["name"])
+            ::Planniq::Allocation.find_or_create_by!(principal: role, project:) { |a| a.hours = row["hours"]; a.role = row["name"] }
+          end
+          report << "resources: #{made} allocations"
         end
 
         private
