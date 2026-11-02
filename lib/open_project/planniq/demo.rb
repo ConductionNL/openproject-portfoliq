@@ -74,6 +74,7 @@ module OpenProject
             seed_dashboards(report)
             seed_decisions(report)
             seed_workflows(report)
+            seed_desk(report)
           end
           reset_sequence!
           report
@@ -321,6 +322,29 @@ module OpenProject
 
         # The decisions with their chains, intake requests with WSJF, and the logs of the twin (db/demo/decisions.yml,
         # change decisions-intake). A work item that exists by subject is kept. Needs Rails.
+        # The service desk of the twin (db/demo/service_desk.yml): its requests with their SLA, the work items that
+        # solve some, and a change waiting for approval.
+        def seed_desk(report, now: Time.current)
+          project = DeskPage.seed!
+          rows = YAML.safe_load_file(File.join(ROOT, "service_desk.yml"))["requests"]
+          made = 0
+          rows.each do |row|
+            next if ::WorkPackage.exists?(project:, subject: row["subject"])
+
+            wp = make_work_item(project, { "subject" => row["subject"], "type" => Desk::KINDS[row["kind"]][:type], "status" => row["status"],
+                                           "assignee" => row["assignee"], "priority" => row["priority"] }, {})
+            solver = row["solved_in"] && (::Project.find_by(identifier: identifier(row["solved_in"]["project"])) || nil)
+            solver &&= ::WorkPackage.find_by(project: solver, subject: row["solved_in"]["subject"]) ||
+                       make_work_item(solver, { "subject" => row["solved_in"]["subject"], "type" => "Task", "status" => "In progress",
+                                                "assignee" => row["assignee"] }, {})
+            ::Planniq::DeskRequest.create!(work_package: wp, requester_name: row["requester"], channel: row["channel"], votes: row["votes"].to_i,
+                                           due_at: Desk.due_from_left(now.utc, row["left"].to_f), solved_by: solver)
+            DecidePages.chain!(wp, [::User.find_by(login: "admin") || ::User.admin.first]) if row["approval"]
+            made += 1
+          end
+          report << "Service desk: #{made} requests"
+        end
+
         def seed_workflows(report)
           before = ::Planniq::Workflow.count
           WorkflowsPage.seed_demo!

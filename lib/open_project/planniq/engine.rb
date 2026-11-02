@@ -26,6 +26,9 @@ module OpenProject
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
              if: ->(project) { project.module_enabled?(:work_package_tracking) }
+        # The service desk and its request portal (change service-desk).
+        menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
+             caption: :"planniq.desk.title", after: :projects, icon: "inbox"
         # Workflows, for administrators (change workflows).
         menu :global_menu, :planniq_workflows, { controller: "/planniq/workflows", action: :index },
              caption: :"planniq.workflows.title", after: :projects, icon: "workflow",
@@ -91,6 +94,8 @@ module OpenProject
         require "open_project/planniq/decide_pages"
         require "open_project/planniq/flow"
         require "open_project/planniq/workflows_page"
+        require "open_project/planniq/desk"
+        require "open_project/planniq/desk_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
