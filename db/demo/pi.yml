@@ -1,0 +1,56 @@
+# Program increments of the twin's trains (OpPiPlanning, OpReleaseTrain, OpEcPiPlanner, OpEcSprintChange), taken once
+# from the screens (change trains-and-pi). Read by rake planniq:demo and planniq:demo_pi. A feature's iteration is
+# where its due date falls; a feature lands in the team's sprint that holds its due date. after names a feature the
+# feature follows.
+trains:
+  - project: "Workplace ART"
+    increments:
+      - { name: "PI 26.4", start: "2026-10-12", iterations: 5, weeks: 2, ip_weeks: 3 }
+      - { name: "PI 27.1", start: "2027-01-11", iterations: 5, weeks: 2, ip_weeks: 2 }
+    features:
+      - { team: "Team Lyon", subject: "Single sign-on through Keycloak for Lyon", due: "2026-10-23", points: 8 }
+      - { team: "Team Lyon", subject: "Link project folders on rollout", due: "2026-10-23", points: 5 }
+      - { team: "Team Lyon", subject: "Phase 3 site list and folder sharing", due: "2026-11-20", points: 8, after: "Quick filters on agile boards" }
+      - { team: "Team Lyon", subject: "Link the mail archive", due: "2026-12-04", points: 8, after: "Mail archive" }
+      - { team: "Team Lyon", subject: "Hardening", due: "2026-12-18", points: 3, type: "Enabler" }
+      - { team: "Team Core", subject: "Board counts after a filter, for the system demo", due: "2026-10-23", points: 8 }
+      - { team: "Team Core", subject: "Release 16.5 out, start of 16.6", due: "2026-11-06", points: 8 }
+      - { team: "Team Core", subject: "Mail archive", due: "2026-11-06", points: 13 }
+      - { team: "Team Core", subject: "WIP limits on boards", due: "2026-11-20", points: 8 }
+      - { team: "Team Core", subject: "Quick filters on agile boards", due: "2026-12-04", points: 8 }
+      - { team: "Team Core", subject: "Burndown chart in Backlogs", due: "2026-12-18", points: 5 }
+    milestones:
+      - { project: "Team Core", subject: "Release 16.5", due: "2026-10-23" }
+      - { project: "Workplace ART", subject: "System demo 2", due: "2026-12-09" }
+      - { project: "Workplace ART", subject: "PI planning 27.1", due: "2027-01-08" }
+    objectives:
+      - { team: "Team Lyon", subject: "Lyon signs in with single sign-on and has its folders linked", committed: true, bv: 10, actual: 9 }
+      - { team: "Team Lyon", subject: "Phase 2 live for all departments on 2 November", committed: true, bv: 10, actual: 10 }
+      - { team: "Team Lyon", subject: "Mail archive linked from work items", committed: false, bv: 6 }
+      - { team: "Team Core", subject: "Release 16.5 with single sign-on", committed: true, bv: 10, actual: 8 }
+      - { team: "Team Core", subject: "Burndown chart in Backlogs", committed: true, bv: 7 }
+      - { team: "Team Core", subject: "WIP limits and quick filters", committed: false, bv: 5 }
+    risks:
+      - { project: "Workplace ART", subject: "Shared test environment with the Identity ART", roam: "Resolved" }
+      - { project: "Workplace ART", subject: "District realms arrive late", roam: "Owned" }
+      - { project: "Workplace ART", subject: "Districts run different Keycloak versions", roam: "Accepted" }
+      - { project: "Team Core", subject: "Team Core over capacity in I1", roam: "Mitigated" }
+      - { project: "Team Lyon", subject: "Go-live during the I2 sprint", roam: "Mitigated" }
+    votes:
+      - { name: "Jonas Weber", vote: 4 }
+      - { name: "Olivia Brandt", vote: 4 }
+      - { name: "Tom Achterberg", vote: 4 }
+      - { name: "Hauke Jessen", vote: 3 }
+      - { name: "Priya Raman", vote: 3 }
+  - project: "Corporate services ART"
+    increments:
+      - { name: "PI 26.4", start: "2026-10-12", iterations: 5, weeks: 2, ip_weeks: 3 }
+    sprints:
+      - { team: "Data platform", name: "Sprint 2", start: "2026-10-26", finish: "2026-11-06", status: "active", capacity: 30, goal: "Open data catalogue on the data platform" }
+      - { team: "Data platform", name: "Sprint 3", start: "2026-11-09", finish: "2026-11-20", status: "in_planning", capacity: 30, goal: "Statistics database runs on the data platform" }
+    features:
+      - { team: "Data platform", subject: "Statistics database on the data platform", due: "2026-11-20", points: 13, sprint: "Sprint 3" }
+      - { team: "Data platform", subject: "Open data catalogue", due: "2026-11-06", points: 8, sprint: "Sprint 2" }
+      - { team: "Grants portal", subject: "Grant statistics from the data platform", start: "2026-11-23", due: "2026-12-04", points: 8, after: "Statistics database on the data platform" }
+    changes:
+      - { sprint: "Sprint 3", team: "Data platform", kind: "extend", days: 5, by: "Matteo Rossi", reason: "The statistics database takes a week longer to migrate: the 2015 to 2018 tables need cleaning first. We would rather finish it in this sprint than split the stories." }

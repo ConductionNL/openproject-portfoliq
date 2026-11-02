@@ -1,0 +1,174 @@
+<%# PI planning of a train as OpPiPlanning, OpEcPiPlanner and OpEcSprintChange draw it (change trains-and-pi): the
+    grid of teams and iterations with load against capacity, objectives, dependencies, the ROAM board and the fist
+    of five; the PI planner with every team's sprints at their own dates; and the sprint changes the RTE decides on. %>
+<% html_title t("planniq.pi.planner"), @project.name %>
+<div class="planniq-agile planniq-pi" data-test-selector="planniq-pi">
+  <header class="planniq-agile__head">
+    <div>
+      <span class="planniq-overview__kind"><%= link_to @project.name, project_path(@project) %></span>
+      <h1 class="planniq-overview__title"><%= @pi ? t("planniq.pi.title", pi: @pi.name) : t("planniq.pi.planner") %></h1>
+    </div>
+    <% if @pis.length > 1 %>
+      <nav class="planniq-agile__actions" aria-label="<%= t("planniq.pi.increments") %>">
+        <% @pis.each do |pi| %><%= link_to pi.name, planniq_pi_path(@project, pi: pi.id, tab: @tab), class: "planniq-pill", "aria-pressed": (pi == @pi).to_s %><% end %>
+      </nav>
+    <% end %>
+  </header>
+
+  <% if @pi.nil? %>
+    <p class="planniq-card__empty"><%= t("planniq.pi.no_pi") %></p>
+  <% else %>
+    <p class="planniq-overview__explanation"><%= t("planniq.pi.intro", start: format_date(@pi.start_date), finish: format_date(@pi.end_date), count: @pi.iteration_list.count { |i| !i[:ip] }) %></p>
+    <nav class="planniq-tabs" aria-label="<%= t("planniq.pi.planner") %>" data-test-selector="planniq-pi-tabs">
+      <% Planniq::PiController::TABS.each do |tab| %>
+        <%= link_to t("planniq.pi.tabs.#{tab}"), planniq_pi_path(@project, pi: @pi.id, tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+      <% end %>
+    </nav>
+    <% d = @data %>
+    <% case @tab %>
+    <% when "planning" %>
+      <section class="planniq-card" data-test-selector="planniq-pi-grid">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.grid") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.pi.grid_note") %></p>
+        <div class="planniq-pi__grid" style="--planniq-columns: <%= d[:iterations].length %>">
+          <span class="planniq-pi__corner"></span>
+          <% d[:iterations].each do |it| %><span class="planniq-pi__head"><strong><%= it[:name] %></strong><span class="planniq-list__meta"><%= planniq_date_range(it[:start], it[:finish]) %></span></span><% end %>
+          <% d[:grid].each do |row| %>
+            <span class="planniq-pi__team"><%= link_to row[:team].name, project_path(row[:team]) %></span>
+            <% d[:iterations].each do |it| %>
+              <% cell = row[:cells][it[:name]] %>
+              <div class="planniq-pi__cell" data-test-selector="planniq-pi-cell">
+                <% if cell[:load][:capacity].positive? || cell[:load][:planned].positive? %>
+                  <span class="planniq-pi__load planniq-load--<%= cell[:load][:state] %>"><%= cell[:load][:capacity].positive? ? t("planniq.timelines.of", planned: cell[:load][:planned], capacity: cell[:load][:capacity]) : cell[:load][:planned] %></span>
+                <% end %>
+                <% cell[:items].each do |wp| %>
+                  <%= link_to work_package_path(wp), class: "planniq-pi__item planniq-type--#{wp.type&.name.to_s.parameterize}" do %><span class="planniq-list__meta">#<%= wp.id %></span> <%= wp.subject %><% end %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-pi-objectives">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.objectives", pi: @pi.name) %></h2>
+        <%= render "planniq/pi/objectives", objectives: d[:objectives] %>
+      </section>
+
+      <div class="planniq-cards">
+        <section class="planniq-card" data-test-selector="planniq-pi-dependencies">
+          <h2 class="planniq-card__title"><%= t("planniq.pi.dependencies") %></h2>
+          <%= render "planniq/pi/dependencies", dependencies: d[:dependencies] %>
+        </section>
+        <section class="planniq-card" data-test-selector="planniq-pi-vote">
+          <h2 class="planniq-card__title"><%= t("planniq.pi.confidence") %></h2>
+          <% c = d[:confidence] %>
+          <p class="planniq-home__big"><%= c[:average] || "–" %> <span class="planniq-list__meta"><%= t("planniq.pi.votes", count: c[:count]) %></span></p>
+          <ul class="planniq-pi__fist" aria-label="<%= t("planniq.pi.confidence") %>">
+            <% (1..5).each do |s| %><li><span class="planniq-pi__score"><%= s %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= c[:count].zero? ? 0 : c[:by_score][s] * 100 / c[:count] %>%"></span></span><span class="planniq-bars__count"><%= c[:by_score][s] %></span></li><% end %>
+          </ul>
+          <%= form_with url: planniq_pi_vote_path(@project), method: :post, class: "planniq-note-form" do %>
+            <input type="hidden" name="pi" value="<%= @pi.id %>">
+            <fieldset class="planniq-pi__vote"><legend><%= t("planniq.pi.your_vote") %></legend>
+              <% (1..5).each do |s| %><label><input type="radio" name="vote" value="<%= s %>" <%= "checked" if d[:mine] == s %>> <%= s %></label><% end %>
+            </fieldset>
+            <%= submit_tag t("planniq.pi.vote"), class: "button -small", name: nil %>
+          <% end %>
+        </section>
+      </div>
+
+      <section class="planniq-card" data-test-selector="planniq-pi-roam">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.roam") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.pi.roam_note") %></p>
+        <div class="planniq-pi__roam">
+          <% d[:roam].each do |state, risks| %>
+            <% next if state.nil? && risks.empty? %>
+            <div class="planniq-pi__roam-column planniq-pi__roam-column--<%= (state || "open").downcase %>">
+              <h3 class="planniq-activity__day"><%= state || t("planniq.pi.not_roamed") %> · <%= risks.length %></h3>
+              <ul class="planniq-list"><% risks.each do |r| %><li><%= link_to r.subject, work_package_path(r) %> <span class="planniq-list__meta"><%= r.project&.name %></span></li><% end %></ul>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    <% when "planner" %>
+      <section class="planniq-card" data-test-selector="planniq-pi-planner">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.sprints_of_teams") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.pi.planner_note") %></p>
+        <div class="planniq-timeline">
+          <div class="planniq-timeline__head" aria-hidden="true">
+            <span class="planniq-timeline__corner"><%= t("planniq.pi.team") %></span>
+            <span class="planniq-timeline__months"><% d[:iterations].each do |it| %><% next unless it[:spot] %><span class="planniq-timeline__month" style="left: <%= it[:spot][:left] %>%; width: <%= it[:spot][:width] %>%"><%= it[:name] %></span><% end %></span>
+          </div>
+          <% d[:rows].each do |row| %>
+            <div class="planniq-timeline__row" data-test-selector="planniq-planner-row">
+              <span class="planniq-timeline__name"><%= link_to row[:team].name, project_path(row[:team]) %></span>
+              <span class="planniq-timeline__lane">
+                <% if d[:today] %><span class="planniq-timeline__today" style="left: <%= d[:today] %>%"></span><% end %>
+                <% row[:sprints].each do |s| %>
+                  <span class="planniq-timeline__frame planniq-timeline__frame--sprint planniq-load--<%= OpenProject::Planniq::Agile.load_state(s[:planned], s[:capacity]) %>"
+                        style="left: <%= s[:spot][:left] %>%; width: <%= s[:spot][:width] %>%" title="<%= "#{s[:name]}: #{planniq_date_range(s[:start], s[:finish])}" %>"><%= s[:name] %></span>
+                <% end %>
+              </span>
+            </div>
+          <% end %>
+        </div>
+      </section>
+      <section class="planniq-card" data-test-selector="planniq-pi-dependencies">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.dependencies") %></h2>
+        <%= render "planniq/pi/dependencies", dependencies: d[:dependencies] %>
+      </section>
+    <% when "changes" %>
+      <section class="planniq-card" data-test-selector="planniq-pi-changes">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.changes") %></h2>
+        <% if d[:changes].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_changes") %></p><% end %>
+        <% d[:changes].each do |c| %>
+          <% ch = c[:change] %>
+          <article class="planniq-pi__change" data-test-selector="planniq-sprint-change">
+            <div class="planniq-home__row">
+              <strong><%= t("planniq.pi.change_subject", kind: t("planniq.pi.kinds.#{ch.kind}"), sprint: c[:sprint].name, team: c[:team].name) %>
+                <%= t("planniq.pi.by_days", count: ch.days.abs) %></strong>
+              <span class="planniq-chip planniq-chip--<%= ch.state %>"><%= t("planniq.pi.states.#{ch.state}") %></span>
+            </div>
+            <p class="planniq-list__meta"><%= t("planniq.pi.asked_by", name: ch.requested_by&.name || "–", date: format_date(ch.created_at)) %><% if ch.decided_by %> · <%= t("planniq.pi.decided_by", name: ch.decided_by.name, date: format_date(ch.decided_at)) %><% end %></p>
+            <% if ch.reason.present? %><p class="planniq-home__text"><%= ch.reason %></p><% end %>
+            <% i = c[:impact] %>
+            <table class="planniq-subprojects planniq-pi__impact">
+              <tbody>
+                <tr><th><%= t("planniq.pi.now") %></th><td><%= planniq_date_range(c[:sprint].start_date, c[:sprint].finish_date) %> · <%= t("planniq.pi.items", count: c[:items]) %></td></tr>
+                <tr><th><%= t("planniq.pi.after") %></th><td><%= planniq_date_range(i[:start], i[:finish]) %><% if i[:capacity] %> · <%= t("planniq.pi.capacity_after", points: i[:capacity]) %><% end %></td></tr>
+                <tr><th><%= t("planniq.pi.dependencies") %></th><td class="<%= "planniq-timelines__late" if i[:late].any? %>"><%= i[:late].any? ? t("planniq.pi.late_deps", names: i[:late].map { |dep| dep[:name] }.to_sentence) : t("planniq.pi.no_late_deps") %></td></tr>
+                <tr><th><%= t("planniq.pi.pi_end") %></th><td class="<%= "planniq-timelines__late" if i[:past_pi_end] %>"><%= i[:past_pi_end] ? t("planniq.pi.past_pi_end", date: format_date(@pi.end_date)) : t("planniq.pi.within_pi") %></td></tr>
+                <% if i[:too_big] %><tr><th></th><td class="planniq-timelines__late"><%= t("planniq.pi.too_big", max: OpenProject::Planniq::Pi::MAX_CHANGE) %></td></tr><% end %>
+              </tbody>
+            </table>
+            <% if ch.proposed? && @rte %>
+              <div class="planniq-agile__actions">
+                <%= button_to t("planniq.pi.reject"), planniq_pi_change_decline_path(@project, ch), method: :post, class: "button", form_class: "planniq-inline" %>
+                <%= button_to t("planniq.pi.approve"), planniq_pi_change_approve_path(@project, ch), method: :post, class: "button -primary", form_class: "planniq-inline" %>
+              </div>
+            <% elsif ch.proposed? %>
+              <p class="planniq-list__meta"><%= t("planniq.pi.waits_for_rte") %></p>
+            <% end %>
+          </article>
+        <% end %>
+      </section>
+      <% if d[:sprints].any? %>
+        <section class="planniq-card" data-test-selector="planniq-new-change">
+          <h2 class="planniq-card__title"><%= t("planniq.pi.ask_change") %></h2>
+          <%= form_with url: planniq_pi_changes_path(@project), method: :post, class: "planniq-note-form" do %>
+            <input type="hidden" name="pi" value="<%= @pi.id %>">
+            <label class="sr-only" for="change-sprint"><%= t("planniq.agile.sprint") %></label>
+            <select id="change-sprint" name="sprint_id" class="form--select"><% d[:sprints].each do |s| %><option value="<%= s.id %>"><%= "#{s.project.name}, #{s.name}" %></option><% end %></select>
+            <label class="sr-only" for="change-kind"><%= t("planniq.pi.kind") %></label>
+            <select id="change-kind" name="kind" class="form--select"><% OpenProject::Planniq::Pi::KINDS.each do |k| %><option value="<%= k %>"><%= t("planniq.pi.kinds.#{k}") %></option><% end %></select>
+            <label class="sr-only" for="change-days"><%= t("planniq.timelines.days") %></label>
+            <input type="number" id="change-days" name="days" value="2" min="-10" max="10" class="form--text-field planniq-note-form__capacity">
+            <label class="sr-only" for="change-reason"><%= t("planniq.pi.reason") %></label>
+            <input type="text" id="change-reason" name="reason" class="form--text-field" placeholder="<%= t("planniq.pi.reason") %>">
+            <%= submit_tag t("planniq.pi.ask"), class: "button -small", name: nil %>
+          <% end %>
+        </section>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

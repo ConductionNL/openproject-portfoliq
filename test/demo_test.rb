@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open_project/planniq/demo"
+require "open_project/planniq/pi"
 
 # The demo seed's fixtures and its plain rules (change demo-data). Seeding itself is checked on a running instance.
 class DemoTest < Minitest::Test
@@ -88,6 +89,21 @@ class DemoTest < Minitest::Test
       assert_includes names, team["project"]
       assert_equal 1, team["sprints"].count { |s| s["number"] == team["running"] }, team["project"]
       assert(team["sprints"].all? { |s| s["goal"] }, team["project"])
+    end
+  end
+
+  def test_the_pi_fixture_names_known_projects_and_features
+    data = YAML.safe_load_file(File.join(D::ROOT, "pi.yml"))["trains"]
+    names = %w[schleswig_holstein european_commission].flat_map { |o| D.fixture(o)["projects"].map { |p| p["name"] } }
+
+    data.each do |train|
+      assert_includes names, train["project"]
+      subjects = train["features"].map { |f| f["subject"] }
+      train["features"].each do |f|
+        assert_includes names, f["team"], f["subject"]
+        assert_includes subjects, f["after"], f["subject"] if f["after"]
+      end
+      (train["risks"] || []).each { |r| assert_includes OpenProject::Planniq::Pi::ROAM, r["roam"] }
     end
   end
 end

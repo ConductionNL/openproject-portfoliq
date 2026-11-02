@@ -83,6 +83,12 @@ module OpenProject
             return render("planniq/teams/show", layout: "base")
           end
 
+          # A train opens on its own page (change trains-and-pi).
+          if defined?(PiPages) && PiPages.train?(@project)
+            @planniq_train = PiPages.train(@project, User.current)
+            return render("planniq/trains/show", layout: "base")
+          end
+
           # A portfolio opens on its own page (change portfolios).
           if @project.workspace_type.to_s == "portfolio" && defined?(PortfoliosPage)
             @planniq_portfolio = PortfoliosPage.portfolio(@project, User.current)

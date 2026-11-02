@@ -66,6 +66,7 @@ module OpenProject
             seed_wiki(data, report) if organisation.to_s == "schleswig_holstein"
             seed_work_items(organisation, report)
             seed_sprints(report) if organisation.to_s == "schleswig_holstein"
+            seed_pi(report)
           end
           reset_sequence!
           report
@@ -133,7 +134,88 @@ module OpenProject
           end
         end
 
+        # The program increments of the twin's trains (db/demo/pi.yml, change trains-and-pi): increments, team
+        # sprints, features in the sprint that holds their due date, milestones, PI objectives with business value,
+        # risks with their ROAM state, confidence votes and sprint changes. A train with an increment is left alone.
+        def seed_pi(report)
+          settings = PiPages.seed!
+          YAML.safe_load_file(File.join(ROOT, "pi.yml"))["trains"].each do |train|
+            project = ::Project.find_by(identifier: identifier(train["project"]))
+            next report << "PI skipped for #{train['project']}: no such project" unless project
+            next report << "PI of #{project.name}: kept" if ::Planniq::ProgramIncrement.exists?(project:)
+
+            pis = train["increments"].map do |i|
+              ::Planniq::ProgramIncrement.create!(project:, name: i["name"], start_date: Date.parse(i["start"]), iterations: i["iterations"],
+                                                  weeks: i["weeks"], ip_weeks: i["ip_weeks"])
+            end
+            (train["sprints"] || []).each { |row| pi_sprint(row) }
+            made = {}
+            (train["features"] || []).each { |row| (wp = pi_feature(row)) && made[row["subject"]] = wp }
+            (train["features"] || []).each do |row|
+              next unless row["after"] && made[row["subject"]] && made[row["after"]]
+
+              ::Relation.new(from: made[row["subject"]], to: made[row["after"]], relation_type: "follows").save!(validate: false)
+            end
+            (train["milestones"] || []).each do |row|
+              target = ::Project.find_by(identifier: identifier(row["project"])) || next
+              due = Date.parse(row["due"])
+              sprint_item(target, nil, { "subject" => row["subject"], "type" => "Milestone", "status" => "Scheduled" })
+                .update_columns(start_date: due, due_date: due, schedule_manually: true)
+            end
+            (train["objectives"] || []).each do |row|
+              team = ::Project.find_by(identifier: identifier(row["team"])) || next
+              wp = sprint_item(team, nil, { "subject" => row["subject"], "type" => PiPages::OBJECTIVE, "status" => "In development" })
+              wp.custom_field_values = { settings["bv_field"] => row["bv"].to_s, settings["actual_bv_field"] => row["actual"].to_s,
+                                         settings["committed_field"] => row["committed"] ? "1" : "0" }.compact
+              wp.save!(validate: false)
+            end
+            roam = ::WorkPackageCustomField.find(settings["roam_field"])
+            (train["risks"] || []).each do |row|
+              target = ::Project.find_by(identifier: identifier(row["project"])) || next
+              wp = sprint_item(target, nil, { "subject" => row["subject"], "type" => "Risk", "status" => "In development" })
+              wp.custom_field_values = { roam.id => roam.custom_options.find_by(value: row["roam"])&.id.to_s }
+              wp.save!(validate: false)
+            end
+            (train["votes"] || []).each do |row|
+              user = person(row["name"]) || next
+              ::Planniq::ConfidenceVote.create!(program_increment: pis.first, user:, vote: row["vote"])
+            end
+            (train["changes"] || []).each do |row|
+              team = ::Project.find_by(identifier: identifier(row["team"])) || next
+              sprint = ::Sprint.find_by(project: team, name: row["sprint"]) || next
+              item = sprint_item(project, nil, { "subject" => "#{row['kind'].capitalize} #{sprint.name} of #{team.name}", "type" => "Sprint change", "status" => "Waiting" })
+              ::Planniq::SprintChange.create!(program_increment: pis.first, sprint:, work_package: item, kind: row["kind"], days: row["days"],
+                                              reason: row["reason"], requested_by: person(row["by"]))
+            end
+            report << "PI of #{project.name}: #{pis.map(&:name).join(', ')} with #{made.size} features"
+          end
+        end
+
         private
+
+        def pi_sprint(row)
+          team = ::Project.find_by(identifier: identifier(row["team"])) || return
+          team.enabled_module_names = team.enabled_module_names | %w[backlogs work_package_tracking]
+          return if ::Sprint.exists?(project: team, name: row["name"])
+
+          sprint = ::Sprint.new(name: row["name"], project: team, start_date: Date.parse(row["start"]), finish_date: Date.parse(row["finish"]),
+                                status: row["status"])
+          sprint.save!(validate: false)
+          ::SprintGoal.create!(sprint:, project: team, text: row["goal"]) if row["goal"]
+          ::Planniq::SprintNote.create!(sprint:, capacity: row["capacity"])
+        end
+
+        def pi_feature(row)
+          team = ::Project.find_by(identifier: identifier(row["team"])) || return
+          team.enabled_module_names = team.enabled_module_names | %w[backlogs work_package_tracking]
+          due = Date.parse(row["due"])
+          sprint = if row["sprint"] then ::Sprint.find_by(project: team, name: row["sprint"])
+                   else ::Sprint.where(project: team).where(start_date: ..due, finish_date: due..).first
+                   end
+          wp = sprint_item(team, sprint, { "subject" => row["subject"], "type" => row["type"] || "Feature", "status" => "New", "points" => row["points"] })
+          wp.update_columns(start_date: row["start"] && Date.parse(row["start"]), due_date: due, schedule_manually: true)
+          wp
+        end
 
         def sprint_item(project, sprint, item, closed_on: nil)
           type = work_type(item["type"] || "User story")

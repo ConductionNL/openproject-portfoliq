@@ -20,6 +20,10 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
+        menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
+             caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline",
+             if: ->(project) { OpenProject::Planniq::PiPages.train?(project) }
       end
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails
@@ -42,6 +46,8 @@ module OpenProject
         require "open_project/planniq/timeline"
         require "open_project/planniq/timelines_page"
         require "open_project/planniq/portfolios_page"
+        require "open_project/planniq/pi"
+        require "open_project/planniq/pi_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -52,6 +58,13 @@ module OpenProject
         OpenProject::Planniq::ProjectOverview.install!
         OpenProject::Planniq::AgilePages.install!
         OpenProject::Planniq::HomePage.install!
+        # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or
+        # decide on one.
+        unless OpenProject::AccessControl.permission(:view_pi_planning)
+          OpenProject::AccessControl.map do |map|
+            map.permission :view_pi_planning, { "planniq/pi": %i[index vote create_change approve decline] }, permissible_on: :project, public: true
+          end
+        end
       end
 
       config.after_initialize do

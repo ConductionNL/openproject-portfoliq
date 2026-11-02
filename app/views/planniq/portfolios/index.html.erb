@@ -65,7 +65,12 @@
       </section>
     <% end %>
   <% when "kanban" %>
-    <section class="planniq-card"><p class="planniq-card__empty" data-test-selector="planniq-portfolio-kanban"><%= t("planniq.portfolios.kanban_later") %></p></section>
+    <section class="planniq-card" data-test-selector="planniq-portfolio-kanban">
+      <p class="planniq-list__meta"><%= t("planniq.portfolios.kanban_intro") %></p>
+      <%= render "planniq/boards/board", cards: d[:kanban],
+                 board: { lanes: "portfolio", statuses: OpenProject::Planniq::AgilePages.status_order, limits: OpenProject::Planniq::AgilePages.wip_limits,
+                          status_ids: OpenProject::Planniq::AgilePages.status_ids, show_project: true } %>
+    </section>
   <% when "trains", "programs" %>
     <% list = d[:tab] == "trains" ? d[:trains] : d[:programs] %>
     <% children = d[:rows].group_by { |r| r[:group] } %>
