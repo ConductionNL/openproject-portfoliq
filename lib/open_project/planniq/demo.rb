@@ -76,6 +76,7 @@ module OpenProject
             seed_workflows(report)
             seed_desk(report)
             seed_delivery(report)
+            menu_modules(report)
           end
           reset_sequence!
           report
@@ -614,6 +615,15 @@ module OpenProject
           request!(project, row["lead"]) if row["status"] == "requested"
           project.update_columns(active: false) if row["status"] == "archived"
           project
+        end
+
+        # The project menu of the twin's OpNav on every demo project: Activity under Communication, no Documents
+        # (ADR 0021). Modules a seed step switched on stay on.
+        def menu_modules(report)
+          ::Project.find_each do |project|
+            project.enabled_module_names = (project.enabled_module_names | ["activity"]) - ["documents"]
+          end
+          report << "project menus: Activity on, Documents off"
         end
 
         # Every work package type in the project, as OpenProject's own demo projects have.
