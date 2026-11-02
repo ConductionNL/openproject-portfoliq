@@ -71,6 +71,7 @@ module OpenProject
             seed_goals(report)
             seed_finances(report)
             seed_resources(report)
+            seed_dashboards(report)
           end
           reset_sequence!
           report
@@ -314,6 +315,25 @@ module OpenProject
             ::Planniq::Allocation.find_or_create_by!(principal: role, project:) { |a| a.hours = row["hours"]; a.role = row["name"] }
           end
           report << "resources: #{made} allocations"
+        end
+
+        # Shared dashboards of the twin's Reports (change reports). A dashboard with the name kept. Needs Rails.
+        DASHBOARDS = [
+          ["Velocity of the Workplace ART", "Workplace ART", %w[velocity cumulative_flow burn_up]],
+          ["Team Core velocity and flow", "Team Core", %w[velocity cumulative_flow]],
+          ["Portfolio money", nil, %w[earned_value cost_by_type status]],
+          ["Work across projects", nil, %w[status cumulative_flow]]
+        ].freeze
+
+        def seed_dashboards(report)
+          made = DASHBOARDS.count do |name, project_name, keys|
+            next false if ::Planniq::Dashboard.exists?(name:)
+
+            project = project_name && ::Project.find_by(identifier: identifier(project_name))
+            ::Planniq::Dashboard.create!(name:, project:, shared: true, user: ::User.admin.first,
+                                         layout: Reports.normalise(keys.map { |k| { "key" => k } }))
+          end
+          report << "dashboards: #{made} shared"
         end
 
         private

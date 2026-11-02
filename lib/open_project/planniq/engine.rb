@@ -20,6 +20,9 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # Reports (change reports).
+        menu :global_menu, :planniq_reports, { controller: "/planniq/reports", action: :index },
+             caption: :"planniq.reports.title", after: :projects, icon: "graph"
         # The global Wiki page (change meetings-wiki-news).
         menu :global_menu, :planniq_wiki, { controller: "/planniq/collaborate", action: :wiki },
              caption: :"planniq.wiki.title", after: :news, icon: "book"
@@ -72,6 +75,8 @@ module OpenProject
         require "open_project/planniq/resources_page"
         require "open_project/planniq/collaborate"
         require "open_project/planniq/collaborate_pages"
+        require "open_project/planniq/reports"
+        require "open_project/planniq/reports_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

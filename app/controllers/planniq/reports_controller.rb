@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+module Planniq
+  # Reports (change reports): tabs per kind, a searchable switcher of shared and personal dashboards, a dashboard as a
+  # grid of report widgets, and making, filling and arranging one's own dashboards.
+  class ReportsController < ::ApplicationController
+    before_action :require_login
+    before_action :find_dashboard, only: %i[layout add destroy]
+    no_authorization_required! :index, :create, :layout, :add, :destroy
+    menu_item :planniq_reports
+    helper ::Planniq::ProjectsHelper
+    helper ::Planniq::AgileHelper
+    helper ::Planniq::HomeHelper
+    helper ::Planniq::MoneyHelper
+
+    def index
+      @tab = OpenProject::Planniq::Reports::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "all"
+      @list = OpenProject::Planniq::ReportsPage.list(User.current, tab: @tab, query: params[:q])
+      @dashboard = @list[:all].find { |d| d[:record].id.to_s == params[:dashboard].to_s }&.dig(:record) || @list[:shown].first&.dig(:record)
+      @data = @dashboard ? OpenProject::Planniq::ReportsPage.data(@dashboard, User.current) : {}
+      @insights = OpenProject::Planniq::ReportsPage.insights(User.current)
+      render layout: "base"
+    end
+
+    def create
+      project = params[:project_id].present? ? ::Project.visible.find_by(id: params[:project_id]) : nil
+      shared = params[:shared] == "1" && (User.current.admin? || (project && User.current.allowed_in_project?(:edit_project, project)))
+      record = Dashboard.new(name: params[:name].to_s.strip, user: User.current, project:, shared:,
+                             layout: OpenProject::Planniq::Reports.normalise(Array(params[:keys]).map { |k| { "key" => k } }))
+      if record.save
+        redirect_to planniq_reports_path(dashboard: record.id)
+      else
+        flash[:error] = record.errors.full_messages.to_sentence
+        redirect_to planniq_reports_path
+      end
+    end
+
+    def layout
+      @record.update!(layout: OpenProject::Planniq::Reports.normalise(params.permit(layout: %i[key size]).to_h.fetch("layout", [])))
+      head :no_content
+    end
+
+    def add
+      layout = OpenProject::Planniq::Reports.normalise(@record.layout)
+      fresh = Array(params[:keys]).map(&:to_s).reject { |k| layout.any? { |w| w["key"] == k } }
+      @record.update!(layout: OpenProject::Planniq::Reports.normalise(fresh.map { |k| { "key" => k } } + layout))
+      redirect_to planniq_reports_path(dashboard: @record.id)
+    end
+
+    def destroy
+      @record.destroy
+      redirect_to planniq_reports_path
+    end
+
+    private
+
+    def find_dashboard
+      @record = Dashboard.visible_to(User.current).find(params[:id])
+      deny_access unless @record.editable_by?(User.current)
+    end
+  end
+end

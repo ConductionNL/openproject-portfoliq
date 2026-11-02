@@ -37,6 +37,13 @@ namespace :planniq do
     abort e.message
   end
 
+  desc "Adds the shared report dashboards of the twin"
+  task demo_dashboards: :environment do
+    report = []
+    OpenProject::Planniq::Demo.seed_dashboards(report)
+    report.each { |line| puts line }
+  end
+
   desc "Adds people's availability, time off and allocations, and the open roles"
   task demo_resources: :environment do
     report = []

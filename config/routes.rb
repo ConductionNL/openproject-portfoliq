@@ -31,6 +31,12 @@ Rails.application.routes.draw do
   delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
   # Planniq's Portfolios page (change portfolios); OpenProject's own list stays at /portfolios.
   get "planniq/portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
+  # Reports and their dashboards (change reports).
+  get "planniq/reports", to: "planniq/reports#index", as: :planniq_reports
+  post "planniq/reports", to: "planniq/reports#create"
+  put "planniq/reports/:id/layout", to: "planniq/reports#layout", as: :planniq_dashboard_layout
+  post "planniq/reports/:id/widgets", to: "planniq/reports#add", as: :planniq_dashboard_widgets
+  delete "planniq/reports/:id", to: "planniq/reports#destroy", as: :planniq_dashboard
   # The global Wiki page and Share minutes (change meetings-wiki-news).
   get "planniq/wiki", to: "planniq/collaborate#wiki", as: :planniq_wiki
   post "planniq/meetings/:id/share_minutes", to: "planniq/collaborate#share_minutes", as: :planniq_share_minutes

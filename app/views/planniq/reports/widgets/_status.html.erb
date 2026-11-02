@@ -1,0 +1,5 @@
+<% rows = d[:rows] || [] %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_open_work") %></p><% else %>
+  <% top = [rows.map(&:last).max.to_i, 1].max %>
+  <ul class="planniq-bars"><% rows.each do |name, n| %><li class="planniq-bars__row"><span class="planniq-bars__label"><%= name %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= n * 100 / top %>%"></span></span><span class="planniq-bars__count"><%= n %></span></li><% end %></ul>
+<% end %>
