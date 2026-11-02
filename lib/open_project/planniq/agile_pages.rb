@@ -1,0 +1,258 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # The pages of boards, backlogs, sprints and team (change boards-backlogs-teams, ADR 0027), on OpenProject's own
+    # data: Rails callbacks on its Boards, Backlog and All sprints pages render planniq's pages, and a Scrum team's
+    # overview becomes its team page. ?classic=1 keeps OpenProject's own page; its boards, sprint dialogs and task
+    # boards stay where they are. The rules are in Agile; this module loads and installs. Needs Rails.
+    module AgilePages
+      CARD_LIMIT = 600
+      READY = "Ready"
+
+      class << self
+        def install!
+          install(::Boards::BoardsController, BoardsCallbacks, :index) if defined?(::Boards::BoardsController)
+          install(::Backlogs::BacklogController, BacklogCallbacks, :show) if defined?(::Backlogs::BacklogController)
+          install(::Backlogs::SprintsController, SprintsCallbacks, :index) if defined?(::Backlogs::SprintsController)
+        end
+
+        # The Ready attribute of work items and the WIP limits, made when missing. Safe to run again.
+        def seed!
+          settings = Attributes.read
+          field = ::WorkPackageCustomField.find_by(id: settings["ready_field"]) ||
+                  ::WorkPackageCustomField.find_by(name: READY, field_format: "bool") ||
+                  ::WorkPackageCustomField.create!(name: READY, field_format: "bool", is_for_all: true, is_required: false,
+                                                   is_filter: true, default_value: "0")
+          field.type_variants = ::TypeVariant.all.to_a if field.type_variants.empty?
+          settings["ready_field"] = field.id
+          settings["wip_limits"] ||= Agile::DEFAULT_LIMITS
+          Setting.plugin_openproject_planniq = settings
+          settings
+        end
+
+        def wip_limits(settings = Attributes.read) = (settings["wip_limits"] || Agile::DEFAULT_LIMITS).transform_values(&:to_i)
+
+        def ready_field(settings = Attributes.read) = ::WorkPackageCustomField.find_by(id: settings["ready_field"])
+
+        # The open work items a person can see, of one project or of all, as Agile::Card.
+        def cards(user:, project: nil)
+          scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
+          scope = scope.where(project:) if project
+          records = scope.includes(:type, :status, :assigned_to, :project).order(updated_at: :desc).limit(CARD_LIMIT).to_a
+          info = project_info(records.map(&:project_id).uniq)
+          teams = teams_of_people(records.filter_map(&:assigned_to_id).uniq)
+          records.map do |wp|
+            p = info[wp.project_id] || {}
+            Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: false,
+                            project_id: wp.project_id, project_name: wp.project&.name, portfolio: p[:portfolio],
+                            team: p[:team] ? wp.project.name : teams[wp.assigned_to_id], assignee_id: wp.assigned_to_id,
+                            assignee_name: wp.assigned_to&.name, due: wp.due_date, points: wp.try(:story_points))
+          end
+        end
+
+        def status_order = ::Status.order(:position).pluck(:name)
+
+        def status_ids = ::Status.pluck(:name, :id).to_h
+
+        # Everything the backlog page shows: the sprints that are not completed, each with its items, points,
+        # capacity and goal, and the ranked product backlog.
+        def backlog(project, user)
+          ready = ready_values(project)
+          sprints = ::Sprint.for_project(project).not_completed.order_by_date.to_a
+          {
+            sprints: sprints.map { |sprint| sprint_view(sprint, project, ready) },
+            backlog: backlog_items(project, user, ready), ready_field: ready_field
+          }
+        end
+
+        def backlog_items(project, user, ready = ready_values(project), limit: nil)
+          scope = ::WorkPackage.visible(user).where(project:, sprint_id: nil).joins(:status).where(statuses: { is_closed: false })
+                               .includes(:type, :status, :assigned_to, :parent).order_by_position.order(:id)
+          scope = scope.limit(limit) if limit
+          scope.to_a.each_with_index.map { |wp, i| item(wp, ready, rank: i + 1) }
+        end
+
+        # Every sprint of a project, newest first, with planned and done points, goal, goal met, carry-over and the
+        # retrospective action, and the average velocity of the last four completed.
+        def sprints(project)
+          list = ::Sprint.for_project(project).order_by_date.to_a.reverse
+          notes = ::Planniq::SprintNote.where(sprint_id: list.map(&:id)).index_by(&:sprint_id)
+          items = ::WorkPackage.where(project:, sprint_id: list.map(&:id)).includes(:status).group_by(&:sprint_id)
+          rows = list.map do |sprint|
+            points = Agile.sprint_points((items[sprint.id] || []).map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } })
+            note = notes[sprint.id]
+            { sprint:, goal: sprint.goal_text_for(project), note:, capacity: note&.capacity, goal_met: note&.goal_met,
+              retro_action: note&.retro_action, count: (items[sprint.id] || []).length, **points }
+          end
+          done = rows.select { |row| row[:sprint].completed? }.reverse.map { |row| row[:done] }
+          { rows:, velocity: Agile.velocity(done), current: rows.find { |row| row[:sprint].active? } }
+        end
+
+        # The team page of a Scrum team: the running sprint with its day, points, burndown and items, the team
+        # backlog, members with their hours, velocity, impediments and the coming events.
+        def team(project, user)
+          ready = ready_values(project)
+          all = sprints(project)
+          current = all[:current]&.dig(:sprint) || ::Sprint.for_project(project).not_completed.order_by_date.first
+          view = current && sprint_view(current, project, ready)
+          previous = all[:rows].find { |row| row[:sprint].completed? }&.dig(:sprint)
+          following = ::Sprint.for_project(project).in_planning.order_by_date.to_a.find { |s| s.id != current&.id }
+          {
+            sprint: view, burndown: current && burn(current, project), previous: previous && burn(previous, project),
+            backlog: backlog_items(project, user, ready, limit: 8), members: members(project, current),
+            velocity: all[:rows].select { |row| row[:sprint].completed? }.first(4).reverse,
+            average: all[:velocity],
+            impediments: ::WorkPackage.visible(user).where(project:).joins(:status).where(statuses: { name: Agile::ON_HOLD, is_closed: false }).to_a,
+            events: current ? Agile.events(sprint_finish: current.finish_date, next_start: following&.start_date) : []
+          }
+        end
+
+        # { left: [[day, points]], ideal: [[day, points]], total: } of a sprint, from when its items were closed.
+        def burn(sprint, project)
+          wps = sprint.work_packages_for(project).includes(:status).to_a
+          closed_on = closed_dates(wps.select { |wp| wp.status&.is_closed }.map(&:id))
+          items = wps.map { |wp| { points: wp.story_points.to_i, closed_on: closed_on[wp.id] } }
+          total = items.sum { |i| i[:points] }
+          { total:, left: Agile.burndown(items, start: sprint.start_date, finish: sprint.finish_date),
+            ideal: Agile.ideal(total, start: sprint.start_date, finish: sprint.finish_date),
+            days: Agile.working_days(sprint.start_date, sprint.finish_date) }
+        end
+
+        private
+
+        def install(controller, callbacks, action)
+          return if controller.include?(callbacks)
+
+          controller.include(callbacks)
+          controller.helper(::Planniq::AgileHelper)
+          callbacks.attach(controller, action)
+        end
+
+        def sprint_view(sprint, project, ready)
+          wps = sprint.work_packages_for(project).includes(:type, :status, :assigned_to, :parent).to_a
+          note = ::Planniq::SprintNote.find_by(sprint_id: sprint.id)
+          points = Agile.sprint_points(wps.map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } })
+          day, of = Agile.sprint_day(sprint.start_date, sprint.finish_date)
+          { sprint:, goal: sprint.goal_text_for(project), capacity: note&.capacity, note:, day:, of:,
+            load: Agile.load_state(points[:planned], note&.capacity), items: wps.map { |wp| item(wp, ready) }, **points }
+        end
+
+        def item(wp, ready, rank: nil)
+          { wp:, id: wp.id, rank:, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
+            assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id] }
+        end
+
+        # { work_package_id => true } for the items marked Ready.
+        def ready_values(project)
+          field = ready_field
+          return {} unless field
+
+          ::CustomValue.where(customized_type: "WorkPackage", custom_field_id: field.id, value: %w[1 t true])
+                       .where(customized_id: ::WorkPackage.where(project:).select(:id)).pluck(:customized_id).to_h { |id| [id, true] }
+        end
+
+        # { work_package_id => date } of the first journal in which each was in a closed status.
+        def closed_dates(ids)
+          return {} if ids.empty?
+
+          closed = ::Status.where(is_closed: true).ids
+          ::Journal.where(journable_type: "WorkPackage", journable_id: ids, data_type: "Journal::WorkPackageJournal")
+                   .joins("JOIN work_package_journals wpj ON wpj.id = journals.data_id").where(wpj: { status_id: closed })
+                   .group(:journable_id).minimum(:created_at).transform_values(&:to_date)
+        end
+
+        def members(project, sprint)
+          hours = if sprint&.start_date && sprint.finish_date
+                    ::TimeEntry.where(project:, spent_on: sprint.start_date..sprint.finish_date).group(:user_id).sum(:hours)
+                  else
+                    {}
+                  end
+          ::Member.where(project:, entity_id: nil).includes(:principal, :roles).to_a.select { |m| m.principal.is_a?(::User) }
+                  .map { |m| { user: m.principal, roles: m.roles.map(&:name), hours: hours[m.principal.id].to_f.round } }
+                  .sort_by { |m| [-m[:hours], m[:user].name.to_s] }
+        end
+
+        # { project_id => { portfolio:, team: } }: its portfolio and whether it is a Scrum or Kanban team.
+        def project_info(ids)
+          return {} if ids.empty?
+
+          values = ProjectRows.attribute_values(ids, Attributes.read)
+          portfolios = ::Project.where(workspace_type: "portfolio").to_a
+          ::Project.where(id: ids).to_a.to_h do |project|
+            portfolio = portfolios.find { |p| p.lft < project.lft && p.rgt > project.rgt }
+            [project.id, { portfolio: portfolio&.name, team: %i[scrum_team kanban_team].include?(values.dig(project.id, :level)) }]
+          end
+        end
+
+        # { user_id => team name }: the first team a person is a member of, for cards of projects that are no team.
+        def teams_of_people(user_ids)
+          return {} if user_ids.empty?
+
+          values = ProjectRows.attribute_values(::Project.active.ids, Attributes.read)
+          team_ids = values.select { |_, v| %i[scrum_team kanban_team].include?(v[:level]) }.keys
+          names = ::Project.where(id: team_ids).pluck(:id, :name).to_h
+          ::Member.where(project_id: team_ids, user_id: user_ids).order(:project_id).pluck(:user_id, :project_id)
+                  .each_with_object({}) { |(user, project), out| out[user] ||= names[project] }
+        end
+      end
+
+      # The global Boards page (tabs All projects, My work, All boards, Program board) and a project's status board.
+      module BoardsCallbacks
+        def self.attach(controller, action) = controller.before_action(:planniq_boards, only: action)
+
+        private
+
+        def planniq_boards
+          return if params[:classic].present? || !request.format.html?
+
+          tab = %w[all mine boards program].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
+          lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
+          filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
+          cards = AgilePages.cards(user: User.current, project: @project)
+          @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
+                             limits: AgilePages.wip_limits, boards: board_grids }
+          render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
+        end
+
+        def board_grids
+          scope = ::Boards::Grid.includes(:project)
+          scope = @project ? scope.where(project: @project) : scope.where(project: ::Project.visible.allowed_to(User.current, :show_board_views))
+          scope.order(:name).to_a
+        rescue StandardError
+          []
+        end
+      end
+
+      # A team's backlog: its sprints that are not completed and the ranked product backlog.
+      module BacklogCallbacks
+        def self.attach(controller, action) = controller.before_action(:planniq_backlog, only: action)
+
+        private
+
+        def planniq_backlog
+          return if params[:classic].present? || turbo_frame_request? || !request.format.html?
+
+          @planniq_backlog = AgilePages.backlog(@project, User.current)
+          render "planniq/backlogs/show", layout: "base"
+        end
+      end
+
+      # All sprints of a team: goal, goal met, carry-over and the retrospective action, sprint by sprint.
+      module SprintsCallbacks
+        def self.attach(controller, action) = controller.before_action(:planniq_sprints, only: action)
+
+        private
+
+        def planniq_sprints
+          return if params[:classic].present? || turbo_frame_request? || !request.format.html?
+
+          @planniq_sprints = AgilePages.sprints(@project)
+          render "planniq/sprints/index", layout: "base"
+        end
+      end
+    end
+  end
+end

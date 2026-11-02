@@ -1,0 +1,64 @@
+<%# The global Boards page as OpAllBoards draws it (change boards-backlogs-teams, ADR 0022): tabs All projects, My
+    work, All boards and Program board; On hold and Overdue are filters on the board, not tabs. See
+    OpenProject::Planniq::AgilePages::BoardsCallbacks. %>
+<% b = @planniq_board %>
+<% agile = OpenProject::Planniq::Agile %>
+<% html_title t("planniq.agile.boards") %>
+<% mine = b[:all].select { |c| c.assignee_id == User.current.id } %>
+<div class="planniq-agile" data-test-selector="planniq-boards">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.agile.boards") %></h1>
+    <div class="planniq-agile__actions">
+      <% if %w[all mine].include?(b[:tab]) %><%= render "planniq/boards/lanes_menu", board: b, choices: agile::GLOBAL_LANES %><% end %>
+      <%= link_to t("planniq.agile.new_board"), new_work_package_board_path, class: "button -primary" if User.current.allowed_in_any_project?(:manage_board_views) %>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.boards") %>" data-test-selector="planniq-board-tabs">
+    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length], ["program", nil]].each do |key, count| %>
+      <%= link_to planniq_agile_url(tab: key, filter: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
+        <%= t("planniq.agile.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% case b[:tab] %>
+  <% when "all", "mine" %>
+    <% cards = b[:tab] == "mine" ? mine : b[:all] %>
+    <div class="planniq-agile__filters" data-test-selector="planniq-board-filters">
+      <% agile::FILTERS.each do |name| %>
+        <%= link_to planniq_agile_url(filter: b[:filter] == name ? nil : name), class: "planniq-pill", "aria-pressed": (b[:filter] == name).to_s do %>
+          <%= t("planniq.agile.filters.#{name}") %> <span class="planniq-tabs__count"><%= agile.filter(cards, name).length %></span>
+        <% end %>
+      <% end %>
+      <% if b[:tab] == "mine" %>
+        <% doing = mine.count { |c| b[:limits].key?(c.status) } %>
+        <span class="planniq-agile__note"><%= t("planniq.agile.personal_limit", limit: agile::PERSONAL_LIMIT) %> <%= planniq_wip_count(doing, agile::PERSONAL_LIMIT) %></span>
+      <% end %>
+    </div>
+    <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true) %>
+  <% when "boards" %>
+    <section class="planniq-card" data-test-selector="planniq-all-boards">
+      <h2 class="planniq-card__title"><%= t("planniq.agile.boards_in_projects", boards: b[:boards].length, projects: b[:boards].map(&:project_id).uniq.length) %></h2>
+      <% by_project = b[:all].group_by(&:project_id) %>
+      <table class="planniq-subprojects">
+        <thead><tr><th><%= t("planniq.agile.board") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.agile.cards_per_status") %></th></tr></thead>
+        <tbody>
+          <% b[:boards].each do |grid| %>
+            <% counts = (by_project[grid.project_id] || []).group_by(&:status).transform_values(&:length) %>
+            <% total = counts.values.sum %>
+            <tr><td><%= link_to grid.name, project_work_package_board_path(grid.project, grid) %></td><td><%= grid.project&.name %></td>
+              <td><span class="planniq-stack" role="img" aria-label="<%= counts.map { |s, n| "#{n} #{s}" }.join(", ") %>">
+                <% counts.each do |status, n| %><span class="planniq-stack__part planniq-status--<%= status.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
+              </span> <span class="planniq-list__meta"><%= t("planniq.agile.cards", count: total) %></span></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% when "program" %>
+    <section class="planniq-card" data-test-selector="planniq-program-board">
+      <h2 class="planniq-card__title"><%= t("planniq.agile.tabs.program") %></h2>
+      <p class="planniq-card__empty"><%= t("planniq.agile.program_later") %></p>
+    </section>
+  <% end %>
+</div>

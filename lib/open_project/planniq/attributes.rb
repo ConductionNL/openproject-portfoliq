@@ -39,7 +39,12 @@ module OpenProject
           id = settings["#{key}_field"]
           return if id.blank?
 
-          value = project.custom_field_values.find { |v| v.custom_field_id == id }&.value
+          found = project.custom_field_values.find { |v| v.custom_field_id == id }
+          # Outside a request (rake, a runner) OpenProject shows no project attributes to the anonymous user; the
+          # stored value is then read directly, so a seed never takes a set level for a missing one.
+          value = if found then found.value
+                  elsif project.persisted? then ::CustomValue.find_by(customized_type: "Project", customized_id: project.id, custom_field_id: id)&.value
+                  end
           (settings["#{key}_options"] || {}).key(value.to_i)&.to_sym if value.present?
         end
 
@@ -56,7 +61,9 @@ module OpenProject
           id = settings["lead_field"]
           return if id.blank?
 
-          project.custom_field_values.find { |v| v.custom_field_id == id }&.value.presence&.to_i
+          found = project.custom_field_values.find { |v| v.custom_field_id == id }
+          value = found ? found.value : (project.persisted? && ::CustomValue.find_by(customized_type: "Project", customized_id: project.id, custom_field_id: id)&.value)
+          value.presence&.to_i
         end
 
         # Sets the option of a field on an unsaved or saved workspace.

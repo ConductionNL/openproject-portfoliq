@@ -1,0 +1,81 @@
+<%# A status board with swimlanes (change boards-backlogs-teams, OpBoards and OpAllBoards): a column per status with
+    its count against the WIP limit, a lane per value of the chosen attribute with its counts per status, folding.
+    A card dragged to another column changes its status through OpenProject's API. Locals: cards, board. %>
+<% agile = OpenProject::Planniq::Agile %>
+<% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
+<% columns = agile.columns(cards, statuses:, limits: board[:limits]) %>
+<% lanes = agile.lanes(cards, by: board[:lanes]) %>
+<% if cards.empty? %>
+  <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
+<% else %>
+  <div class="planniq-board" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board">
+    <div class="planniq-board__heads" role="presentation">
+      <% columns.each do |column| %>
+        <div class="planniq-board__head" data-test-selector="planniq-column">
+          <span class="planniq-board__title"><%= column[:status] %></span>
+          <%= planniq_wip_count(column[:count], column[:limit]) %>
+        </div>
+      <% end %>
+    </div>
+    <% lanes.each do |lane| %>
+      <details class="planniq-lane" open data-test-selector="planniq-lane">
+        <% if board[:lanes] != "none" %>
+          <summary class="planniq-lane__head">
+            <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
+            <span class="planniq-lane__count"><%= lane[:count] %></span>
+            <span class="planniq-lane__counts"><%= statuses.filter_map { |s| "#{lane[:counts][s]} #{s.downcase}" if lane[:counts][s] }.join(" · ") %></span>
+          </summary>
+        <% end %>
+        <div class="planniq-lane__cells">
+          <% columns.each do |column| %>
+            <ol class="planniq-board__cell" data-status-id="<%= board[:status_ids][column[:status]] %>" aria-label="<%= column[:status] %>">
+              <% lane[:cards].select { |c| c.status == column[:status] }.each do |c| %>
+                <li class="planniq-bcard" draggable="true" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
+                  <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span>#<%= c.id %></span>
+                    <% if board[:show_project] %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
+                  <%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %>
+                  <span class="planniq-bcard__foot">
+                    <span class="<%= "planniq-bcard__due--late" if c.due && c.due < Date.today %>"><%= c.due ? format_date(c.due) : "" %></span>
+                    <span><%= c.assignee_name %></span>
+                  </span>
+                </li>
+              <% end %>
+            </ol>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+  <%= nonced_javascript_tag do %>
+    (function () {
+      var board = document.querySelector("[data-planniq-board]");
+      if (!board) return;
+      var dragged = null;
+      board.addEventListener("dragstart", function (e) {
+        var card = e.target.closest(".planniq-bcard");
+        if (!card) return;
+        dragged = card; card.setAttribute("aria-grabbed", "true");
+        e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.dataset.wpId);
+      });
+      board.addEventListener("dragend", function () { if (dragged) dragged.removeAttribute("aria-grabbed"); dragged = null; });
+      board.addEventListener("dragover", function (e) { if (dragged && e.target.closest(".planniq-board__cell")) e.preventDefault(); });
+      board.addEventListener("drop", function (e) {
+        var cell = e.target.closest(".planniq-board__cell");
+        if (!cell || !dragged) return;
+        e.preventDefault();
+        var id = dragged.dataset.wpId, status = cell.dataset.statusId;
+        var headers = { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" };
+        fetch("/api/v3/work_packages/" + id, { headers: headers, credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (wp) {
+            return fetch("/api/v3/work_packages/" + id, { method: "PATCH", headers: headers, credentials: "same-origin",
+              body: JSON.stringify({ lockVersion: wp.lockVersion, _links: { status: { href: "/api/v3/statuses/" + status } } }) });
+          })
+          .then(function (r) {
+            if (r.ok) { window.location.reload(); return; }
+            return r.json().then(function (body) { window.alert(body.message || "<%= j t("planniq.agile.move_failed") %>"); });
+          });
+      });
+    })();
+  <% end %>
+<% end %>

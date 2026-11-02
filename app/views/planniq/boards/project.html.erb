@@ -1,0 +1,25 @@
+<%# A project's status board as OpBoards draws it (change boards-backlogs-teams): the project's boards on the left,
+    the status board with WIP limits and swimlanes by assignee, type or none. OpenProject's own boards open from the
+    list as they are. %>
+<% b = @planniq_board %>
+<% html_title t("planniq.agile.status_board"), @project.name %>
+<div class="planniq-agile planniq-agile--project" data-test-selector="planniq-project-board">
+  <aside class="planniq-agile__side">
+    <h2 class="planniq-card__title"><%= t("planniq.agile.your_boards") %></h2>
+    <ul class="planniq-list">
+      <li><span class="planniq-agile__here" aria-current="page"><%= t("planniq.agile.status_board") %></span></li>
+      <% b[:boards].each do |grid| %>
+        <li><%= link_to grid.name, project_work_package_board_path(@project, grid) %></li>
+      <% end %>
+    </ul>
+    <%= link_to t("planniq.agile.new_board"), new_project_work_package_board_path(@project), class: "button" if User.current.allowed_in_project?(:manage_board_views, @project) %>
+  </aside>
+  <div class="planniq-agile__main">
+    <header class="planniq-agile__head">
+      <h1 class="planniq-overview__title"><%= t("planniq.agile.status_board") %></h1>
+      <div class="planniq-agile__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %></div>
+    </header>
+    <p class="planniq-overview__explanation"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></p>
+    <%= render "planniq/boards/board", cards: b[:all], board: b.merge(show_project: false) %>
+  </div>
+</div>

@@ -12,6 +12,7 @@ namespace :planniq do
     attributes = OpenProject::Planniq::Attributes
     settings = attributes.seed!
     OpenProject::Planniq::LifeCycle.seed_definitions!
+    OpenProject::Planniq::AgilePages.seed!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)
@@ -31,5 +32,12 @@ namespace :planniq do
     OpenProject::Planniq::Demo.run!(organisation, force: ENV["FORCE"] == "1").each { |line| puts line }
   rescue OpenProject::Planniq::Demo::Refused => e
     abort e.message
+  end
+
+  desc "Adds the sprints of the twin's Scrum teams to an instance seeded with planniq:demo before they existed"
+  task demo_sprints: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.seed_sprints(report) }
+    report.each { |line| puts line }
   end
 end
