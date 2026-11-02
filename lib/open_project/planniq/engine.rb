@@ -26,6 +26,9 @@ module OpenProject
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
              if: ->(project) { project.module_enabled?(:work_package_tracking) }
+        # People in your projects (change people-and-account).
+        menu :global_menu, :planniq_people, { controller: "/planniq/people", action: :index },
+             caption: :"planniq.people.title", after: :projects, icon: "people"
         # Delivery across projects and in a project (change delivery).
         menu :global_menu, :planniq_delivery, { controller: "/planniq/delivery", action: :index },
              caption: :"planniq.delivery.title", after: :projects, icon: "rocket"
@@ -104,6 +107,8 @@ module OpenProject
         require "open_project/planniq/desk_page"
         require "open_project/planniq/delivery"
         require "open_project/planniq/delivery_pages"
+        require "open_project/planniq/people"
+        require "open_project/planniq/people_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
