@@ -17,6 +17,7 @@ namespace :planniq do
     OpenProject::Planniq::ValueStreams.seed!
     OpenProject::Planniq::GoalsPage.seed!
     OpenProject::Planniq::DecidePages.seed!
+    OpenProject::Planniq::DeskPage.seed!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)
@@ -42,6 +43,13 @@ namespace :planniq do
   task demo_decisions: :environment do
     report = []
     Project.transaction { OpenProject::Planniq::Demo.seed_decisions(report) }
+    report.each { |line| puts line }
+  end
+
+  desc "Adds the service desk of the twin"
+  task demo_desk: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.seed_desk(report) }
     report.each { |line| puts line }
   end
 

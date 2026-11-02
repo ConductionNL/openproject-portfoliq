@@ -1,0 +1,13 @@
+# The service desk of the twin (OpServiceDesk). left: working hours of SLA left, negative when breached that long ago;
+# the e2e cleanup sets them again from now. solved_in: a work item made in that project to solve the request.
+requests:
+  - { subject: "Cannot open project folder after rename", requester: "Ville de Lyon, Marc Dubois", channel: portal, kind: incident, priority: High, left: -2, assignee: "Tom Achterberg", status: "In progress", solved_in: { project: "Northwind rollout Lyon", subject: "Folder link breaks on rename" } }
+  - { subject: "Access to OpenProject for the new district coordinator", requester: "District Nordfriesland", channel: portal, kind: access, priority: Normal, left: 3, status: "Waiting" }
+  - { subject: "Gantt PDF misses the last weeks", requester: "Stadt Kiel, project office", channel: mail, kind: incident, priority: Normal, left: 6, assignee: "Priya Raman", status: "In progress", solved_in: { project: "Digital Schleswig-Holstein", subject: "Gantt PDF export" } }
+  - { subject: "New project area for the citizen portal 2027", requester: "Citizen services", channel: portal, kind: service, priority: Normal, left: 14, assignee: "Olivia Brandt", status: "Waiting for customer" }
+  - { subject: "Sign in with the state account for Nextcloud", requester: "Land Schleswig-Holstein, IT", channel: phone, kind: change, priority: High, left: 1, assignee: "Lars Jensen", status: "Approval", approval: true }
+  - { subject: "Map export without the cable layer", requester: "Netzausbau Nord GmbH", channel: mail, kind: incident, priority: High, left: -6, assignee: "Priya Raman", status: "In progress", solved_in: { project: "Digital Schleswig-Holstein", subject: "Map export" } }
+  - { subject: "Online appointment booking for all districts", requester: "Citizens", channel: portal, kind: idea, priority: Normal, left: 40, votes: 214, assignee: "Jens Hansen", status: "In review" }
+  - { subject: "Dark mode for OpenProject", requester: "Staff", channel: portal, kind: idea, priority: Low, left: 80, votes: 58, assignee: "Olivia Brandt", status: "Under consideration" }
+  - { subject: "Room booking for the Kassel training", requester: "Project lead training Kassel", channel: mail, kind: service, priority: Low, left: 22, assignee: "Olivia Brandt", status: "In progress", solved_in: { project: "Digital Schleswig-Holstein", subject: "Book training rooms" } }
+  - { subject: "Reset two-factor for a field engineer", requester: "Team Field", channel: phone, kind: access, priority: High, left: 0.5, status: "New" }

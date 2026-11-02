@@ -41,6 +41,14 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
   # Reports and their dashboards (change reports).
+  # The service desk and its portal (change service-desk).
+  get "planniq/service_desk", to: "planniq/service_desk#index", as: :planniq_service_desk
+  post "planniq/service_desk/:id/assign", to: "planniq/service_desk#assign", as: :planniq_desk_assign
+  post "planniq/service_desk/:id/link", to: "planniq/service_desk#link", as: :planniq_desk_link
+  post "planniq/service_desk/:id/intake", to: "planniq/service_desk#intake", as: :planniq_desk_intake
+  get "planniq/portal", to: "planniq/service_desk#portal", as: :planniq_portal
+  post "planniq/portal", to: "planniq/service_desk#file"
+
   # Workflows (change workflows).
   get "planniq/workflows", to: "planniq/workflows#index", as: :planniq_workflows
   post "planniq/workflows", to: "planniq/workflows#create"
