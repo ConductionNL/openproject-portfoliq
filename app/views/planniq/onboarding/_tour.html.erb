@@ -1,0 +1,27 @@
+<%# The tour's bubble (change onboarding): the tip of this page's step with Back, Next and Skip; its script marks the
+    element the tip is about so the look can highlight it. Nothing when there is no step on this page. %>
+<% b = User.current.logged? ? OpenProject::Planniq::OnboardingPages.bubble(User.current, request.path) : nil %>
+<% if b %>
+  <aside class="planniq-tour" role="dialog" aria-labelledby="planniq-tour-title" data-test-selector="planniq-tour" data-target="<%= b[:step][:target] %>">
+    <p class="planniq-tour__count"><%= t("planniq.onboarding.tour.count", step: b[:index] + 1, total: b[:total]) %></p>
+    <h2 class="planniq-tour__title" id="planniq-tour-title"><%= t("planniq.onboarding.tour.steps.#{b[:step][:key]}.title") %></h2>
+    <p><%= t("planniq.onboarding.tour.steps.#{b[:step][:key]}.text") %></p>
+    <div class="planniq-tour__actions">
+      <%= button_to t("planniq.onboarding.tour.skip"), planniq_onboarding_tour_path(move: "skip"), method: :post, class: "button -small planniq-tour__skip", form_class: "planniq-inline", data: { turbo: false } %>
+      <% if b[:index].positive? %>
+        <%= button_to t("planniq.onboarding.tour.back"), planniq_onboarding_tour_path(move: "back"), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false } %>
+      <% end %>
+      <%= button_to b[:index] + 1 == b[:total] ? t("planniq.onboarding.tour.finish") : t("planniq.onboarding.tour.next"), planniq_onboarding_tour_path(move: "next"),
+                    method: :post, class: "button -small -primary", form_class: "planniq-inline", data: { turbo: false } %>
+    </div>
+  </aside>
+  <%= nonced_javascript_tag do %>
+    (() => {
+      const bubble = document.querySelector('[data-test-selector="planniq-tour"]');
+      const target = bubble && document.querySelector(bubble.dataset.target);
+      if (!target) return;
+      target.classList.add('planniq-tour-target');
+      target.scrollIntoView({ block: 'center' });
+    })();
+  <% end %>
+<% end %>

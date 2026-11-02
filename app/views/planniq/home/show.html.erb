@@ -44,6 +44,7 @@
       <% end %>
     </div>
   </header>
+  <%= render "planniq/onboarding/home" %>
   <% if h[:simple] %><p class="planniq-overview__explanation"><%= t("planniq.home.simple_intro") %></p><% end %>
 
   <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
