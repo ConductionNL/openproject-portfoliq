@@ -20,6 +20,9 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # The Goals page (change goals).
+        menu :global_menu, :planniq_goals, { controller: "/planniq/goals", action: :index },
+             caption: :"planniq.goals.title", after: :projects, icon: "goal"
         # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
         menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
              caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline",
@@ -49,6 +52,8 @@ module OpenProject
         require "open_project/planniq/pi"
         require "open_project/planniq/pi_pages"
         require "open_project/planniq/value_streams"
+        require "open_project/planniq/goals"
+        require "open_project/planniq/goals_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

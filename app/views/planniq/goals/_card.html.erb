@@ -1,0 +1,30 @@
+<%# A goal as a card (OpGoals): progress ring from its key results, status, horizon, owner, key results with bars, the
+    work that moves it and the latest check-in. Locals: c. %>
+<article class="planniq-goal" data-test-selector="planniq-goal-card">
+  <header class="planniq-goal__head">
+    <%= planniq_ring(c[:percent], t("planniq.goals.progress", percent: c[:percent] || 0)) %>
+    <div class="planniq-goal__title">
+      <span class="planniq-list__meta">#<%= c[:goal].id %> · <%= c[:portfolio]&.name %><%= " · #{c[:horizon]}" if c[:horizon] %></span>
+      <h2 class="planniq-goal__name"><%= link_to c[:goal].subject, planniq_goal_path(c[:goal]) %></h2>
+      <span class="planniq-goal__meta"><%= planniq_goal_status(c[:status]) %>
+        <% if c[:goal].assigned_to %><%= planniq_person(c[:goal].assigned_to) %><% end %></span>
+    </div>
+  </header>
+  <ul class="planniq-goal__results">
+    <% c[:results].each do |kr| %>
+      <li data-test-selector="planniq-key-result">
+        <span class="planniq-goal__kr"><%= link_to kr[:wp].subject, work_package_path(kr[:wp]) %></span>
+        <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-bars__fill--closed" if kr[:percent].to_i >= 100 %>" style="width: <%= kr[:percent].to_i %>%"></span></span>
+        <span class="planniq-goal__value"><%= kr[:text] || "–" %> · <%= kr[:percent] ? "#{kr[:percent]} %" : "–" %></span>
+      </li>
+    <% end %>
+    <% if c[:results].empty? %><li class="planniq-list__meta"><%= t("planniq.goals.no_results") %></li><% end %>
+  </ul>
+  <% movers = c[:links].reject { |l| l.role == "leads" } %>
+  <% if movers.any? %>
+    <p class="planniq-goal__links"><%= t("planniq.goals.moved_by") %> <%= safe_join(movers.map { |l| link_to(l.project.name, project_path(l.project)) }, ", ") %></p>
+  <% end %>
+  <% if c[:check_in] %>
+    <p class="planniq-goal__check-in" data-test-selector="planniq-latest-check-in"><strong><%= format_date(c[:check_in].date) %>, <%= c[:check_in].user&.name %>:</strong> <%= c[:check_in].text %></p>
+  <% end %>
+</article>

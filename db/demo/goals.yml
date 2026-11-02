@@ -1,0 +1,62 @@
+# The strategic goals of the twin (OpGoals), taken once from the screen (change goals). Read by rake planniq:demo and
+# planniq:demo_goals. A goal lives in its portfolio's project; its key results are its children with a measure.
+# links names the projects and value streams that move it: a value stream links its trains.
+goals:
+  - subject: "Digital sovereignty"
+    portfolio: "Digital Schleswig-Holstein"
+    owner: "Anke Petersen"
+    horizon: ["2026-01-01", "2027-12-31"]
+    status: "on_track"
+    results:
+      - { subject: "2,000 civil servants on the open workplace", start: 0, current: 1240, target: 2000 }
+      - { subject: "No new proprietary licences in 2026", start: 0, current: 1, target: 1 }
+    links: ["Digital workplace", "Workplace solution train", "Data centre move Kiel"]
+    check_in: { date: "2026-10-09", by: "Anke Petersen", text: "Lyon goes live on 2 November and adds 380 users. Release 16.5 brings single sign-on, the last blocker for the districts." }
+  - subject: "Citizens online first"
+    portfolio: "Digital Schleswig-Holstein"
+    owner: "Jens Hansen"
+    horizon: ["2026-01-01", "2027-12-31"]
+    status: "at_risk"
+    results:
+      - { subject: "80 % of services online", start: 40, current: 63, target: 80, unit: "%" }
+      - { subject: "One sign-on for staff of all 11 districts", start: 0, current: 3, target: 11 }
+    links: ["Citizen services", "Workplace solution train"]
+    check_in: { date: "2026-10-08", by: "Jens Hansen", text: "District realms slip to I3 of the Identity ART. Appointment booking (214 votes on the service desk) could win back time." }
+  - subject: "Grid ready for 2030"
+    portfolio: "Digital Schleswig-Holstein"
+    owner: "Maren Clausen"
+    horizon: ["2026-01-01", "2030-12-31"]
+    status: "on_track"
+    results:
+      - { subject: "5 districts surveyed", start: 0, current: 3, target: 5 }
+      - { subject: "Outage map public", start: 0, current: 0, target: 1 }
+    links: ["Grid and infrastructure"]
+    check_in: { date: "2026-10-05", by: "Maren Clausen", text: "District 4 survey started on time. The outage map waits for the cable data import of Team GIS." }
+  - subject: "Work smarter with less"
+    portfolio: "Digital Schleswig-Holstein"
+    owner: "Anke Petersen"
+    horizon: ["2026-01-01", "2027-12-31"]
+    status: "on_track"
+    results:
+      - { subject: "Find any document in under 30 seconds", start: 0, current: 0, target: 1 }
+      - { subject: "Accessible forms in every service", start: 0, current: 2, target: 12 }
+    links: ["Digital workplace", "Records archive migration"]
+    check_in: { date: "2026-10-02", by: "Anke Petersen", text: "Records archive migration is the first step: scanned files become searchable. Its gate is on 30 November." }
+  - subject: "Ten customer rollouts live in 2026"
+    portfolio: "Customer rollouts"
+    owner: "Olivia Brandt"
+    horizon: ["2026-01-01", "2026-12-31"]
+    status: "on_track"
+    results:
+      - { subject: "Rollouts live", start: 0, current: 6, target: 10 }
+    links: ["Northwind rollout Lyon", "Website relaunch Kiel"]
+    check_in: { date: "2026-10-09", by: "Olivia Brandt", text: "Lyon is the seventh on 2 November. Malmo Energi waits for review as the eighth." }
+  - subject: "Every project lead trained"
+    portfolio: "Internal"
+    owner: "Henrik Vogel"
+    horizon: ["2026-01-01", "2026-12-31"]
+    status: "at_risk"
+    results:
+      - { subject: "Project leads certified", start: 0, current: 14, target: 20 }
+    links: ["Project lead training Kassel"]
+    check_in: { date: "2026-09-30", by: "Henrik Vogel", text: "The Kassel training is off track while the quote waits for the customer. Six leads would miss the certificate this year." }
