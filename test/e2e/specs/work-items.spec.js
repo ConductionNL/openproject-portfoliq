@@ -45,6 +45,13 @@ test.describe.serial("Work items", () => {
     await page.close();
   });
 
+  // The Demo project is shared with thematiq's suite, whose list must not fill up with these.
+  test.afterAll(async ({ browser }) => {
+    const page = await browser.newPage({ storageState: ".auth/admin.json" });
+    for (const item of [made.feature, made.overdue, made.epic].filter(Boolean)) await api(page, "DELETE", item._links.self.href);
+    await page.close();
+  });
+
   test("Open Work items: grouped by project, a feature one step in under its epic", async ({ page }) => {
     await page.goto("/work_packages");
     const list = page.locator("#planniq-work-items-list");
