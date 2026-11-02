@@ -16,6 +16,13 @@ class ValueStreamsTest < Minitest::Test
     assert_nil V.from_note("4 people from 3 home teams")
   end
 
+  def test_its_views_are_the_portfolios_menu_items
+    assert_equal :work_packages, V.menu_item("work_items")
+    assert_equal :gantt, V.menu_item("roadmaps")
+    assert_equal :overview, V.menu_item("nonsense")
+    assert_equal V::TABS.sort, V::MENU.keys.sort
+  end
+
   def test_keys_are_plain
     assert_equal "digital-workplace", V.key("Digital workplace")
     assert_equal "health-data-for-citizens", V.key("Health data for citizens")

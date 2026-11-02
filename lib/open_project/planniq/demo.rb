@@ -215,7 +215,12 @@ module OpenProject
             ::CustomValue.create!(customized: project, custom_field_id: field.id, value: option.to_s)
             made += 1
           end
-          report << "value streams: #{made} trains labelled"
+          # A value stream opens in its portfolio, under the portfolio's menu: the portfolio needs the modules its
+          # views stand for (ADR 0039).
+          portfolios = ::Project.where.not(status_explanation: [nil, ""]).to_a.select { |p| ValueStreams.from_note(p.status_explanation) }
+                                .filter_map { |p| p.ancestors.find { |a| a.workspace_type.to_s == "portfolio" } }.uniq
+          portfolios.each { |portfolio| portfolio.enabled_module_names = portfolio.enabled_module_names | ValueStreams::PORTFOLIO_MODULES }
+          report << "value streams: #{made} trains labelled, #{portfolios.length} portfolios with their views"
         end
 
         # The strategic goals of the twin (db/demo/goals.yml, change goals): each goal in its portfolio's project with

@@ -26,6 +26,16 @@ test.describe("Value streams", () => {
     }
   });
 
+  test("A value stream is a label: it opens in its portfolio, whose menu leads to the label's views", async ({ page }) => {
+    await page.goto("/planniq/value_streams/digital-workplace");
+    const boards = page.locator("#main-menu a", { hasText: /^\s*Boards/ }).first();
+    await expect(boards).toHaveAttribute("href", "/planniq/value_streams/digital-workplace?tab=boards");
+    await boards.click();
+    await expect(page.locator('[data-test-selector="planniq-stream-board"]').first()).toContainText("Mail archive");
+    await page.goto("/projects/digital-schleswig-holstein");
+    await expect(page.locator("#main-menu a", { hasText: /^\s*Boards/ }).first()).toHaveAttribute("href", /\/projects\/digital-schleswig-holstein\/boards/);
+  });
+
   test("A train names its value stream on its page and on Projects", async ({ page }) => {
     await page.goto("/projects/corporate-services-art");
     await page.locator('[data-test-selector="planniq-train-stream"]').click();

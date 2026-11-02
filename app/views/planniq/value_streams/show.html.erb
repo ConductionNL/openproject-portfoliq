@@ -5,21 +5,23 @@
 <% s = d[:stream] %>
 <% html_title s[:label], t("planniq.streams.title") %>
 <div class="planniq-overview planniq-stream" data-test-selector="planniq-stream">
-  <header class="planniq-overview__head">
-    <div>
-      <span class="planniq-overview__kind">
-        <%= d[:portfolio] ? link_to(d[:portfolio].name, project_path(d[:portfolio])) : t("planniq.portfolios.title") %> /
-        <%= link_to t("planniq.streams.title"), planniq_value_streams_path %>
-      </span>
-      <h1 class="planniq-overview__title"><%= s[:label] %></h1>
-      <span class="planniq-chip planniq-stream__badge" data-test-selector="planniq-stream-badge"><%= t("planniq.streams.badge", label: s[:label]) %></span>
-    </div>
-  </header>
-  <nav class="planniq-tabs" aria-label="<%= s[:label] %>" data-test-selector="planniq-stream-tabs">
-    <% OpenProject::Planniq::ValueStreams::TABS.each do |tab| %>
-      <%= link_to t("planniq.streams.tabs.#{tab}"), planniq_value_stream_path(s[:key], tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
+  <% trail = [(d[:portfolio] ? { name: d[:portfolio].name, href: project_path(d[:portfolio]) } : { name: t("planniq.portfolios.title"), href: planniq_portfolios_path }),
+              ({ name: t("planniq.streams.trail", label: s[:label]), href: planniq_value_stream_path(s[:key]) } unless d[:tab] == "overview")].compact %>
+  <% badge = tag.span(t("planniq.streams.badge", label: s[:label]), class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-stream-badge" }) %>
+  <%= planniq_page_head(d[:tab] == "overview" ? s[:label] : t("planniq.streams.tabs.#{d[:tab]}"), crumbs: false, trail:,
+                        chips: [badge, t("planniq.streams.trains_chip", count: d[:trains].length)]) do %>
+    <% if d[:portfolio] && User.current.allowed_in_project?(:add_subprojects, d[:portfolio]) %>
+      <%= link_to "+ #{t("planniq.pi.new_train")}", planniq_new_project_path(parent_id: d[:portfolio].id), class: "button -primary" %>
     <% end %>
-  </nav>
+  <% end %>
+  <%# Without its portfolio's menu (a label on trains outside any portfolio) the views stay tabs. %>
+  <% unless @project %>
+    <nav class="planniq-tabs" aria-label="<%= s[:label] %>" data-test-selector="planniq-stream-tabs">
+      <% OpenProject::Planniq::ValueStreams::TABS.each do |tab| %>
+        <%= link_to t("planniq.streams.tabs.#{tab}"), planniq_value_stream_path(s[:key], tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
+      <% end %>
+    </nav>
+  <% end %>
   <p class="planniq-overview__explanation" data-test-selector="planniq-stream-intro"><%= t("planniq.streams.intros.#{d[:tab]}", label: s[:label], portfolio: d[:portfolio]&.name || t("planniq.portfolios.portfolio")) %></p>
 
   <% case d[:tab] %>

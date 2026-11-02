@@ -14,11 +14,20 @@ module OpenProject
       LABELS = ["Digital workplace", "Citizen services", "Grid and infrastructure", "Corporate services", "Customs for traders",
                 "Health data for citizens"].freeze
       TABS = %w[overview work_items boards backlogs roadmaps].freeze
+      # A value stream is a label, not a project: its views open in the portfolio, under the portfolio's menu
+      # (OpValueStream, ADR 0039). Each view is the portfolio's own menu item, filtered on the label.
+      MENU = { "overview" => "overview", "work_items" => "work_packages", "boards" => "boards", "backlogs" => "backlogs",
+               "roadmaps" => "gantt" }.freeze
+      # The modules a portfolio needs so the views of its labels show in its menu.
+      PORTFOLIO_MODULES = %w[work_package_tracking board_view backlogs gantt budgets].freeze
       LABELLED_TYPES = %w[Epic Feature Capability Enabler].freeze
       WORK_TYPES = ["Goal", "Key result", "Epic", "Capability", "Feature", "Enabler", "Risk"].freeze
 
       class << self
         def key(label) = label.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+
+        # The portfolio menu item a view of the label lights up.
+        def menu_item(tab) = (MENU[tab.to_s] || MENU["overview"]).to_sym
 
         # The label a train's note names: "value stream Digital workplace · 2 teams" gives "Digital workplace".
         def from_note(text)
