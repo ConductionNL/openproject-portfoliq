@@ -196,6 +196,27 @@ en:
       rating: "Rating"
       heat_map: "Risk heat map"
       axes: "Up: probability, across: impact, 1 to 5. The number is how many open risks sit there."
+    people:
+      title: "People"
+      intro: "Everyone in your projects: their home team, their team and every role they have in a project, train or team."
+      manager_view: "Manager view: rates are visible."
+      search: "Search people, roles or projects"
+      count:
+        one: "1 person"
+        other: "%{count} people"
+      none: "Nobody matches."
+      person: "Person"
+      home: "Home team"
+      roles: "Roles in projects and teams"
+      allocated: "Allocated, 2 weeks"
+      rate: "Cost rate"
+      per_hour: "%{rate} an hour"
+      not_planned: "Not planned"
+      filters:
+        all: "All"
+        team: "In a Scrum team"
+        leads: "Leads a project, train or team"
+        over: "Over capacity"
     delivery:
       title: "Delivery"
       intro: "Code, pipelines, packages, tests and releases next to the plan. Delivery reads Forgejo; deploys to production wait for approval in Decisions."

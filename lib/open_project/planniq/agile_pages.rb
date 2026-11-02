@@ -187,8 +187,9 @@ module OpenProject
           end
         end
 
-        # { user_id => team name }: the first team a person is a member of, for cards of projects that are no team.
-        def teams_of_people(user_ids)
+        # { user_id => team name }: the first team a person is a member of, for cards of projects that are no team,
+        # and for People (change people-and-account).
+        public def teams_of_people(user_ids)
           return {} if user_ids.empty?
 
           values = ProjectRows.attribute_values(::Project.active.ids, Attributes.read)

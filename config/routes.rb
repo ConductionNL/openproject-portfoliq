@@ -41,6 +41,9 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
   # Reports and their dashboards (change reports).
+  # People (change people-and-account).
+  get "planniq/people", to: "planniq/people#index", as: :planniq_people
+
   # Delivery (change delivery): pages, and the API a Forgejo pipeline calls with the delivery token.
   get "planniq/delivery", to: "planniq/delivery#index", as: :planniq_delivery
   get "projects/:project_id/planniq/delivery", to: "planniq/delivery#show", as: :planniq_project_delivery
