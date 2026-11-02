@@ -20,6 +20,9 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # The global Wiki page (change meetings-wiki-news).
+        menu :global_menu, :planniq_wiki, { controller: "/planniq/collaborate", action: :wiki },
+             caption: :"planniq.wiki.title", after: :news, icon: "book"
         # Resource management across projects (change resources).
         menu :global_menu, :planniq_resources, { controller: "/planniq/resources", action: :index },
              caption: :"planniq.resources.title", after: :projects, icon: "people"
@@ -67,6 +70,8 @@ module OpenProject
         require "open_project/planniq/money_pages"
         require "open_project/planniq/resources"
         require "open_project/planniq/resources_page"
+        require "open_project/planniq/collaborate"
+        require "open_project/planniq/collaborate_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -77,6 +82,7 @@ module OpenProject
         OpenProject::Planniq::ProjectOverview.install!
         OpenProject::Planniq::AgilePages.install!
         OpenProject::Planniq::HomePage.install!
+        OpenProject::Planniq::CollaboratePages.install!
         # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or
         # decide on one.
         unless OpenProject::AccessControl.permission(:view_pi_planning)

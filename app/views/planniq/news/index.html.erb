@@ -1,0 +1,27 @@
+<%# The global News page as OpNews draws it (change meetings-wiki-news): every item newest first with its project,
+    filtered on projects. %>
+<% d = @planniq_news %>
+<% html_title t("planniq.news.title") %>
+<div class="planniq-agile" data-test-selector="planniq-news">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.news.title") %></h1></header>
+  <p class="planniq-overview__explanation"><%= t("planniq.news.intro") %></p>
+  <nav class="planniq-agile__filters" aria-label="<%= t("planniq.news.projects") %>" data-test-selector="planniq-news-filter">
+    <%= link_to t("planniq.news.all"), news_index_path, class: "planniq-pill", "aria-pressed": d[:chosen].empty?.to_s %>
+    <% d[:projects].each do |p| %>
+      <% on = d[:chosen].include?(p.id) %>
+      <%= link_to p.name, news_index_path(project: on ? d[:chosen] - [p.id] : d[:chosen] + [p.id]), class: "planniq-pill", "aria-pressed": on.to_s %>
+    <% end %>
+  </nav>
+  <section class="planniq-card">
+    <% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p><% end %>
+    <ul class="planniq-news">
+      <% d[:items].each do |n| %>
+        <li class="planniq-news__item" data-test-selector="planniq-news-item">
+          <span class="planniq-list__meta"><%= n.project&.name %> · <%= format_date(n.created_at) %> · <%= n.author&.name %></span>
+          <h2 class="planniq-news__title"><%= link_to n.title, news_path(n) %></h2>
+          <% if n.summary.present? %><p class="planniq-home__text"><%= n.summary %></p><% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+</div>

@@ -30,7 +30,7 @@ module Planniq
       deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)
 
       parts = OpenProject::Planniq::Agile.split_points(@item.story_points, params[:count])
-      type = @project.types.find_by(name: "User story") || @item.type
+      type = ::Type.where(id: @project.project_types.select(:type_id)).find_by(name: "User story") || @item.type
       made = parts.each_with_index.map do |points, i|
         ::WorkPackages::CreateService.new(user: User.current).call(
           project: @project, type:, parent: @item, story_points: points,
