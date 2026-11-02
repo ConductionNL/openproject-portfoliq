@@ -14,6 +14,7 @@ namespace :planniq do
     OpenProject::Planniq::LifeCycle.seed_definitions!
     OpenProject::Planniq::AgilePages.seed!
     OpenProject::Planniq::PiPages.seed!
+    OpenProject::Planniq::ValueStreams.seed!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)
@@ -33,6 +34,13 @@ namespace :planniq do
     OpenProject::Planniq::Demo.run!(organisation, force: ENV["FORCE"] == "1").each { |line| puts line }
   rescue OpenProject::Planniq::Demo::Refused => e
     abort e.message
+  end
+
+  desc "Gives the twin's trains their value stream, from the label their note names"
+  task demo_streams: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.label_streams(report) }
+    report.each { |line| puts line }
   end
 
   desc "Adds the program increments of the twin's trains to an instance seeded with planniq:demo before they existed"

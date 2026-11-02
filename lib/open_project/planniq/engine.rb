@@ -48,6 +48,7 @@ module OpenProject
         require "open_project/planniq/portfolios_page"
         require "open_project/planniq/pi"
         require "open_project/planniq/pi_pages"
+        require "open_project/planniq/value_streams"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

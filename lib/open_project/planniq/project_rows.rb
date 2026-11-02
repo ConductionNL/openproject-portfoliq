@@ -12,7 +12,7 @@ module OpenProject
     # portfolio sits in the group "No portfolio".
     module ProjectRows
       Entry = Struct.new(:id, :identifier, :name, :parent_id, :kind, :way, :lead_id, :lead_name, :lead_role, :members, :explanation,
-                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, keyword_init: true)
+                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, keyword_init: true)
 
       NO_PORTFOLIO = "No portfolio"
       LONG_LIVED_KINDS = %i[solution_train release_train scrum_team kanban_team].freeze
@@ -65,6 +65,7 @@ module OpenProject
           work = work_by_project(ids)
           finish = finish_by_project(ids)
           requested = requested_ids(projects)
+          streams = defined?(ValueStreams) ? ValueStreams.project_values(ids, settings) : {}
 
           projects.map do |project|
             v = values[project.id] || {}
@@ -75,7 +76,8 @@ module OpenProject
                       members: members[project.id].to_i, explanation: project.status_explanation,
                       status: project.status_code&.to_sym, archived: !project.active?, requested: requested.include?(project.id),
                       work: work.dig(project.id, :work), done: work.dig(project.id, :done),
-                      closed_share: work.dig(project.id, :closed_share), finish: finish[project.id], owner: lead&.name)
+                      closed_share: work.dig(project.id, :closed_share), finish: finish[project.id], owner: lead&.name,
+                      stream: streams[project.id])
           end
         end
 
@@ -112,7 +114,9 @@ module OpenProject
         def note(entry)
           members = "#{entry.members.to_i} #{entry.members.to_i == 1 ? 'member' : 'members'}"
           first = entry.explanation.to_s.gsub(/<[^>]+>/, " ").split(/\r?\n/).map(&:strip).find { |line| !line.empty? }
-          [members, first].compact.join(" · ")
+          # A train names its value stream (change value-streams), unless its explanation does already.
+          stream = entry.stream && !first.to_s.include?("value stream") ? "value stream #{entry.stream}" : nil
+          [members, stream, first].compact.join(" · ")
         end
 
         private

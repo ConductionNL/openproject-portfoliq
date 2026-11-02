@@ -123,6 +123,24 @@ en:
       reason: "Reason"
       ask: "Ask"
       change_asked: "The change to %{sprint} waits for the release train engineer."
+    streams:
+      title: "Value streams"
+      intro: "A value stream is a label, not a project: trains carry it as a project attribute, epics and features as a work item field. Its page is the portfolio's work filtered on the label."
+      label: "Value stream"
+      badge: "Value stream · %{label}"
+      epics: "Epics in this value stream"
+      tabs:
+        overview: "Overview"
+        work_items: "Work items"
+        boards: "Boards"
+        backlogs: "Backlogs"
+        roadmaps: "Roadmaps"
+      intros:
+        overview: "The portfolio %{portfolio} filtered on the trains, epics and features labelled %{label}."
+        work_items: "The work of %{portfolio}, filtered on the value stream label %{label}: goals and key results, the epics and features with this label, and the risks of its trains."
+        boards: "The epics and features labelled %{label} on one board, a lane per project. Drag a card to another column to change its status."
+        backlogs: "The features and enablers labelled %{label}, in the order of the train's backlog."
+        roadmaps: "The work labelled %{label} by program increment and iteration of its trains."
     portfolios:
       title: "Portfolios"
       intro: "Every portfolio with its items, agile and classic side by side: trains with their teams, and programs and projects with their subprojects. Open an item to see what is under it."

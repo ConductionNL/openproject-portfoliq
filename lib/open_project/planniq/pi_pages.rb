@@ -45,6 +45,7 @@ module OpenProject
           scope = scope_ids(project)
           {
             kind:, pi:, iterations:, iteration: Pi.iteration_of(today, iterations),
+            stream: defined?(ValueStreams) ? ValueStreams.project_values([project.id])[project.id] : nil,
             teams: teams(project).map { |team| team_card(team, user) },
             trains: kind == :solution_train ? children_of_kind(project, [:release_train]) : [],
             objectives: objectives(user, scope),

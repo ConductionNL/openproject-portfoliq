@@ -1,0 +1,147 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # Value streams as labels (change value-streams, ADRs 0014, 0028; OpValueStream*): one list of labels as a project
+    # attribute for trains and a work item field for epics and features, kept in step; a value stream's page is the
+    # portfolio's work filtered on the label. Nothing else is stored per value stream. The helpers at the top are
+    # plain Ruby; the rest needs Rails.
+    module ValueStreams
+      NAME = "Value stream"
+      # The labels of the twin's organisations; an administrator may add more to either field.
+      LABELS = ["Digital workplace", "Citizen services", "Grid and infrastructure", "Corporate services", "Customs for traders",
+                "Health data for citizens"].freeze
+      TABS = %w[overview work_items boards backlogs roadmaps].freeze
+      LABELLED_TYPES = %w[Epic Feature Capability Enabler].freeze
+      WORK_TYPES = ["Goal", "Key result", "Epic", "Capability", "Feature", "Enabler", "Risk"].freeze
+
+      class << self
+        def key(label) = label.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+
+        # The label a train's note names: "value stream Digital workplace · 2 teams" gives "Digital workplace".
+        def from_note(text)
+          text.to_s[/value stream ([^·\n]+?)\s*(?:·|\z|\n)/, 1]&.strip
+        end
+
+        # Both fields, made when missing, with every label of the other and of LABELS. Safe to run again.
+        def seed!
+          settings = Attributes.read
+          section = ::ProjectCustomFieldSection.find_by(id: settings["section"])
+          project_field = ::ProjectCustomField.find_by(id: settings["stream_field"]) ||
+                          ::ProjectCustomField.create!(name: NAME, field_format: "list", is_for_all: true, is_required: false,
+                                                       multi_value: false, admin_only: false, project_custom_field_section: section)
+          work_field = ::WorkPackageCustomField.find_by(id: settings["stream_wp_field"]) ||
+                       ::WorkPackageCustomField.find_by(name: NAME, field_format: "list") ||
+                       ::WorkPackageCustomField.create!(name: NAME, field_format: "list", is_for_all: true, is_required: false, is_filter: true)
+          labels = (LABELS + project_field.custom_options.pluck(:value) + work_field.custom_options.pluck(:value)).uniq
+          [project_field, work_field].each do |field|
+            labels.each_with_index { |value, i| field.custom_options.find_or_create_by!(value:) { |o| o.position = i + 1 } }
+          end
+          missing = ::TypeVariant.where.not(id: work_field.type_variant_ids).to_a
+          work_field.type_variants << missing if missing.any?
+          settings["stream_field"] = project_field.id
+          settings["stream_wp_field"] = work_field.id
+          Setting.plugin_openproject_planniq = settings
+          settings
+        end
+
+        # { project_id => label } of the projects that carry one.
+        def project_values(ids, settings = Attributes.read)
+          values(settings["stream_field"], "Project", ids)
+        end
+
+        # { work_package_id => label }.
+        def work_values(ids, settings = Attributes.read)
+          values(settings["stream_wp_field"], "WorkPackage", ids)
+        end
+
+        # Every label with its trains: [{ label:, key:, trains: [projects] }], the labels in use first.
+        def list(user)
+          settings = Attributes.read
+          projects = ::Project.visible(user).active.to_a
+          by_label = project_values(projects.map(&:id), settings)
+          labels = (by_label.values.uniq + options(settings["stream_field"])).uniq
+          labels.map { |label| { label:, key: key(label), trains: projects.select { |p| by_label[p.id] == label } } }
+        end
+
+        def find(user, key_param) = list(user).find { |s| s[:key] == key_param.to_s }
+
+        # The label's trains with everything under them, the portfolio they sit in, its goals, and per tab the work.
+        def load(user, stream, tab)
+          trains = stream[:trains]
+          scope = trains.flat_map { |t| [t.id] + t.descendants.where(active: true).pluck(:id) }.uniq
+          portfolio = trains.filter_map { |t| t.ancestors.find { |a| a.workspace_type.to_s == "portfolio" } }.first
+          labelled = labelled_work(user, scope, stream[:label])
+          data = { stream:, trains: trains.map { |t| PiPages.send(:team_card, t, user).merge(pi: ::Planniq::ProgramIncrement.current_for(t)) },
+                   teams: trains.flat_map { |t| PiPages.teams(t) }.uniq, portfolio:, tab:,
+                   goals: portfolio ? PortfoliosPage.send(:goal_tree, user, { portfolio.name => { id: portfolio.id } })[portfolio.name] || [] : [],
+                   epics: labelled.select { |wp| wp.type&.name == "Epic" } }
+          case tab
+          when "work_items" then data[:work] = work_items(user, scope, labelled, portfolio)
+          when "boards" then data[:cards] = cards(labelled)
+          when "backlogs" then data[:backlog] = labelled.reject { |wp| wp.status&.is_closed }.select { |wp| %w[Feature Enabler Capability].include?(wp.type&.name) }
+                                                        .sort_by { |wp| [wp.position || 1_000_000, wp.id] }
+          when "roadmaps" then data[:roadmap] = roadmap(trains, labelled)
+          end
+          data
+        end
+
+        private
+
+        def values(field_id, type, ids)
+          return {} if field_id.blank? || ids.empty?
+
+          field = ::CustomField.find_by(id: field_id)
+          return {} unless field
+
+          options = field.custom_options.pluck(:id, :value).to_h
+          ::CustomValue.where(customized_type: type, customized_id: ids, custom_field_id: field_id).where.not(value: [nil, ""])
+                       .pluck(:customized_id, :value).to_h { |id, value| [id, options[value.to_i] || value] }
+        end
+
+        def options(field_id)
+          field_id.present? ? ::CustomField.find_by(id: field_id)&.custom_options&.order(:position)&.pluck(:value).to_a : []
+        end
+
+        # The epics, features and capabilities of the label: those in its trains and teams that carry no other
+        # label, and those elsewhere that carry this one.
+        def labelled_work(user, scope, label)
+          settings = Attributes.read
+          base = ::WorkPackage.visible(user).joins(:type).where(types: { name: LABELLED_TYPES })
+          inside = base.where(project_id: scope).pluck(:id)
+          tagged = base.where(id: ::CustomValue.where(customized_type: "WorkPackage", custom_field_id: settings["stream_wp_field"])
+                                              .where.not(value: [nil, ""]).select(:customized_id)).pluck(:id)
+          labels = work_values((inside + tagged).uniq, settings)
+          ids = inside.reject { |id| labels[id] && labels[id] != label } + tagged.select { |id| labels[id] == label }
+          ::WorkPackage.where(id: ids.uniq).includes(:type, :status, :project, :assigned_to, :parent).to_a
+        end
+
+        def work_items(user, scope, labelled, portfolio)
+          extra = ::WorkPackage.visible(user).where(project_id: ([portfolio&.id] + scope).compact).joins(:type).where(types: { name: ["Goal", "Key result", "Risk"] })
+                               .includes(:type, :status, :project, :assigned_to, :parent).to_a
+          (extra + labelled).uniq.group_by { |wp| wp.type&.name }.sort_by { |type, _| WORK_TYPES.index(type) || 99 }
+        end
+
+        def cards(labelled)
+          labelled.map do |wp|
+            Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
+                            project_id: wp.project_id, project_name: wp.project&.name, assignee_id: wp.assigned_to_id,
+                            assignee_name: wp.assigned_to&.name, due: wp.due_date)
+          end
+        end
+
+        # The label's work by PI of its trains: [{ train:, pi:, iterations: [{ name:, items: }] }].
+        def roadmap(trains, labelled)
+          trains.flat_map do |train|
+            ::Planniq::ProgramIncrement.where(project: train).order(:start_date).map do |pi|
+              its = pi.iteration_list
+              { train:, pi:, iterations: its.map { |it| it.merge(items: labelled.select { |wp| wp.due_date && Pi.iteration_of(wp.due_date, [it]) }) } }
+            end
+          end
+        end
+      end
+    end
+  end
+end
