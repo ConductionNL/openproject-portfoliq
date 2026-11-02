@@ -13,7 +13,11 @@ module OpenProject
       register "openproject-planniq",
                author_url: "https://github.com/Giplat/planniq",
                bundled: false,
-               settings: { default: {} }
+               settings: { default: {} } do
+        # The global Timelines page (change timelines).
+        menu :global_menu, :planniq_timelines, { controller: "/planniq/timelines", action: :index },
+             caption: :"planniq.timelines.title", after: :projects, icon: "op-view-timeline"
+      end
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails
       # callbacks and an included validation on OpenProject's own classes; no core file is changed (ADR 0018).
@@ -32,6 +36,8 @@ module OpenProject
         require "open_project/planniq/agile_pages"
         require "open_project/planniq/home"
         require "open_project/planniq/home_page"
+        require "open_project/planniq/timeline"
+        require "open_project/planniq/timelines_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

@@ -19,5 +19,9 @@ Rails.application.routes.draw do
   post "planniq/home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
   post "planniq/home/simple", to: "planniq/home#simple", as: :planniq_home_simple
   post "planniq/home/reset", to: "planniq/home#reset", as: :planniq_home_reset
+  # The global Timelines page and its what-if scenarios (change timelines).
+  get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
+  post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios
+  delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
   get "planniq/projects/export", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
 end
