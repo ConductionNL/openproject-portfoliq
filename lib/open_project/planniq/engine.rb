@@ -20,6 +20,12 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # Decisions and a project's logs (change decisions-intake).
+        menu :global_menu, :planniq_decisions, { controller: "/planniq/decisions", action: :index },
+             caption: :"planniq.decisions.title", after: :projects, icon: "check-circle"
+        menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
+             caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
+             if: ->(project) { project.module_enabled?(:work_package_tracking) }
         # Reports (change reports).
         menu :global_menu, :planniq_reports, { controller: "/planniq/reports", action: :index },
              caption: :"planniq.reports.title", after: :projects, icon: "graph"
@@ -77,6 +83,8 @@ module OpenProject
         require "open_project/planniq/collaborate_pages"
         require "open_project/planniq/reports"
         require "open_project/planniq/reports_page"
+        require "open_project/planniq/decide"
+        require "open_project/planniq/decide_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -93,6 +101,12 @@ module OpenProject
         unless OpenProject::AccessControl.permission(:view_pi_planning)
           OpenProject::AccessControl.map do |map|
             map.permission :view_pi_planning, { "planniq/pi": %i[index vote create_change approve decline] }, permissible_on: :project, public: true
+          end
+        end
+        # A project's logs (change decisions-intake); the controller checks who may see work items.
+        unless OpenProject::AccessControl.permission(:view_planniq_logs)
+          OpenProject::AccessControl.map do |map|
+            map.permission :view_planniq_logs, { "planniq/decisions": %i[logs] }, permissible_on: :project, public: true
           end
         end
         # A project's hours and budget, and a portfolio's lean budget (change money-and-time); the controller checks

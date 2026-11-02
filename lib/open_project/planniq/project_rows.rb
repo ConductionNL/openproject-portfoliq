@@ -15,6 +15,8 @@ module OpenProject
                          :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, keyword_init: true)
 
       NO_PORTFOLIO = "No portfolio"
+      # Work item types that steer a project instead of doing its work; they do not count for its progress.
+      NOT_WORK = ["Decision", "Change request", "Sprint change", "Request", "Risk", "Issue", "Goal", "Key result", "PI objective"].freeze
       LONG_LIVED_KINDS = %i[solution_train release_train scrum_team kanban_team].freeze
       STATUS = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not started",
                  finished: "Finished", discontinued: "Discontinued", requested: "Requested", archived: "Archived" }.freeze
@@ -177,7 +179,8 @@ module OpenProject
           roots = ::WorkPackage.where(project_id: ids, parent_id: nil).where.not(derived_estimated_hours: nil)
           sums = roots.group(:project_id).pluck(:project_id, Arel.sql("SUM(derived_estimated_hours)"),
                                                 Arel.sql("SUM(COALESCE(derived_remaining_hours, 0))"))
-          counts = ::WorkPackage.where(project_id: ids).joins(:status).group(:project_id)
+          # Steering items are no work: a decision taken or a risk closed does not move a project on.
+          counts = ::WorkPackage.where(project_id: ids).where.not(type_id: ::Type.where(name: NOT_WORK).select(:id)).joins(:status).group(:project_id)
                                 .pluck(:project_id, Arel.sql("COUNT(*)"), Arel.sql("SUM(CASE WHEN statuses.is_closed THEN 1 ELSE 0 END)"))
           out = Hash.new { |h, k| h[k] = {} }
           sums.each { |id, total, remaining| out[id].merge!(work: total.to_f, done: total.to_f - remaining.to_f) }

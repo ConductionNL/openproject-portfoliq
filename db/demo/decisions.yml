@@ -1,0 +1,21 @@
+# Decisions, intake requests and logs of the twin (OpDecisions, OpIntake, OpLogs), taken once from the screens
+# (change decisions-intake). Read by rake planniq:demo and planniq:demo_decisions. A gate names the phase it closes;
+# approvers decide in their order.
+decisions:
+  - { project: "Customs data model 2027", type: "Decision", subject: "Gate: Ready for closing, Customs data model 2027", gate: "Executing", approvers: ["Ilse Vos", "OpenProject Admin"], decided: ["approved"], description: "The data model is delivered and accepted by the member states. Recommendation: approve and start closing." }
+  - { project: "Customer rollouts", type: "Change request", subject: "Move the Lyon phase 3 sites to January", approvers: ["OpenProject Admin"], description: "Two sites are not ready before the holidays. Moving them keeps the team out of a December crunch." }
+  - { project: "Digital Schleswig-Holstein", type: "Decision", subject: "One sign-on for all districts through Keycloak", approvers: ["Maren Clausen", "Anke Petersen"], decided: ["approved", "approved"], description: "Keycloak with a realm per district." }
+requests:
+  - { project: "Digital Schleswig-Holstein", subject: "Backup site Flensburg (M-7)", status: "Scoring", value: 8, time: 5, risk: 8, size: 5 }
+  - { project: "Digital Schleswig-Holstein", subject: "Appointment booking for citizens", status: "New" }
+  - { project: "Digital Schleswig-Holstein", subject: "Open data portal", status: "Scoring", value: 5, time: 2, risk: 1, size: 8 }
+  - { project: "Customer rollouts", subject: "Malmo Energi pilot", status: "Ready for decision", value: 8, time: 8, risk: 3, size: 5, approvers: ["OpenProject Admin"] }
+  - { project: "Digital Schleswig-Holstein", subject: "Second data centre network ring", status: "Approved", value: 13, time: 8, risk: 13, size: 8 }
+logs:
+  - { project: "Northwind rollout Lyon", type: "Risk", subject: "Keycloak realm for Lyon arrives late", owner: "Tom Achterberg", probability: 3, impact: 4 }
+  - { project: "Northwind rollout Lyon", type: "Risk", subject: "Go-live clashes with the city's holidays", owner: "Olivia Brandt", probability: 2, impact: 3 }
+  - { project: "Northwind rollout Lyon", type: "Risk", subject: "Folder links break on rename", owner: "Priya Raman", probability: 4, impact: 4 }
+  - { project: "Northwind rollout Lyon", type: "Issue", subject: "Two departments still on the old mail server", owner: "Olivia Brandt" }
+  - { project: "Northwind rollout Lyon", type: "Decision", subject: "Phase 2 goes live on 2 November", owner: "Olivia Brandt" }
+  - { project: "Northwind rollout Lyon", type: "Change request", subject: "Add the archive department to phase 2", owner: "Olivia Brandt" }
+  - { project: "Netzausbau Nord", type: "Risk", subject: "Permits for district 3 take longer", owner: "Jana Köhler", probability: 4, impact: 5 }
