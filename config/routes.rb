@@ -31,6 +31,13 @@ Rails.application.routes.draw do
   delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
   # Planniq's Portfolios page (change portfolios); OpenProject's own list stays at /portfolios.
   get "planniq/portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
+  # Resource management (change resources).
+  get "planniq/resources", to: "planniq/resources#index", as: :planniq_resources
+  post "planniq/resources/allocate", to: "planniq/resources#allocate", as: :planniq_resources_allocate
+  get "planniq/availability", to: "planniq/resources#availability", as: :planniq_availability
+  patch "planniq/availability", to: "planniq/resources#update_availability"
+  post "planniq/availability/time_off", to: "planniq/resources#add_time_off", as: :planniq_time_offs
+  delete "planniq/availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off
   # Money and time (change money-and-time).
   get "planniq/finances", to: "planniq/money#finances", as: :planniq_finances
   get "projects/:project_id/planniq/money", to: "planniq/money#show", as: :planniq_money
