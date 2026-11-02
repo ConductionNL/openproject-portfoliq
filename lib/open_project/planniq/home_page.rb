@@ -8,7 +8,7 @@ module OpenProject
     # OpenProject's Home renders planniq's grid for a signed-in person; My page becomes the profile. Each widget's data
     # comes from OpenProject, loaded only for the widgets on the page. The rules are in Home. Needs Rails.
     module HomePage
-      LIST = 8
+      LIST = 5
       TEAM = %w[current_sprint velocity team_backlog].freeze
 
       class << self

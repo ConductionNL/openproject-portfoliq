@@ -1083,6 +1083,11 @@ en:
       all_activity: "All activity"
       project: "Project"
       nothing_due: "Nothing is due this week."
+      percent_done: "%{percent} % done"
+      due: "due"
+      minutes:
+        one: "1 minute"
+        other: "%{count} minutes"
       due_on: "due %{date}"
       no_date: "no date"
       all_notifications: "All notifications"

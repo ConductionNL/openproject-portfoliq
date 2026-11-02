@@ -1,8 +1,17 @@
+<%# Project news as OpHome draws it: the project's initials and name with the date on the right, the title, its
+    summary and who wrote it. %>
 <% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p><% else %>
-<ul class="planniq-list">
+<ul class="planniq-home__items">
   <% d[:items].each do |n| %>
-    <li><%= link_to n.title, news_path(n) %> <span class="planniq-list__meta"><%= n.project&.name %> · <%= format_date(n.created_at) %> · <%= n.author&.name %></span>
-      <% if n.summary.present? %><span class="planniq-home__text"><%= n.summary %></span><% end %></li>
+    <li class="planniq-home__item planniq-home__news">
+      <span class="planniq-home__what">
+        <span class="planniq-home__news-head"><span class="planniq-home__initials planniq-home__initials--small" aria-hidden="true"><%= n.project&.name.to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
+          <span><%= n.project&.name %></span><span class="planniq-list__meta"><%= format_date(n.created_at) %></span></span>
+        <%= link_to n.title, news_path(n), class: "planniq-home__subject planniq-home__news-title" %>
+        <% if n.summary.present? %><span class="planniq-home__text"><%= n.summary %></span><% end %>
+        <span class="planniq-list__meta"><%= n.author&.name %></span>
+      </span>
+    </li>
   <% end %>
 </ul>
 <% end %>

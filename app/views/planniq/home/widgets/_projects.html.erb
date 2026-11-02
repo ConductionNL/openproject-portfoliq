@@ -9,7 +9,9 @@
         <%= link_to row[:name], project_path(row[:identifier]), class: "planniq-home__subject" %>
         <span class="planniq-list__meta"><%= [row[:label], (t("planniq.home.you_are", role: d[:roles][row[:id]]) if d[:roles][row[:id]].present?)].compact.join(" · ") %></span>
       </span>
-      <span class="planniq-home__progress"><%= planniq_progress_cell(row) %></span>
+      <span class="planniq-home__meta-line"><span><%= [row[:note].to_s.split(" · ").first.presence, row[:progress] ? t("planniq.home.percent_done", percent: row[:progress].to_i) : row[:progress_text]].compact.join(" · ") %></span>
+        <% if row[:finish_text].present? %><span><%= row[:finish_text] %></span><% end %></span>
+      <% if row[:progress] %><span class="planniq-home__progress"><span class="planniq-progress__bar" role="img" aria-label="<%= row[:progress_text] %>"><span class="planniq-progress__done" style="width: <%= row[:progress].to_i %>%"></span></span></span><% end %>
     </li>
   <% end %>
 </ul>
