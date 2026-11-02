@@ -22,6 +22,7 @@ test.describe.serial("Service desk", () => {
 
     await page.locator('[data-test-selector="planniq-desk-queues"]').getByRole("link", { name: /SLA breached/ }).click();
     await expect(page.locator('[data-test-selector="planniq-desk-row"]')).toHaveCount(2);
+    await page.locator('[data-test-selector="planniq-desk-filter"]').click();
     await page.locator('[data-test-selector="planniq-desk-filters"] select[name="kind"]').selectOption("incident");
     await expect(page.locator('[data-test-selector="planniq-desk-row"]')).toHaveCount(2);
   });

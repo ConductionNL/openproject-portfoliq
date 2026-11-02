@@ -10,7 +10,7 @@
   <p class="planniq-overview__explanation"><%= t("planniq.desk.portal.intro") %></p>
   <div class="planniq-portal">
     <% desk::KINDS.each do |key, k| %>
-      <details class="planniq-card planniq-portal__form" data-test-selector="planniq-portal-<%= key %>">
+      <details class="planniq-card planniq-portal__form" id="form-<%= key %>" data-test-selector="planniq-portal-<%= key %>"<%= " open" if params[:kind] == key %>>
         <summary><strong><%= t("planniq.desk.portal.kinds.#{key}.title") %></strong>
           <span class="planniq-list__meta"><%= t("planniq.desk.portal.kinds.#{key}.text") %></span>
           <span class="planniq-portal__sla"><%= t("planniq.desk.portal.sla", hours: desk.sla_hours(key, "Normal")) %></span></summary>
