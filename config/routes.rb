@@ -14,5 +14,10 @@ Rails.application.routes.draw do
     post "backlog/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
     patch "sprints/:sprint_id/note", to: "planniq/sprint_notes#update", as: :sprint_note
   end
+  # A person's Home (change home).
+  put "planniq/home/layout", to: "planniq/home#layout", as: :planniq_home_layout
+  post "planniq/home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
+  post "planniq/home/simple", to: "planniq/home#simple", as: :planniq_home_simple
+  post "planniq/home/reset", to: "planniq/home#reset", as: :planniq_home_reset
   get "planniq/projects/export", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
 end

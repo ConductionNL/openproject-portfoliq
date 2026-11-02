@@ -34,6 +34,89 @@ en:
       kinds:
         created: "Created"
         changed: "Changed"
+    home:
+      title: "Home"
+      profile: "My page"
+      greeting:
+        morning: "Good morning, %{name}"
+        afternoon: "Good afternoon, %{name}"
+        evening: "Good evening, %{name}"
+      summary: "%{open} open work items, %{due} due this week, %{mentions} unread mentions, %{hours} h logged today"
+      simplified: "Simplified mode"
+      show_everything: "Show everything"
+      simple_intro: "Simplified mode shows only your work, your hours and your projects. It is meant for anyone who comes in now and then; switch it off with Show everything."
+      add_widget: "Add widget"
+      add_intro: "Widgets from the other pages. Choose one or more; you can move and resize them on your page."
+      reset: "Back to the start of my role"
+      move: "Move %{title}"
+      resize: "Resize %{title}"
+      remove: "Remove %{title}"
+      failed: "This widget could not be loaded."
+      hours: "%{hours} h"
+      all_count: "All %{count}"
+      all_notifications: "All notifications"
+      nothing_assigned: "Nothing assigned to you."
+      nothing_overdue: "Nothing is overdue."
+      no_open_work: "No open work in your projects."
+      no_mentions: "Nobody mentioned you."
+      no_projects: "You are in no project yet."
+      you_are: "you are %{role}"
+      no_team_sprint: "You are in no Scrum team with a sprint."
+      tomorrow: "Tomorrow"
+      nothing_planned: "Nothing planned."
+      this_week: "this week"
+      no_news: "No news."
+      no_meetings: "No meetings coming up."
+      nothing_yet: "Nothing yet."
+      welcome_default: "Welcome to OpenProject. Your work, your projects and your teams are on this page; add the widgets you need."
+      nextcloud_connect: "Nextcloud is not linked to OpenProject yet. Once an administrator adds it under File storages, your files and mail show here."
+      nextcloud_files_soon: "Nextcloud is linked. Open your project folders from the Files tab of a work item."
+      nextcloud_mail_soon: "Nextcloud is linked. Mail threads linked to your work items open from the work item."
+      way: "Way of working"
+      projects_count: "Projects"
+      teams_count: "Teams"
+      users: "Users"
+      share: "Share of users"
+      dg: "DG"
+      portfolios: "Portfolios"
+      no_directorates: "No directorate-general is set on any project."
+      edit_profile: "Edit profile"
+      open_work: "Open work items"
+      projects_and_teams: "Projects and teams"
+      my_roles: "My roles in projects and teams"
+      since: "since %{date}"
+      my_activity: "My activity"
+      my_week: "My week"
+      categories:
+        work: "Work items"
+        projects: "Projects"
+        team: "Scrum teams"
+        planning: "Planning"
+        time: "Time and budgets"
+        collaborate: "Collaborate"
+        nextcloud: "Nextcloud"
+      widgets:
+        assigned: { name: "Work items assigned to me", desc: "Your open work items with status and due date" }
+        due_week: { name: "Due this week", desc: "Work items due from Monday to Friday, by day" }
+        overdue: { name: "Overdue work items", desc: "Everything past its due date in your projects" }
+        status_per_project: { name: "Status per project", desc: "Open work items per status, one bar per project" }
+        mentions: { name: "Mentions", desc: "Where someone mentioned you" }
+        projects: { name: "My projects and teams", desc: "Your projects and teams, with your role and progress" }
+        project_status: { name: "Project status", desc: "Status and progress of the projects you lead" }
+        milestones: { name: "Upcoming milestones", desc: "The next milestones of your projects" }
+        ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working" }
+        directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG" }
+        current_sprint: { name: "Current sprint", desc: "The sprint goal and its stories with status" }
+        velocity: { name: "Velocity", desc: "Points done in the last sprints" }
+        team_backlog: { name: "Team backlog", desc: "The next stories in priority order" }
+        today_tomorrow: { name: "Today and tomorrow", desc: "Your meetings and planned work for two days" }
+        time_week: { name: "My time this week", desc: "Hours you logged per day, with the latest entries" }
+        news: { name: "Project news", desc: "The latest news from your projects" }
+        meetings: { name: "Next meetings", desc: "Upcoming meetings" }
+        activity: { name: "Latest activity", desc: "What changed in your projects" }
+        welcome: { name: "Welcome", desc: "The administrator's welcome text" }
+        files: { name: "Recent files", desc: "Files changed in your project folders" }
+        mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items" }
     agile:
       boards: "Boards"
       board: "Board"

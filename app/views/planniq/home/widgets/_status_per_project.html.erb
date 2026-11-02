@@ -1,0 +1,13 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_open_work") %></p><% else %>
+<% top = d[:rows].map { |r| r[:counts].values.sum }.max.to_i %>
+<ul class="planniq-bars">
+  <% d[:rows].each do |row| %>
+    <% total = row[:counts].values.sum %>
+    <li class="planniq-bars__row"><span class="planniq-bars__label"><%= row[:project] %></span>
+      <span class="planniq-bars__track"><span class="planniq-stack planniq-home__stack" style="width: <%= top.zero? ? 0 : total * 100 / top %>%" role="img" aria-label="<%= row[:counts].map { |s, n| "#{n} #{s}" }.join(", ") %>">
+        <% row[:counts].each do |status, n| %><span class="planniq-stack__part planniq-status--<%= status.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
+      </span></span>
+      <span class="planniq-bars__count"><%= total %></span></li>
+  <% end %>
+</ul>
+<% end %>

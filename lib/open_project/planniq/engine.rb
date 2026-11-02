@@ -30,6 +30,8 @@ module OpenProject
         require "open_project/planniq/project_overview"
         require "open_project/planniq/agile"
         require "open_project/planniq/agile_pages"
+        require "open_project/planniq/home"
+        require "open_project/planniq/home_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -39,6 +41,7 @@ module OpenProject
         OpenProject::Planniq::WorkItemsPage.install!
         OpenProject::Planniq::ProjectOverview.install!
         OpenProject::Planniq::AgilePages.install!
+        OpenProject::Planniq::HomePage.install!
       end
 
       config.after_initialize do

@@ -1,0 +1,2 @@
+<% if d[:title] %><h3 class="planniq-home__welcome"><%= d[:title] %></h3><% end %>
+<div class="planniq-home__text"><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>

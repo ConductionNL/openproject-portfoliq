@@ -1,0 +1,10 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_projects") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:rows].each do |row| %>
+    <li class="planniq-home__row"><span><%= link_to row[:name], project_path(row[:identifier]) %>
+      <span class="planniq-list__meta"><%= [row[:label], (t("planniq.home.you_are", role: d[:roles][row[:id]]) if d[:roles][row[:id]].present?)].compact.join(" · ") %></span></span>
+      <span class="planniq-home__end"><%= planniq_progress_cell(row) %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<%= link_to t("planniq.home.all_count", count: d[:total]), projects_path %>

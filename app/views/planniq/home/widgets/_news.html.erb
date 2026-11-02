@@ -1,0 +1,8 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |n| %>
+    <li><%= link_to n.title, news_path(n) %> <span class="planniq-list__meta"><%= n.project&.name %> · <%= format_date(n.created_at) %> · <%= n.author&.name %></span>
+      <% if n.summary.present? %><span class="planniq-home__text"><%= n.summary %></span><% end %></li>
+  <% end %>
+</ul>
+<% end %>

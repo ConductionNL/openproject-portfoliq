@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+module Planniq
+  # The frame of a Home widget (change home): its title, a link to its page, and the handle, resize and remove
+  # controls thematiq's widget grid works with (data-widget-*). Only markup; the look and the moving are thematiq's.
+  module HomeHelper
+    def planniq_widget(key, size, title:, link: nil, movable: true, &)
+      tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, test_selector: "planniq-widget-#{key}" },
+                  "aria-labelledby": "planniq-widget-#{key}") do
+        safe_join([
+                    tag.header(class: "planniq-widget__head") do
+                      safe_join([
+                        (if movable
+                           tag.button(type: "button", class: "planniq-widget__handle", data: { widget_handle: "" },
+                                      "aria-label": t("planniq.home.move", title:))
+                         end),
+                        tag.h2(title, id: "planniq-widget-#{key}", class: "planniq-widget__title", data: { widget_title: "" }),
+                        (link_to(link[0], link[1], class: "planniq-widget__link") if link),
+                        (if movable
+                           safe_join([
+                                       tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--resize",
+                                                  data: { widget_action: "resize" }, "aria-label": t("planniq.home.resize", title:)),
+                                       tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--remove",
+                                                  data: { widget_action: "remove" }, "aria-label": t("planniq.home.remove", title:))
+                                     ])
+                         end)
+                      ].compact)
+                    end,
+                    tag.div(class: "planniq-widget__body", &)
+                  ])
+      end
+    end
+
+    def planniq_wp_line(wp)
+      safe_join([planniq_type_label(wp.type&.name), " ", link_to(wp.subject, work_package_path(wp)),
+                 tag.span(" #{wp.project&.name}", class: "planniq-list__meta")])
+    end
+
+    def planniq_hours(hours)
+      t("planniq.home.hours", hours: format("%g", hours.to_f.round(1)))
+    end
+  end
+end

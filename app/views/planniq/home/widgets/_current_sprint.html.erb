@@ -1,0 +1,11 @@
+<% s = d[:project] && d[:team][:sprint] %>
+<% if s.nil? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+  <p class="planniq-list__meta"><%= link_to d[:project].name, project_path(d[:project]) %> · <%= s[:sprint].name %> · <%= t("planniq.agile.day_of", day: s[:day], of: s[:of]) %> ·
+    <%= s[:capacity] ? t("planniq.agile.points_of_capacity", points: s[:planned], capacity: s[:capacity]) : planniq_points(s[:planned]) %></p>
+  <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
+  <ul class="planniq-list">
+    <% s[:items].first(6).each do |row| %>
+      <li class="planniq-home__row"><span><%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]) %></span><span><%= planniq_status_pill(row[:status]) %></span></li>
+    <% end %>
+  </ul>
+<% end %>

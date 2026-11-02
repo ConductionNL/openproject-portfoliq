@@ -1,0 +1,9 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |j| %>
+    <% kind = j.version == 1 ? "created" : "changed" %>
+    <li><span class="planniq-chip planniq-chip--<%= kind %>"><%= t("planniq.overview.kinds.#{kind}") %></span>
+      <%= link_to j.journable&.subject.to_s, work_package_path(j.journable_id) %> <span class="planniq-list__meta"><%= j.user&.name %> · <%= format_date(j.created_at) %></span></li>
+  <% end %>
+</ul>
+<% end %>

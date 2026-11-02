@@ -1,0 +1,235 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # Home and the profile in the running OpenProject (change home, ADRs 0022, 0023, 0037). A callback on
+    # OpenProject's Home renders planniq's grid for a signed-in person; My page becomes the profile. Each widget's data
+    # comes from OpenProject, loaded only for the widgets on the page. The rules are in Home. Needs Rails.
+    module HomePage
+      LIST = 8
+      TEAM = %w[current_sprint velocity team_backlog].freeze
+
+      class << self
+        def install!
+          install(::HomescreenController, HomeCallbacks)
+          install(::My::PageController, ProfileCallbacks) if defined?(::My::PageController)
+        end
+
+        # The person's role names over all their projects.
+        def role_names(user) = ::Member.where(user_id: user.id).joins(:roles).distinct.pluck("roles.name")
+
+        # { layout:, simple:, stored: } of a person: their own, or the start of their role.
+        def layout_for(user)
+          stored = ::Planniq::HomeLayout.find_by(user_id: user.id)
+          layout = stored&.layout.present? ? Home.normalise(stored.layout) : Home.default_layout(Home.role_key(role_names(user)))
+          simple = stored&.simple || false
+          { layout: simple ? Home.simple_layout : layout, simple:, role: Home.role_key(role_names(user)), stored: stored.present? }
+        end
+
+        # The data of the widgets with these keys; a widget that fails gets { error: true } and the others still show.
+        def data(user, keys, today: Date.today)
+          crew = nil
+          keys.to_h do |key|
+            [key, TEAM.include?(key) ? (crew ||= team(user)) : load(key, user, today)]
+          rescue StandardError => e
+            Rails.logger.error("[openproject-planniq] Home widget #{key}: #{e.class}: #{e.message}")
+            [key, { error: true }]
+          end
+        end
+
+        def summary(user, today: Date.today)
+          open = open_work(user).where(assigned_to: user)
+          { open: open.count, due: open.where(due_date: Home.week(today).first..Home.week(today).last).count,
+            mentions: mentions(user).where(read_ian: false).count,
+            hours: ::TimeEntry.where(user:, spent_on: today).sum(:hours).to_f }
+        end
+
+        # The profile: roles per project, counts, activity and the person's week.
+        def profile(user, today: Date.today)
+          members = ::Member.where(user_id: user.id, entity_id: nil).includes(:project, :roles).to_a.select { |m| m.project&.active? }
+          {
+            members: members.sort_by { |m| m.project.lft },
+            open: open_work(user).where(assigned_to: user).count,
+            projects: members.length,
+            week: time_week(user, today),
+            activity: ::Journal.where(user_id: user.id, journable_type: "WorkPackage").order(created_at: :desc).limit(10)
+                               .includes(:journable).to_a.select { |j| j.journable&.visible?(user) }
+          }
+        end
+
+        private
+
+        def install(controller, callbacks)
+          return if controller.include?(callbacks)
+
+          controller.include(callbacks)
+          controller.helper(::Planniq::ProjectsHelper)
+          controller.helper(::Planniq::AgileHelper)
+          controller.helper(::Planniq::HomeHelper)
+        end
+
+        def open_work(user) = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
+
+        def my_project_ids(user) = ::Member.where(user_id: user.id).joins(:project).merge(::Project.active).distinct.pluck(:project_id)
+
+        def mentions(user) = ::Notification.where(recipient_id: user.id, reason: :mentioned)
+
+        def load(key, user, today)
+          case key
+          when "assigned"
+            scope = open_work(user).where(assigned_to: user)
+            { items: scope.includes(:project, :status, :type).order(::WorkPackage.arel_table[:due_date].asc.nulls_last).limit(LIST).to_a, total: scope.count }
+          when "due_week"
+            week = Home.week(today)
+            items = open_work(user).where(assigned_to: user, due_date: week.first..week.last).includes(:project, :type).order(:due_date).to_a
+            { days: week.map { |day| [day, items.select { |wp| wp.due_date == day }] } }
+          when "overdue"
+            scope = open_work(user).where(project_id: my_project_ids(user)).where(due_date: ...today)
+            { items: scope.includes(:project, :type, :assigned_to).order(:due_date).limit(LIST).to_a, total: scope.count }
+          when "status_per_project" then status_per_project(user)
+          when "mentions"
+            { items: mentions(user).includes(:resource).order(created_at: :desc).limit(6).to_a }
+          when "projects", "project_status" then projects(user, key)
+          when "milestones"
+            items = ::WorkPackage.visible(user).where(project_id: my_project_ids(user)).joins(:type).where(types: { is_milestone: true })
+                                 .where(due_date: today..).includes(:project).order(:due_date).limit(6).to_a
+            { items: }
+          when "ways_of_working" then ways_of_working(user)
+          when "directorates" then directorates(user)
+          when "today_tomorrow" then today_tomorrow(user, today)
+          when "time_week" then time_week(user, today)
+          when "news" then { items: ::News.latest_for(user, count: 4).to_a }
+          when "meetings" then { items: meetings(user).where(start_time: Time.current..).order(:start_time).limit(5).to_a }
+          when "activity"
+            ids = ::WorkPackage.visible(user).where(project_id: my_project_ids(user)).select(:id)
+            { items: ::Journal.where(journable_type: "WorkPackage", journable_id: ids).includes(:user, :journable).order(created_at: :desc).limit(LIST).to_a }
+          when "welcome" then { title: Setting.welcome_title.presence, text: Setting.welcome_text.presence }
+          when "files", "mail" then { connected: nextcloud? }
+          end
+        end
+
+        def status_per_project(user)
+          ids = my_project_ids(user)
+          counts = open_work(user).where(project_id: ids).group(:project_id, "statuses.name").count
+          names = ::Project.where(id: counts.keys.map(&:first).uniq).pluck(:id, :name).to_h
+          rows = counts.group_by { |(project, _), _| project }.map do |project, pairs|
+            { project: names[project], counts: pairs.to_h { |(_, status), n| [status, n] } }
+          end
+          { rows: rows.sort_by { |row| -row[:counts].values.sum }.first(6) }
+        end
+
+        def projects(user, key)
+          ids = my_project_ids(user)
+          rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| ids.include?(row[:id]) }
+          rows = rows.select { |row| row[:lead_id] == user.id }.presence || rows if key == "project_status"
+          roles = ::Member.where(user_id: user.id, project_id: ids).includes(:roles).to_h { |m| [m.project_id, m.roles.map(&:name).join(", ")] }
+          { rows: rows.first(LIST), roles:, total: rows.length }
+        end
+
+        def ways_of_working(user)
+          settings = Attributes.read
+          ids = ::Project.visible(user).active.ids
+          values = ProjectRows.attribute_values(ids, settings)
+          people = ::Member.where(project_id: ids).distinct.group(:project_id).count(:user_id)
+          rows = values.group_by { |_, v| v[:way] }.filter_map do |way, pairs|
+            next if way.nil?
+
+            teams, projects = pairs.partition { |_, v| %i[scrum_team kanban_team].include?(v[:level]) }
+            { way: WaysOfWorking.way(way)&.label || way.to_s, projects: projects.length, teams: teams.length,
+              users: pairs.sum { |id, _| people[id].to_i } }
+          end
+          total = rows.sum { |row| row[:users] }
+          { rows: rows.sort_by { |row| -row[:users] }.map { |row| row.merge(share: total.zero? ? 0 : (row[:users] * 100.0 / total).round) } }
+        end
+
+        def directorates(user)
+          field = ::ProjectCustomField.find_by(name: Demo::DG_FIELD)
+          return { rows: [] } unless field
+
+          ids = ::Project.visible(user).active.ids
+          values = ::CustomValue.where(customized_type: "Project", customized_id: ids, custom_field_id: field.id).where.not(value: [nil, ""]).pluck(:customized_id, :value)
+          options = field.custom_options.pluck(:id, :value).to_h
+          projects = ::Project.where(id: values.map(&:first)).pluck(:id, :workspace_type).to_h
+          people = ::Member.where(project_id: values.map(&:first)).group(:project_id).distinct.count(:user_id)
+          rows = values.group_by { |_, value| options[value.to_i] || value }.map do |dg, pairs|
+            { dg:, portfolios: pairs.count { |id, _| projects[id] == "portfolio" }, projects: pairs.count { |id, _| projects[id] != "portfolio" },
+              users: pairs.sum { |id, _| people[id].to_i } }
+          end
+          { rows: rows.sort_by { |row| [-row[:projects], row[:dg].to_s] } }
+        end
+
+        # The person's Scrum team, the one with sprints first.
+        def team(user)
+          ids = my_project_ids(user)
+          values = ProjectRows.attribute_values(ids, Attributes.read)
+          teams = ids.select { |pid| values.dig(pid, :level) == :scrum_team }
+          id = teams.find { |pid| ::Sprint.where(project_id: pid).exists? } || teams.first
+          project = id && ::Project.find(id)
+          project ? { project:, team: AgilePages.team(project, user) } : { project: nil }
+        end
+
+        def today_tomorrow(user, today)
+          days = [today, today + 1]
+          meetings = meetings(user).where(start_time: today.beginning_of_day..(today + 1).end_of_day).order(:start_time).to_a
+          work = open_work(user).where(assigned_to: user, due_date: days).includes(:project, :type).to_a
+          { days: days.map { |day| [day, meetings.select { |m| m.start_time.to_date == day }, work.select { |wp| wp.due_date == day }] } }
+        end
+
+        def time_week(user, today)
+          week = Home.week(today)
+          entries = ::TimeEntry.where(user:, spent_on: week.first..week.last).includes(:entity, :project).order(spent_on: :desc, created_at: :desc).to_a
+          { days: week.map { |day| [day, entries.select { |e| e.spent_on == day }.sum { |e| e.hours.to_f }] },
+            total: entries.sum { |e| e.hours.to_f }, latest: entries.first(4) }
+        end
+
+        def meetings(user)
+          return ::Meeting.none unless defined?(::Meeting)
+
+          ::Meeting.visible(user).not_templated
+        rescue StandardError
+          ::Meeting.none
+        end
+
+        def nextcloud?
+          defined?(::Storages::NextcloudStorage) && ::Storages::NextcloudStorage.exists?
+        end
+      end
+
+      # Home for a signed-in person; OpenProject's welcome page stays for who is not signed in.
+      module HomeCallbacks
+        def self.included(base)
+          base.before_action :planniq_home, only: :index
+        end
+
+        private
+
+        def planniq_home
+          return if params[:classic].present? || !User.current.logged? || !request.format.html?
+
+          @planniq_home = HomePage.layout_for(User.current)
+          @planniq_data = HomePage.data(User.current, @planniq_home[:layout].map { |w| w["key"] })
+          @planniq_summary = HomePage.summary(User.current)
+          render "planniq/home/show", layout: "base"
+        end
+      end
+
+      # My page, from the account menu, is the person's profile (OpMyPage).
+      module ProfileCallbacks
+        def self.included(base)
+          base.before_action :planniq_profile, only: :show
+        end
+
+        private
+
+        def planniq_profile
+          return if params[:classic].present? || !request.format.html?
+
+          @planniq_profile = HomePage.profile(User.current)
+          render "planniq/home/profile", layout: "base"
+        end
+      end
+    end
+  end
+end

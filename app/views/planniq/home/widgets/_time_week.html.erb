@@ -1,0 +1,12 @@
+<p class="planniq-home__big" data-test-selector="planniq-time-total"><%= planniq_hours(d[:total]) %> <span class="planniq-list__meta"><%= t("planniq.home.this_week") %></span></p>
+<% top = [d[:days].map(&:last).max.to_f, 8].max %>
+<ul class="planniq-home__week">
+  <% d[:days].each do |day, hours| %>
+    <li><span class="planniq-home__bar" style="height: <%= (hours / top * 100).round %>%"></span><span class="planniq-list__meta"><%= l(day, format: "%a") %></span></li>
+  <% end %>
+</ul>
+<% if d[:latest].any? %>
+  <ul class="planniq-list">
+    <% d[:latest].each do |e| %><li class="planniq-home__row"><span><%= e.entity.respond_to?(:subject) ? e.entity.subject : e.project&.name %></span><span><%= planniq_hours(e.hours) %></span></li><% end %>
+  </ul>
+<% end %>
