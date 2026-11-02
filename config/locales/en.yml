@@ -1061,6 +1061,14 @@ en:
       backlogs_intro: "The sprints and the product backlog of the team, in the product owner's order. Capacity is in points; Move to top, Ready and Split work on the product backlog."
       all_sprints: "All sprints"
       classic_backlog: "OpenProject backlog"
+      classic_backlog_link: "OpenProject's own backlog, with dragging between sprints."
+      burndown_on_sprints: "Burndown on Sprints"
+      items_points:
+        one: "1 item · %{points} points"
+        other: "%{count} items · %{points} points"
+      ranked: "In the product owner's order"
+      product_backlog_note: "Plan from the top. Move to top changes the order."
+      label: "Label"
       classic_sprints: "OpenProject list"
       new_sprint: "New sprint"
       sprint_states:

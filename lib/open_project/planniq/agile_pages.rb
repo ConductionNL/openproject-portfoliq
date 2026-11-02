@@ -70,7 +70,7 @@ module OpenProject
 
         def backlog_items(project, user, ready = ready_values(project), limit: nil)
           scope = ::WorkPackage.visible(user).where(project:, sprint_id: nil).joins(:status).where(statuses: { is_closed: false })
-                               .includes(:type, :status, :assigned_to, :parent).order_by_position.order(:id)
+                               .includes(:type, :status, :assigned_to, :parent, :category).order_by_position.order(:id)
           scope = scope.limit(limit) if limit
           scope.to_a.each_with_index.map { |wp, i| item(wp, ready, rank: i + 1) }
         end
@@ -132,7 +132,7 @@ module OpenProject
         end
 
         def sprint_view(sprint, project, ready)
-          wps = sprint.work_packages_for(project).includes(:type, :status, :assigned_to, :parent).to_a
+          wps = sprint.work_packages_for(project).includes(:type, :status, :assigned_to, :parent, :category).to_a
           note = ::Planniq::SprintNote.find_by(sprint_id: sprint.id)
           points = Agile.sprint_points(wps.map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } })
           day, of = Agile.sprint_day(sprint.start_date, sprint.finish_date)
@@ -142,7 +142,7 @@ module OpenProject
 
         def item(wp, ready, rank: nil)
           { wp:, id: wp.id, rank:, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
-            assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id] }
+            assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id], label: wp.category&.name }
         end
 
         # { work_package_id => true } for the items marked Ready.
