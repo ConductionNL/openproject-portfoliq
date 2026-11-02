@@ -83,12 +83,14 @@ test.describe("Boards, backlogs and teams", () => {
     const s19 = page.locator('[data-test-selector="planniq-sprint-row"]').filter({ hasText: "Sprint 19" });
     await expect(s19).toContainText("Not met");
     await expect(s19.locator("td").nth(6)).toHaveText("3 points");
+    await s19.locator("summary", { hasText: "Edit" }).click();
     const field = s19.locator('input[name="retro_action"]');
     const kept = await field.inputValue();
     await field.fill(`${kept} (checked)`);
     await Promise.all([page.waitForResponse((r) => r.url().endsWith("/backlogs/sprints") && r.request().method() === "GET"), s19.getByRole("button", { name: "Save" }).click()]);
     await expect(page.locator('[data-test-selector="planniq-sprint-row"]').filter({ hasText: "Sprint 19" }).locator('input[name="retro_action"]')).toHaveValue(`${kept} (checked)`);
     const again = page.locator('[data-test-selector="planniq-sprint-row"]').filter({ hasText: "Sprint 19" });
+    await again.locator("summary", { hasText: "Edit" }).click();
     await again.locator('input[name="retro_action"]').fill(kept);
     await Promise.all([page.waitForResponse((r) => r.url().endsWith("/backlogs/sprints") && r.request().method() === "GET"), again.getByRole("button", { name: "Save" }).click()]);
     await expect(page.locator('[data-test-selector="planniq-sprint-row"]').filter({ hasText: "Sprint 19" }).locator('input[name="retro_action"]')).toHaveValue(kept);
