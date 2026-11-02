@@ -96,4 +96,13 @@ test.describe.serial("Home", () => {
     await expect(page.locator('[data-test-selector="planniq-profile-roles"]')).toContainText("Demo project");
     await expect(page.locator('[data-test-selector="planniq-profile-week"]')).toBeVisible();
   });
+
+  test("The account menu's My page opens the profile", async ({ page }) => {
+    await page.goto("/");
+    const button = page.locator("#thematiq-account-button");
+    test.skip((await button.count()) === 0, "the account menu is thematiq's");
+    await button.click();
+    await page.getByRole("link", { name: "My page" }).click();
+    await expect(page.locator('[data-test-selector="planniq-profile"]')).toBeVisible();
+  });
 });
