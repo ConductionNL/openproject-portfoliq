@@ -1,0 +1,121 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # The pages of money and time (change money-and-time): Finances across projects, a project's hours and budget, and
+    # a portfolio's lean budget. Fixed budgets are OpenProject's (Budgets module); spent is what OpenProject's time
+    # and cost entries cost, or their hours at planniq's rate when OpenProject has no rate. Only for who may see
+    # budgets. The rules are in Money. Needs Rails.
+    module MoneyPages
+      class << self
+        def rate = (Attributes.read["hourly_rate"].presence || Money::DEFAULT_RATE).to_f
+
+        def allowed?(user, project) = user.admin? || user.allowed_in_project?(:view_budgets, project)
+
+        # { project_id => { budget:, spent:, hours:, remaining: } } of each project on its own.
+        def figures(ids)
+          return {} if ids.empty?
+
+          budgets = defined?(::Budget) ? ::Budget.where(project_id: ids).to_a.group_by(&:project_id).transform_values { |l| l.sum { |b| b.budget.to_f } } : {}
+          hours = ::TimeEntry.where(project_id: ids).group(:project_id).sum(:hours)
+          costs = ::TimeEntry.where(project_id: ids).where.not(costs: nil).group(:project_id).sum(:costs)
+          entries = defined?(::CostEntry) ? ::CostEntry.where(project_id: ids).group(:project_id).sum(:costs) : {}
+          remaining = ::WorkPackage.where(project_id: ids).joins(:status).where(statuses: { is_closed: false }).group(:project_id).sum(:remaining_hours)
+          ids.to_h do |id|
+            labour = costs[id].to_f.positive? ? costs[id].to_f : hours[id].to_f * rate
+            [id, { budget: budgets[id].to_f, spent: labour + entries[id].to_f, hours: hours[id].to_f, remaining: remaining[id].to_f }]
+          end
+        end
+
+        # Finances: every project with a budget or costs, by portfolio, with forecast, left and state; and the lean
+        # budgets of the year.
+        def finances(user, year: Date.today.year)
+          rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
+          visible = ::Project.where(id: rows.map { |r| r[:id] }).to_a.select { |p| allowed?(user, p) }.to_h { |p| [p.id, p] }
+          rows = rows.select { |r| visible.key?(r[:id]) }
+          f = figures(rows.map { |r| r[:id] })
+          starts = ::WorkPackage.where(project_id: rows.map { |r| r[:id] }).group(:project_id).minimum(:start_date)
+          dgs = dg_values(rows.map { |r| r[:id] })
+          lines = rows.filter_map do |row|
+            n = f[row[:id]]
+            next unless n[:budget].positive? || n[:spent].positive?
+
+            forecast = Money.forecast(n[:spent], n[:remaining], rate)
+            finish = row[:finish_sort].present? ? Date.parse(row[:finish_sort].to_s) : nil
+            row.merge(n).merge(forecast:, left: n[:budget] - forecast, state: Money.state(forecast, n[:budget]), dg: dgs[row[:id]],
+                               value: Money.earned_value(budget: n[:budget], start: starts[row[:id]], finish:, progress: row[:progress], spent: n[:spent]))
+          end
+          lean = ::Planniq::LeanBudget.where(year:).includes(:project, :guardrails).to_a.select { |lb| lb.project.visible?(user) && allowed?(user, lb.project) }
+          { lines:, lean:, year:, totals: { budget: lines.sum { |l| l[:budget] }, spent: lines.sum { |l| l[:spent] }, forecast: lines.sum { |l| l[:forecast] } } }
+        end
+
+        # A project's hours and budget.
+        def project(project, user, today: Date.today)
+          ids = [project.id]
+          week = Home.week(today)
+          mine = ::TimeEntry.where(project:, user:, spent_on: week.first..week.last).includes(:entity).order(spent_on: :desc).to_a
+          month = today.beginning_of_month..today.end_of_month
+          logged = ::TimeEntry.where(project:, spent_on: month).group(:user_id).sum(:hours)
+          planned = ::WorkPackage.where(project:).where.not(assigned_to_id: nil).joins(:status).where(statuses: { is_closed: false })
+                                 .group(:assigned_to_id).sum(:estimated_hours)
+          people = ::User.where(id: (logged.keys + planned.keys).uniq).index_by(&:id)
+          team = people.map { |id, u| { user: u, logged: logged[id].to_f, planned: planned[id].to_f } }.sort_by { |t| -t[:logged] }
+          n = figures(ids)[project.id]
+          by_item = ::TimeEntry.where(project:).where(entity_type: "WorkPackage").group(:entity_id).sum(:hours)
+          items = ::WorkPackage.where(id: by_item.keys).index_by(&:id)
+          budgets = defined?(::Budget) ? ::Budget.where(project:).to_a : []
+          row = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].find { |r| r[:id] == project.id }
+          start = ::WorkPackage.where(project:).minimum(:start_date)
+          finish = row && row[:finish_sort].present? ? Date.parse(row[:finish_sort].to_s) : ::WorkPackage.where(project:).maximum(:due_date)
+          forecast = Money.forecast(n[:spent], n[:remaining], rate)
+          {
+            week: week.map { |d| [d, mine.select { |e| e.spent_on == d }.sum { |e| e.hours.to_f }] }, mine:, team:,
+            budgets:, budget: n[:budget], spent: n[:spent], hours: n[:hours], forecast:, state: Money.state(forecast, n[:budget]),
+            value: Money.earned_value(budget: n[:budget], start:, finish:, progress: row && row[:progress], spent: n[:spent]),
+            entries: by_item.map { |id, hours| { wp: items[id], hours: hours.to_f, cost: hours.to_f * rate } }.select { |e| e[:wp] }.sort_by { |e| -e[:hours] }.first(15)
+          }
+        end
+
+        # A portfolio's lean budget for a year: guardrails per value stream with their trains (share, money, spent)
+        # and their teams' cost; what is left for the portfolio's own projects.
+        def lean(portfolio, user, year:)
+          lb = ::Planniq::LeanBudget.find_by(project: portfolio, year:)
+          descendants = portfolio.descendants.where(active: true).to_a
+          labels = defined?(ValueStreams) ? ValueStreams.project_values(descendants.map(&:id)) : {}
+          trains = descendants.select { |p| labels[p.id] }
+          shares = lb ? lb.train_shares.to_a.index_by(&:project_id) : {}
+          year_range = Date.new(year, 1, 1)..Date.new(year, 12, 31)
+          guardrails = lb ? lb.guardrails.order(:id).to_a : []
+          rows = guardrails.map do |g|
+            line_trains = trains.select { |t| labels[t.id] == g.label }.map do |t|
+              teams = PiPages.teams(t)
+              team_rows = teams.map { |team| { team:, hours: hours_in(team, year_range), cost: Money.cost(hours_in(team, year_range), rate) } }
+              percent = shares[t.id]&.percent.to_f
+              spent = Money.cost(hours_in(t, year_range), rate) + team_rows.sum { |r| r[:cost] }
+              { train: t, percent:, amount: Money.share(g.amount, percent), spent:, teams: team_rows }
+            end
+            { guardrail: g, trains: line_trains, spent: line_trains.sum { |t| t[:spent] } }
+          end
+          summary = Money.guardrails(lb&.amount, guardrails.map { |g| [g.label, g.amount] })
+          { lean: lb, year:, rows:, summary:, editable: user.admin? || Attributes.lead_id(portfolio) == user.id,
+            labels: (guardrails.map(&:label) + labels.values).uniq, trains: }
+        end
+
+        private
+
+        def hours_in(project, range) = ::TimeEntry.where(project:, spent_on: range).sum(:hours).to_f
+
+        def dg_values(ids)
+          field = ::ProjectCustomField.find_by(name: Demo::DG_FIELD)
+          return {} unless field
+
+          options = field.custom_options.pluck(:id, :value).to_h
+          ::CustomValue.where(customized_type: "Project", customized_id: ids, custom_field_id: field.id).where.not(value: [nil, ""])
+                       .pluck(:customized_id, :value).to_h { |id, v| [id, options[v.to_i] || v] }
+        end
+      end
+    end
+  end
+end

@@ -69,6 +69,7 @@ module OpenProject
             seed_pi(report)
             label_streams(report)
             seed_goals(report)
+            seed_finances(report)
           end
           reset_sequence!
           report
@@ -248,6 +249,39 @@ module OpenProject
             made += 1
           end
           report << "goals: #{made} with their key results"
+        end
+
+        # The budgets of the twin's projects and the portfolios' lean budgets (db/demo/finances.yml, change
+        # money-and-time): an OpenProject budget per project, its spent as hours on its work at planniq's rate, its
+        # remaining work, and the lean budgets with their guardrails and train shares. A project with a budget keeps
+        # it. Needs Rails.
+        def seed_finances(report)
+          data = YAML.safe_load_file(File.join(ROOT, "finances.yml"))
+          activity = ::TimeEntryActivity.where(active: true).order(:position).first || ::TimeEntryActivity.first
+          made = 0
+          data["budgets"].each do |row|
+            project = ::Project.find_by(identifier: identifier(row["project"])) || next
+            next if ::Budget.exists?(project:)
+
+            project.enabled_module_names = project.enabled_module_names | %w[budgets costs time_tracking work_package_tracking]
+            lead = ::User.find_by(id: Attributes.lead_id(project)) || ::User.admin.first
+            ::Budget.create!(project:, subject: "Budget #{project.name}", description: "", author: lead, fixed_date: Date.new(Date.today.year, 1, 1), base_amount: row["budget"])
+            work = sprint_item(project, nil, { "subject" => "Work of #{project.name}, remaining", "type" => "Task", "status" => "In development" })
+            work.update_columns(estimated_hours: row["remaining"], remaining_hours: row["remaining"])
+            hours = (row["spent"].to_f / Money::DEFAULT_RATE).round(1)
+            ::TimeEntry.new(project:, user: lead, logged_by: lead, entity: work, activity:, hours:, spent_on: Date.today - 7).save!(validate: false)
+            made += 1
+          end
+          data["lean"].each do |row|
+            portfolio = ::Project.find_by(identifier: identifier(row["portfolio"])) || next
+            lb = ::Planniq::LeanBudget.find_or_create_by!(project: portfolio, year: row["year"]) { |b| b.amount = row["amount"] }
+            row["guardrails"].each { |label, amount| lb.guardrails.find_or_create_by!(label:) { |g| g.amount = amount } }
+            row["shares"].each do |name, percent|
+              train = ::Project.find_by(identifier: identifier(name)) || next
+              lb.train_shares.find_or_create_by!(project: train) { |s| s.percent = percent }
+            end
+          end
+          report << "finances: #{made} budgets, #{data['lean'].length} lean budgets"
         end
 
         private

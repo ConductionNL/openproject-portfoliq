@@ -20,6 +20,12 @@ module OpenProject
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
+        # Finances across projects, and a project's hours and budget (change money-and-time).
+        menu :global_menu, :planniq_finances, { controller: "/planniq/money", action: :finances },
+             caption: :"planniq.money.finances", after: :projects, icon: "op-cost-reports"
+        menu :project_menu, :planniq_money, { controller: "/planniq/money", action: :show }, param: :project_id,
+             caption: :"planniq.money.title", after: :work_packages, icon: "op-cost-reports",
+             if: ->(project) { project.module_enabled?(:costs) || project.module_enabled?(:time_tracking) || project.module_enabled?(:budgets) }
         # The Goals page (change goals).
         menu :global_menu, :planniq_goals, { controller: "/planniq/goals", action: :index },
              caption: :"planniq.goals.title", after: :projects, icon: "goal"
@@ -54,6 +60,8 @@ module OpenProject
         require "open_project/planniq/value_streams"
         require "open_project/planniq/goals"
         require "open_project/planniq/goals_page"
+        require "open_project/planniq/money"
+        require "open_project/planniq/money_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -69,6 +77,13 @@ module OpenProject
         unless OpenProject::AccessControl.permission(:view_pi_planning)
           OpenProject::AccessControl.map do |map|
             map.permission :view_pi_planning, { "planniq/pi": %i[index vote create_change approve decline] }, permissible_on: :project, public: true
+          end
+        end
+        # A project's hours and budget, and a portfolio's lean budget (change money-and-time); the controller checks
+        # who may see costs.
+        unless OpenProject::AccessControl.permission(:view_planniq_money)
+          OpenProject::AccessControl.map do |map|
+            map.permission :view_planniq_money, { "planniq/money": %i[show lean update_lean] }, permissible_on: :project, public: true
           end
         end
       end

@@ -1,0 +1,53 @@
+<%# A portfolio's lean budget as OpFinances and OpValueStreamBudgets draw it (change money-and-time): the guardrail of
+    each value stream, the trains' shares of it and what they spent, the teams' cost, and what is left for the
+    portfolio's own projects. %>
+<% d = @lean %>
+<% s = d[:summary] %>
+<% html_title t("planniq.money.lean"), @project.name %>
+<div class="planniq-agile" data-test-selector="planniq-lean">
+  <header class="planniq-agile__head">
+    <div><span class="planniq-overview__kind"><%= link_to @project.name, project_path(@project) %></span><h1 class="planniq-overview__title"><%= t("planniq.money.lean_of", year: d[:year]) %></h1></div>
+    <nav class="planniq-agile__actions"><% [d[:year] - 1, d[:year], d[:year] + 1].each do |y| %><%= link_to y, planniq_lean_budget_path(@project, year: y), class: "planniq-pill", "aria-pressed": (y == d[:year]).to_s %><% end %></nav>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.money.lean_intro") %></p>
+  <div class="planniq-tiles">
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.lean") %></span><strong class="planniq-tile__value" data-test-selector="planniq-lean-total"><%= planniq_euro(s[:total]) %></strong></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.guardrails") %></span><strong class="planniq-tile__value" data-test-selector="planniq-guardrail-sum"><%= planniq_euro(s[:rows].sum { |r| r[:amount] }) %></strong></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.rest") %></span><strong class="planniq-tile__value"><%= planniq_euro(s[:rest]) %></strong></div>
+  </div>
+  <% d[:rows].each do |r| %>
+    <section class="planniq-card" data-test-selector="planniq-guardrail">
+      <div class="planniq-agile__head">
+        <h2 class="planniq-card__title"><%= link_to r[:guardrail].label, planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(r[:guardrail].label)) %></h2>
+        <span><%= t("planniq.money.of_guardrail", spent: planniq_euro(r[:spent]), amount: planniq_euro(r[:guardrail].amount)) %></span>
+      </div>
+      <%= planniq_budget_bar(r[:spent], r[:guardrail].amount) %>
+      <% if r[:trains].any? %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.pi.release_trains") %></th><th><%= t("planniq.money.share") %></th><th><%= t("planniq.money.amount") %></th><th><%= t("planniq.money.spent") %></th><th><%= t("planniq.pi.teams") %></th></tr></thead>
+          <tbody><% r[:trains].each do |t| %>
+            <tr><td><%= link_to t[:train].name, project_path(t[:train]) %></td><td><%= t[:percent].round %> %</td><td class="planniq-backlog__points"><%= planniq_euro(t[:amount]) %></td>
+              <td class="planniq-backlog__points"><%= planniq_euro(t[:spent]) %></td>
+              <td><%= t[:teams].map { |tm| "#{tm[:team].name} #{planniq_euro(tm[:cost])}" }.join(" · ").presence || "–" %></td></tr>
+          <% end %></tbody>
+        </table>
+      <% end %>
+    </section>
+  <% end %>
+  <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_lean", year: d[:year]) %></p><% end %>
+  <% if d[:editable] %>
+    <section class="planniq-card" data-test-selector="planniq-lean-form">
+      <h2 class="planniq-card__title"><%= t("planniq.money.set_lean") %></h2>
+      <%= form_with url: planniq_lean_budget_path(@project, year: d[:year]), method: :patch, class: "planniq-lean__form" do %>
+        <label><%= t("planniq.money.lean") %> <input type="number" name="amount" step="1000" min="0" value="<%= d[:lean]&.amount.to_i %>" class="form--text-field"></label>
+        <% d[:labels].each do |label| %>
+          <label><%= t("planniq.money.guardrail_of", label:) %> <input type="number" name="guardrails[<%= label %>]" step="1000" min="0" value="<%= d[:rows].find { |r| r[:guardrail].label == label }&.dig(:guardrail)&.amount.to_i %>" class="form--text-field"></label>
+        <% end %>
+        <% d[:trains].each do |train| %>
+          <label><%= t("planniq.money.share_of", train: train.name) %> <input type="number" name="shares[<%= train.id %>]" step="1" min="0" max="100" value="<%= d[:rows].flat_map { |r| r[:trains] }.find { |t| t[:train] == train }&.dig(:percent).to_i %>" class="form--text-field"></label>
+        <% end %>
+        <%= submit_tag t("planniq.agile.save"), class: "button -primary", name: nil %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

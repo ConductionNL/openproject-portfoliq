@@ -17,7 +17,8 @@
   <div class="planniq-tiles">
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.owner") %></span><strong class="planniq-tile__value"><%= p[:lead]&.name || "–" %></strong></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.projects.columns.way") %></span><span><%= planniq_ways_cell(p[:ways].map(&:first)) %></span></div>
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.budget") %></span><span><%= planniq_money_cell(p[:money]) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.budget") %></span><span><%= planniq_money_cell(p[:money]) %></span>
+      <%= link_to t("planniq.money.lean"), planniq_lean_budget_path(@project), data: { test_selector: "planniq-lean-link" } %></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.items") %></span><strong class="planniq-tile__value"><%= p[:item_count] %></strong></div>
   </div>
 
