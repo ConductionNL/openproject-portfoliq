@@ -42,11 +42,21 @@ module OpenProject
             watched: ::WikiPage.where(id: watched).includes(wiki: :project).to_a }
         end
 
-        def news(user, project_ids: [])
-          scope = ::News.latest_for(user, count: 0).includes(:project, :author)
-          projects = scope.to_a.map(&:project).uniq.compact.sort_by(&:name)
-          items = project_ids.any? ? scope.where(project_id: project_ids) : scope
-          { items: items.to_a.first(50), projects:, chosen: project_ids }
+        # OpNews: every news item the person may see, newest first, with its project's kind and group, its first image
+        # and its comments; the counts per group for the pills and per project for the side card.
+        def news(user, project_ids: [], group: nil)
+          all = ::News.latest_for(user, count: 0).includes(:project, :author, :attachments).to_a
+          kinds = all.map(&:project).uniq.compact.to_h { |p| [p.id, Attributes.kind_of(p)] }
+          rows = all.map do |n|
+            kind = kinds[n.project_id]
+            { news: n, kind:, group: Collaborate.news_group(kind) || :projects,
+              image: n.attachments.find { |a| a.content_type.to_s.start_with?("image/") } }
+          end
+          groups = Collaborate::NEWS_GROUPS.keys.to_h { |g| [g, rows.count { |r| r[:group] == g }] }
+          per_project = rows.group_by { |r| r[:news].project }.map { |p, rs| { project: p, count: rs.length, group: rs.first[:group] } }
+          shown = rows.select { |r| (project_ids.empty? || project_ids.include?(r[:news].project_id)) && (group.nil? || r[:group] == group) }
+          { items: shown.first(50), total: rows.length, groups:, per_project:, chosen: project_ids, group:,
+            writable: ::Project.allowed_to(user, :manage_news).active.order(:name).first }
         end
 
         # Writes a meeting's minutes as a wiki page under Meeting notes, and makes a work item of each action that has
@@ -134,7 +144,8 @@ module OpenProject
         def planniq_news
           return if @project || params[:classic].present? || !request.format.html?
 
-          @planniq_news = CollaboratePages.news(User.current, project_ids: Array(params[:project]).map(&:to_i).reject(&:zero?))
+          group = Collaborate::NEWS_GROUPS.key?(params[:group].to_s.to_sym) ? params[:group].to_s.to_sym : nil
+          @planniq_news = CollaboratePages.news(User.current, project_ids: Array(params[:project]).map(&:to_i).reject(&:zero?), group:)
           render "planniq/news/index", layout: "base"
         end
       end

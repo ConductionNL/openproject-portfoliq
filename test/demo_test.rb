@@ -92,6 +92,16 @@ class DemoTest < Minitest::Test
     end
   end
 
+  def test_every_demo_news_item_has_its_image_and_a_time
+    news = YAML.safe_load_file(File.join(D::ROOT, "news.yml"))["news"]
+    assert_equal 9, news.length
+    news.each do |row|
+      assert File.exist?(File.join(D::ROOT, "news", row["image"])), row["image"]
+      assert_match(/\A\d\d:\d\d\z/, row["time"], row["title"])
+      refute_empty row["image_alt"].to_s, row["title"]
+    end
+  end
+
   def test_the_pi_fixture_names_known_projects_and_features
     data = YAML.safe_load_file(File.join(D::ROOT, "pi.yml"))["trains"]
     names = %w[schleswig_holstein european_commission].flat_map { |o| D.fixture(o)["projects"].map { |p| p["name"] } }

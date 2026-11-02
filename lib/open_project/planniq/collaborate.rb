@@ -14,7 +14,26 @@ module OpenProject
       NOTES_PARENT = "Meeting notes"
       ACTION = /\A\s*action\s*[:\-–]\s*/i
 
+      # The filter pills of OpNews: a news item belongs to the group of its project's kind. A portfolio's news is for
+      # everyone in it.
+      NEWS_GROUPS = {
+        projects: %i[project subproject program], trains: %i[solution_train release_train],
+        teams: %i[scrum_team kanban_team], everyone: %i[portfolio]
+      }.freeze
+
       class << self
+        # :projects, :trains, :teams, :everyone, or nil for a project without a kind.
+        def news_group(kind)
+          NEWS_GROUPS.find { |_, kinds| kinds.include?(kind&.to_sym) }&.first
+        end
+
+        # "Today, 07:40" for today, else the weekday and date ("Sun 11 Oct"), with the year when it is not this year.
+        def news_when(time, today: Date.today)
+          return "Today, #{time.strftime('%H:%M')}" if time.to_date == today
+
+          time.strftime(time.year == today.year ? "%a %-d %b" : "%a %-d %b %Y")
+        end
+
         # The weeks of a month, Monday first: [[date, ...7], ...], days outside the month included.
         def month(day)
           first = Date.new(day.year, day.month, 1)

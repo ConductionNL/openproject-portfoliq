@@ -76,6 +76,7 @@ module OpenProject
             seed_workflows(report)
             seed_desk(report)
             seed_delivery(report)
+            seed_news(report)
             menu_modules(report)
           end
           reset_sequence!
@@ -433,6 +434,38 @@ module OpenProject
                                          layout: Reports.normalise(keys.map { |k| { "key" => k } }))
           end
           report << "dashboards: #{made} shared"
+        end
+
+        # The news of the twin's OpNews board (db/demo/news.yml), each with its illustration and its comments. A news
+        # item that is there already, by title in its project, is kept.
+        def seed_news(report, now: Time.current)
+          YAML.safe_load_file(File.join(ROOT, "news.yml"))["news"].each do |row|
+            project = ::Project.find_by(name: row["project"])
+            author = person(row["author"])
+            next report << "news skipped: #{row['title']}" unless project && author
+            next report << "news kept: #{row['title']}" if ::News.exists?(project:, title: row["title"])
+
+            project.enabled_module_names = project.enabled_module_names | ["news"]
+            hour, minute = row["time"].to_s.split(":").map(&:to_i)
+            at = (now.to_date - row["days_ago"].to_i).in_time_zone.change(hour:, min: minute)
+            news = ::News.create!(project:, author:, title: row["title"], summary: row["summary"], description: row["summary"])
+            news.update_columns(created_at: at, updated_at: at)
+            attach_image(news, author, row)
+            Array(row["comments"]).each_with_index do |c, i|
+              (who = person(c["author"])) || next
+              comment = news.comments.create!(author: who, comments: c["text"])
+              comment.update_columns(created_at: at + ((i + 1) * 47).minutes)
+            end
+            report << "news: #{row['title']}"
+          end
+        end
+
+        def attach_image(news, author, row)
+          path = File.join(ROOT, "news", row["image"].to_s)
+          return unless row["image"] && File.exist?(path)
+
+          file = OpenProject::Files.create_uploaded_file(name: row["image"], content_type: "image/png", content: File.binread(path), binary: true)
+          ::Attachment.create!(container: news, author:, file:, description: row["image_alt"])
         end
 
         private

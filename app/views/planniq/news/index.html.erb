@@ -1,27 +1,74 @@
-<%# The global News page as OpNews draws it (change meetings-wiki-news): every item newest first with its project,
-    filtered on projects. %>
+<%# The global News page as OpNews draws it (change meetings-wiki-news, ADR 0039): pills per kind of project, a card
+    per news item with its illustration, project and kind, title, summary, author and comments, newest first; beside it
+    the news per project and the person's subscriptions. %>
 <% d = @planniq_news %>
 <% html_title t("planniq.news.title") %>
-<div class="planniq-agile" data-test-selector="planniq-news">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.news.title") %></h1></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.news.intro") %></p>
-  <nav class="planniq-agile__filters" aria-label="<%= t("planniq.news.projects") %>" data-test-selector="planniq-news-filter">
-    <%= link_to t("planniq.news.all"), news_index_path, class: "planniq-pill", "aria-pressed": d[:chosen].empty?.to_s %>
-    <% d[:projects].each do |p| %>
-      <% on = d[:chosen].include?(p.id) %>
-      <%= link_to p.name, news_index_path(project: on ? d[:chosen] - [p.id] : d[:chosen] + [p.id]), class: "planniq-pill", "aria-pressed": on.to_s %>
-    <% end %>
-  </nav>
-  <section class="planniq-card">
-    <% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p><% end %>
-    <ul class="planniq-news">
-      <% d[:items].each do |n| %>
-        <li class="planniq-news__item" data-test-selector="planniq-news-item">
-          <span class="planniq-list__meta"><%= n.project&.name %> · <%= format_date(n.created_at) %> · <%= n.author&.name %></span>
-          <h2 class="planniq-news__title"><%= link_to n.title, news_path(n) %></h2>
-          <% if n.summary.present? %><p class="planniq-home__text"><%= n.summary %></p><% end %>
-        </li>
+<% filter = ->(group: d[:group], project: d[:chosen]) { news_index_path({ group:, project: project.presence }.compact) } %>
+<div class="planniq-agile planniq-news-page" data-test-selector="planniq-news">
+  <%= planniq_page_head(t("planniq.news.title"), crumbs: false, description: t("planniq.news.intro")) do %>
+    <%= link_to t("planniq.news.subscribe"), my_notifications_path, class: "button" %>
+    <% if d[:writable] %><%= link_to t("planniq.news.write"), new_project_news_path(d[:writable]), class: "button -primary" %><% end %>
+  <% end %>
+
+  <div class="planniq-news-page__bar">
+    <nav class="planniq-agile__filters" aria-label="<%= t("planniq.news.kinds") %>" data-test-selector="planniq-news-filter">
+      <%= link_to filter.call(group: nil), class: "planniq-pill", "aria-pressed": d[:group].nil?.to_s do %><%= t("planniq.news.all") %> <span class="planniq-tabs__count"><%= d[:total] %></span><% end %>
+      <% d[:groups].each do |group, count| %>
+        <% next if count.zero? || group == :everyone %>
+        <%= link_to filter.call(group:), class: "planniq-pill", "aria-pressed": (d[:group] == group).to_s do %><%= t("planniq.news.groups.#{group}") %> <span class="planniq-tabs__count"><%= count %></span><% end %>
       <% end %>
-    </ul>
-  </section>
+    </nav>
+    <span class="planniq-list__meta"><%= t("planniq.news.items", count: d[:items].length) %></span>
+  </div>
+
+  <div class="planniq-news-page__columns">
+    <div class="planniq-news-page__list">
+      <% if d[:items].empty? %><section class="planniq-card"><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p></section><% end %>
+      <% d[:items].each do |row| %>
+        <% n = row[:news]; everyone = row[:group] == :everyone %>
+        <article class="planniq-card planniq-news-card" data-test-selector="planniq-news-item">
+          <% if row[:image] %>
+            <img class="planniq-news-card__image" src="<%= ::API::V3::Utilities::PathHelper::ApiV3Path.attachment_content(row[:image].id) %>" alt="<%= row[:image].description %>" loading="lazy">
+          <% end %>
+          <div class="planniq-news-card__body">
+            <div class="planniq-news-card__head">
+              <% name = everyone ? t("planniq.news.everyone") : n.project&.name %>
+              <span class="planniq-news-card__initials" aria-hidden="true"><%= name.to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
+              <%= everyone ? tag.span(name) : link_to(name, project_path(n.project)) %>
+              <span class="planniq-chip planniq-chip--kind<%= " planniq-chip--#{row[:kind].to_s.dasherize}" if row[:kind] && !everyone %>"><%= everyone ? t("planniq.news.groups.everyone") : (OpenProject::Planniq::Hierarchy.label(row[:kind]) || t("planniq.news.project")) %></span>
+              <time class="planniq-news-card__when" datetime="<%= n.created_at.iso8601 %>"><%= OpenProject::Planniq::Collaborate.news_when(n.created_at.in_time_zone(User.current.time_zone || Time.zone)) %></time>
+            </div>
+            <h2 class="planniq-news-card__title"><%= link_to n.title, news_path(n) %></h2>
+            <% if n.summary.present? %><p class="planniq-news-card__summary"><%= n.summary %></p><% end %>
+            <div class="planniq-news-card__foot">
+              <% if n.author %><span class="planniq-news-card__author"><%= avatar(n.author, size: "mini", hide_name: true, hover_card: { active: false }) %><%= n.author.name %></span><% end %>
+              <span class="planniq-news-card__comments"><%= t("planniq.news.comments", count: n.comments_count.to_i) %></span>
+              <%= link_to t("planniq.news.read_more"), news_path(n), class: "planniq-news-card__more", "aria-label": t("planniq.news.read_more_of", title: n.title) %>
+            </div>
+          </div>
+        </article>
+      <% end %>
+    </div>
+
+    <aside class="planniq-news-page__side">
+      <section class="planniq-card" data-test-selector="planniq-news-projects">
+        <h2 class="planniq-card__title"><%= t("planniq.news.per_project") %></h2>
+        <ul class="planniq-news-page__projects">
+          <% d[:per_project].each do |row| %>
+            <% on = d[:chosen].include?(row[:project].id) %>
+            <li class="planniq-news-page__project planniq-news-page__project--<%= row[:group] %>">
+              <%= link_to (row[:group] == :everyone ? t("planniq.news.everyone") : row[:project].name),
+                          filter.call(project: on ? d[:chosen] - [row[:project].id] : d[:chosen] + [row[:project].id]), "aria-pressed": on.to_s %>
+              <span class="planniq-list__meta"><%= t("planniq.news.items", count: row[:count]) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+      <section class="planniq-card">
+        <h2 class="planniq-card__title"><%= t("planniq.news.subscriptions") %></h2>
+        <p class="planniq-home__text"><%= t("planniq.news.subscriptions_text") %></p>
+        <%= link_to t("planniq.news.change_settings"), my_notifications_path %>
+      </section>
+    </aside>
+  </div>
 </div>

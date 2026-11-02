@@ -9,6 +9,21 @@ require "open_project/planniq/collaborate"
 class CollaborateTest < Minitest::Test
   C = OpenProject::Planniq::Collaborate
 
+  def test_news_is_grouped_by_its_projects_kind
+    assert_equal :projects, C.news_group(:program)
+    assert_equal :trains, C.news_group("release_train")
+    assert_equal :teams, C.news_group(:scrum_team)
+    assert_equal :everyone, C.news_group(:portfolio)
+    assert_nil C.news_group(nil)
+  end
+
+  def test_news_says_today_with_the_time_and_else_the_day
+    today = Date.new(2026, 11, 2)
+    assert_equal "Today, 07:40", C.news_when(Time.new(2026, 11, 2, 7, 40), today:)
+    assert_equal "Sun 1 Nov", C.news_when(Time.new(2026, 11, 1, 9, 0), today:)
+    assert_equal "Wed 31 Dec 2025", C.news_when(Time.new(2025, 12, 31, 9, 0), today:)
+  end
+
   def test_the_month_starts_on_monday
     weeks = C.month(Date.new(2026, 11, 14))
     assert_equal Date.new(2026, 10, 26), weeks.first.first

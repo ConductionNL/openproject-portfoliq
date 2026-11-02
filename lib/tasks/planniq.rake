@@ -54,6 +54,13 @@ namespace :planniq do
     report.each { |line| puts line }
   end
 
+  desc "Adds the news of the twin, with their images and comments"
+  task demo_news: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.seed_news(report) }
+    report.each { |line| puts line }
+  end
+
   desc "Adds the service desk of the twin"
   task demo_desk: :environment do
     report = []

@@ -79,8 +79,13 @@ test.describe.serial("Meetings, wiki and news", () => {
     await page.goto("/news");
     const items = page.locator('[data-test-selector="planniq-news-item"]');
     await expect(items.first()).toBeVisible();
-    await page.locator('[data-test-selector="planniq-news-filter"]').getByRole("link", { name: "Demo project", exact: true }).click();
+    // A project from the side card (OpNews), then a kind from the pills.
+    await page.locator('[data-test-selector="planniq-news-projects"]').getByRole("link", { name: "Demo project", exact: true }).click();
     await expect(page).toHaveURL(/project/);
     for (const text of await items.allTextContents()) expect(text).toContain("Demo project");
+    await page.goto("/news");
+    await page.locator('[data-test-selector="planniq-news-filter"]').getByRole("link", { name: /^Trains/ }).click();
+    await expect(page).toHaveURL(/group=trains/);
+    for (const text of await items.allTextContents()) expect(text).toMatch(/Release train|Solution train/);
   });
 });
