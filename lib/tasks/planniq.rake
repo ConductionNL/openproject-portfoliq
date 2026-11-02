@@ -16,6 +16,7 @@ namespace :planniq do
     OpenProject::Planniq::PiPages.seed!
     OpenProject::Planniq::ValueStreams.seed!
     OpenProject::Planniq::GoalsPage.seed!
+    OpenProject::Planniq::DecidePages.seed!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)
@@ -35,6 +36,13 @@ namespace :planniq do
     OpenProject::Planniq::Demo.run!(organisation, force: ENV["FORCE"] == "1").each { |line| puts line }
   rescue OpenProject::Planniq::Demo::Refused => e
     abort e.message
+  end
+
+  desc "Adds the twin's decisions with their approvers, intake requests and logs"
+  task demo_decisions: :environment do
+    report = []
+    Project.transaction { OpenProject::Planniq::Demo.seed_decisions(report) }
+    report.each { |line| puts line }
   end
 
   desc "Adds the shared report dashboards of the twin"

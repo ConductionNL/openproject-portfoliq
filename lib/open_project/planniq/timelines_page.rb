@@ -42,7 +42,7 @@ module OpenProject
           return {} unless defined?(::Project::Phase)
 
           ::Project::Phase.where(project_id: ids, active: true).includes(:definition).to_a.group_by(&:project_id).transform_values do |list|
-            list.sort_by { |p| p.definition.position }.map { |p| { name: p.definition.name, start: p.start_date, finish: p.finish_date } }
+            list.sort_by { |p| LifeCycle.order_key(p) }.map { |p| { name: p.definition.name, start: p.start_date, finish: p.finish_date } }
           end
         end
 

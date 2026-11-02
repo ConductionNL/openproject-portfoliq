@@ -37,7 +37,7 @@ module OpenProject
       def self.load(project, user)
         settings = Attributes.read
         way = Attributes.value_key(project, :way, settings)
-        phases = ::Project::Phase.where(project:, active: true).includes(:definition).sort_by { |p| p.definition.position }.map do |phase|
+        phases = ::Project::Phase.where(project:, active: true).includes(:definition).sort_by { |p| LifeCycle.order_key(p) }.map do |phase|
           { name: phase.definition.name, start: phase.start_date, finish: phase.finish_date,
             gate: phase.definition.finish_gate ? phase.definition.finish_gate_name : nil }
         end

@@ -1,0 +1,40 @@
+<%# Intake as OpIntake draws it (change decisions-intake): requests on a board New, Scoring, Ready for decision,
+    Approved and Rejected, each with its WSJF from four fields; Ready for decision goes to Decisions. %>
+<% d = @intake %>
+<% html_title t("planniq.intake.title") %>
+<div class="planniq-agile" data-test-selector="planniq-intake">
+  <header class="planniq-agile__head">
+    <div><span class="planniq-overview__kind"><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %></span><h1 class="planniq-overview__title"><%= t("planniq.intake.title") %></h1></div>
+    <div class="planniq-agile__actions"><%= link_to t("planniq.decisions.title"), planniq_decisions_path, class: "button" %></div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.intake.intro") %></p>
+  <div class="planniq-intake" style="--planniq-columns: <%= d[:columns].length %>">
+    <% d[:columns].each_with_index do |col, i| %>
+      <section class="planniq-intake__column" data-test-selector="planniq-intake-column" data-status="<%= col[:status] %>">
+        <h2 class="planniq-board__head"><span class="planniq-board__title"><%= col[:status] %></span><span class="planniq-wip"><%= col[:cards].length %></span></h2>
+        <% col[:cards].each do |c| %>
+          <article class="planniq-bcard planniq-intake__card" data-test-selector="planniq-request-card">
+            <span class="planniq-bcard__meta">#<%= c[:wp].id %> <span class="planniq-bcard__project"><%= c[:wp].project&.name %></span></span>
+            <%= link_to c[:wp].subject, work_package_path(c[:wp]), class: "planniq-bcard__subject" %>
+            <span class="planniq-intake__wsjf" data-test-selector="planniq-wsjf"><%= c[:wsjf] ? t("planniq.intake.wsjf", value: c[:wsjf]) : t("planniq.intake.not_scored") %></span>
+            <% if %w[New Scoring].include?(col[:status]) %>
+              <details class="planniq-intake__score"><summary><%= t("planniq.intake.score") %></summary>
+                <%= form_with url: planniq_intake_score_path(c[:wp]), method: :post, class: "planniq-intake__form" do %>
+                  <% %i[value time risk size].each do |k| %>
+                    <label><%= t("planniq.intake.fields.#{k}") %> <input type="number" name="<%= k %>" min="1" max="20" value="<%= c[:values][k] %>" class="form--text-field"></label>
+                  <% end %>
+                  <%= submit_tag t("planniq.agile.save"), class: "button -small", name: nil %>
+                <% end %>
+              </details>
+            <% end %>
+            <% nxt = OpenProject::Planniq::Decide::INTAKE[i + 1] %>
+            <% if nxt && i < 2 %>
+              <%= button_to t("planniq.intake.to", status: nxt), planniq_intake_move_path(c[:wp], status: nxt), method: :post, class: "button -small", form_class: "planniq-inline" %>
+            <% end %>
+            <% if col[:status] == "Ready for decision" %><%= link_to t("planniq.intake.in_decisions"), planniq_decision_path(c[:wp]) %><% end %>
+          </article>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</div>

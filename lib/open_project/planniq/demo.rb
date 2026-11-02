@@ -72,6 +72,7 @@ module OpenProject
             seed_finances(report)
             seed_resources(report)
             seed_dashboards(report)
+            seed_decisions(report)
           end
           reset_sequence!
           report
@@ -315,6 +316,53 @@ module OpenProject
             ::Planniq::Allocation.find_or_create_by!(principal: role, project:) { |a| a.hours = row["hours"]; a.role = row["name"] }
           end
           report << "resources: #{made} allocations"
+        end
+
+        # The decisions with their chains, intake requests with WSJF, and the logs of the twin (db/demo/decisions.yml,
+        # change decisions-intake). A work item that exists by subject is kept. Needs Rails.
+        def seed_decisions(report)
+          settings = DecidePages.seed!
+          data = YAML.safe_load_file(File.join(ROOT, "decisions.yml"))
+          made = 0
+          find = ->(name) { name == "OpenProject Admin" ? (::User.find_by(login: "admin") || ::User.admin.first) : person(name) }
+          data["decisions"].each do |row|
+            project = ::Project.find_by(identifier: identifier(row["project"])) || next
+            next if ::WorkPackage.exists?(project:, subject: row["subject"])
+
+            project.enabled_module_names = project.enabled_module_names | ["work_package_tracking"]
+            wp = sprint_item(project, nil, { "subject" => row["subject"], "type" => row["type"], "status" => "Waiting" })
+            wp.update_columns(description: row["description"])
+            phase = row["gate"] && ::Project::Phase.joins(:definition).find_by(project:, project_phase_definitions: { name: row["gate"] })
+            DecidePages.chain!(wp, row["approvers"].filter_map { |n| find.call(n) }, phase:)
+            (row["decided"] || []).each_with_index do |state, i|
+              ::Planniq::Approval.where(work_package: wp, position: i + 1).update_all(state:, decided_at: Time.current - (2 - i).days)
+            end
+            wp.update_columns(status_id: ::Status.where(is_closed: true).order(:position).first.id) if row["decided"]&.all?("approved")
+            made += 1
+          end
+          data["requests"].each do |row|
+            project = ::Project.find_by(identifier: identifier(row["project"])) || next
+            next if ::WorkPackage.joins(:type).exists?(project:, subject: row["subject"], types: { name: "Request" })
+
+            project.enabled_module_names = project.enabled_module_names | ["work_package_tracking"]
+            wp = sprint_item(project, nil, { "subject" => row["subject"], "type" => "Request", "status" => row["status"] })
+            values = { settings["wsjf_value_field"] => row["value"], settings["wsjf_time_field"] => row["time"],
+                       settings["wsjf_risk_field"] => row["risk"], settings["wsjf_size_field"] => row["size"] }
+            values.each { |field, value| ::CustomValue.create!(customized: wp, custom_field_id: field, value: value.to_s) if value }
+            DecidePages.chain!(wp, row["approvers"].filter_map { |n| find.call(n) }) if row["approvers"]
+            made += 1
+          end
+          data["logs"].each do |row|
+            project = ::Project.find_by(identifier: identifier(row["project"])) || next
+            next if ::WorkPackage.exists?(project:, subject: row["subject"])
+
+            wp = sprint_item(project, nil, { "subject" => row["subject"], "type" => row["type"], "status" => "In development", "assignee" => row["owner"] })
+            { settings["probability_field"] => row["probability"], settings["impact_field"] => row["impact"] }.each do |field, value|
+              ::CustomValue.create!(customized: wp, custom_field_id: field, value: value.to_s) if value
+            end
+            made += 1
+          end
+          report << "decisions, requests and logs: #{made} made"
         end
 
         # Shared dashboards of the twin's Reports (change reports). A dashboard with the name kept. Needs Rails.

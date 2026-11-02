@@ -36,6 +36,12 @@ module OpenProject
           end
         end
 
+        # Phases in the order they run: by start date, then by the definition's place. A way's stages can share a
+        # definition with another way's phases (Closing), so the place alone does not give their order.
+        def order_key(phase)
+          [phase.start_date || Date.new(9999, 12, 31), phase.definition&.position.to_i]
+        end
+
         # The phase a date falls in, or nil: phases are { name:, start:, finish: }.
         def current(phases, today: Date.today)
           phases.find { |phase| phase[:start] && phase[:finish] && today >= phase[:start] && today <= phase[:finish] }
