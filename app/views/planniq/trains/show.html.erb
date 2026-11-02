@@ -4,19 +4,14 @@
 <% d = @planniq_train %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-train" data-test-selector="planniq-train">
-  <header class="planniq-overview__head">
-    <div>
-      <span class="planniq-overview__kind"><%= OpenProject::Planniq::ProjectRows.label(d[:kind]) %><% if d[:pi] %> · <%= d[:pi].name %><%= " · #{t("planniq.pi.iteration", name: d[:iteration])}" if d[:iteration] %><% end %></span>
-      <h1 class="planniq-overview__title"><%= @project.name %></h1>
-      <% if d[:stream] %><%= link_to t("planniq.streams.badge", label: d[:stream]), planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(d[:stream])),
-                                     class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" } %><% end %>
-    </div>
-    <div class="planniq-agile__actions">
-      <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button -primary" %>
-      <%= link_to t("planniq.pi.team_members"), project_members_path(@project), class: "button" %>
-    </div>
-  </header>
-  <% if @project.description.present? %><div class="planniq-overview__explanation"><%= format_text(@project.description) %></div><% end %>
+  <% chips = [(["#{d[:pi].name}", (t("planniq.pi.iteration", name: d[:iteration]) if d[:iteration])].compact.join(" · ") if d[:pi]),
+              (link_to(t("planniq.streams.badge", label: d[:stream]), planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(d[:stream])),
+                       class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
+  <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
+                        description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= link_to t("planniq.pi.team_members"), project_members_path(@project), class: "button" %>
+    <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button -primary" %>
+  <% end %>
 
   <% if d[:iterations].any? %>
     <ol class="planniq-frame__phases planniq-train__iterations" aria-label="<%= d[:pi].name %>">

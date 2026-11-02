@@ -3,6 +3,8 @@ en:
     name: "Planniq"
     description: "Scaled agile, goals and delivery for OpenProject."
   planniq:
+    head:
+      trail: "Where this is"
     attributes:
       section: "Way of working and level"
       level: "Portfolio level"
