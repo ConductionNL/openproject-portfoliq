@@ -1,25 +1,27 @@
-<%# A project's status board as OpBoards draws it (change boards-backlogs-teams): the project's boards on the left,
-    the status board with WIP limits and swimlanes by assignee, type or none. OpenProject's own boards open from the
-    list as they are. %>
+<%# A project's status board as OpBoards draws it (change boards-backlogs-teams, ADR 0039): the title opens a menu of
+    the project's boards and New board, the head holds Swimlanes, and the status board fills the page with WIP limits
+    and swimlanes by assignee, type or none. OpenProject's own boards open from the menu as they are. %>
 <% b = @planniq_board %>
 <% html_title t("planniq.agile.status_board"), @project.name %>
-<div class="planniq-agile planniq-agile--project" data-test-selector="planniq-project-board">
-  <aside class="planniq-agile__side">
-    <h2 class="planniq-card__title"><%= t("planniq.agile.your_boards") %></h2>
-    <ul class="planniq-list">
-      <li><span class="planniq-agile__here" aria-current="page"><%= t("planniq.agile.status_board") %></span></li>
-      <% b[:boards].each do |grid| %>
-        <li><%= link_to grid.name, project_work_package_board_path(@project, grid) %></li>
-      <% end %>
-    </ul>
-    <%= link_to t("planniq.agile.new_board"), new_project_work_package_board_path(@project), class: "button" if User.current.allowed_in_project?(:manage_board_views, @project) %>
-  </aside>
-  <div class="planniq-agile__main">
-    <header class="planniq-agile__head">
-      <h1 class="planniq-overview__title"><%= t("planniq.agile.status_board") %></h1>
-      <div class="planniq-agile__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %></div>
-    </header>
-    <p class="planniq-overview__explanation"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></p>
-    <%= render "planniq/boards/board", cards: b[:all], board: b.merge(show_project: false) %>
-  </div>
+<div class="planniq-agile planniq-boards" data-test-selector="planniq-project-board">
+  <header class="planniq-head">
+    <div class="planniq-head__row">
+      <details class="planniq-menu planniq-boards__switch" data-test-selector="planniq-board-switch">
+        <summary><h1 class="planniq-head__title"><%= t("planniq.agile.status_board") %></h1><span class="planniq-boards__chevron" aria-hidden="true"></span>
+          <span class="sr-only"><%= t("planniq.agile.your_boards") %></span></summary>
+        <ul class="planniq-menu__list" role="menu" aria-label="<%= t("planniq.agile.your_boards") %>">
+          <li role="none"><span class="planniq-menu__item" role="menuitemradio" aria-checked="true"><%= t("planniq.agile.status_board") %></span></li>
+          <% b[:boards].each do |grid| %>
+            <li role="none"><%= link_to grid.name, project_work_package_board_path(@project, grid), class: "planniq-menu__item", role: "menuitemradio", "aria-checked": "false" %></li>
+          <% end %>
+          <% if User.current.allowed_in_project?(:manage_board_views, @project) %>
+            <li role="none"><%= link_to "+ #{t("planniq.agile.new_board")}", new_project_work_package_board_path(@project), class: "planniq-menu__item planniq-menu__item--new", role: "menuitem" %></li>
+          <% end %>
+        </ul>
+      </details>
+      <div class="planniq-head__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %></div>
+    </div>
+    <div class="planniq-head__description"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></div>
+  </header>
+  <%= render "planniq/boards/board", cards: b[:all], board: b.merge(show_project: false) %>
 </div>

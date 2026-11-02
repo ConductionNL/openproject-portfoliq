@@ -1,5 +1,6 @@
-<%# A status board with swimlanes (change boards-backlogs-teams, OpBoards and OpAllBoards): a column per status with
-    its count against the WIP limit, a lane per value of the chosen attribute with its counts per status, folding.
+<%# A status board with swimlanes (change boards-backlogs-teams, OpBoards and OpAllBoards, ADR 0039): a column per
+    status, its head a pill with the status colour and its count against the WIP limit; a lane per value of the chosen
+    attribute, folding, with its count per column on the right; cards edged in their type's colour.
     A card dragged to another column changes its status through OpenProject's API. Locals: cards, board. %>
 <% agile = OpenProject::Planniq::Agile %>
 <% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
@@ -12,6 +13,7 @@
     <div class="planniq-board__heads" role="presentation">
       <% columns.each do |column| %>
         <div class="planniq-board__head" data-test-selector="planniq-column">
+          <span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"></span>
           <span class="planniq-board__title"><%= column[:status] %></span>
           <%= planniq_wip_count(column[:count], column[:limit]) %>
         </div>
@@ -24,13 +26,16 @@
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
             <span class="planniq-lane__count"><%= lane[:count] %></span>
             <span class="planniq-lane__counts"><%= statuses.filter_map { |s| "#{lane[:counts][s]} #{s.downcase}" if lane[:counts][s] }.join(" · ") %></span>
+            <span class="planniq-lane__per-column" aria-hidden="true">
+              <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"><%= lane[:counts][column[:status]].to_i %></span><% end %>
+            </span>
           </summary>
         <% end %>
         <div class="planniq-lane__cells">
           <% columns.each do |column| %>
             <ol class="planniq-board__cell" data-status-id="<%= board[:status_ids][column[:status]] %>" aria-label="<%= column[:status] %>">
               <% lane[:cards].select { |c| c.status == column[:status] }.each do |c| %>
-                <li class="planniq-bcard" draggable="true" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
+                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
                   <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span>#<%= c.id %></span>
                     <% if board[:show_project] %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
                   <%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %>
