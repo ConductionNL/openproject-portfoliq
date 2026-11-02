@@ -41,6 +41,19 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
   # Reports and their dashboards (change reports).
+  # Delivery (change delivery): pages, and the API a Forgejo pipeline calls with the delivery token.
+  get "planniq/delivery", to: "planniq/delivery#index", as: :planniq_delivery
+  get "projects/:project_id/planniq/delivery", to: "planniq/delivery#show", as: :planniq_project_delivery
+  patch "projects/:project_id/planniq/delivery/repo", to: "planniq/delivery#link_repo", as: :planniq_delivery_repo
+  post "projects/:project_id/planniq/delivery/cases", to: "planniq/delivery#add_case", as: :planniq_test_cases
+  post "projects/:project_id/planniq/delivery/runs", to: "planniq/delivery#start_run", as: :planniq_test_runs
+  post "projects/:project_id/planniq/delivery/runs/:run_id/cases/:case_id", to: "planniq/delivery#record", as: :planniq_test_result
+  get "work_packages/:id/planniq/development", to: "planniq/delivery#development", as: :planniq_development
+  post "work_packages/:id/planniq/start_work", to: "planniq/delivery#start_work", as: :planniq_start_work
+  post "planniq/api/deploys", to: "planniq/pipeline#create_deploy"
+  get "planniq/api/deploys/:id", to: "planniq/pipeline#show_deploy"
+  post "planniq/api/test_results", to: "planniq/pipeline#create_results"
+
   # The service desk and its portal (change service-desk).
   get "planniq/service_desk", to: "planniq/service_desk#index", as: :planniq_service_desk
   post "planniq/service_desk/:id/assign", to: "planniq/service_desk#assign", as: :planniq_desk_assign

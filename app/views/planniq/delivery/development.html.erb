@@ -1,0 +1,55 @@
+<%# A work item's Development (change delivery): Start work, its branch, pull requests, builds and the tests that opened
+    it as a bug. %>
+<% d = @data %>
+<% dl = OpenProject::Planniq::Delivery %>
+<% html_title t("planniq.delivery.development.title"), @wp.subject %>
+<div class="planniq-agile" data-test-selector="planniq-development">
+  <header class="planniq-agile__head">
+    <div><p class="planniq-list__meta"><%= link_to @project.name, project_path(@project) %> · <%= link_to "##{@wp.id}", work_package_path(@wp) %></p>
+      <h1 class="planniq-overview__title"><%= @wp.subject %></h1></div>
+    <div class="planniq-agile__actions">
+      <%= link_to t("planniq.delivery.title"), planniq_project_delivery_path(@project), class: "button" %>
+      <% if d[:repo] && d[:branches].empty? && User.current.allowed_in_project?(:edit_work_packages, @project) %>
+        <%= button_to t("planniq.delivery.development.start_work"), planniq_start_work_path(@wp), method: :post, class: "button -primary",
+                      form_class: "planniq-inline", data: { turbo: false, test_selector: "planniq-start-work" } %>
+      <% end %>
+    </div>
+  </header>
+  <% if d[:repo].nil? %><p class="planniq-delivery__notice"><%= t("planniq.delivery.code.no_repo") %></p><% end %>
+  <% if d[:error] && d[:error] != :not_linked %><p class="planniq-delivery__notice planniq-delivery__notice--error"><%= t("planniq.delivery.errors.#{d[:error]}", default: t("planniq.delivery.errors.unreachable")) %></p><% end %>
+  <div class="planniq-delivery__dev">
+    <section class="planniq-card" data-test-selector="planniq-dev-branch">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.code.branches") %></h2>
+      <% if d[:branches].empty? %>
+        <p class="planniq-card__empty"><%= t("planniq.delivery.development.no_branch", branch: d[:branch]) %></p>
+      <% end %>
+      <ul class="planniq-list">
+        <% d[:branches].each do |b| %>
+          <li><code><%= b["name"] %></code> <%= link_to t("planniq.delivery.open_in_forgejo"), "#{d[:web]}/src/branch/#{b['name']}", target: "_blank", rel: "noopener" %>
+            <br><span class="planniq-list__meta"><%= b.dig("commit", "message").to_s.lines.first %></span></li>
+        <% end %>
+      </ul>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-dev-pulls">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.code.pulls") %></h2>
+      <% if d[:pulls].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.code.no_pulls") %></p><% end %>
+      <ul class="planniq-list">
+        <% d[:pulls].each do |pr| %>
+          <% state = dl.pull_state(pr) %>
+          <li><span class="planniq-chip planniq-chip--<%= state %>"><%= t("planniq.delivery.code.pull_states.#{state}") %></span>
+            <%= link_to "##{pr['number']} #{pr['title']}", pr["html_url"], target: "_blank", rel: "noopener" %></li>
+        <% end %>
+      </ul>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-dev-builds">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.runs") %></h2>
+      <% if d[:runs].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.pipelines.no_runs") %></p><% end %>
+      <ul class="planniq-list"><% d[:runs].each do |r| %><li><span class="planniq-chip"><%= r["status"] %></span> <%= r["display_title"] || r["name"] %></li><% end %></ul>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-dev-tests">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.tabs.tests") %></h2>
+      <% if d[:bugs].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.development.no_tests") %></p><% end %>
+      <ul class="planniq-list"><% d[:bugs].each do |r| %><li><%= t("planniq.delivery.development.failed_in", case: r.test_case.title, run: r.run.name) %></li><% end %></ul>
+    </section>
+  </div>
+</div>

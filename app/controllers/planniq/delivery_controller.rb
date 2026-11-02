@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+module Planniq
+  # Delivery (change delivery): global Delivery, a project's Delivery with its tabs, and a work item's Development
+  # with Start work. Who may see a project's work items sees its delivery; who may edit them starts work, writes test
+  # cases and records results; a project administrator links the repository.
+  class DeliveryController < ::ApplicationController
+    before_action :require_login
+    before_action :find_project, only: %i[show link_repo add_case start_run record]
+    before_action :find_work_package, only: %i[development start_work]
+    no_authorization_required! :index, :show, :link_repo, :add_case, :start_run, :record, :development, :start_work
+    menu_item :planniq_delivery, only: :index
+    menu_item :planniq_project_delivery, only: :show
+    helper ::Planniq::ProjectsHelper
+    helper ::Planniq::AgileHelper
+
+    def index
+      @parents = ::Project.visible.where(workspace_type: %w[program portfolio]).order(:name).to_a
+      @parent = @parents.find { |p| p.id == params[:parent].to_i }
+      @tab = %w[overview releases].include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
+      @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
+      render layout: "base"
+    end
+
+    def show
+      deny_access and return unless User.current.allowed_in_project?(:view_work_packages, @project)
+
+      @tab = OpenProject::Planniq::Delivery::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "code"
+      @data = OpenProject::Planniq::DeliveryPages.tab(@project, @tab, User.current)
+      @can_edit = User.current.allowed_in_project?(:edit_work_packages, @project)
+      render layout: "base"
+    end
+
+    def link_repo
+      deny_access and return unless User.current.allowed_in_project?(:edit_project, @project)
+
+      OpenProject::Planniq::DeliveryPages.link_repo!(@project, params[:repo])
+      redirect_to planniq_project_delivery_path(@project, tab: "code")
+    end
+
+    def add_case
+      deny_access and return unless can_edit?
+
+      TestCase.create!(project: @project, suite: params[:suite].to_s.strip.presence || "General", title: params[:title].to_s.strip, steps: params[:steps].to_s)
+      redirect_to planniq_project_delivery_path(@project, tab: "tests")
+    end
+
+    def start_run
+      deny_access and return unless can_edit?
+
+      run = TestRun.create!(project: @project, name: params[:name].to_s.strip.presence || t("planniq.delivery.tests.manual_run"), source: "manual", user: User.current)
+      redirect_to planniq_project_delivery_path(@project, tab: "tests", run: run.id)
+    end
+
+    # The result of one case in a manual run; a failure opens a bug.
+    def record
+      deny_access and return unless can_edit?
+
+      run = TestRun.where(project: @project).find(params[:run_id])
+      test_case = TestCase.where(project: @project).find(params[:case_id])
+      result = OpenProject::Planniq::DeliveryPages.record!(run, test_case, params[:state].to_s, params[:note].to_s)
+      flash[:notice] = t("planniq.delivery.tests.bug_opened", id: result.bug.id) if result&.bug && params[:state] == "failed"
+      redirect_to planniq_project_delivery_path(@project, tab: "tests", run: run.id)
+    end
+
+    def development
+      @data = OpenProject::Planniq::DeliveryPages.development(@wp)
+      render layout: "base"
+    end
+
+    def start_work
+      deny_access and return unless User.current.allowed_in_project?(:edit_work_packages, @wp.project)
+
+      branch, error = OpenProject::Planniq::DeliveryPages.start_work!(@wp)
+      if branch
+        flash[:notice] = t("planniq.delivery.started", branch:)
+      else
+        flash[:error] = t("planniq.delivery.errors.#{error}", default: t("planniq.delivery.errors.unreachable"))
+      end
+      redirect_to planniq_development_path(@wp)
+    end
+
+    private
+
+    def find_project
+      @project = ::Project.visible.find(params[:project_id])
+    end
+
+    def find_work_package
+      @wp = ::WorkPackage.visible.find(params[:id])
+      @project = @wp.project
+    end
+
+    def can_edit? = User.current.allowed_in_project?(:edit_work_packages, @project)
+  end
+end

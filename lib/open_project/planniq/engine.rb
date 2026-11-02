@@ -26,6 +26,12 @@ module OpenProject
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
              if: ->(project) { project.module_enabled?(:work_package_tracking) }
+        # Delivery across projects and in a project (change delivery).
+        menu :global_menu, :planniq_delivery, { controller: "/planniq/delivery", action: :index },
+             caption: :"planniq.delivery.title", after: :projects, icon: "rocket"
+        menu :project_menu, :planniq_project_delivery, { controller: "/planniq/delivery", action: :show }, param: :project_id,
+             caption: :"planniq.delivery.title", after: :work_packages, icon: "git-branch",
+             if: ->(project) { project.module_enabled?(:work_package_tracking) }
         # The service desk and its request portal (change service-desk).
         menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
              caption: :"planniq.desk.title", after: :projects, icon: "inbox"
@@ -96,6 +102,8 @@ module OpenProject
         require "open_project/planniq/workflows_page"
         require "open_project/planniq/desk"
         require "open_project/planniq/desk_page"
+        require "open_project/planniq/delivery"
+        require "open_project/planniq/delivery_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -119,6 +127,12 @@ module OpenProject
         unless OpenProject::AccessControl.permission(:view_planniq_logs)
           OpenProject::AccessControl.map do |map|
             map.permission :view_planniq_logs, { "planniq/decisions": %i[logs] }, permissible_on: :project, public: true
+          end
+        end
+        # A project's Delivery (change delivery); the controller checks who may see work items.
+        unless OpenProject::AccessControl.permission(:view_planniq_delivery)
+          OpenProject::AccessControl.map do |map|
+            map.permission :view_planniq_delivery, { "planniq/delivery": %i[show link_repo add_case start_run record] }, permissible_on: :project, public: true
           end
         end
         # A project's hours and budget, and a portfolio's lean budget (change money-and-time); the controller checks

@@ -1,0 +1,47 @@
+# openproject/approval (change delivery): a Forgejo Actions step that reports a deploy to planniq and, for
+# production, waits until the release's approval is given in OpenProject's Decisions.
+#
+#   - uses: openproject/approval@v1
+#     with:
+#       url: https://openproject.example.org
+#       token: ${{ secrets.PLANNIQ_DELIVERY_TOKEN }}
+#       project: northwind-rollout-lyon
+#       version: ${{ github.ref_name }}
+#       environment: production
+name: OpenProject approval
+description: Report a deploy to OpenProject and wait for its approval before production.
+inputs:
+  url: { description: "OpenProject's address", required: true }
+  token: { description: "planniq's delivery token", required: true }
+  project: { description: "The project's identifier", required: true }
+  version: { description: "The version that is deployed", required: true }
+  environment: { description: "development, test or production", required: true }
+  interval: { description: "Seconds between asks", required: false, default: "30" }
+  timeout: { description: "Minutes to wait at most", required: false, default: "1440" }
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        URL: ${{ inputs.url }}
+        TOKEN: ${{ inputs.token }}
+        PROJECT: ${{ inputs.project }}
+        VERSION: ${{ inputs.version }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        INTERVAL: ${{ inputs.interval }}
+        TIMEOUT: ${{ inputs.timeout }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}
+      run: |
+        set -e
+        body=$(printf '{"project":"%s","version":"%s","environment":"%s","run_url":"%s"}' "$PROJECT" "$VERSION" "$ENVIRONMENT" "$RUN_URL")
+        id=$(curl -fsS -X POST "$URL/planniq/api/deploys" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$body" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+        end=$(( $(date +%s) + TIMEOUT * 60 ))
+        while :; do
+          answer=$(curl -fsS "$URL/planniq/api/deploys/$id" -H "Authorization: Bearer $TOKEN" | sed -n 's/.*"answer":"\([a-z]*\)".*/\1/p')
+          case "$answer" in
+            approved) echo "Approved in OpenProject."; exit 0 ;;
+            rejected) echo "Not approved in OpenProject."; exit 1 ;;
+          esac
+          [ "$(date +%s)" -lt "$end" ] || { echo "No decision in time."; exit 1; }
+          sleep "$INTERVAL"
+        done

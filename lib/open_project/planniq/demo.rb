@@ -75,6 +75,7 @@ module OpenProject
             seed_decisions(report)
             seed_workflows(report)
             seed_desk(report)
+            seed_delivery(report)
           end
           reset_sequence!
           report
@@ -343,6 +344,19 @@ module OpenProject
             made += 1
           end
           report << "Service desk: #{made} requests"
+        end
+
+        # Delivery of the twin (db/demo/delivery.yml): deploys and test cases with a manual run.
+        def seed_delivery(report)
+          data = YAML.safe_load_file(File.join(ROOT, "delivery.yml"))
+          project = ::Project.find_by(identifier: identifier(data["project"])) || (return report << "Delivery: no #{data['project']}")
+          return report << "Delivery: kept" if ::Planniq::TestCase.exists?(project:)
+
+          data["deploys"].each { |d| ::Planniq::Deploy.create!(project:, version: d["version"], environment: d["environment"], state: "done") }
+          cases = data["cases"].to_h { |c| [c["title"], ::Planniq::TestCase.create!(project:, suite: c["suite"], title: c["title"])] }
+          run = ::Planniq::TestRun.create!(project:, name: data["run"]["name"], source: "manual", user: ::User.find_by(login: "admin"))
+          data["run"]["results"].each { |title, state| ::Planniq::TestResult.create!(run:, test_case: cases.fetch(title), state:) }
+          report << "Delivery: #{data['deploys'].length} deploys, #{cases.length} test cases"
         end
 
         def seed_workflows(report)
