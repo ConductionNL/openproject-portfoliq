@@ -196,6 +196,54 @@ en:
       rating: "Rating"
       heat_map: "Risk heat map"
       axes: "Up: probability, across: impact, 1 to 5. The number is how many open risks sit there."
+    onboarding:
+      welcome:
+        title: "Welcome, %{name}."
+        text: "New here? A short tour shows you around: your Home, the projects, a project and your account settings."
+        take: "Take the tour"
+      tour:
+        count: "Tip %{step} of %{total}"
+        back: "Back"
+        next: "Next"
+        finish: "Done"
+        skip: "Skip tour"
+        steps:
+          home_work:
+            title: "Your Home"
+            text: "Your work items, projects, meetings and news in one place. Move and resize the widgets as you like."
+          home_checklist:
+            title: "Getting started"
+            text: "These ticks set themselves when you do the step. Come back here when you wonder what is next."
+          projects:
+            title: "Every project you can see"
+            text: "Each with its label, lead and status. Star the ones you work on to keep them at hand."
+          project:
+            title: "Your project"
+            text: "The overview shows where your project stands: its phase, its progress and what needs a decision."
+          account:
+            title: "Your account"
+            text: "Upload a picture, set your language and choose which notifications you get."
+      checklist:
+        title: "Getting started"
+        count: "%{done} of %{total} done"
+        done: "done"
+        open: "to do"
+        items:
+          ways:
+            title: "Read the Ways of working of your project"
+            text: "The wiki of %{project}"
+          tour:
+            title: "Take the tour"
+            text: "Two minutes"
+          avatar:
+            title: "Upload a picture"
+            text: "Account settings"
+          notifications:
+            title: "Set your notifications"
+            text: "Account settings"
+          hours:
+            title: "Log your first hours"
+            text: "By Friday 17:00"
     admin:
       roles:
         title: "Standard roles"

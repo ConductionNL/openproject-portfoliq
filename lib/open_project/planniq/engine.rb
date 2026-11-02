@@ -116,6 +116,8 @@ module OpenProject
         require "open_project/planniq/people_page"
         require "open_project/planniq/admin"
         require "open_project/planniq/admin_pages"
+        require "open_project/planniq/onboarding"
+        require "open_project/planniq/onboarding_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
@@ -128,6 +130,7 @@ module OpenProject
         OpenProject::Planniq::HomePage.install!
         OpenProject::Planniq::CollaboratePages.install!
         OpenProject::Planniq::WorkflowsPage.install!
+        OpenProject::Planniq::OnboardingPages.install!
         # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or
         # decide on one.
         unless OpenProject::AccessControl.permission(:view_pi_planning)

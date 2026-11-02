@@ -41,6 +41,10 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
   # Reports and their dashboards (change reports).
+  # Onboarding: the tour's moves and the checklist's Ways of working (change onboarding).
+  post "planniq/onboarding/tour", to: "planniq/onboarding#tour", as: :planniq_onboarding_tour
+  get "planniq/onboarding/ways", to: "planniq/onboarding#ways", as: :planniq_onboarding_ways
+
   # Administration: standard roles and work item types (change administration).
   get "planniq/admin/roles", to: "planniq/admin#roles", as: :planniq_admin_roles
   post "planniq/admin/roles/:id/copy", to: "planniq/admin#copy_role", as: :planniq_admin_copy_role
