@@ -15,7 +15,7 @@ module Planniq
     def planniq_way_cell(row)
       return "–" if row[:way].blank?
 
-      tag.span(row[:way], class: "planniq-way")
+      tag.span(row[:way], class: ["planniq-way", (OpenProject::Planniq::WaysOfWorking.agile?(row[:way]) ? "planniq-way--agile" : "planniq-way--classic")])
     end
 
     def planniq_lead_cell(row, leads)

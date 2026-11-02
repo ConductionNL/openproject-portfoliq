@@ -71,6 +71,10 @@ module OpenProject
       def self.choice(key) = CHOICES.find { |choice| choice.key == key.to_sym }
       def self.way(key) = WAYS.find { |way| way.key == key.to_sym }
 
+      # Whether a way of working, by its label, is agile (OpProjects colours those blue and the classic ones amber).
+      AGILE = %i[safe art pm2agile scrum kanban].freeze
+      def self.agile?(label) = AGILE.include?(WAYS.find { |way| way.label == label.to_s }&.key)
+
       def self.for_choice(key)
         WAYS.select { |way| way.choices.include?(key.to_sym) }
       end

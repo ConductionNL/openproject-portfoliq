@@ -21,7 +21,7 @@
       <%= link_to t("planniq.projects.export"), planniq_projects_export_path(format: :csv), class: "Button Button--secondary Button--medium" %>
       <% if User.current.allowed_globally?(:add_project) || @parents.any? %>
         <button type="button" class="Button Button--primary Button--medium" data-planniq-open="planniq-new-project-dialog"
-                data-test-selector="planniq-new-project-button"><%= t("planniq.new_project.title") %></button>
+                data-test-selector="planniq-new-project-button">+ <%= t("planniq.new_project.title") %></button>
       <% end %>
     </div>
   </section>

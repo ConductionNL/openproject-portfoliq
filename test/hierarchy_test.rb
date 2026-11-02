@@ -81,6 +81,15 @@ class HierarchyTest < Minitest::Test
     W::CHOICES.each { |choice| assert_match(/\AM[0-9 .a-zA-Z-]+\z/, choice.icon, choice.key) }
   end
 
+  def test_agile_ways_are_told_from_classic_ones
+    assert W.agile?("Scrum")
+    assert W.agile?("PM²-Agile")
+    assert W.agile?("SAFe")
+    refute W.agile?("Waterfall")
+    refute W.agile?("Waterfall with sprints")
+    refute W.agile?(nil)
+  end
+
   def test_the_level_label_is_nil_without_rails
     assert_nil OpenProject::Planniq.level_label(Object.new)
   end
