@@ -18,6 +18,7 @@ namespace :planniq do
     OpenProject::Planniq::GoalsPage.seed!
     OpenProject::Planniq::DecidePages.seed!
     OpenProject::Planniq::DeskPage.seed!
+    OpenProject::Planniq::AdminPages.seed!
     count = 0
     Project.where(workspace_type: "project").find_each do |project|
       next if attributes.value_key(project, :level, settings)

@@ -1,0 +1,34 @@
+<%# Work item types as OpAdminTypes draws it (change administration): nineteen types in five groups, each with its ID
+    format and an example, what it is, where it sits and what it holds, and its workflow. %>
+<% d = @types %>
+<% html_title t(:label_administration), t("planniq.admin.types.title") %>
+<div class="planniq-agile" data-test-selector="planniq-admin-types">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.admin.types.title") %>
+    <span class="planniq-list__meta"><%= t("planniq.admin.types.count", count: d[:count], groups: d[:groups].length) %></span></h1>
+    <div class="planniq-agile__actions"><%= link_to t("planniq.admin.types.new"), new_type_path, class: "button -primary" %>
+      <%= link_to t("planniq.admin.roles.classic"), types_path, class: "button" %></div></header>
+  <p class="planniq-overview__explanation"><%= t("planniq.admin.types.intro") %></p>
+  <% d[:groups].each do |group, rows| %>
+    <section class="planniq-card" data-test-selector="planniq-type-group">
+      <h2 class="planniq-card__title"><%= t("planniq.admin.types.groups.#{group}") %> <span class="planniq-tabs__count"><%= rows.length %></span></h2>
+      <table class="planniq-subprojects planniq-admin__types">
+        <thead><tr><th><%= t("planniq.admin.types.type") %></th><th><%= t("planniq.admin.types.id") %></th><th><%= t("planniq.admin.types.what") %></th>
+          <th><%= t("planniq.admin.types.place") %></th><th><%= t("planniq.admin.types.workflow") %></th></tr></thead>
+        <tbody>
+          <% rows.each do |x| %>
+            <% name, id, example, what, under, holds, flow = x[:row] %>
+            <tr data-test-selector="planniq-type-row">
+              <td><span class="planniq-admin__swatch" style="--planniq-type-color: <%= x[:type]&.color&.hexcode || "transparent" %>"></span>
+                <%= x[:type] ? link_to(name, edit_type_path(x[:type])) : name %>
+                <% unless x[:type] %><br><span class="planniq-list__meta"><%= t("planniq.admin.types.missing") %></span><% end %></td>
+              <td><code><%= id %></code><br><span class="planniq-list__meta"><%= example %></span></td>
+              <td><%= what %></td>
+              <td><span class="planniq-list__meta"><%= t("planniq.admin.types.under") %></span> <%= under %><br><span class="planniq-list__meta"><%= t("planniq.admin.types.holds") %></span> <%= holds %></td>
+              <td><%= safe_join(flow.map { |s| tag.span(s, class: "planniq-chip") }, " ") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

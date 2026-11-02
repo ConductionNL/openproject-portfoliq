@@ -26,6 +26,11 @@ module OpenProject
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
              if: ->(project) { project.module_enabled?(:work_package_tracking) }
+        # Standard roles and the work item types in Administration (change administration).
+        menu :admin_menu, :planniq_admin_roles, { controller: "/planniq/admin", action: :roles },
+             caption: :"planniq.admin.roles.title", after: :roles, icon: "people"
+        menu :admin_menu, :planniq_admin_types, { controller: "/planniq/admin", action: :types },
+             caption: :"planniq.admin.types.title", after: :types, icon: "check-circle"
         # People in your projects (change people-and-account).
         menu :global_menu, :planniq_people, { controller: "/planniq/people", action: :index },
              caption: :"planniq.people.title", after: :projects, icon: "people"
@@ -109,6 +114,8 @@ module OpenProject
         require "open_project/planniq/delivery_pages"
         require "open_project/planniq/people"
         require "open_project/planniq/people_page"
+        require "open_project/planniq/admin"
+        require "open_project/planniq/admin_pages"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

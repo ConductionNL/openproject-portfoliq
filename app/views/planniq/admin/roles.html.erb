@@ -1,0 +1,41 @@
+<%# Roles and permissions as OpAdminRoles draws it (change administration): the standard roles in five groups, each with
+    its ways of working, who has it and what it may do, a copy to a custom role, and the custom roles. %>
+<% r = @roles %>
+<% html_title t(:label_administration), t("planniq.admin.roles.title") %>
+<div class="planniq-agile" data-test-selector="planniq-admin-roles">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.admin.roles.title") %></h1>
+    <div class="planniq-agile__actions"><%= link_to t("planniq.admin.roles.new"), new_role_path, class: "button -primary" %>
+      <%= link_to t("planniq.admin.roles.classic"), roles_path, class: "button" %></div></header>
+  <p class="planniq-overview__explanation"><%= t("planniq.admin.roles.intro") %></p>
+  <p class="planniq-list__meta"><%= t("planniq.admin.roles.summary", standard: r[:groups].sum { |_, l| l.length }, custom: r[:custom].length) %></p>
+  <% r[:groups].each do |group, list| %>
+    <section class="planniq-card planniq-admin__group" data-test-selector="planniq-role-group">
+      <h2 class="planniq-card__title"><%= t("planniq.admin.roles.groups.#{group}") %></h2>
+      <% list.each do |x| %>
+        <details class="planniq-admin__role" data-test-selector="planniq-role" data-permissions="<%= x[:role].permissions.length %>" <%= "open" if x[:role].id == @open %>>
+          <summary><strong><%= x[:role].name %></strong> <span class="planniq-chip"><%= t("planniq.admin.roles.standard") %></span>
+            <span class="planniq-list__meta"><%= t("planniq.admin.roles.ways.#{x[:ways]}") %> · <%= t("planniq.admin.roles.allowed", count: x[:keys].uniq.length, total: r[:total]) %></span></summary>
+          <p class="planniq-list__meta"><%= x[:holders].any? ? t("planniq.admin.roles.given_to", names: x[:holders].first(6).join(", ")) : t("planniq.admin.roles.nobody") %></p>
+          <div class="planniq-admin__perms">
+            <% OpenProject::Planniq::Admin::PERMISSIONS.each do |area, perms| %>
+              <div><h3 class="planniq-workflows__group"><%= t("planniq.admin.roles.areas.#{area}") %></h3>
+                <ul><% perms.each_key do |k| %><li class="<%= x[:keys].include?(k) ? "planniq-admin__on" : "planniq-admin__off" %>"><%= t("planniq.admin.roles.perms.#{k}") %></li><% end %></ul></div>
+            <% end %>
+          </div>
+          <%= button_to t("planniq.admin.roles.copy"), planniq_admin_copy_role_path(x[:role]), method: :post, class: "button -small",
+                        form_class: "planniq-inline", data: { turbo: false } %>
+        </details>
+      <% end %>
+    </section>
+  <% end %>
+  <section class="planniq-card" data-test-selector="planniq-custom-roles">
+    <h2 class="planniq-card__title"><%= t("planniq.admin.roles.groups.custom") %></h2>
+    <% if r[:custom].empty? %><p class="planniq-card__empty"><%= t("planniq.admin.roles.no_custom") %></p><% end %>
+    <ul class="planniq-list">
+      <% r[:custom].each do |role| %>
+        <li data-test-selector="planniq-custom-role" data-permissions="<%= role.permissions.length %>"><%= link_to role.name, edit_role_path(role) %>
+          <span class="planniq-list__meta"><%= t("planniq.admin.roles.permission_count", count: role.permissions.length) %></span></li>
+      <% end %>
+    </ul>
+  </section>
+</div>
