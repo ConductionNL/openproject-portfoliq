@@ -12,6 +12,7 @@ module Planniq
     before_action :find_workflow, except: %i[index create connectors]
     menu_item :planniq_workflows
     helper ::Planniq::WorkflowsHelper
+    helper ::Planniq::AgileHelper
 
     def index
       @workflows = Workflow.order(:id).to_a

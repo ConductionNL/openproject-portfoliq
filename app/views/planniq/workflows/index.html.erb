@@ -3,19 +3,17 @@
     every + takes a step from the palette), its latest runs, and the connectors to Element and Nextcloud. %>
 <% w = @workflow %>
 <% html_title t("planniq.workflows.title") %>
-<div class="planniq-agile" data-test-selector="planniq-workflows">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.workflows.title") %></h1>
-    <div class="planniq-agile__actions">
+<div class="planniq-agile planniq-workflows-page" data-test-selector="planniq-workflows">
+  <%= planniq_page_head(t("planniq.workflows.title"), crumbs: false, description: t("planniq.workflows.intro")) do %>
       <details class="planniq-workflows__new">
-        <summary class="button -primary"><%= t("planniq.workflows.new") %></summary>
+        <summary class="button -primary">+ <%= t("planniq.workflows.new") %></summary>
         <%= form_with url: planniq_workflows_path, method: :post, class: "planniq-card planniq-workflows__form", data: { turbo: false } do %>
           <label><%= t("planniq.workflows.name") %> <input type="text" name="name" required class="form--text-field"></label>
           <%= render "planniq/workflows/trigger_fields", trigger: {} %>
           <button type="submit" class="button -primary"><%= t("planniq.workflows.create") %></button>
         <% end %>
       </details>
-    </div></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.workflows.intro") %></p>
+  <% end %>
   <div class="planniq-workflows">
     <aside class="planniq-agile__side" data-test-selector="planniq-workflow-list">
       <h2 class="planniq-card__title"><%= t("planniq.workflows.title") %> <span class="planniq-tabs__count"><%= @workflows.length %></span></h2>
@@ -23,9 +21,10 @@
       <ul class="planniq-list">
         <% @workflows.each do |x| %>
           <li class="planniq-workflows__item" aria-current="<%= x == w ? "true" : nil %>" data-test-selector="planniq-workflow-item">
+            <span class="planniq-workflows__id">W-<%= x.id %></span>
+            <span class="planniq-chip planniq-chip--<%= x.active ? "on" : "off" %>"><%= t("planniq.workflows.state.#{x.active ? "on" : "off"}") %></span>
             <%= link_to x.name, planniq_workflows_path(id: x.id) %>
-            <span class="planniq-list__meta"><span class="planniq-chip planniq-chip--<%= x.active ? "on" : "off" %>"><%= t("planniq.workflows.state.#{x.active ? "on" : "off"}") %></span>
-              <%= t("planniq.workflows.runs_count", count: @runs_count[x.id].to_i) %></span>
+            <span class="planniq-list__meta"><%= t("planniq.workflows.runs_count", count: @runs_count[x.id].to_i) %></span>
           </li>
         <% end %>
       </ul>
@@ -33,7 +32,7 @@
     <% if w %>
       <section class="planniq-card planniq-workflows__main" data-test-selector="planniq-workflow">
         <header class="planniq-agile__head">
-          <h2 class="planniq-card__title"><%= w.name %> <span class="planniq-chip planniq-chip--<%= w.active ? "on" : "off" %>"><%= t("planniq.workflows.state.#{w.active ? "on" : "off"}") %></span></h2>
+          <h2 class="planniq-card__title"><span class="planniq-workflows__id">W-<%= w.id %></span><br><%= w.name %> <span class="planniq-chip planniq-chip--<%= w.active ? "on" : "off" %>"><%= t("planniq.workflows.state.#{w.active ? "on" : "off"}") %></span></h2>
           <div class="planniq-agile__actions">
             <%= link_to t("planniq.workflows.runs"), planniq_workflow_runs_path(w), class: "button -small" %>
             <%= button_to t("planniq.workflows.switch.#{w.active ? "off" : "on"}"), planniq_workflow_path(w), method: :patch, params: { active: w.active ? "0" : "1" },
