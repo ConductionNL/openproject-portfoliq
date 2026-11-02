@@ -11,7 +11,7 @@
       <input type="search" id="people-q" name="q" value="<%= @query %>" placeholder="<%= t("planniq.people.search") %>" class="form--text-field">
     <% end %></header>
   <p class="planniq-overview__explanation"><%= t("planniq.people.intro") %><% if d[:rates] %> <strong><%= t("planniq.people.manager_view") %></strong><% end %></p>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
+  <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
     <% OpenProject::Planniq::People::FILTERS.each do |f| %>
       <%= link_to planniq_people_path(filter: f, q: @query.presence), class: "planniq-tabs__tab", "aria-current": (f == @filter ? "page" : nil) do %><%= t("planniq.people.filters.#{f}") %> <span class="planniq-tabs__count"><%= d[:counts][f] %></span><% end %>
     <% end %>
