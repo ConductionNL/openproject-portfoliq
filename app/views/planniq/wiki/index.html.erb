@@ -1,0 +1,27 @@
+<%# The global Wiki page as OpAllWiki draws it (change meetings-wiki-news): a card per project with its recently
+    edited pages, the pages edited last across projects and the pages the person watches. %>
+<% d = @planniq_wikis %>
+<% html_title t("planniq.wiki.title") %>
+<div class="planniq-agile" data-test-selector="planniq-wiki">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.wiki.title") %></h1></header>
+  <p class="planniq-overview__explanation"><%= t("planniq.wiki.intro") %></p>
+  <div class="planniq-cards">
+    <section class="planniq-card" data-test-selector="planniq-wiki-recent">
+      <h2 class="planniq-card__title"><%= t("planniq.wiki.recent") %></h2>
+      <ul class="planniq-list"><% d[:recent].each do |pg| %><li class="planniq-home__row"><span><%= link_to pg.title, project_wiki_path(pg.wiki.project, pg) %> <span class="planniq-list__meta"><%= pg.wiki.project.name %></span></span><span class="planniq-list__meta"><%= format_date(pg.updated_at) %></span></li><% end %></ul>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-wiki-watched">
+      <h2 class="planniq-card__title"><%= t("planniq.wiki.watched") %></h2>
+      <% if d[:watched].empty? %><p class="planniq-card__empty"><%= t("planniq.wiki.none_watched") %></p><% end %>
+      <ul class="planniq-list"><% d[:watched].each do |pg| %><li><%= link_to pg.title, project_wiki_path(pg.wiki.project, pg) %> <span class="planniq-list__meta"><%= pg.wiki.project.name %></span></li><% end %></ul>
+    </section>
+  </div>
+  <div class="planniq-cards" data-test-selector="planniq-wiki-cards">
+    <% d[:cards].each do |card| %>
+      <section class="planniq-card" data-test-selector="planniq-wiki-card">
+        <h2 class="planniq-card__title"><%= link_to card[:project].name, index_project_wiki_index_path(card[:project]) %> <span class="planniq-tabs__count"><%= card[:pages].length %></span></h2>
+        <ul class="planniq-list"><% card[:pages].first(4).each do |pg| %><li class="planniq-home__row"><span><%= link_to pg.title, project_wiki_path(card[:project], pg) %></span><span class="planniq-list__meta"><%= format_date(pg.updated_at) %></span></li><% end %></ul>
+      </section>
+    <% end %>
+  </div>
+</div>

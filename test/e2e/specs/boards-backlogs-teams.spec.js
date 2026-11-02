@@ -67,6 +67,15 @@ test.describe("Boards, backlogs and teams", () => {
     await expect(rows().filter({ hasText: "Site list for phase 3" }).locator(".planniq-ready")).toHaveText(before);
   });
 
+  test("Split a story of more than 8 points into stories under it", async ({ page }) => {
+    page.on("dialog", (dialog) => dialog.accept());
+    await page.goto("/projects/team-lyon/backlogs/backlog");
+    const big = page.locator('[data-test-selector="planniq-product-backlog"] [data-test-selector="planniq-backlog-row"]', { hasText: "Link Nextcloud project folders on rollout" });
+    await big.getByRole("button", { name: /^Split into/ }).click();
+    await expect(page.getByText(/Split into \d stories\./).first()).toBeVisible();
+    await expect(page.locator('[data-test-selector="planniq-product-backlog"]')).toContainText("Link Nextcloud project folders on rollout, part 1 of 2");
+  });
+
   test("Sprints: sprint by sprint with goal met, carry-over and the retrospective action", async ({ page }) => {
     await page.goto("/projects/team-lyon/backlogs/sprints");
     await expect(page.locator('[data-test-selector="planniq-current-sprint"]')).toContainText("Sprint 21, now");
