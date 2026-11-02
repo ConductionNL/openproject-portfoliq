@@ -67,6 +67,7 @@ module OpenProject
             seed_work_items(organisation, report)
             seed_sprints(report) if organisation.to_s == "schleswig_holstein"
             seed_pi(report)
+            label_streams(report)
           end
           reset_sequence!
           report
@@ -189,6 +190,24 @@ module OpenProject
             end
             report << "PI of #{project.name}: #{pis.map(&:name).join(', ')} with #{made.size} features"
           end
+        end
+
+        # The value stream of each train, from the label its note names (change value-streams). A train with a label
+        # keeps it. Needs Rails.
+        def label_streams(report)
+          settings = ValueStreams.seed!
+          field = ::ProjectCustomField.find(settings["stream_field"])
+          options = field.custom_options.pluck(:value, :id).to_h
+          made = 0
+          ::Project.where.not(status_explanation: [nil, ""]).find_each do |project|
+            label = ValueStreams.from_note(project.status_explanation)
+            next if label.nil? || ValueStreams.project_values([project.id], settings)[project.id]
+
+            option = options[label] || field.custom_options.create!(value: label, position: options.size + 1).id
+            ::CustomValue.create!(customized: project, custom_field_id: field.id, value: option.to_s)
+            made += 1
+          end
+          report << "value streams: #{made} trains labelled"
         end
 
         private

@@ -8,6 +8,8 @@
     <div>
       <span class="planniq-overview__kind"><%= OpenProject::Planniq::ProjectRows.label(d[:kind]) %><% if d[:pi] %> · <%= d[:pi].name %><%= " · #{t("planniq.pi.iteration", name: d[:iteration])}" if d[:iteration] %><% end %></span>
       <h1 class="planniq-overview__title"><%= @project.name %></h1>
+      <% if d[:stream] %><%= link_to t("planniq.streams.badge", label: d[:stream]), planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(d[:stream])),
+                                     class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" } %><% end %>
     </div>
     <div class="planniq-agile__actions">
       <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button -primary" %>

@@ -1,0 +1,95 @@
+<%# A value stream's page as OpValueStream and its label views draw it (change value-streams): the portfolio filtered
+    on the label, with the badge Value stream · <label>; its tabs are the portfolio's work items, boards, backlogs and
+    roadmaps filtered the same way, each saying so in its intro. %>
+<% d = @stream %>
+<% s = d[:stream] %>
+<% html_title s[:label], t("planniq.streams.title") %>
+<div class="planniq-overview planniq-stream" data-test-selector="planniq-stream">
+  <header class="planniq-overview__head">
+    <div>
+      <span class="planniq-overview__kind">
+        <%= d[:portfolio] ? link_to(d[:portfolio].name, project_path(d[:portfolio])) : t("planniq.portfolios.title") %> /
+        <%= link_to t("planniq.streams.title"), planniq_value_streams_path %>
+      </span>
+      <h1 class="planniq-overview__title"><%= s[:label] %></h1>
+      <span class="planniq-chip planniq-stream__badge" data-test-selector="planniq-stream-badge"><%= t("planniq.streams.badge", label: s[:label]) %></span>
+    </div>
+  </header>
+  <nav class="planniq-tabs" aria-label="<%= s[:label] %>" data-test-selector="planniq-stream-tabs">
+    <% OpenProject::Planniq::ValueStreams::TABS.each do |tab| %>
+      <%= link_to t("planniq.streams.tabs.#{tab}"), planniq_value_stream_path(s[:key], tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <p class="planniq-overview__explanation" data-test-selector="planniq-stream-intro"><%= t("planniq.streams.intros.#{d[:tab]}", label: s[:label], portfolio: d[:portfolio]&.name || t("planniq.portfolios.portfolio")) %></p>
+
+  <% case d[:tab] %>
+  <% when "overview" %>
+    <section class="planniq-card" data-test-selector="planniq-stream-trains">
+      <h2 class="planniq-card__title"><%= t("planniq.pi.release_trains") %> <span class="planniq-tabs__count"><%= d[:trains].length %></span></h2>
+      <table class="planniq-subprojects">
+        <thead><tr><th><%= t("planniq.projects.columns.name") %></th><th><%= t("planniq.pi.teams") %></th><th><%= t("planniq.agile.sprint") %></th><th>PI</th></tr></thead>
+        <tbody>
+          <% d[:trains].each do |c| %>
+            <tr><td><%= link_to c[:team].name, project_path(c[:team]) %> · <%= link_to t("planniq.pi.planner"), planniq_pi_path(c[:team]) %></td>
+              <td><%= OpenProject::Planniq::PiPages.teams(c[:team]).map(&:name).join(", ").presence || "–" %></td>
+              <td><%= c[:sprint]&.name || "–" %></td><td><%= c[:pi]&.name || "–" %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+    <div class="planniq-cards">
+      <section class="planniq-card" data-test-selector="planniq-stream-goals">
+        <h2 class="planniq-card__title"><%= t("planniq.portfolios.tabs.goals") %></h2>
+        <% if d[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.no_goals") %></p><% else %><%= render "planniq/portfolios/goals", list: d[:goals] %><% end %>
+      </section>
+      <section class="planniq-card" data-test-selector="planniq-stream-epics">
+        <h2 class="planniq-card__title"><%= t("planniq.streams.epics") %> <span class="planniq-tabs__count"><%= d[:epics].length %></span></h2>
+        <% if d[:epics].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
+          <ul class="planniq-list"><% d[:epics].each do |wp| %><li class="planniq-home__row"><span><%= link_to wp.subject, work_package_path(wp) %> <span class="planniq-list__meta"><%= wp.project&.name %></span></span><%= planniq_status_pill(wp.status&.name) %></li><% end %></ul>
+        <% end %>
+      </section>
+      <section class="planniq-card" data-test-selector="planniq-stream-teams">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.teams") %> <span class="planniq-tabs__count"><%= d[:teams].length %></span></h2>
+        <ul class="planniq-list"><% d[:teams].each do |team| %><li><%= link_to team.name, project_path(team) %></li><% end %></ul>
+      </section>
+    </div>
+  <% when "work_items" %>
+    <section class="planniq-card" data-test-selector="planniq-stream-work">
+      <% d[:work].each do |type, items| %>
+        <h2 class="planniq-activity__day"><%= type %> · <%= items.length %></h2>
+        <ul class="planniq-list">
+          <% items.each do |wp| %><li class="planniq-home__row"><span><%= link_to wp.subject, work_package_path(wp) %> <span class="planniq-list__meta">#<%= wp.id %> · <%= wp.project&.name %><%= " · #{wp.parent.subject}" if wp.parent %></span></span><%= planniq_status_pill(wp.status&.name) %></li><% end %>
+        </ul>
+      <% end %>
+      <% if d[:work].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% end %>
+    </section>
+  <% when "boards" %>
+    <section class="planniq-card" data-test-selector="planniq-stream-board">
+      <%= render "planniq/boards/board", cards: d[:cards].reject(&:closed),
+                 board: { lanes: "project", statuses: OpenProject::Planniq::AgilePages.status_order, limits: OpenProject::Planniq::AgilePages.wip_limits,
+                          status_ids: OpenProject::Planniq::AgilePages.status_ids, show_project: true } %>
+    </section>
+  <% when "backlogs" %>
+    <section class="planniq-card" data-test-selector="planniq-stream-backlog">
+      <% if d[:backlog].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.agile.rank") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.pi.team") %></th><th><%= t("planniq.agile.points_head") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+          <tbody><% d[:backlog].each_with_index do |wp, i| %><tr><td class="planniq-backlog__rank"><%= i + 1 %></td><td><%= planniq_type_label(wp.type&.name) %> <%= link_to wp.subject, work_package_path(wp) %></td><td><%= wp.project&.name %></td><td><%= wp.story_points || "–" %></td><td><%= planniq_status_pill(wp.status&.name) %></td></tr><% end %></tbody>
+        </table>
+      <% end %>
+    </section>
+  <% when "roadmaps" %>
+    <% if d[:roadmap].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_pi") %></p><% end %>
+    <% d[:roadmap].each do |r| %>
+      <section class="planniq-card" data-test-selector="planniq-stream-roadmap">
+        <h2 class="planniq-card__title"><%= r[:train].name %> · <%= r[:pi].name %></h2>
+        <div class="planniq-pi__grid" style="--planniq-columns: <%= r[:iterations].length - 1 %>">
+          <% r[:iterations].each do |it| %><span class="planniq-pi__head"><strong><%= it[:name] %></strong><span class="planniq-list__meta"><%= planniq_date_range(it[:start], it[:finish]) %></span></span><% end %>
+          <% r[:iterations].each do |it| %>
+            <div class="planniq-pi__cell"><% it[:items].each do |wp| %><%= link_to wp.subject, work_package_path(wp), class: "planniq-pi__item planniq-type--#{wp.type&.name.to_s.parameterize}" %><% end %></div>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+</div>
