@@ -193,6 +193,8 @@ module OpenProject
         end
 
         def make_work_item(project, item, made)
+          # A portfolio's goals live in the portfolio project, which OpenProject makes without work packages.
+          project.enabled_module_names = project.enabled_module_names | ["work_package_tracking"] unless project.module_enabled?(:work_package_tracking)
           type = work_type(item["type"])
           link = ::Project.reflect_on_association(:project_types).klass
           link.find_or_create_by!(project_id: project.id, type_id: type.id)
@@ -268,6 +270,8 @@ module OpenProject
           Attributes.assign(project, :way, row["way"], settings) if row["way"]
           project.status_code = row["status"] if ::Project.status_codes.key?(row["status"].to_s)
           project.status_explanation = explanation(row["note"]) if row["note"].present?
+          # A portfolio's purpose, as its page shows it (change portfolios).
+          project.description = row["purpose"] if row["purpose"].present?
           lead = person(row["lead"] || row["owner"])
           project.custom_field_values = { settings["lead_field"] => lead.id.to_s } if lead && settings["lead_field"]
           project.custom_field_values = { dg.id => dg_option(dg, row["dg"]).to_s } if dg && row["dg"]

@@ -1,0 +1,91 @@
+<%# Planniq's Portfolios page as OpPortfolios and OpEcPortfolios draw it (change portfolios): the tabs All, Strategic
+    goals, Portfolio kanban, Release trains and Programs; All is the portfolio backlog grouped by portfolio, with
+    owner, ways of working, budget bar, status and goals, items folded over their trains and projects. %>
+<% d = @portfolios %>
+<% html_title t("planniq.portfolios.title") %>
+<div class="planniq-agile" data-test-selector="planniq-portfolios">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.portfolios.title") %></h1>
+    <div class="planniq-agile__actions">
+      <%= link_to t("planniq.portfolios.export"), planniq_projects_export_path, class: "button" %>
+      <%= link_to t("planniq.portfolios.new_item"), planniq_new_project_path, class: "button -primary" %>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.portfolios.intro") %></p>
+  <% counts = { "all" => d[:rows].length, "goals" => d[:goal_count], "kanban" => nil,
+                "trains" => d[:trains].length, "programs" => d[:programs].length } %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.portfolios.title") %>" data-test-selector="planniq-portfolio-tabs">
+    <% OpenProject::Planniq::PortfoliosPage::TABS.each do |tab| %>
+      <%= link_to planniq_portfolios_path(tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) do %>
+        <%= t("planniq.portfolios.tabs.#{tab}") %><% if counts[tab] %> <span class="planniq-tabs__count"><%= counts[tab] %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+  <% if d[:requests].any? %>
+    <p class="planniq-timelines__scenario" data-test-selector="planniq-portfolio-requests">
+      <strong><%= t("planniq.portfolios.requests", count: d[:requests].length) %></strong>
+      <%= d[:requests].map { |r| r[:name] }.to_sentence %> ·
+      <%= link_to t("planniq.portfolios.see_requests"), projects_path %>
+    </p>
+  <% end %>
+
+  <% case d[:tab] %>
+  <% when "all" %>
+    <% if d[:rows].empty? %>
+      <p class="planniq-card__empty"><%= t("planniq.portfolios.none") %></p>
+    <% elsif defined?(Thematiq::Components::ListTableComponent) %>
+      <%= render(Thematiq::Components::ListTableComponent.new(
+            id: "planniq-portfolio-backlog", label: t("planniq.portfolios.backlog"), columns: planniq_backlog_columns,
+            rows: planniq_backlog_rows(d[:rows], @planniq_leads), groups: planniq_table_groups(d[:groups]), folded: d[:folded])) %>
+    <% else %>
+      <table id="planniq-portfolio-backlog" class="planniq-subprojects">
+        <tbody><% planniq_backlog_rows(d[:rows], @planniq_leads).each do |row| %>
+          <tr><td>#<%= row[:id] %></td><td><%= link_to row[:name], row[:href] %></td><% planniq_backlog_columns.drop(1).each do |c| %><td><%= row[:cells][c[:key]] %></td><% end %></tr>
+        <% end %></tbody>
+      </table>
+    <% end %>
+    <% if d[:by_dg] %>
+      <section class="planniq-card" data-test-selector="planniq-portfolios-by-dg">
+        <h2 class="planniq-card__title"><%= t("planniq.portfolios.by_dg") %></h2>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.home.dg") %></th><th><%= t("planniq.portfolios.tabs.all") %></th></tr></thead>
+          <tbody><% d[:by_dg].each do |dg, names| %><tr><td><%= dg || t("planniq.agile.not_set") %></td>
+            <td><%= safe_join(names.map { |n| link_to(n, project_path(d[:groups][n][:identifier])) }, ", ") %></td></tr><% end %></tbody>
+        </table>
+      </section>
+    <% end %>
+  <% when "goals" %>
+    <% d[:groups].each do |name, group| %>
+      <section class="planniq-card" data-test-selector="planniq-portfolio-goals">
+        <h2 class="planniq-card__title"><%= link_to name, project_path(group[:identifier]) %></h2>
+        <% list = d[:goals][name] || [] %>
+        <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.no_goals") %></p><% else %>
+          <%= render "planniq/portfolios/goals", list: %>
+        <% end %>
+      </section>
+    <% end %>
+  <% when "kanban" %>
+    <section class="planniq-card"><p class="planniq-card__empty" data-test-selector="planniq-portfolio-kanban"><%= t("planniq.portfolios.kanban_later") %></p></section>
+  <% when "trains", "programs" %>
+    <% list = d[:tab] == "trains" ? d[:trains] : d[:programs] %>
+    <% children = d[:rows].group_by { |r| r[:group] } %>
+    <section class="planniq-card" data-test-selector="planniq-portfolio-<%= d[:tab] %>">
+      <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.none") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.projects.columns.name") %></th><th><%= t("planniq.portfolios.portfolio") %></th>
+            <th><%= t(d[:tab] == "trains" ? "planniq.portfolios.rte" : "planniq.portfolios.owner") %></th><th><%= t(d[:tab] == "trains" ? "planniq.portfolios.teams" : "planniq.portfolios.projects") %></th>
+            <th><%= t("planniq.projects.columns.status") %></th><th><%= t("planniq.projects.columns.progress") %></th><th><%= t("planniq.portfolios.budget") %></th></tr></thead>
+          <tbody>
+            <% list.each do |row| %>
+              <% i = children[row[:group]].index(row) %>
+              <% under = children[row[:group]].drop(i + 1).take_while { |r| r[:level] > row[:level] }.count { |r| r[:level] == row[:level] + 1 } %>
+              <tr><td>#<%= row[:id] %></td><td><%= link_to row[:name], project_path(row[:identifier]) %><br><span class="planniq-list__meta"><%= row[:note] %></span></td>
+                <td><%= row[:group] %></td><td><%= row[:lead_name] || "–" %></td><td><%= under %></td>
+                <td><%= planniq_status_cell(row) %></td><td><%= planniq_progress_cell(row) %></td><td><%= planniq_money_cell(row[:money]) %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </section>
+  <% end %>
+</div>

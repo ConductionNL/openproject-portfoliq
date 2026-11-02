@@ -1,0 +1,160 @@
+# frozen_string_literal: true
+
+require "date"
+
+module OpenProject
+  module Planniq
+    # Planniq's Portfolios page and a portfolio's own page (change portfolios, ADRs 0014, 0017, 0028, 0037;
+    # OpPortfolios, OpPortfolioPage*, OpEcPortfolios, OpEcDc). The rows are Projects' rows, so groups, IDs and
+    # hierarchy match Projects; planniq adds the budget of OpenProject's Budgets module, the ways of working an item
+    # holds, its goals and, for a portfolio, its decisions. OpenProject's own portfolio list needs the Enterprise
+    # token, so the page has its own address. Needs Rails, apart from the plain helpers at the top.
+    module PortfoliosPage
+      TABS = %w[all goals kanban trains programs].freeze
+      TRAINS = %i[solution_train release_train].freeze
+      GOAL = "Goal"
+      KEY_RESULT = "Key result"
+      DECISION_TYPES = ["Decision", "Change request", "Sprint change", "Request"].freeze
+
+      class << self
+        # The ways of working under each row: its own and those of everything below it, in the order first seen.
+        # rows in tree order with :level and :way. Plain Ruby.
+        def ways_below(rows)
+          rows.each_with_index.to_h do |row, i|
+            below = rows.drop(i + 1).take_while { |r| r[:group] == row[:group] && r[:level] > row[:level] }
+            [row[:id], ([row[:way]] + below.map { |r| r[:way] }).compact.uniq]
+          end
+        end
+
+        # Row keys of the items that have rows under them: the backlog starts with them folded. Plain Ruby.
+        def folded(rows)
+          rows.each_cons(2).filter_map { |a, b| "r-#{a[:id]}" if b[:level] > a[:level] && a[:level].zero? }
+        end
+
+        # { spent:, budget:, share: } of a project's budgets and those under it, or nil without any. Plain Ruby
+        # over { project_id => [budget, spent] }.
+        def money(ids, by_project)
+          pairs = ids.filter_map { |id| by_project[id] }
+          return nil if pairs.empty?
+
+          budget = pairs.sum { |b, _| b.to_f }
+          spent = pairs.sum { |_, s| s.to_f }
+          { budget:, spent:, share: budget.positive? ? (spent / budget * 100).round : 0 }
+        end
+
+        def load(user:, tab:)
+          built = ProjectRows.build(ProjectRows.load(user:, archived: false))
+          groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
+          rows = built[:rows].select { |row| groups.key?(row[:group]) }
+          descendants = descendants_of(rows)
+          budgets = budgets_by_project(rows.map { |r| r[:id] } + groups.values.map { |g| g[:id] })
+          goals = goals_of(user, groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] })
+          ways = ways_below(rows)
+          rows = rows.map do |row|
+            ids = [row[:id]] + descendants[row[:id]].to_a
+            row.merge(ways: ways[row[:id]], money: money(ids, budgets), goals: ids.sum { |id| goals[id].to_a.length })
+          end
+          {
+            tab:, groups:, rows:, folded: folded(rows), goal_count: groups.values.sum { |g| goals[g[:id]].to_a.length },
+            requests: built[:rows].select { |row| row[:status_key] == :requested },
+            goals: tab == "goals" ? goal_tree(user, groups) : nil,
+            trains: rows.select { |row| TRAINS.include?(row[:kind]) },
+            programs: rows.select { |row| row[:kind] == :program },
+            by_dg: dg_groups(rows, groups)
+          }
+        end
+
+        # A portfolio's own page: purpose, owner, ways of working, budget, goals, items and its board's decisions.
+        def portfolio(project, user)
+          rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| row[:group] == project.name }
+          descendants = descendants_of(rows)
+          ids = rows.map { |r| r[:id] }
+          budgets = budgets_by_project(ids + [project.id])
+          milestones = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { is_milestone: true })
+                                    .where(due_date: Date.today..).order(:due_date).pluck(:project_id, :subject, :due_date)
+                                    .group_by(&:first)
+          items = rows.select { |row| row[:level].zero? }.map do |row|
+            under = [row[:id]] + descendants[row[:id]].to_a
+            next_milestone = under.filter_map { |id| milestones[id]&.first }.min_by(&:last)
+            row.merge(money: money(under, budgets), next: next_milestone && { subject: next_milestone[1], due: next_milestone[2] })
+          end
+          settings = Attributes.read
+          lead = Attributes.lead_id(project, settings)
+          {
+            project:, lead: lead && ::User.find_by(id: lead), status: project.status_code,
+            ways: rows.filter_map { |r| r[:way] }.tally.sort_by { |_, n| -n },
+            money: money([project.id] + ids, budgets), items:, item_count: rows.length,
+            goals: goal_tree(user, { project.name => { id: project.id } })[project.name] || [],
+            decisions: decisions(user, [project.id] + ids, rows)
+          }
+        end
+
+        private
+
+        # { project_id => [ids of every row under it] } from rows in tree order.
+        def descendants_of(rows)
+          rows.each_with_index.to_h do |row, i|
+            [row[:id], rows.drop(i + 1).take_while { |r| r[:group] == row[:group] && r[:level] > row[:level] }.map { |r| r[:id] }]
+          end
+        end
+
+        def budgets_by_project(ids)
+          return {} unless defined?(::Budget)
+
+          ::Budget.where(project_id: ids).to_a.group_by(&:project_id).transform_values do |list|
+            [list.sum { |b| b.budget.to_f }, list.sum { |b| b.spent.to_f }]
+          end
+        rescue StandardError => e
+          Rails.logger.warn("[openproject-planniq] Portfolio budgets: #{e.class}: #{e.message}")
+          {}
+        end
+
+        def goals_of(user, ids)
+          ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: GOAL }).pluck(:project_id, :id)
+                       .group_by(&:first)
+        end
+
+        # { portfolio name => [{ goal:, results: [work packages], by: [project names] }] }: the goals in a portfolio's
+        # project with their key results, and the projects whose work sits under them.
+        def goal_tree(user, groups)
+          ids = groups.values.map { |g| g[:id] }.compact
+          goals = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: GOAL }).includes(:status, :assigned_to).to_a
+          results = ::WorkPackage.visible(user).where(parent_id: goals.map(&:id)).includes(:status, :project).to_a.group_by(&:parent_id)
+          below = ::WorkPackage.visible(user).where(parent_id: results.values.flatten.map(&:id)).includes(:project).to_a.group_by(&:parent_id)
+          names = groups.to_h { |name, g| [g[:id], name] }
+          goals.group_by { |g| names[g.project_id] }.transform_values do |list|
+            list.map do |goal|
+              krs = results[goal.id] || []
+              by = (krs + krs.flat_map { |kr| below[kr.id] || [] }).map { |wp| wp.project&.name }.compact.uniq - [goal.project&.name]
+              { goal:, results: krs, by: }
+            end
+          end
+        end
+
+        # Open requests and decisions waiting in the portfolio: work items of the decision types, and requested
+        # projects.
+        def decisions(user, ids, rows)
+          items = ::WorkPackage.visible(user).where(project_id: ids).joins(:type, :status)
+                               .where(types: { name: DECISION_TYPES }, statuses: { is_closed: false })
+                               .includes(:type, :project, :status).order(:due_date).limit(10).to_a
+          { items:, requests: rows.select { |row| row[:status_key] == :requested } }
+        end
+
+        # The portfolios grouped by the DG that owns them (OpEcPortfolios), when the DG attribute exists:
+        # [[dg, [portfolio group names]]], else nil.
+        def dg_groups(_rows, groups)
+          field = ::ProjectCustomField.find_by(name: Demo::DG_FIELD)
+          return nil unless field
+
+          options = field.custom_options.pluck(:id, :value).to_h
+          values = ::CustomValue.where(customized_type: "Project", customized_id: groups.values.map { |g| g[:id] }, custom_field_id: field.id)
+                                .pluck(:customized_id, :value).to_h
+          list = groups.group_by { |_, g| options[values[g[:id]].to_i] || values[g[:id]].presence }
+          return nil if list.keys.compact.empty?
+
+          list.map { |dg, pairs| [dg, pairs.map(&:first)] }.sort_by { |dg, _| dg.to_s }
+        end
+      end
+    end
+  end
+end

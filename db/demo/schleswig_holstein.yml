@@ -2,10 +2,10 @@
 # Read by rake planniq:demo. IDs are the twin's; a portfolio is OpenProject's workspace type portfolio.
 organisation: "Schleswig-Holstein"
 portfolios:
-  - { id: 2, name: "Customer rollouts", owner: "Olivia Brandt", dg: null }
-  - { id: 3, name: "Product", owner: "Tom Achterberg", dg: null }
-  - { id: 1, name: "Digital Schleswig-Holstein", owner: "Anke Petersen", dg: null }
-  - { id: 4, name: "Internal", owner: "Henrik Vogel", dg: null }
+  - { id: 2, name: "Customer rollouts", owner: "Olivia Brandt", dg: null, purpose: "The projects Northwind Projects runs for its customers: each rollout is a temporary project with an end, delivered by a Scrum team or in phases." }
+  - { id: 3, name: "Product", owner: "Tom Achterberg", dg: null, purpose: "The OpenProject product itself: what Team Core builds and releases, funded through the Workplace ART from the lean budget of Digital Schleswig-Holstein." }
+  - { id: 1, name: "Digital Schleswig-Holstein", owner: "Anke Petersen", dg: null, purpose: "The digital strategy of the state, as funded work: agile trains funded per PI from one lean budget with a guardrail per value stream, and classic programs and projects funded per stage, side by side." }
+  - { id: 4, name: "Internal", owner: "Henrik Vogel", dg: null, purpose: "The work Northwind Projects does for itself, such as training its project leads." }
 projects:
   - { id: 41, name: "Northwind rollout Lyon", parent: 2, level: "project", way: "pm2agile", dg: null, lead: "Olivia Brandt", role: "Project manager", status: "on_track", progress: 62, finish: "2026-11-02", note: "6 members · delivered by Team Lyon · phase 2 goes live on 2 November" }
   - { id: 42, name: "Netzausbau Nord", parent: 2, level: "project", way: "hybrid", dg: null, lead: "Jana Köhler", role: "Project manager", status: "at_risk", progress: 35, finish: "2026-10-30", note: "8 members · phase 1 report due 30 October" }

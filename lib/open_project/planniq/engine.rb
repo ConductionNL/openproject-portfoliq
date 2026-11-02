@@ -17,6 +17,9 @@ module OpenProject
         # The global Timelines page (change timelines).
         menu :global_menu, :planniq_timelines, { controller: "/planniq/timelines", action: :index },
              caption: :"planniq.timelines.title", after: :projects, icon: "op-view-timeline"
+        # Planniq's Portfolios page (change portfolios).
+        menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
+             caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
       end
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails
@@ -38,6 +41,7 @@ module OpenProject
         require "open_project/planniq/home_page"
         require "open_project/planniq/timeline"
         require "open_project/planniq/timelines_page"
+        require "open_project/planniq/portfolios_page"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)

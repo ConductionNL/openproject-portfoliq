@@ -23,5 +23,7 @@ Rails.application.routes.draw do
   get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
   post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios
   delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
+  # Planniq's Portfolios page (change portfolios); OpenProject's own list stays at /portfolios.
+  get "planniq/portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
   get "planniq/projects/export", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
 end

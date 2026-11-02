@@ -30,6 +30,7 @@ module OpenProject
         controller.include(ControllerCallbacks)
         controller.helper(::Planniq::ProjectsHelper)
         controller.helper(::Planniq::AgileHelper)
+        controller.helper(::Planniq::PortfoliosHelper)
       end
 
       # Everything the page shows, from OpenProject. Needs Rails.
@@ -80,6 +81,12 @@ module OpenProject
           if Attributes.kind_of(@project) == :scrum_team && defined?(AgilePages)
             @planniq_team = AgilePages.team(@project, User.current)
             return render("planniq/teams/show", layout: "base")
+          end
+
+          # A portfolio opens on its own page (change portfolios).
+          if @project.workspace_type.to_s == "portfolio" && defined?(PortfoliosPage)
+            @planniq_portfolio = PortfoliosPage.portfolio(@project, User.current)
+            return render("planniq/portfolios/show", layout: "base")
           end
 
           way = Attributes.value_key(@project, :way)
