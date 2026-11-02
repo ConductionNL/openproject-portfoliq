@@ -1,0 +1,5 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_meetings") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |m| %><li><%= link_to m.title, meeting_path(m) %> <span class="planniq-list__meta"><%= format_time(m.start_time) %> · <%= m.project&.name %></span></li><% end %>
+</ul>
+<% end %>

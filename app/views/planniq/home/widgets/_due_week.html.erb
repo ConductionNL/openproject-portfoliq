@@ -1,0 +1,10 @@
+<ol class="planniq-home__days">
+  <% d[:days].each do |day, items| %>
+    <li class="planniq-home__day <%= "planniq-home__day--today" if day == Date.today %>">
+      <span class="planniq-home__date"><%= l(day, format: "%a %-d") %></span>
+      <% if items.empty? %><span class="planniq-list__meta">–</span><% else %>
+        <ul class="planniq-list"><% items.each do |wp| %><li><%= planniq_wp_line(wp) %></li><% end %></ul>
+      <% end %>
+    </li>
+  <% end %>
+</ol>

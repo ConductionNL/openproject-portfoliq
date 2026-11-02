@@ -1,0 +1,9 @@
+<% d[:days].each do |day, meetings, work| %>
+  <h3 class="planniq-activity__day"><%= day == Date.today ? t("planniq.overview.today") : t("planniq.home.tomorrow") %></h3>
+  <% if meetings.empty? && work.empty? %><p class="planniq-list__meta"><%= t("planniq.home.nothing_planned") %></p><% else %>
+    <ul class="planniq-list">
+      <% meetings.each do |m| %><li><span class="planniq-list__meta"><%= format_time(m.start_time, include_date: false) %></span> <%= link_to m.title, meeting_path(m) %></li><% end %>
+      <% work.each do |wp| %><li><%= planniq_wp_line(wp) %></li><% end %>
+    </ul>
+  <% end %>
+<% end %>
