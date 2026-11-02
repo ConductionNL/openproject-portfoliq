@@ -68,6 +68,7 @@ module OpenProject
             seed_sprints(report) if organisation.to_s == "schleswig_holstein"
             seed_pi(report)
             label_streams(report)
+            seed_goals(report)
           end
           reset_sequence!
           report
@@ -208,6 +209,45 @@ module OpenProject
             made += 1
           end
           report << "value streams: #{made} trains labelled"
+        end
+
+        # The strategic goals of the twin (db/demo/goals.yml, change goals): each goal in its portfolio's project with
+        # owner and horizon, its key results with their measure, the projects and value streams that move it, and
+        # the latest check-in. A goal that exists is completed, nothing is changed that is set. Needs Rails.
+        def seed_goals(report)
+          settings = GoalsPage.seed!
+          streams = defined?(ValueStreams) ? ValueStreams.project_values(::Project.ids) : {}
+          made = 0
+          YAML.safe_load_file(File.join(ROOT, "goals.yml"))["goals"].each do |row|
+            portfolio = ::Project.find_by(identifier: identifier(row["portfolio"])) || next
+            portfolio.enabled_module_names = portfolio.enabled_module_names | ["work_package_tracking"]
+            goal = portfolio.work_packages.joins(:type).find_by(subject: row["subject"], types: { name: Goals::GOAL }) ||
+                   sprint_item(portfolio, nil, { "subject" => row["subject"], "type" => Goals::GOAL, "status" => "In development", "assignee" => row["owner"] })
+            goal.update_columns(start_date: Date.parse(row["horizon"].first), due_date: Date.parse(row["horizon"].last))
+            row["results"].each do |kr_row|
+              kr = ::WorkPackage.joins(:type).find_by(subject: kr_row["subject"], types: { name: Goals::KEY_RESULT }) ||
+                   sprint_item(portfolio, nil, { "subject" => kr_row["subject"], "type" => Goals::KEY_RESULT, "status" => "In development", "assignee" => row["owner"] })
+              kr.update_columns(parent_id: goal.id) if kr.parent_id != goal.id
+              values = { settings["kr_start_field"] => kr_row["start"], settings["kr_current_field"] => kr_row["current"],
+                         settings["kr_target_field"] => kr_row["target"], settings["kr_unit_field"] => kr_row["unit"] }
+              values.each do |field, value|
+                next if value.nil? || ::CustomValue.exists?(customized: kr, custom_field_id: field)
+
+                ::CustomValue.create!(customized: kr, custom_field_id: field, value: value.to_s)
+              end
+            end
+            (row["links"] || []).each do |name|
+              projects = [::Project.find_by(identifier: identifier(name))].compact
+              projects = ::Project.where(id: streams.select { |_, label| label == name }.keys).to_a if projects.empty?
+              projects.each { |p| ::Planniq::GoalLink.find_or_create_by!(work_package: goal, project: p) }
+            end
+            ::Planniq::GoalLink.find_or_create_by!(work_package: goal, project: portfolio) { |l| l.role = "leads" }
+            if (ci = row["check_in"]) && !::Planniq::CheckIn.exists?(work_package: goal)
+              ::Planniq::CheckIn.create!(work_package: goal, user: person(ci["by"]), date: Date.parse(ci["date"]), status: row["status"], text: ci["text"])
+            end
+            made += 1
+          end
+          report << "goals: #{made} with their key results"
         end
 
         private
