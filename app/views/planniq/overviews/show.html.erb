@@ -12,13 +12,15 @@
   <% end %>
 
   <% if o[:phases].any? %>
-    <section class="planniq-frame" aria-label="<%= t("planniq.overview.phases") %>" data-test-selector="planniq-phases">
-      <h2 class="planniq-card__title"><%= o[:way] && %i[waterfall hybrid].include?(o[:way].key) ? t("planniq.overview.stages") : t("planniq.overview.phases") %></h2>
-      <ol class="planniq-frame__phases">
+    <section class="planniq-card" aria-label="<%= t("planniq.overview.phases") %>" data-test-selector="planniq-phases">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= o[:way] && %i[waterfall hybrid].include?(o[:way].key) ? t("planniq.overview.stages") : t("planniq.overview.phases") %>
+        <% if o[:way] %><span class="planniq-chip"><%= o[:way].label %></span><% end %></h2></div>
+      <ol class="planniq-frame__phases planniq-overview__phases">
         <% o[:phases].each do |phase| %>
           <% state = if phase == o[:current] then "current" elsif phase[:finish] && phase[:finish] < Date.today then "done" else "later" end %>
           <li class="planniq-phase planniq-phase--<%= state %>" <%= "aria-current=step" if state == "current" %>>
-            <strong class="planniq-phase__name"><%= phase[:name] %></strong>
+            <span class="planniq-phase__title"><strong class="planniq-phase__name"><%= phase[:name] %></strong>
+              <span class="planniq-chip planniq-phase__state"><%= t("planniq.overview.phase_states.#{state}") %></span></span>
             <span class="planniq-phase__dates"><%= phase[:start] ? "#{format_date(phase[:start])} – #{format_date(phase[:finish])}" : t("planniq.overview.no_dates") %></span>
             <% if phase[:gate] %><span class="planniq-phase__gate"><%= t("planniq.overview.gate", name: phase[:gate]) %></span><% end %>
           </li>
@@ -27,57 +29,88 @@
     </section>
   <% end %>
 
-  <div class="planniq-cards">
-    <section class="planniq-card">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.description") %></h2>
-      <% if @project.description.present? %>
-        <div class="planniq-card__text"><%= format_text(@project.description) %></div>
-      <% else %>
-        <p class="planniq-card__empty"><%= t("planniq.overview.no_description") %></p>
-      <% end %>
-    </section>
-
-    <section class="planniq-card" data-test-selector="planniq-by-status">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.work_items", count: o[:open_count]) %></h2>
-      <% total = o[:by_status].sum { |_, count, _| count } %>
-      <ul class="planniq-bars">
-        <% o[:by_status].each do |status, count, closed| %>
-          <li class="planniq-bars__row">
-            <span class="planniq-bars__label"><%= status %></span>
-            <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-bars__fill--closed" if closed %>" style="width: <%= total.zero? ? 0 : (count * 100 / total) %>%"></span></span>
-            <span class="planniq-bars__count"><%= count %></span>
-          </li>
+  <div class="planniq-overview__columns">
+    <div class="planniq-overview__column">
+      <section class="planniq-card" data-test-selector="planniq-description">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.project_description") %></h2>
+          <% if User.current.allowed_in_project?(:edit_project, @project) %><%= link_to t("planniq.overview.edit"), project_settings_general_path(@project) %><% end %></div>
+        <% if @project.description.present? %>
+          <div class="planniq-card__text"><%= format_text(@project.description) %></div>
+        <% else %>
+          <p class="planniq-card__empty"><%= t("planniq.overview.no_description") %></p>
         <% end %>
-      </ul>
-      <%= link_to t("planniq.overview.all_work_items"), project_work_packages_path(@project) %>
-    </section>
+        <dl class="planniq-overview__facts">
+          <% if o[:status] %><dt><%= t("planniq.projects.columns.status") %></dt><dd><%= tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") %></dd><% end %>
+          <dt><%= t("planniq.overview.project_lead") %></dt><dd><%= o[:lead]&.name || "–" %></dd>
+          <dt><%= t("planniq.projects.columns.way") %></dt><dd><%= o[:way]&.label || "–" %></dd>
+          <% if (start = o[:phases].filter_map { |ph| ph[:start] }.min) %><dt><%= t("planniq.overview.started") %></dt><dd><%= format_date(start) %></dd><% end %>
+          <% if (finish = o[:phases].filter_map { |ph| ph[:finish] }.max) %><dt><%= t("planniq.overview.finishes") %></dt><dd><%= format_date(finish) %></dd><% end %>
+        </dl>
+      </section>
 
-    <section class="planniq-card" data-test-selector="planniq-members">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.members", count: o[:member_count]) %></h2>
-      <ul class="planniq-people">
-        <% o[:members].each do |member| %>
-          <li class="planniq-lead">
-            <%= avatar(member.principal, size: "default", hide_name: true, hover_card: { active: false }) %>
-            <span class="planniq-lead__text"><span class="planniq-lead__name"><%= member.principal.name %></span>
-              <span class="planniq-lead__role"><%= member.roles.map(&:name).join(", ") %></span></span>
-          </li>
+      <section class="planniq-card" data-test-selector="planniq-milestones">
+        <h2 class="planniq-card__title"><%= t("planniq.overview.upcoming_milestones") %></h2>
+        <% if o[:milestones].any? %>
+          <ul class="planniq-home__items">
+            <% o[:milestones].each do |wp| %>
+              <li class="planniq-home__item">
+                <% if wp.due_date %><span class="planniq-home__day-block"><span><%= l(wp.due_date, format: "%b").upcase %></span><strong><%= wp.due_date.day %></strong></span><% end %>
+                <span class="planniq-home__what"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
+                  <span class="planniq-list__meta"><%= wp.status&.name %></span></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p>
         <% end %>
-      </ul>
-      <%= link_to t("planniq.overview.all_members"), project_members_path(@project) %>
-    </section>
+      </section>
+    </div>
 
-    <section class="planniq-card" data-test-selector="planniq-milestones">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.milestones") %></h2>
-      <% if o[:milestones].any? %>
-        <ul class="planniq-list">
-          <% o[:milestones].each do |wp| %>
-            <li><%= link_to wp.subject, work_package_path(wp) %> <span class="planniq-list__meta"><%= wp.due_date ? format_date(wp.due_date) : t("planniq.overview.no_dates") %></span></li>
+    <div class="planniq-overview__column">
+      <section class="planniq-card" data-test-selector="planniq-by-status">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.work_items_title") %></h2>
+          <%= link_to t("planniq.overview.all"), project_work_packages_path(@project) %></div>
+        <% total = o[:by_status].sum { |_, count, _| count } %>
+        <p class="planniq-overview__open"><strong><%= o[:open_count] %></strong> <%= t("planniq.overview.open_of", total:) %></p>
+        <span class="planniq-overview__stack" role="img" aria-label="<%= o[:by_status].map { |st, n, _| "#{n} #{st}" }.join(", ") %>">
+          <% o[:by_status].each do |status, count, _| %><span class="planniq-status--<%= status.to_s.parameterize %>" style="flex-grow: <%= count %>"></span><% end %>
+        </span>
+        <ul class="planniq-overview__statuses">
+          <% o[:by_status].each do |status, count, _| %>
+            <li><span class="planniq-home__dot planniq-status--<%= status.to_s.parameterize %>" aria-hidden="true"></span><span><%= status %></span><span><%= count %></span></li>
           <% end %>
         </ul>
-      <% else %>
-        <p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p>
-      <% end %>
-    </section>
+      </section>
+  <section class="planniq-card" data-test-selector="planniq-activity">
+    <h2 class="planniq-card__title"><%= t("planniq.overview.activity") %></h2>
+    <% o[:activity].each do |day, entries| %>
+      <h3 class="planniq-activity__day"><%= day == Date.today ? t("planniq.overview.today") : format_date(day) %></h3>
+      <ul class="planniq-list">
+        <% entries.each do |entry| %>
+          <li><span class="planniq-chip planniq-chip--<%= entry[:kind] %>"><%= t("planniq.overview.kinds.#{entry[:kind]}") %></span>
+            <%= link_to entry[:subject].to_s, work_package_path(entry[:id]) %> <span class="planniq-list__meta"><%= entry[:user] %></span></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= link_to t("planniq.overview.all_activity"), project_activity_index_path(@project) %>
+  </section>
+    </div>
+
+    <div class="planniq-overview__column">
+      <section class="planniq-card" data-test-selector="planniq-members">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.members_title") %></h2>
+          <%= link_to t("planniq.overview.all_count", count: o[:member_count]), project_members_path(@project) %></div>
+        <ul class="planniq-people planniq-overview__members">
+          <% o[:members].each do |member| %>
+            <li class="planniq-lead">
+              <%= avatar(member.principal, size: "default", hide_name: true, hover_card: { active: false }) %>
+              <span class="planniq-lead__text"><span class="planniq-lead__name"><%= member.principal.name %></span>
+                <span class="planniq-lead__role"><%= member.roles.map(&:name).join(", ") %></span></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    </div>
   </div>
 
   <% if o[:children].any? %>
@@ -96,17 +129,4 @@
     </section>
   <% end %>
 
-  <section class="planniq-card" data-test-selector="planniq-activity">
-    <h2 class="planniq-card__title"><%= t("planniq.overview.activity") %></h2>
-    <% o[:activity].each do |day, entries| %>
-      <h3 class="planniq-activity__day"><%= day == Date.today ? t("planniq.overview.today") : format_date(day) %></h3>
-      <ul class="planniq-list">
-        <% entries.each do |entry| %>
-          <li><span class="planniq-chip planniq-chip--<%= entry[:kind] %>"><%= t("planniq.overview.kinds.#{entry[:kind]}") %></span>
-            <%= link_to entry[:subject].to_s, work_package_path(entry[:id]) %> <span class="planniq-list__meta"><%= entry[:user] %></span></li>
-        <% end %>
-      </ul>
-    <% end %>
-    <%= link_to t("planniq.overview.all_activity"), project_activity_index_path(@project) %>
-  </section>
 </div>

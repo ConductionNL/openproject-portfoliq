@@ -53,7 +53,8 @@ module OpenProject
           current: LifeCycle.current(phases), status: project.status_code, explanation: project.status_explanation,
           by_status: by_status(work.map { |wp| { status: wp.status&.name, closed: wp.status&.is_closed } }),
           open_count: work.count { |wp| !wp.status&.is_closed }, milestones: milestones.first(6), members: members.first(8),
-          member_count: members.length, children:, activity: by_day(activity(project, user))
+          member_count: members.length, children:, activity: by_day(activity(project, user)),
+          lead: (id = Attributes.lead_id(project, settings)) && ::User.find_by(id:)
         }
       end
 
