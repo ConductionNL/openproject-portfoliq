@@ -99,7 +99,8 @@ module OpenProject
             ways: rows.filter_map { |r| r[:way] }.tally.sort_by { |_, n| -n },
             money: money([project.id] + ids, budgets), items:, item_count: rows.length,
             goals: goal_tree(user, { project.name => { id: project.id } })[project.name] || [],
-            decisions: decisions(user, [project.id] + ids, rows)
+            decisions: decisions(user, [project.id] + ids, rows),
+            ways_page: project.wiki&.pages&.where("title LIKE ?", "#{OnboardingPages::WAYS}%")&.first&.slug
           }
         end
 

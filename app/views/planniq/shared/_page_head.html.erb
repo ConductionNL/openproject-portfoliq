@@ -9,7 +9,7 @@
   <% end %>
   <div class="planniq-head__row">
     <div class="planniq-head__name">
-      <h1 class="planniq-head__title planniq-overview__title"><%= title %></h1>
+      <h1 class="planniq-head__title planniq-overview__title"><% if number %><span class="planniq-head__number"><%= number %></span> <% end %><%= title %></h1>
       <% if kind && (label = OpenProject::Planniq::Hierarchy.label(kind)) %>
         <span class="planniq-chip planniq-chip--kind planniq-chip--<%= kind.to_s.dasherize %>"><%= label %></span>
       <% end %>

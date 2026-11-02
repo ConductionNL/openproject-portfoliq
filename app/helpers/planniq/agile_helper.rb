@@ -44,10 +44,10 @@ module Planniq
     # beside it, the actions on the right and the description under it. The actions come from the block.
     #   planniq_page_head(@project.name, kind: :scrum_team, chips: ["Long-lived"], description: text) { buttons }
     # crumbs: false leaves out the trail; a page outside a project has none.
-    def planniq_page_head(title, kind: nil, chips: [], description: nil, crumbs: true, test_selector: nil, &actions)
+    def planniq_page_head(title, kind: nil, chips: [], description: nil, crumbs: true, trail: nil, number: nil, test_selector: nil, &actions)
       render(partial: "planniq/shared/page_head",
-             locals: { title:, kind:, chips: Array(chips).compact_blank, description:, test_selector:,
-                       trail: crumbs && @project&.persisted? ? planniq_trail(@project, title) : [],
+             locals: { title:, kind:, chips: Array(chips).compact_blank, description:, test_selector:, number:,
+                       trail: trail || (crumbs && @project&.persisted? ? planniq_trail(@project, title) : []),
                        actions: actions ? capture(&actions) : nil })
     end
 

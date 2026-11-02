@@ -3,17 +3,14 @@
     owner, ways of working, budget bar, status and goals, items folded over their trains and projects. %>
 <% d = @portfolios %>
 <% html_title t("planniq.portfolios.title") %>
-<div class="planniq-agile" data-test-selector="planniq-portfolios">
-  <header class="planniq-agile__head">
-    <h1 class="planniq-overview__title"><%= t("planniq.portfolios.title") %></h1>
-    <div class="planniq-agile__actions">
-      <%= link_to t("planniq.intake.title"), planniq_intake_path, class: "button" %>
-      <%= link_to t("planniq.streams.title"), planniq_value_streams_path, class: "button" %>
-      <%= link_to t("planniq.portfolios.export"), planniq_projects_export_path, class: "button" %>
-      <%= link_to t("planniq.portfolios.new_item"), planniq_new_project_path, class: "button -primary" %>
-    </div>
-  </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.portfolios.intro") %></p>
+<div class="planniq-agile planniq-portfolios" data-test-selector="planniq-portfolios">
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.portfolios.title"), crumbs: false, chips: [sparkle], description: t("planniq.portfolios.intro")) do %>
+    <%= link_to t("planniq.intake.title"), planniq_intake_path, class: "button" %>
+    <%= link_to t("planniq.streams.title"), planniq_value_streams_path, class: "button" %>
+    <%= link_to t("planniq.portfolios.export"), planniq_projects_export_path, class: "button" %>
+    <%= link_to "+ #{t("planniq.portfolios.new_item")}", planniq_new_project_path, class: "button -primary" %>
+  <% end %>
   <% counts = { "all" => d[:rows].length, "goals" => d[:goal_count], "kanban" => nil,
                 "trains" => d[:trains].length, "programs" => d[:programs].length } %>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.portfolios.title") %>" data-test-selector="planniq-portfolio-tabs">
@@ -24,7 +21,7 @@
     <% end %>
   </nav>
   <% if d[:requests].any? %>
-    <p class="planniq-timelines__scenario" data-test-selector="planniq-portfolio-requests">
+    <p class="planniq-portfolios__requests" data-test-selector="planniq-portfolio-requests">
       <strong><%= t("planniq.portfolios.requests", count: d[:requests].length) %></strong>
       <%= d[:requests].map { |r| r[:name] }.to_sentence %> ·
       <%= link_to t("planniq.portfolios.see_requests"), projects_path %>
