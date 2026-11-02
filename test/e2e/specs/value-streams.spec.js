@@ -36,6 +36,21 @@ test.describe("Value streams", () => {
     await expect(page.locator("#main-menu a", { hasText: /^\s*Boards/ }).first()).toHaveAttribute("href", /\/projects\/digital-schleswig-holstein\/boards/);
   });
 
+  test("The label's views as the boards draw them: sections, a lane per train, the backlogs the SAFe way, a roadmap by PI", async ({ page }) => {
+    await page.goto("/planniq/value_streams/digital-workplace");
+    await expect(page.locator('[data-test-selector="planniq-stream-flow"]')).toBeVisible();
+    await expect(page.locator('[data-test-selector="planniq-stream-attributes"]')).toContainText("Digital Schleswig-Holstein");
+    await page.goto("/planniq/value_streams/digital-workplace?tab=work_items&kind=risks");
+    await expect(page.locator('[data-test-selector="planniq-stream-kinds"] [aria-current="page"]')).toContainText("Risks");
+    await expect(page.locator(".planniq-stream__section")).toHaveCount(1);
+    await page.goto("/planniq/value_streams/digital-workplace?tab=boards");
+    await expect(page.locator('[data-test-selector="planniq-lane"] .planniq-lane__title').first()).toHaveText("Workplace ART");
+    await page.goto("/planniq/value_streams/digital-workplace?tab=backlogs");
+    await expect(page.locator('[data-test-selector="planniq-stream-epic-backlog"]')).toContainText("Release 16.5");
+    await page.goto("/planniq/value_streams/digital-workplace?tab=roadmaps");
+    await expect(page.locator(".planniq-stream__road-head")).toContainText("PI 26.4");
+  });
+
   test("A train names its value stream on its page and on Projects", async ({ page }) => {
     await page.goto("/projects/corporate-services-art");
     await page.locator('[data-test-selector="planniq-train-stream"]').click();

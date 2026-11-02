@@ -22,9 +22,27 @@ module OpenProject
       PORTFOLIO_MODULES = %w[work_package_tracking board_view backlogs gantt budgets].freeze
       LABELLED_TYPES = %w[Epic Feature Capability Enabler].freeze
       WORK_TYPES = ["Goal", "Key result", "Epic", "Capability", "Feature", "Enabler", "Risk"].freeze
+      # The label's work items in the sections OpValueStreamWorkItems shows, with the filter pill of each.
+      SECTIONS = { "goals" => ["Goal", "Key result"], "epics" => %w[Epic Capability Feature Enabler], "risks" => ["Risk"] }.freeze
 
       class << self
         def key(label) = label.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+
+        # A label's flow over its trains (OpValueStream): the velocity of its teams added up, the business value its
+        # trains delivered of what they committed, and how many of its features are in progress.
+        # teams: [{ velocity: }], objectives: [{ committed:, planned:, actual: }], features: [{ started:, closed: }].
+        def flow(teams:, objectives:, features:)
+          { velocity: teams.filter_map { |t| t[:velocity] }.sum.round, predictability: Pi.predictability(objectives),
+            load: features.count { |f| f[:started] && !f[:closed] } }
+        end
+
+        # A train's progress in its PI: features done of the features planned in it, in percent; nil without any.
+        def progress(features)
+          features.empty? ? nil : 100 * features.count { |f| f[:closed] } / features.length
+        end
+
+        # The section of a work item's type, or nil.
+        def section_of(type) = SECTIONS.find { |_, types| types.include?(type.to_s) }&.first
 
         # The portfolio menu item a view of the label lights up.
         def menu_item(tab) = (MENU[tab.to_s] || MENU["overview"]).to_sym
@@ -87,11 +105,17 @@ module OpenProject
                    teams: trains.flat_map { |t| PiPages.teams(t) }.uniq, portfolio:, tab:,
                    goals: portfolio ? PortfoliosPage.send(:goal_tree, user, { portfolio.name => { id: portfolio.id } })[portfolio.name] || [] : [],
                    epics: labelled.select { |wp| wp.type&.name == "Epic" } }
+          data[:wsjf] = wsjf(labelled.map(&:id))
+          data[:train_of] = trains.flat_map { |t| PiPages.send(:scope_ids, t).map { |id| [id, t] } }.to_h
           case tab
+          when "overview" then data.merge!(overview(user, stream, trains, portfolio, labelled))
           when "work_items" then data[:work] = work_items(user, scope, labelled, portfolio)
-          when "boards" then data[:cards] = cards(labelled)
-          when "backlogs" then data[:backlog] = labelled.reject { |wp| wp.status&.is_closed }.select { |wp| %w[Feature Enabler Capability].include?(wp.type&.name) }
-                                                        .sort_by { |wp| [wp.position || 1_000_000, wp.id] }
+          when "boards" then data[:cards] = cards(labelled, data[:train_of])
+          when "backlogs"
+            open = labelled.reject { |wp| wp.status&.is_closed }
+            data[:backlog] = open.select { |wp| %w[Feature Enabler Capability].include?(wp.type&.name) }.sort_by { |wp| [wp.position || 1_000_000, wp.id] }
+            data[:epic_backlog] = open.select { |wp| wp.type&.name == "Epic" }.sort_by { |wp| [-(data[:wsjf][wp.id] || -1), wp.id] }
+            data[:wsjf_parts] = DecidePages.send(:wsjf_values, data[:epic_backlog].map(&:id), Attributes.read)
           when "roadmaps" then data[:roadmap] = roadmap(trains, labelled)
           end
           data
@@ -114,6 +138,36 @@ module OpenProject
           field_id.present? ? ::CustomField.find_by(id: field_id)&.custom_options&.order(:position)&.pluck(:value).to_a : []
         end
 
+        # What the overview shows beside the goals (OpValueStream): per train its status, PI progress, predictability
+        # and share of the guardrail; the teams as cards; the label's guardrail; the hierarchy; and the flow.
+        def overview(user, stream, trains, portfolio, labelled)
+          rows = trains.map do |train|
+            scope = PiPages.send(:scope_ids, train)
+            pi = ::Planniq::ProgramIncrement.current_for(train)
+            in_pi = labelled.select { |wp| scope.include?(wp.project_id) && %w[Feature Enabler Capability].include?(wp.type&.name) }
+            in_pi = in_pi.select { |wp| wp.due_date && (pi.start_date..pi.end_date).cover?(wp.due_date) } if pi
+            objectives = PiPages.send(:objectives, user, scope)
+            { train:, pi:, status: train.status_code, teams: PiPages.teams(train), objectives:,
+              progress: progress(in_pi.map { |wp| { closed: wp.status&.is_closed } }) }
+          end
+          teams = rows.flat_map { |r| r[:teams].map { |team| PiPages.send(:team_card, team, user).merge(train: r[:train]) } }.uniq { |c| c[:team].id }
+          lean = portfolio && MoneyPages.lean(portfolio, user, year: Date.today.year)
+          guardrail = lean && lean[:rows].find { |g| g[:guardrail].label == stream[:label] }
+          shares = guardrail ? guardrail[:trains].to_h { |t| [t[:train].id, t] } : {}
+          features = labelled.select { |wp| %w[Feature Enabler].include?(wp.type&.name) }
+          { train_rows: rows.map { |r| r.merge(money: shares[r[:train].id]) }, team_cards: teams, guardrail:,
+            flow: flow(teams:, objectives: rows.flat_map { |r| r[:objectives] },
+                       features: features.map { |wp| { started: wp.status && !%w[New].include?(wp.status.name), closed: wp.status&.is_closed } }),
+            lead: portfolio && (id = Attributes.lead_id(portfolio)) && ::User.find_by(id:) }
+        end
+
+        # { work_package_id => WSJF } of the label's work, where all four parts are filled.
+        def wsjf(ids)
+          DecidePages.send(:wsjf_values, ids, Attributes.read).transform_values { |v| Decide.wsjf(v[:value], v[:time], v[:risk], v[:size]) }.compact
+        rescue StandardError
+          {}
+        end
+
         # The epics, features and capabilities of the label: those in its trains and teams that carry no other
         # label, and those elsewhere that carry this one.
         def labelled_work(user, scope, label)
@@ -133,11 +187,11 @@ module OpenProject
           (extra + labelled).uniq.group_by { |wp| wp.type&.name }.sort_by { |type, _| WORK_TYPES.index(type) || 99 }
         end
 
-        def cards(labelled)
+        def cards(labelled, train_of = {})
           labelled.map do |wp|
             Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
                             project_id: wp.project_id, project_name: wp.project&.name, assignee_id: wp.assigned_to_id,
-                            assignee_name: wp.assigned_to&.name, due: wp.due_date)
+                            assignee_name: wp.assigned_to&.name, due: wp.due_date, train: train_of[wp.project_id]&.name)
           end
         end
 

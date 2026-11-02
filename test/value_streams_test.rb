@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open_project/planniq/project_rows"
+require "open_project/planniq/pi"
 require "open_project/planniq/value_streams"
 
 # Value streams as labels (change value-streams): the label in a train's note, its key, and the note on Projects.
@@ -14,6 +15,22 @@ class ValueStreamsTest < Minitest::Test
     assert_equal "Health data for citizens", V.from_note("value stream Health data for citizens · guardrail € 8.6m")
     assert_equal "Corporate services", V.from_note("value stream Corporate services")
     assert_nil V.from_note("4 people from 3 home teams")
+  end
+
+  def test_the_flow_of_a_label
+    flow = V.flow(teams: [{ velocity: 17 }, { velocity: 24.4 }, { velocity: nil }],
+                  objectives: [{ committed: true, planned: 10, actual: 9 }, { committed: true, planned: 10, actual: nil }],
+                  features: [{ started: true, closed: false }, { started: false, closed: false }, { started: true, closed: true }])
+    assert_equal({ velocity: 41, predictability: 90, load: 1 }, flow)
+    assert_equal 50, V.progress([{ closed: true }, { closed: false }])
+    assert_nil V.progress([])
+  end
+
+  def test_work_items_fall_into_the_boards_sections
+    assert_equal "goals", V.section_of("Key result")
+    assert_equal "epics", V.section_of("Feature")
+    assert_equal "risks", V.section_of("Risk")
+    assert_nil V.section_of("Task")
   end
 
   def test_its_views_are_the_portfolios_menu_items
