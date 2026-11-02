@@ -1,0 +1,46 @@
+<%# Global Delivery as OpDelivery draws it (change delivery): Insights, a filter per train or program, and per project its
+    repository, the version in each environment, deploys waiting for approval and its last test run. %>
+<% o = @overview %>
+<% html_title t("planniq.delivery.title") %>
+<div class="planniq-agile" data-test-selector="planniq-delivery-overview">
+  <header class="planniq-agile__head">
+    <div class="planniq-reports__title"><h1 class="planniq-overview__title"><%= t("planniq.delivery.title") %></h1>
+      <%= render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent) %></div>
+    <%= form_with url: planniq_delivery_path, method: :get, class: "planniq-desk__filters" do %>
+      <label><%= t("planniq.delivery.filter") %>
+        <select name="parent" class="form--select" onchange="this.form.requestSubmit()"><option value=""><%= t("planniq.desk.all") %></option>
+          <% @parents.each do |p| %><option value="<%= p.id %>" <%= "selected" if p == @parent %>><%= p.name %></option><% end %></select></label>
+    <% end %>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.delivery.intro") %></p>
+  <% if defined?(Thematiq::Components::InsightsComponent) %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <% o[:insights].each do |key, value| %><%= render(Thematiq::Components::InsightTileComponent.new(value:, label: t("planniq.delivery.insights.#{key}"))) %><% end %>
+    <% end %>
+  <% end %>
+  <% if o[:waiting].any? %>
+    <section class="planniq-card" data-test-selector="planniq-delivery-waiting">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.approvals") %></h2>
+      <ul class="planniq-list"><% o[:waiting].each do |dep| %>
+        <li><%= dep.work_package ? link_to(dep.work_package.subject, planniq_decision_path(dep.work_package)) : dep.version %> <span class="planniq-list__meta"><%= dep.project.name %></span></li>
+      <% end %></ul>
+    </section>
+  <% end %>
+  <section class="planniq-card" data-test-selector="planniq-delivery-projects">
+    <% if o[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.no_projects") %></p><% end %>
+    <table class="planniq-subprojects">
+      <thead><tr><th><%= t("planniq.delivery.project") %></th><th><%= t("planniq.delivery.code.repository") %></th>
+        <% OpenProject::Planniq::Delivery::ENVIRONMENTS.each do |env| %><th><%= t("planniq.delivery.environments.#{env}") %></th><% end %>
+        <th><%= t("planniq.delivery.tabs.tests") %></th></tr></thead>
+      <tbody>
+        <% o[:rows].each do |r| %>
+          <tr data-test-selector="planniq-delivery-row"><td><%= link_to r[:project].name, planniq_project_delivery_path(r[:project]) %>
+            <% if r[:waiting].positive? %><br><span class="planniq-chip planniq-chip--waiting"><%= t("planniq.delivery.waiting", count: r[:waiting]) %></span><% end %></td>
+            <td><code><%= r[:repo] || "—" %></code></td>
+            <% r[:environments].each_value do |latest| %><td><%= latest ? latest[:version] : "—" %></td><% end %>
+            <td><%= r[:tests] && r[:tests]["rate"] ? t("planniq.delivery.tests.rate", rate: r[:tests]["rate"]) : "—" %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+</div>

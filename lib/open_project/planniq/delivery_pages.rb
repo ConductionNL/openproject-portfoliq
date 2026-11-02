@@ -1,0 +1,282 @@
+# frozen_string_literal: true
+
+require "net/http"
+require "uri"
+require "json"
+require "securerandom"
+require "base64"
+require "digest"
+
+module OpenProject
+  module Planniq
+    # Delivery in the running OpenProject (change delivery): reads Forgejo with the connection's token and caches it
+    # for a minute; keeps deploys and tests itself. A production deploy that a pipeline reports becomes a Decision in
+    # the project and the pipeline's approval step polls until it is decided. The rules are in Delivery. Needs Rails.
+    module DeliveryPages
+      CACHE = 60.seconds
+
+      # Forgejo's REST API. Every call answers [data, error]; an unreachable Forgejo never raises into a page.
+      class Forge
+        def initialize(settings = Attributes.read)
+          @url = settings["forgejo_url"].to_s.chomp("/")
+          @token = settings["forgejo_token"].to_s
+        end
+
+        def linked? = @url.present? && @token.present?
+
+        def get(path, cache: true)
+          return [nil, :not_linked] unless linked?
+
+          key = key(path)
+          hit = cache && Rails.cache.read(key)
+          return [hit, nil] if hit
+
+          data, error = call(Net::HTTP::Get, path)
+          Rails.cache.write(key, data, expires_in: CACHE) if data && cache
+          [data, error]
+        end
+
+        def post(path, body) = call(Net::HTTP::Post, path, body)
+
+        # Drops a cached answer, after a change that it would hide.
+        def forget(path) = Rails.cache.delete(key(path))
+
+        def put(path, body) = call(Net::HTTP::Put, path, body)
+
+        private
+
+        def key(path) = "planniq/forgejo/#{Digest::SHA256.hexdigest(@url + path)}"
+
+        def call(klass, path, body = nil)
+          uri = URI("#{@url}/api/v1#{path}")
+          request = klass.new(uri, "Authorization" => "token #{@token}", "Content-Type" => "application/json", "Accept" => "application/json")
+          request.body = body.to_json if body
+          response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 3, read_timeout: 8) { |h| h.request(request) }
+          return [JSON.parse(response.body.presence || "null"), nil] if response.is_a?(Net::HTTPSuccess)
+
+          [nil, :"http_#{response.code}"]
+        rescue StandardError => e
+          Rails.logger.warn("[openproject-planniq] Forgejo #{path}: #{e.class}: #{e.message}")
+          [nil, :unreachable]
+        end
+      end
+
+      class << self
+        # Links planniq to a Forgejo, makes a pipeline token, and puts the demo repository there. Safe to run again.
+        def connect!(url:, token:, web: nil)
+          settings = Attributes.read
+          settings["forgejo_url"] = url
+          settings["forgejo_web"] = web || url
+          settings["forgejo_token"] = token
+          settings["delivery_token"] ||= SecureRandom.hex(24)
+          Setting.plugin_openproject_planniq = settings
+          seed_repository!
+        end
+
+        def settings = Attributes.read
+
+        # The repository of a project ("owner/name"), set in the project's Delivery; nil when it has none.
+        def repo(project) = (settings["forgejo_repos"] || {})[project.id.to_s].presence
+
+        def link_repo!(project, name)
+          s = settings
+          s["forgejo_repos"] = (s["forgejo_repos"] || {}).merge(project.id.to_s => name.to_s.strip.presence).compact
+          Setting.plugin_openproject_planniq = s
+        end
+
+        def web_url(path = "") = "#{settings['forgejo_web'].to_s.chomp('/')}/#{path}"
+
+        # What a Delivery tab shows: { repo:, error:, ... } per tab.
+        def tab(project, tab, user)
+          name = repo(project)
+          base = { repo: name, linked: Forge.new.linked?, web: name && web_url(name), clone: name && web_url("#{name}.git") }
+          case tab
+          when "code" then base.merge(code(name))
+          when "pipelines" then base.merge(pipelines(project, name))
+          when "packages" then base.merge(packages(project, name))
+          when "tests" then base.merge(tests(project))
+          else base.merge(releases(project, user))
+          end
+        end
+
+        def code(name)
+          return { error: nil, branches: [], pulls: [], commits: [] } unless name
+
+          forge = Forge.new
+          branches, error = forge.get("/repos/#{name}/branches")
+          pulls, = forge.get("/repos/#{name}/pulls?state=all&limit=20")
+          commits, = forge.get("/repos/#{name}/commits?limit=10&stat=false")
+          { error:, branches: Array(branches), pulls: Array(pulls), commits: Array(commits) }
+        end
+
+        def pipelines(project, name)
+          runs, error = name ? Forge.new.get("/repos/#{name}/actions/tasks?limit=20") : [nil, nil]
+          deploys = ::Planniq::Deploy.where(project:).order(created_at: :desc).to_a
+          { error:, runs: Array(runs.is_a?(Hash) ? runs["workflow_runs"] : runs), environments: Delivery.environments(deploys.map(&:to_rule)),
+            waiting: deploys.select { |d| d.state == "waiting" }, deploys: deploys.first(20) }
+        end
+
+        def packages(project, name)
+          owner = name&.split("/")&.first
+          list, error = owner ? Forge.new.get("/packages/#{owner}?limit=50") : [nil, nil]
+          deploys = ::Planniq::Deploy.where(project:, state: "done").to_a
+          { error:, packages: Array(list), running: deploys.group_by(&:version).transform_values { |ds| ds.map(&:environment).uniq } }
+        end
+
+        def tests(project)
+          cases = ::Planniq::TestCase.where(project:).order(:suite, :id).to_a
+          runs = ::Planniq::TestRun.where(project:).includes(results: :bug).order(created_at: :desc).limit(10).to_a
+          { suites: cases.group_by(&:suite), cases:, runs:,
+            summaries: runs.to_h { |r| [r.id, Delivery.summary(r.results.map { |x| { state: x.state } }, cases.length)] } }
+        end
+
+        def releases(project, _user)
+          versions = ::Version.where(project:).order(effective_date: :desc).to_a
+          deploys = ::Planniq::Deploy.where(project:).order(created_at: :desc).to_a
+          { versions:, deploys: deploys.group_by(&:version) }
+        end
+
+        # A work item's Development: its branch, pull requests, runs, and the test results that opened it as a bug.
+        def development(wp)
+          name = repo(wp.project)
+          code = code(name)
+          runs = name ? pipelines(wp.project, name)[:runs] : []
+          mine = Delivery.for_work_item(wp.id, branches: code[:branches], pulls: code[:pulls], runs:)
+          { repo: name, error: code[:error], linked: Forge.new.linked?, web: name && web_url(name),
+            branch: Delivery.branch_name(wp.id, wp.subject), **mine,
+            bugs: ::Planniq::TestResult.where(bug: wp).includes(:test_case, :run).to_a }
+        end
+
+        # Start work: a branch named after the work item, from the repository's default branch.
+        def start_work!(wp)
+          name = repo(wp.project) || (return [nil, :no_repository])
+          forge = Forge.new
+          info, error = forge.get("/repos/#{name}", cache: false)
+          return [nil, error] unless info
+
+          branch = Delivery.branch_name(wp.id, wp.subject)
+          existing, = forge.get("/repos/#{name}/branches/#{branch}", cache: false)
+          return [branch, nil] if existing
+
+          _, error = forge.post("/repos/#{name}/branches", { new_branch_name: branch, old_branch_name: info["default_branch"] })
+          forge.forget("/repos/#{name}/branches")
+          error ? [nil, error] : [branch, nil]
+        end
+
+        # A pipeline reports a deploy. Production waits for approval as a Decision in the project.
+        def report_deploy!(project, version:, environment:, run_url: nil)
+          env = Delivery::ENVIRONMENTS.include?(environment) ? environment : "development"
+          deploy = ::Planniq::Deploy.create!(project:, version:, environment: env, run_url:, state: env == "production" ? "waiting" : "done")
+          if env == "production"
+            type = ::Type.find_by(name: "Decision") || ::Type.find_by!(name: "Task")
+            ::Project.reflect_on_association(:project_types).klass.find_or_create_by!(project_id: project.id, type_id: type.id)
+            wp = ::WorkPackage.new(project:, type:, subject: "Deploy #{version} to production", author: ::User.system, priority: ::IssuePriority.default,
+                                   status: ::Status.find_by(name: "Waiting") || ::Status.default,
+                                   description: ["A pipeline waits for this approval.", run_url].compact.join(" "))
+            wp.save!(validate: false)
+            DecidePages.chain!(wp, [release_manager(project)])
+            deploy.update!(work_package: wp)
+          end
+          deploy
+        end
+
+        # What the approval step of the pipeline hears; an approved deploy is then done.
+        def answer!(deploy)
+          return deploy.state == "rejected" ? "rejected" : "approved" unless deploy.state == "waiting"
+
+          steps = ::Planniq::Approval.where(work_package_id: deploy.work_package_id).map(&:to_rule)
+          answer = Delivery.deploy_answer(Decide.state(steps))
+          deploy.update!(state: answer == "approved" ? "done" : "rejected") unless answer == "waiting"
+          answer
+        end
+
+        # Results that a pipeline reports: cases by title, made when new; a failure opens a bug.
+        def report_results!(project, name:, results:, user: nil, source: "pipeline")
+          run = ::Planniq::TestRun.create!(project:, name:, source:, user:)
+          Array(results).each do |r|
+            test_case = ::Planniq::TestCase.find_or_create_by!(project:, suite: r["suite"].presence || "Pipeline", title: r["title"].to_s)
+            record!(run, test_case, r["state"].to_s, r["note"].to_s)
+          end
+          run
+        end
+
+        def record!(run, test_case, state, note = "")
+          return unless Delivery::RESULTS.include?(state)
+
+          result = ::Planniq::TestResult.find_or_initialize_by(run:, test_case:)
+          result.update!(state:, note: note.presence)
+          result.update!(bug: open_bug(test_case, run, note)) if state == "failed" && result.bug.nil?
+          result
+        end
+
+        # Global Delivery: per project with a repository its production version, waiting deploys and last test run;
+        # filtered to one train or program and what is under it.
+        def overview(user, parent: nil)
+          ids = (settings["forgejo_repos"] || {}).keys.map(&:to_i)
+          projects = ::Project.visible(user).where(id: ids + ::Planniq::Deploy.distinct.pluck(:project_id) + ::Planniq::TestRun.distinct.pluck(:project_id)).to_a
+          projects = projects.select { |p| p == parent || p.ancestors.include?(parent) } if parent
+          deploys = ::Planniq::Deploy.where(project: projects).to_a.group_by(&:project_id)
+          runs = ::Planniq::TestRun.where(project: projects).includes(:results).order(created_at: :desc).to_a.group_by(&:project_id)
+          rows = projects.sort_by(&:name).map do |p|
+            last = runs[p.id]&.first
+            cases = ::Planniq::TestCase.where(project: p).count
+            { project: p, repo: repo(p), environments: Delivery.environments((deploys[p.id] || []).map(&:to_rule)),
+              waiting: (deploys[p.id] || []).count { |d| d.state == "waiting" },
+              tests: last && Delivery.summary(last.results.map { |x| { state: x.state } }, cases) }
+          end
+          { rows:, waiting: ::Planniq::Deploy.where(project: projects, state: "waiting").includes(:project, :work_package).to_a,
+            insights: { waiting: rows.sum { |r| r[:waiting] }, failing: rows.count { |r| r[:tests] && r[:tests]["failed"].positive? },
+                        deploys: ::Planniq::Deploy.where(project: projects, state: "done").where(updated_at: 7.days.ago..).count } }
+        end
+
+        private
+
+        # Who approves deploys to production: the release manager in the settings (a login), else the administrator.
+        def release_manager(_project)
+          ::User.find_by(login: settings["release_manager"].presence || "admin") || ::User.admin.first
+        end
+
+        def open_bug(test_case, run, note)
+          project = test_case.project
+          type = ::Type.find_by(name: "Bug") || ::Type.find_by!(name: "Task")
+          ::Project.reflect_on_association(:project_types).klass.find_or_create_by!(project_id: project.id, type_id: type.id)
+          bug = ::WorkPackage.new(project:, type:, subject: "Test failed: #{test_case.title}", author: run.user || ::User.system, priority: ::IssuePriority.default,
+                                  status: ::Status.find_by(name: "New") || ::Status.default,
+                                  description: ["#{test_case.suite} failed in #{run.name}.", note.presence].compact.join("\n\n"))
+          bug.save!(validate: false)
+          bug
+        end
+
+        # The demo repository of Northwind rollout Lyon: a README, a branch for a work item and a pull request.
+        def seed_repository!
+          project = ::Project.find_by(identifier: "northwind-rollout-lyon") || return
+          forge = Forge.new
+          name = "#{forge_user(forge)}/northwind-rollout-lyon"
+          info, = forge.get("/repos/#{name}", cache: false)
+          unless info
+            forge.post("/user/repos", { name: "northwind-rollout-lyon", auto_init: true, default_branch: "main", description: "Northwind rollout Lyon" })
+            # A new repository gets its first commit a moment later.
+            10.times { forge.get("/repos/#{name}/branches/main", cache: false).first ? break : sleep(0.5) }
+          end
+          link_repo!(project, name)
+          wp = ::WorkPackage.find_by(project:, subject: "Folder link breaks on rename") || return
+          branch, = start_work!(wp)
+          return unless branch
+
+          pulls, = forge.get("/repos/#{name}/pulls?state=all", cache: false)
+          return if Array(pulls).any?
+
+          readme, = forge.get("/repos/#{name}/contents/README.md?ref=#{branch}", cache: false)
+          forge.put("/repos/#{name}/contents/README.md", { branch:, sha: readme && readme["sha"], message: "Keep folder links on rename (##{wp.id})",
+                                                                content: Base64.strict_encode64("# Northwind rollout Lyon\n\nFolder links survive a rename.\n") })
+          forge.post("/repos/#{name}/pulls", { title: "Keep folder links on rename (##{wp.id})", head: branch, base: "main" })
+        end
+
+        def forge_user(forge)
+          me, = forge.get("/user", cache: false)
+          me && me["login"]
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,51 @@
+<%# Code: the repository, its clone address, pull requests, branches with their work items, and recent commits. %>
+<% dl = OpenProject::Planniq::Delivery %>
+<div class="planniq-delivery">
+  <section class="planniq-card planniq-delivery__main" data-test-selector="planniq-delivery-code">
+    <h2 class="planniq-card__title"><%= t("planniq.delivery.code.pulls") %> <span class="planniq-tabs__count"><%= d[:pulls].length %></span></h2>
+    <% if d[:pulls].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.code.no_pulls") %></p><% end %>
+    <ul class="planniq-list">
+      <% d[:pulls].each do |pr| %>
+        <% state = dl.pull_state(pr) %>
+        <% wp_id = dl.work_item_id(pr["title"]) || dl.work_item_id(pr.dig("head", "ref")) %>
+        <li class="planniq-delivery__row" data-test-selector="planniq-pull"><span class="planniq-chip planniq-chip--<%= state %>"><%= t("planniq.delivery.code.pull_states.#{state}") %></span>
+          <%= link_to "##{pr['number']} #{pr['title']}", pr["html_url"], target: "_blank", rel: "noopener" %>
+          <span class="planniq-list__meta"><%= pr.dig("head", "ref") %> → <%= pr.dig("base", "ref") %><%= " · " if wp_id %><%= link_to("##{wp_id}", planniq_development_path(wp_id)) if wp_id %></span></li>
+      <% end %>
+    </ul>
+    <h2 class="planniq-card__title"><%= t("planniq.delivery.code.commits") %></h2>
+    <ul class="planniq-list">
+      <% d[:commits].each do |c| %>
+        <li class="planniq-delivery__row"><code><%= c["sha"].to_s[0, 7] %></code> <%= c.dig("commit", "message").to_s.lines.first %>
+          <span class="planniq-list__meta"><%= c.dig("commit", "author", "name") %></span></li>
+      <% end %>
+    </ul>
+  </section>
+  <aside class="planniq-workflows__side">
+    <section class="planniq-card" data-test-selector="planniq-delivery-repo">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.code.repository") %></h2>
+      <% if d[:repo] %>
+        <p><strong><%= d[:repo] %></strong></p>
+        <label class="planniq-list__meta" for="clone-url"><%= t("planniq.delivery.code.clone") %></label>
+        <input id="clone-url" type="text" readonly value="<%= d[:clone] %>" class="form--text-field planniq-delivery__clone">
+      <% else %>
+        <p class="planniq-card__empty"><%= t("planniq.delivery.code.no_repo") %></p>
+      <% end %>
+      <% if User.current.allowed_in_project?(:edit_project, project) %>
+        <%= form_with url: planniq_delivery_repo_path(project), method: :patch, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.delivery.code.repo_name") %> <input type="text" name="repo" value="<%= d[:repo] %>" placeholder="owner/name" class="form--text-field"></label>
+          <button type="submit" class="button -small"><%= t("planniq.workflows.save") %></button>
+        <% end %>
+      <% end %>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-delivery-branches">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.code.branches") %> <span class="planniq-tabs__count"><%= d[:branches].length %></span></h2>
+      <ul class="planniq-list">
+        <% d[:branches].each do |b| %>
+          <% wp_id = dl.work_item_id(b["name"]) %>
+          <li><code><%= b["name"] %></code> <%= link_to("##{wp_id}", planniq_development_path(wp_id)) if wp_id %></li>
+        <% end %>
+      </ul>
+    </section>
+  </aside>
+</div>

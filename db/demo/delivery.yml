@@ -1,0 +1,19 @@
+# Delivery of the twin (OpDelivery, OpPipelines, OpTests) on Northwind rollout Lyon: deploys per environment and the
+# test suites with a manual run. Forgejo's repository is made by docker/forgejo-setup.sh.
+project: "Northwind rollout Lyon"
+deploys:
+  - { version: "1.3.2", environment: production }
+  - { version: "1.4.0", environment: test }
+  - { version: "1.4.1", environment: development }
+cases:
+  - { suite: "Folders", title: "A renamed folder keeps its link" }
+  - { suite: "Folders", title: "A moved folder keeps its link" }
+  - { suite: "Folders", title: "Share a project folder with a department" }
+  - { suite: "Sign-on", title: "Sign in with the state account" }
+  - { suite: "Sign-on", title: "Sign out ends the Nextcloud session" }
+run:
+  name: "Release 1.4.0, manual"
+  results:
+    "A moved folder keeps its link": passed
+    "Share a project folder with a department": passed
+    "Sign in with the state account": blocked

@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+module OpenProject
+  module Planniq
+    # Delivery (change delivery, ADRs 0013, 0032; OpDelivery, OpCode, OpPipelines, OpPackages, OpTests): the branch a
+    # work item gets on Start work, which branches, pull requests and runs belong to a work item, the version in each
+    # environment, and what a test run says. Plain Ruby over hashes from Forgejo's API; DeliveryPages loads.
+    module Delivery
+      ENVIRONMENTS = %w[development test production].freeze
+      RESULTS = %w[passed failed blocked].freeze
+      TABS = %w[code pipelines packages tests releases].freeze
+
+      class << self
+        # "op-123-cannot-open-the-folder": the work item's number and the first words of its subject.
+        def branch_name(id, subject)
+          words = subject.to_s.unicode_normalize(:nfkd).encode("ASCII", invalid: :replace, undef: :replace, replace: "")
+                         .downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+          slug = words.split("-").reduce("") { |s, w| s.empty? ? w : (s.length + w.length + 1 > 40 ? s : "#{s}-#{w}") }
+          ["op", id, (slug unless slug.empty?)].compact.join("-")
+        end
+
+        # The work item a branch, pull request or commit names: a branch op-123-..., or #123 or OP-123 in a text.
+        def work_item_id(text)
+          text = text.to_s
+          (text[/\Aop-(\d+)(?:-|\z)/i, 1] || text[/(?:\A|[\s(\[])(?:#|OP-)(\d+)\b/i, 1])&.to_i
+        end
+
+        # What belongs to a work item: { branches:, pulls:, runs: } of the lists Forgejo gives.
+        def for_work_item(id, branches:, pulls:, runs:)
+          mine = ->(*texts) { texts.any? { |t| work_item_id(t) == id } }
+          own = branches.select { |b| mine.call(b["name"]) }
+          names = own.map { |b| b["name"] }
+          { branches: own,
+            pulls: pulls.select { |p| names.include?(p.dig("head", "ref")) || mine.call(p["title"], p.dig("head", "ref")) },
+            runs: runs.select { |r| names.include?(r["head_branch"]) || mine.call(r["display_title"] || r["name"]) } }
+        end
+
+        # A pull request's state: :open, :merged or :closed.
+        def pull_state(pull)
+          return :merged if pull["merged"]
+
+          pull["state"] == "open" ? :open : :closed
+        end
+
+        # The version in each environment: the latest deploy that reached it ({ environment:, version:, state:, at: }).
+        def environments(deploys)
+          ENVIRONMENTS.to_h do |env|
+            latest = deploys.select { |d| d[:environment] == env && d[:state] == "done" }.max_by { |d| d[:at] }
+            [env, latest]
+          end
+        end
+
+        # What a pipeline step that waits for approval hears: approved, rejected or waiting.
+        def deploy_answer(chain_state)
+          case chain_state
+          when :approved then "approved"
+          when :rejected, :changes then "rejected"
+          else "waiting"
+          end
+        end
+
+        # A test run's results: counts per result, not run, and the pass rate of the cases that ran.
+        def summary(results, cases)
+          counts = RESULTS.to_h { |r| [r, results.count { |x| x[:state] == r }] }
+          ran = counts.values.sum
+          counts.merge("not_run" => [cases - ran, 0].max, "rate" => ran.zero? ? nil : (100.0 * counts["passed"] / ran).round)
+        end
+      end
+    end
+  end
+end

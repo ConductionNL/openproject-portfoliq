@@ -67,7 +67,26 @@ services:
       - both-assets:/var/openproject/assets
       - both-secret:/var/openproject/secret
 
+  # Forgejo for Delivery (change delivery), with --profile both: code, pipelines and packages that planniq reads.
+  # docker/forgejo-setup.sh makes an administrator with a random password, a demo repository, and gives planniq
+  # its token; no password is written anywhere.
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:11
+    profiles: [both]
+    ports:
+      - "127.0.0.1:${PLANNIQ_FORGEJO_PORT:-8084}:3000"
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: "sqlite3"
+      FORGEJO__server__ROOT_URL: "http://localhost:${PLANNIQ_FORGEJO_PORT:-8084}/"
+      FORGEJO__server__DOMAIN: "localhost"
+      FORGEJO__webhook__ALLOWED_HOST_LIST: "*"
+      FORGEJO__actions__ENABLED: "true"
+    volumes:
+      - forgejo:/data
+
 volumes:
+  forgejo:
   pgdata:
   assets:
   secret:

@@ -1,0 +1,14 @@
+<%# Packages: Forgejo's registry for the repository's owner, and where each version runs. %>
+<section class="planniq-card" data-test-selector="planniq-packages">
+  <h2 class="planniq-card__title"><%= t("planniq.delivery.tabs.packages") %></h2>
+  <% if d[:packages].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.packages.none") %></p><% end %>
+  <table class="planniq-subprojects">
+    <tbody>
+      <% d[:packages].each do |pkg| %>
+        <tr><td><strong><%= pkg["name"] %></strong> <span class="planniq-list__meta"><%= pkg["type"] %></span></td><td><%= pkg["version"] %></td>
+          <td><%= safe_join(Array(d[:running][pkg["version"]]).map { |e| tag.span(t("planniq.delivery.environments.#{e}"), class: "planniq-chip") }, " ") %></td>
+          <td class="planniq-list__meta"><%= pkg["created_at"].to_s[0, 10] %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

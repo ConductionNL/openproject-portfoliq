@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "open_project/planniq/delivery"
+
+# Delivery (change delivery): branch names, what belongs to a work item, environments, deploy answers and test runs.
+class DeliveryTest < Minitest::Test
+  D = OpenProject::Planniq::Delivery
+
+  def test_start_work_names_the_branch_after_the_work_item
+    assert_equal "op-123-cannot-open-project-folder-after-rename", D.branch_name(123, "Cannot open project folder after rename!")
+    assert_equal "op-7-gantt-pdf-misses-the-last-weeks", D.branch_name(7, "Gantt PDF misses the last weeks")
+    assert_equal "op-8-carre-ecole", D.branch_name(8, "Carré école")
+    assert_equal "op-9", D.branch_name(9, "!!!")
+    assert_operator D.branch_name(1, "word " * 30).length, :<=, 45
+  end
+
+  def test_a_branch_or_text_names_its_work_item
+    assert_equal 123, D.work_item_id("op-123-cannot-open")
+    assert_equal 45, D.work_item_id("Fix the export (#45)")
+    assert_equal 45, D.work_item_id("OP-45 map export")
+    assert_nil D.work_item_id("main")
+    assert_nil D.work_item_id("version 1.2#3")
+  end
+
+  def test_what_belongs_to_a_work_item
+    out = D.for_work_item(12, branches: [{ "name" => "op-12-map" }, { "name" => "main" }],
+                              pulls: [{ "title" => "Map export", "head" => { "ref" => "op-12-map" } }, { "title" => "Other #13", "head" => { "ref" => "x" } }],
+                              runs: [{ "head_branch" => "op-12-map" }, { "head_branch" => "main", "display_title" => "Release" }])
+    assert_equal ["op-12-map"], out[:branches].map { |b| b["name"] }
+    assert_equal 1, out[:pulls].length
+    assert_equal 1, out[:runs].length
+    assert_equal :merged, D.pull_state({ "merged" => true, "state" => "closed" })
+    assert_equal :open, D.pull_state({ "state" => "open" })
+  end
+
+  def test_environments_and_deploy_answers
+    deploys = [{ environment: "test", version: "1.2", state: "done", at: 2 }, { environment: "test", version: "1.3", state: "done", at: 3 },
+               { environment: "production", version: "1.3", state: "waiting", at: 4 }]
+    env = D.environments(deploys)
+    assert_equal "1.3", env["test"][:version]
+    assert_nil env["production"], "a deploy still waiting is not there yet"
+    assert_equal "approved", D.deploy_answer(:approved)
+    assert_equal "rejected", D.deploy_answer(:changes)
+    assert_equal "waiting", D.deploy_answer(:pending)
+  end
+
+  def test_a_test_run_summary
+    s = D.summary([{ state: "passed" }, { state: "passed" }, { state: "failed" }, { state: "blocked" }], 6)
+    assert_equal 2, s["passed"]
+    assert_equal 2, s["not_run"]
+    assert_equal 50, s["rate"]
+    assert_nil D.summary([], 3)["rate"]
+  end
+end
