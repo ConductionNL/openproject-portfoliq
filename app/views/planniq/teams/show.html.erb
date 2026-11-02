@@ -1,119 +1,166 @@
-<%# A Scrum team's page as OpTeam draws it (change boards-backlogs-teams): the running sprint with its day, points
-    against capacity and items, the burndown with the ideal line and the sprint before, the team backlog, members with
-    their hours this sprint, velocity, impediments and what comes up. See OpenProject::Planniq::AgilePages.team. %>
+<%# A Scrum team's page as OpTeam draws it (change boards-backlogs-teams, ADR 0039): the head with Sprint board and a
+    new story, four key figures, then two columns. On the left the running sprint with its goal and items, the
+    burndown with the ideal line and the sprint before, and the team backlog; on the right the members with their
+    hours this sprint, velocity as columns, impediments and what comes up. See OpenProject::Planniq::AgilePages.team. %>
 <% d = @planniq_team %>
 <% agile = OpenProject::Planniq::Agile %>
 <% s = d[:sprint] %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-team" data-test-selector="planniq-team">
-  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived")],
+  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived"), t("planniq.agile.people", count: d[:members].length)],
                         description: (format_text(@project.description) if @project.description.present?)) do %>
     <%= link_to t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button" %>
-    <%= link_to t("planniq.agile.backlogs"), project_backlogs_backlog_path(@project), class: "button" %>
+    <% if User.current.allowed_in_project?(:add_work_packages, @project) %>
+      <%= link_to "+ #{t("planniq.agile.story")}", new_project_work_packages_path(@project, type: ::Type.find_by(name: "User story")&.id), class: "button -primary" %>
+    <% end %>
   <% end %>
 
-  <% if s %>
-    <section class="planniq-frame" data-test-selector="planniq-team-sprint">
-      <div class="planniq-agile__head">
-        <h2 class="planniq-card__title"><%= s[:sprint].name %> <span class="planniq-tabs__count"><%= s[:items].length %></span></h2>
-        <span class="planniq-list__meta"><%= planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %> · <%= t("planniq.agile.day_of", day: s[:day], of: s[:of]) %></span>
-      </div>
-      <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
-      <div class="planniq-tiles">
-        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.sprint_day") %></span><strong class="planniq-tile__value"><%= t("planniq.agile.day_of", day: s[:day], of: s[:of]) %></strong></div>
-        <div class="planniq-tile planniq-load--<%= s[:load] %>" data-test-selector="planniq-team-load"><span class="planniq-tile__label"><%= t("planniq.agile.planned") %></span>
-          <strong class="planniq-tile__value"><%= s[:capacity] ? t("planniq.agile.points_of_capacity", points: s[:planned], capacity: s[:capacity]) : planniq_points(s[:planned]) %></strong></div>
-        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.left") %></span><strong class="planniq-tile__value"><%= planniq_points(s[:planned] - s[:done]) %></strong></div>
-        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.velocity") %></span><strong class="planniq-tile__value"><%= d[:average] ? planniq_points(d[:average]) : "–" %></strong></div>
-      </div>
-      <%= render "planniq/backlogs/items", items: s[:items], ranked: false, manage: false %>
-    </section>
+  <div class="planniq-tiles planniq-team__tiles">
+    <% if s %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= s[:sprint].name %></span>
+        <strong class="planniq-tile__value"><%= t("planniq.agile.day_of", day: s[:day], of: s[:of]).upcase_first %></strong>
+        <span class="planniq-tile__note"><%= planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %></span></div>
+      <div class="planniq-tile planniq-load--<%= s[:load] %>" data-test-selector="planniq-team-load"><span class="planniq-tile__label"><%= t("planniq.agile.planned") %></span>
+        <strong class="planniq-tile__value"><%= planniq_points(s[:planned]) %></strong>
+        <span class="planniq-tile__note"><%= s[:capacity] ? t("planniq.agile.planned_note", done: s[:done], capacity: s[:capacity]) : t("planniq.agile.planned_note_open", done: s[:done]) %></span></div>
+    <% end %>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.velocity") %></span>
+      <strong class="planniq-tile__value"><%= d[:average] || "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.agile.velocity_note", count: d[:velocity].length) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.agile.backlog_tile") %></span>
+      <strong class="planniq-tile__value"><%= d[:backlog].length %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.agile.backlog_note", count: d[:backlog].count { |r| r[:ready] }) %></span></div>
+  </div>
 
-    <% bd = d[:burndown] %>
-    <% if bd && bd[:days].any? %>
-      <% max = [bd[:total], d[:previous]&.dig(:total).to_i, 1].max %>
-      <section class="planniq-card" data-test-selector="planniq-burndown">
-        <div class="planniq-agile__head">
-          <h2 class="planniq-card__title"><%= t("planniq.agile.burndown", name: s[:sprint].name) %></h2>
-          <span class="planniq-list__meta"><%= t("planniq.agile.burn_note", day: s[:day], of: s[:of], left: bd[:left].last&.last || bd[:total]) %></span>
+  <div class="planniq-team__columns">
+    <div class="planniq-team__main">
+      <% if s %>
+        <section class="planniq-card" data-test-selector="planniq-team-sprint">
+          <div class="planniq-card__head">
+            <div><h2 class="planniq-card__title"><%= s[:sprint].name %> <span class="planniq-tabs__count"><%= s[:items].length %></span></h2>
+              <% dates = planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %>
+              <span class="planniq-list__meta"><%= s[:capacity] ? t("planniq.agile.sprint_meta", dates:, planned: s[:planned], capacity: s[:capacity]) : dates %></span></div>
+            <%= link_to t("planniq.agile.sprint_board"), project_backlogs_sprint_taskboard_path(@project, s[:sprint]) %>
+          </div>
+          <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
+          <%= render "planniq/backlogs/items", items: s[:items], ranked: false, manage: false %>
+          <footer class="planniq-card__foot">
+            <span><%= t("planniq.agile.sprint_summary", count: s[:items].length, done: s[:done], planned: s[:planned]) %></span>
+            <% if s[:capacity] %>
+              <% room = s[:capacity] - s[:planned] %>
+              <span class="planniq-team__room planniq-load--<%= s[:load] %>"><%= room >= 0 ? t("planniq.agile.room", points: room) : t("planniq.agile.over", points: -room) %></span>
+            <% end %>
+          </footer>
+        </section>
+
+        <% bd = d[:burndown] %>
+        <% if bd && bd[:days].any? %>
+          <% max = [bd[:total], d[:previous]&.dig(:total).to_i, 1].max %>
+          <section class="planniq-card" data-test-selector="planniq-burndown">
+            <div class="planniq-card__head">
+              <h2 class="planniq-card__title"><%= t("planniq.agile.burndown", name: s[:sprint].name) %></h2>
+              <span class="planniq-list__meta"><%= t("planniq.agile.burn_note", day: s[:day], of: s[:of], left: bd[:left].last&.last || bd[:total]) %></span>
+            </div>
+            <svg class="planniq-burndown" viewBox="0 0 700 180" width="100%" height="180" role="img"
+                 aria-label="<%= t("planniq.agile.burn_label", name: s[:sprint].name, points: bd[:total], left: bd[:left].last&.last || bd[:total]) %>">
+              <line class="planniq-burndown__axis" x1="20" y1="160" x2="680" y2="160"></line>
+              <polyline class="planniq-burndown__ideal" points="<%= agile.polyline(bd[:ideal].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+              <% if d[:previous] && d[:previous][:left].any? %>
+                <polyline class="planniq-burndown__previous" points="<%= agile.polyline(d[:previous][:left].map(&:last), n: d[:previous][:days].length, max:) %>"></polyline>
+              <% end %>
+              <polyline class="planniq-burndown__line" points="<%= agile.polyline(bd[:left].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+            </svg>
+            <ul class="planniq-legend">
+              <li class="planniq-legend__item planniq-legend__item--line"><%= t("planniq.agile.this_sprint") %></li>
+              <li class="planniq-legend__item planniq-legend__item--ideal"><%= t("planniq.agile.ideal") %></li>
+              <% if d[:previous] %><li class="planniq-legend__item planniq-legend__item--previous"><%= t("planniq.agile.previous_sprint") %></li><% end %>
+            </ul>
+          </section>
+        <% end %>
+      <% else %>
+        <p class="planniq-card__empty"><%= t("planniq.agile.no_running_sprint") %></p>
+      <% end %>
+
+      <section class="planniq-card" data-test-selector="planniq-team-backlog">
+        <div class="planniq-card__head">
+          <h2 class="planniq-card__title"><%= t("planniq.agile.team_backlog") %> <span class="planniq-tabs__count"><%= d[:backlog].length %></span></h2>
+          <%= link_to t("planniq.agile.all_backlogs"), project_backlogs_backlog_path(@project) %>
         </div>
-        <svg class="planniq-burndown" viewBox="0 0 700 180" width="100%" height="180" role="img"
-             aria-label="<%= t("planniq.agile.burn_label", name: s[:sprint].name, points: bd[:total], left: bd[:left].last&.last || bd[:total]) %>">
-          <line class="planniq-burndown__axis" x1="20" y1="160" x2="680" y2="160"></line>
-          <polyline class="planniq-burndown__ideal" points="<%= agile.polyline(bd[:ideal].map(&:last), n: bd[:days].length, max:) %>"></polyline>
-          <% if d[:previous] && d[:previous][:left].any? %>
-            <polyline class="planniq-burndown__previous" points="<%= agile.polyline(d[:previous][:left].map(&:last), n: d[:previous][:days].length, max:) %>"></polyline>
+        <table class="planniq-subprojects planniq-team__backlog">
+          <tbody>
+            <% d[:backlog].each do |row| %>
+              <tr>
+                <td class="planniq-backlog__rank"><%= row[:rank] %></td>
+                <td><%= link_to "##{row[:id]}", work_package_path(row[:id]) %></td>
+                <td><%= planniq_type_label(row[:type]) %></td>
+                <td><%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-team__subject" %><% if row[:parent] %><span class="planniq-list__meta"><%= row[:parent] %></span><% end %></td>
+                <td class="planniq-team__ready planniq-team__ready--<%= row[:ready] ? "yes" : "no" %>"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %></td>
+                <td class="planniq-team__points"><span class="planniq-team__point"><%= row[:points] || "–" %></span></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <aside class="planniq-team__side">
+      <section class="planniq-card" data-test-selector="planniq-team-members">
+        <div class="planniq-card__head">
+          <div><h2 class="planniq-card__title"><%= t("planniq.agile.members") %></h2><span class="planniq-list__meta"><%= t("planniq.agile.members_note") %></span></div>
+          <span class="planniq-list__meta"><%= t("planniq.agile.hours_this_sprint") %></span>
+        </div>
+        <ul class="planniq-people">
+          <% d[:members].each do |m| %>
+            <li class="planniq-lead">
+              <%= avatar(m[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
+              <span class="planniq-lead__text"><span class="planniq-lead__name"><%= m[:user].name %></span><span class="planniq-lead__role"><%= m[:roles].join(", ") %></span></span>
+              <span class="planniq-team__hours"><%= m[:hours] %> h</span>
+            </li>
           <% end %>
-          <polyline class="planniq-burndown__line" points="<%= agile.polyline(bd[:left].map(&:last), n: bd[:days].length, max:) %>"></polyline>
-        </svg>
-        <ul class="planniq-legend">
-          <li class="planniq-legend__item planniq-legend__item--line"><%= t("planniq.agile.this_sprint") %></li>
-          <li class="planniq-legend__item planniq-legend__item--ideal"><%= t("planniq.agile.ideal") %></li>
-          <% if d[:previous] %><li class="planniq-legend__item planniq-legend__item--previous"><%= t("planniq.agile.previous_sprint") %></li><% end %>
+        </ul>
+        <%= link_to "+ #{t("planniq.agile.add_people")}", project_members_path(@project), class: "button planniq-team__add" %>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-team-velocity">
+        <div class="planniq-card__head">
+          <h2 class="planniq-card__title"><%= t("planniq.agile.velocity") %></h2>
+          <span class="planniq-list__meta"><%= t("planniq.agile.points_per_sprint") %></span>
+        </div>
+        <% bars = d[:velocity].map { |row| [row[:sprint].name, row[:done].to_i, false] } %>
+        <% bars << [s[:sprint].name, s[:planned].to_i, true] if s %>
+        <% top = [bars.map { |b| b[1] }.max.to_i, 1].max %>
+        <ul class="planniq-velocity">
+          <% bars.each do |name, points, planned| %>
+            <li class="planniq-velocity__col<%= " planniq-velocity__col--planned" if planned %>">
+              <span class="planniq-velocity__value"><%= points %><% if planned %> <span class="planniq-list__meta"><%= t("planniq.agile.planned_bar") %></span><% end %></span>
+              <span class="planniq-velocity__track"><span class="planniq-velocity__fill" style="height: <%= points * 100 / top %>%"></span></span>
+              <span class="planniq-velocity__label"><%= name %></span>
+            </li>
+          <% end %>
+        </ul>
+        <% if s && d[:average] %><p class="planniq-list__meta"><%= t("planniq.agile.velocity_summary", name: s[:sprint].name, planned: s[:planned], average: d[:average]) %></p><% end %>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-team-impediments">
+        <div class="planniq-card__head">
+          <h2 class="planniq-card__title"><%= t("planniq.agile.impediments") %></h2>
+          <span class="planniq-list__meta"><%= t("planniq.agile.impediments_note", count: d[:impediments].length) %></span>
+        </div>
+        <% if d[:impediments].any? %>
+          <ul class="planniq-list"><% d[:impediments].each do |wp| %><li><%= link_to wp.subject, work_package_path(wp) %> <%= planniq_status_pill(wp.status&.name) %></li><% end %></ul>
+        <% else %>
+          <p class="planniq-card__empty"><%= t("planniq.agile.no_impediments") %></p>
+        <% end %>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-team-events">
+        <h2 class="planniq-card__title"><%= t("planniq.agile.coming_up") %></h2>
+        <ul class="planniq-team__events">
+          <% d[:events].each do |e| %>
+            <li><span><%= t("planniq.agile.events.#{e[:title]}") %></span><span class="planniq-list__meta"><%= e[:on] ? format_date(e[:on]) : t("planniq.agile.every_day") %></span></li>
+          <% end %>
         </ul>
       </section>
-    <% end %>
-  <% else %>
-    <p class="planniq-card__empty"><%= t("planniq.agile.no_running_sprint") %></p>
-  <% end %>
-
-  <div class="planniq-cards">
-    <section class="planniq-card" data-test-selector="planniq-team-backlog">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.team_backlog") %> <span class="planniq-tabs__count"><%= d[:backlog].length %></span></h2>
-      <ol class="planniq-list">
-        <% d[:backlog].each do |row| %>
-          <li><span class="planniq-backlog__rank"><%= row[:rank] %></span> <%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]) %>
-            <span class="planniq-list__meta"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %> · <%= planniq_points(row[:points]) %></span></li>
-        <% end %>
-      </ol>
-      <%= link_to t("planniq.agile.all_backlogs"), project_backlogs_backlog_path(@project) %>
-    </section>
-
-    <section class="planniq-card" data-test-selector="planniq-team-members">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.members") %></h2>
-      <ul class="planniq-people">
-        <% d[:members].each do |m| %>
-          <li class="planniq-lead">
-            <%= avatar(m[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
-            <span class="planniq-lead__text"><span class="planniq-lead__name"><%= m[:user].name %></span><span class="planniq-lead__role"><%= m[:roles].join(", ") %></span></span>
-            <span class="planniq-team__hours"><%= t("planniq.agile.hours", count: m[:hours]) %></span>
-          </li>
-        <% end %>
-      </ul>
-      <%= link_to t("planniq.overview.all_members"), project_members_path(@project) %>
-    </section>
-
-    <section class="planniq-card" data-test-selector="planniq-team-velocity">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.velocity") %></h2>
-      <% bars = d[:velocity].map { |row| [row[:sprint].name, row[:done]] } %>
-      <% bars << [s[:sprint].name, s[:planned]] if s %>
-      <% top = [bars.map(&:last).max.to_i, 1].max %>
-      <ul class="planniq-bars">
-        <% bars.each_with_index do |(name, points), i| %>
-          <li class="planniq-bars__row"><span class="planniq-bars__label"><%= name %></span>
-            <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-bars__fill--planned" if s && i == bars.length - 1 %>" style="width: <%= points * 100 / top %>%"></span></span>
-            <span class="planniq-bars__count"><%= points %></span></li>
-        <% end %>
-      </ul>
-      <% if d[:average] %><p class="planniq-list__meta"><%= t("planniq.agile.average_velocity", points: d[:average]) %></p><% end %>
-    </section>
-
-    <section class="planniq-card" data-test-selector="planniq-team-impediments">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.impediments") %></h2>
-      <% if d[:impediments].any? %>
-        <ul class="planniq-list"><% d[:impediments].each do |wp| %><li><%= link_to wp.subject, work_package_path(wp) %> <%= planniq_status_pill(wp.status&.name) %></li><% end %></ul>
-      <% else %>
-        <p class="planniq-card__empty"><%= t("planniq.agile.no_impediments") %></p>
-      <% end %>
-    </section>
-
-    <section class="planniq-card" data-test-selector="planniq-team-events">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.coming_up") %></h2>
-      <ul class="planniq-list">
-        <% d[:events].each do |e| %>
-          <li><%= t("planniq.agile.events.#{e[:title]}") %> <span class="planniq-list__meta"><%= e[:on] ? format_date(e[:on]) : t("planniq.agile.every_day") %></span></li>
-        <% end %>
-      </ul>
-    </section>
+    </aside>
   </div>
 </div>
