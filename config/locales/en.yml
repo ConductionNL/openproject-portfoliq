@@ -878,7 +878,11 @@ en:
       saved: "The lean budget is saved."
     goals:
       title: "Goals"
-      intro: "The strategic goals of every portfolio. A goal's progress comes from its key results, a key result's from its measure; nobody fills it in by hand. Owners check in with a status."
+      intro: "The strategic goals of every portfolio, with their key results and what moves them: trains, epics and projects. A goal's progress comes from its key results; owners check in every two weeks."
+      new_goal: "New goal"
+      owner_is: "owner %{name}"
+      met: "met"
+      not_started: "not started"
       tabs:
         goals: "Goals"
         key_results: "Key results"

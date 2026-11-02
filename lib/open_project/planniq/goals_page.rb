@@ -28,9 +28,10 @@ module OpenProject
         end
 
         def load(user, tab)
-          goals = ::WorkPackage.visible(user).joins(:type).where(types: { name: Goals::GOAL }).includes(:project, :status, :assigned_to).order(:project_id, :id).to_a
+          # In the order they were made, so G-1 is the oldest goal (OpGoals).
+          goals = ::WorkPackage.visible(user).joins(:type).where(types: { name: Goals::GOAL }).includes(:project, :status, :assigned_to).order(:id).to_a
           cards = cards(user, goals)
-          data = { tab:, goals: cards }
+          data = { tab:, goals: cards, new_goal: new_goal(user) }
           data[:check_ins] = ::Planniq::CheckIn.where(work_package_id: goals.map(&:id), date: (Date.today - (Goals::WEEKS * 7))..)
                                                .includes(:user, :work_package).order(date: :desc, id: :desc).to_a if tab == "check_ins"
           data
@@ -48,6 +49,14 @@ module OpenProject
         def goal?(wp) = wp&.type&.name == Goals::GOAL
 
         private
+
+        # Where "New goal" makes one: the first portfolio the person may add work items to, with the Goal type.
+        def new_goal(user)
+          type = ::Type.find_by(name: Goals::GOAL)
+          project = ::Project.visible(user).active.where(workspace_type: "portfolio").order(:name)
+                             .find { |p| user.allowed_in_project?(:add_work_packages, p) && p.project_types.exists?(type_id: type.id) }
+          type && project ? { project:, type: } : nil
+        end
 
         # The cards: [{ goal:, percent:, status:, horizon:, results: [{ wp:, percent:, text: }], links:, check_in: }].
         def cards(user, goals)

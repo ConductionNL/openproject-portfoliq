@@ -58,7 +58,7 @@
         <% end %>
       </ul>
     </section>
-    <section class="planniq-card" data-test-selector="planniq-goal-check-in">
+    <section class="planniq-card" id="check-in" data-test-selector="planniq-goal-check-in">
       <h2 class="planniq-card__title"><%= t("planniq.goals.check_ins") %></h2>
       <% if can_edit %>
         <%= form_with url: planniq_goal_check_ins_path(g[:goal]), method: :post, class: "planniq-goal__form" do %>

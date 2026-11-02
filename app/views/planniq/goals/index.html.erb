@@ -3,8 +3,10 @@
 <% d = @goals %>
 <% html_title t("planniq.goals.title") %>
 <div class="planniq-agile" data-test-selector="planniq-goals">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.goals.title") %></h1></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.goals.intro") %></p>
+  <%= planniq_page_head(t("planniq.goals.title"), crumbs: false, description: t("planniq.goals.intro")) do %>
+    <% if (first = d[:goals].first) %><%= link_to t("planniq.goals.check_in"), planniq_goal_path(first[:goal], anchor: "check-in"), class: "button" %><% end %>
+    <% if (n = d[:new_goal]) %><%= link_to t("planniq.goals.new_goal"), new_project_work_packages_path(n[:project], type: n[:type].id), class: "button -primary" %><% end %>
+  <% end %>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.goals.title") %>" data-test-selector="planniq-goal-tabs">
     <% OpenProject::Planniq::Goals::TABS.each do |tab| %>
       <%= link_to t("planniq.goals.tabs.#{tab}"), planniq_goals_path(tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
@@ -13,7 +15,7 @@
   <% if d[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.none") %></p><% end %>
   <% case d[:tab] %>
   <% when "goals" %>
-    <div class="planniq-cards"><% d[:goals].each do |c| %><%= render "planniq/goals/card", c: %><% end %></div>
+    <div class="planniq-goals__grid"><% d[:goals].each_with_index do |c, i| %><%= render "planniq/goals/card", c:, number: i + 1 %><% end %></div>
   <% when "key_results" %>
     <section class="planniq-card" data-test-selector="planniq-goal-results">
       <table class="planniq-subprojects">
