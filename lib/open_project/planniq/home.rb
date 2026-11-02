@@ -76,7 +76,9 @@ module OpenProject
         # The next size of a widget, round: third, half, two thirds, full.
         def next_size(size) = SIZES[(SIZES.index(size.to_s).to_i + 1) % SIZES.length]
 
-        def simple_layout = SIMPLE.map { |key| { "key" => key, "size" => "third" } }
+        # Simple mode as OpHomeSimple draws it: the work across the column, hours and projects side by side under it.
+        SIMPLE_SIZES = { "assigned" => "full", "time_week" => "half", "projects" => "half" }.freeze
+        def simple_layout = SIMPLE.map { |key| { "key" => key, "size" => SIMPLE_SIZES[key] } }
 
         def by_category(keys = WIDGETS.keys)
           CATEGORIES.to_h { |category| [category, keys.select { |key| WIDGETS[key]&.first == category }] }.reject { |_, list| list.empty? }

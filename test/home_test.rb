@@ -23,6 +23,7 @@ class HomeTest < Minitest::Test
 
   def test_simple_mode_has_work_hours_and_projects
     assert_equal %w[assigned time_week projects], H.simple_layout.map { |w| w["key"] }
+    assert_equal %w[full half half], H.simple_layout.map { |w| w["size"] }
   end
 
   def test_a_stored_layout_is_cleaned

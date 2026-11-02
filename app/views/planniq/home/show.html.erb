@@ -15,8 +15,10 @@
       </p>
     </div>
     <div class="planniq-agile__actions">
+      <% if h[:simple] %><span class="planniq-chip planniq-home__mode"><%= t("planniq.home.simplified") %></span><% end %>
       <%= button_to(h[:simple] ? t("planniq.home.show_everything") : t("planniq.home.simplified"), planniq_home_simple_path,
-                    params: { on: h[:simple] ? "0" : "1" }, class: "button", form_class: "planniq-inline", data: { test_selector: "planniq-home-mode" }) %>
+                    params: { on: h[:simple] ? "0" : "1" }, class: (h[:simple] ? "planniq-home__link-button" : "button"), form_class: "planniq-inline",
+                    data: { test_selector: "planniq-home-mode" }) %>
       <% unless h[:simple] %>
         <details class="planniq-menu planniq-add" data-test-selector="planniq-add-widget">
           <summary class="button -primary"><%= t("planniq.home.add_widget") %></summary>
@@ -44,8 +46,7 @@
       <% end %>
     </div>
   </header>
-  <%= render "planniq/onboarding/home" %>
-  <% if h[:simple] %><p class="planniq-overview__explanation"><%= t("planniq.home.simple_intro") %></p><% end %>
+  <%= render "planniq/onboarding/home" unless h[:simple] %>
 
   <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
     <% h[:layout].each do |w| %>
@@ -59,4 +60,5 @@
       <% end %>
     <% end %>
   </div>
+  <% if h[:simple] %><p class="planniq-home__simple-note"><%= t("planniq.home.simple_intro") %></p><% end %>
 </div>
