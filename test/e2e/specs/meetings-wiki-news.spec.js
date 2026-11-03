@@ -35,7 +35,7 @@ test.describe.serial("Meetings, wiki and news", () => {
     await meeting(page, `Stand-up e2e ${run}`, new Date(Date.now() + 5 * 60 * 1000), 15);
     await meeting(page, `Planning e2e ${run}`, new Date(Date.now() + 26 * 3600 * 1000));
     await page.goto("/meetings");
-    await expect(page.locator('[data-test-selector="planniq-meeting-month"]')).toBeVisible();
+    await expect(page.getByRole("link", { name: "Calendar" })).toBeVisible();
     const soon = page.locator('[data-test-selector="planniq-upcoming-meeting"]', { hasText: `Stand-up e2e ${run}` });
     await expect(soon.getByRole("link", { name: "Join" })).toBeVisible();
     const later = page.locator('[data-test-selector="planniq-upcoming-meeting"]', { hasText: `Planning e2e ${run}` });
@@ -69,12 +69,16 @@ test.describe.serial("Meetings, wiki and news", () => {
     const found = await api(page, "GET", `/api/v3/projects/demo-project/work_packages?filters=${filters}`);
     expect(found.json.total).toBe(2);
     await page.goto("/meetings");
+    await page.goto("/meetings?tab=past");
     await expect(page.locator('[data-test-selector="planniq-past-meeting"]', { hasText: `Review e2e ${run}` }).getByRole("link", { name: "Minutes" })).toBeVisible();
+    await page.goto("/meetings?tab=calendar");
+    await expect(page.locator('[data-test-selector="planniq-meeting-month"]')).toBeVisible();
   });
 
   test("Wiki shows a card per project, News every item with a project filter", async ({ page }) => {
     await page.goto("/planniq/wiki");
     await expect(page.locator('[data-test-selector="planniq-wiki-card"]').first()).toBeVisible();
+    await page.goto("/planniq/wiki?tab=recent");
     await expect(page.locator('[data-test-selector="planniq-wiki-recent"] li').first()).toBeVisible();
     await page.goto("/news");
     const items = page.locator('[data-test-selector="planniq-news-item"]');

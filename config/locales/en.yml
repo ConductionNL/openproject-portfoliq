@@ -747,6 +747,17 @@ en:
       upcoming: "Upcoming"
       past: "Past"
       no_past: "No meetings yet."
+      calendar: "Calendar"
+      intro: "The meetings of all your projects, with their agenda and minutes."
+      tomorrow: "Tomorrow"
+      from_to: "%{from} to %{to}"
+      video_call: "Video call"
+      agenda_items:
+        one: "1 agenda item"
+        other: "%{count} agenda items"
+      people:
+        one: "1 person"
+        other: "%{count} people"
       join: "Join"
       open: "Open"
       minutes: "Minutes"
@@ -786,7 +797,16 @@ en:
       change_settings: "Change in notification settings"
     wiki:
       title: "Wiki"
-      intro: "The wikis of your projects: ways of working, object guides and minutes. A card per project with its pages edited last."
+      intro: "The wikis of all your projects: %{pages} pages in %{projects} projects."
+      search: "Search pages in all projects"
+      open: "Open the wiki"
+      pages_edited:
+        one: "1 page · edited %{date}"
+        other: "%{count} pages · edited %{date}"
+      tabs:
+        projects: "Projects"
+        recent: "Recently edited"
+        watching: "Watching"
       recent: "Edited last"
       watched: "Pages you watch"
       none_watched: "You watch no wiki pages yet."

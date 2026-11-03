@@ -1,25 +1,77 @@
-<%# The global Meetings page as OpAllMeetings draws it (change meetings-wiki-news): a month calendar coloured by
-    project, Upcoming with Join or Open, and Past with the state of the minutes and Share minutes. A project's meetings
-    and every meeting itself stay OpenProject's. %>
+<%# The global Meetings page as OpAllMeetings draws it (change meetings-wiki-news): tabs Upcoming, Past and Calendar.
+    Upcoming lists the meetings per day, with Join or Open; Past has the state of the minutes and Share minutes; Calendar
+    is the month coloured by project. A project's meetings and every meeting itself stay OpenProject's. %>
 <% d = @planniq_meetings %>
 <% c = OpenProject::Planniq::Collaborate %>
+<% tab = %w[past calendar].include?(params[:tab]) ? params[:tab] : "upcoming" %>
 <% html_title t("planniq.meetings.title") %>
 <div class="planniq-agile" data-test-selector="planniq-meetings">
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.meetings.title") %></h1>
     <div class="planniq-agile__actions">
       <%= link_to t("planniq.meetings.classic"), meetings_path(classic: 1), class: "button" %>
-      <%= link_to t("planniq.meetings.new"), new_meeting_path, class: "button -primary" %>
+      <%= link_to new_meeting_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.meetings.new") %><% end %>
     </div>
   </header>
-  <div class="planniq-cards planniq-meetings__top">
+  <p class="planniq-overview__explanation"><%= t("planniq.meetings.intro") %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.meetings.title") %>">
+    <% [["upcoming", d[:upcoming].length], ["past", d[:past].length], ["calendar", nil]].each do |key, count| %>
+      <%= link_to meetings_path(tab: (key unless key == "upcoming")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
+        <%= t("planniq.meetings.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% case tab %>
+  <% when "upcoming" %>
+    <div class="planniq-meetings__days" data-test-selector="planniq-meeting-upcoming">
+      <% if d[:upcoming].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_meetings") %></p><% end %>
+      <% d[:upcoming].group_by { |m| m.start_time.to_date }.each do |day, meetings| %>
+        <h2 class="planniq-meetings__day"><%= [(t("planniq.meetings.tomorrow") if day == Date.today + 1), l(day, format: "%A %-d %B")].compact.join(", ") %></h2>
+        <% meetings.each do |m| %>
+          <% ends = m.start_time + (m.duration.to_f * 3600) %>
+          <% online = m.location.to_s.match?(%r{\Ahttps?://}) %>
+          <div class="planniq-card planniq-meetings__row" data-test-selector="planniq-upcoming-meeting">
+            <span class="planniq-meetings__time"><%= t("planniq.meetings.from_to", from: m.start_time.strftime("%H:%M"), to: ends.strftime("%H:%M")) %></span>
+            <span class="planniq-meetings__what">
+              <%= link_to m.title, meeting_path(m) %>
+              <span class="planniq-list__meta"><%= t("planniq.meetings.agenda_items", count: m.agenda_items.size) %></span>
+            </span>
+            <span class="planniq-meetings__where">
+              <span class="planniq-meetings__project"><span class="planniq-meetings__square planniq-month__meeting--<%= d[:colours][m.project_id] %>"></span><%= m.project&.name %></span>
+              <span class="planniq-list__meta"><%= [(online ? t("planniq.meetings.video_call") : m.location.presence), t("planniq.meetings.people", count: m.participants.size)].compact.join(" · ") %></span>
+            </span>
+            <% if c.join?(m.start_time, m.duration.to_f * 60, now: d[:now]) || online %>
+              <%= link_to t("planniq.meetings.join"), (online ? m.location : meeting_path(m)), class: "button -small" %>
+            <% else %>
+              <%= link_to t("planniq.meetings.open"), meeting_path(m), class: "button -small" %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% when "past" %>
+    <section class="planniq-card" data-test-selector="planniq-meeting-past">
+      <% if d[:past].empty? %><p class="planniq-card__empty"><%= t("planniq.meetings.no_past") %></p><% end %>
+      <table class="planniq-subprojects">
+        <tbody>
+          <% d[:past].each do |m| %>
+            <tr data-test-selector="planniq-past-meeting"><td><%= link_to m.title, meeting_path(m) %></td><td><%= format_time(m.start_time) %></td><td><%= m.project&.name %></td>
+              <td><% if (page = d[:minutes][m.id]) %><%= link_to t("planniq.meetings.minutes"), project_wiki_path(m.project, page) %><% else %><span class="planniq-list__meta"><%= t("planniq.meetings.no_minutes") %></span><% end %></td>
+              <td><% if m.author_id == User.current.id || User.current.allowed_in_project?(:edit_meetings, m.project) %>
+                <%= button_to t("planniq.meetings.share_minutes"), planniq_share_minutes_path(m), method: :post, class: "button -small", form_class: "planniq-inline" %><% end %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% when "calendar" %>
     <section class="planniq-card" data-test-selector="planniq-meeting-month">
       <div class="planniq-agile__head">
         <h2 class="planniq-card__title"><%= l(d[:month], format: "%B %Y") %></h2>
         <span class="planniq-agile__actions">
-          <%= link_to "‹", meetings_path(month: d[:month].prev_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.previous") %>
-          <%= link_to t("planniq.timelines.today"), meetings_path, class: "button -small" %>
-          <%= link_to "›", meetings_path(month: d[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
+          <%= link_to "‹", meetings_path(tab: "calendar", month: d[:month].prev_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.previous") %>
+          <%= link_to t("planniq.timelines.today"), meetings_path(tab: "calendar"), class: "button -small" %>
+          <%= link_to "›", meetings_path(tab: "calendar", month: d[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
         </span>
       </div>
       <table class="planniq-month">
@@ -30,7 +82,7 @@
               <td class="planniq-month__day <%= "planniq-month__day--other" if day.month != d[:month].month %> <%= "planniq-month__day--today" if day == Date.today %>">
                 <span class="planniq-month__date"><%= day.day %></span>
                 <% d[:in_month].select { |m| m.start_time.to_date == day }.each do |m| %>
-                  <%= link_to meeting_path(m), class: "planniq-month__meeting planniq-month__meeting--#{d[:colours][m.project_id]}", title: "#{m.title} · #{m.project&.name}" do %><%= format_time(m.start_time, include_date: false) %> <%= m.title %><% end %>
+                  <%= link_to meeting_path(m), class: "planniq-month__meeting planniq-month__meeting--#{d[:colours][m.project_id]}", title: "#{m.title} · #{m.project&.name}" do %><%= m.start_time.strftime("%H:%M") %> <%= m.title %><% end %>
                 <% end %>
               </td>
             <% end %></tr>
@@ -38,36 +90,5 @@
         </tbody>
       </table>
     </section>
-    <section class="planniq-card" data-test-selector="planniq-meeting-upcoming">
-      <h2 class="planniq-card__title"><%= t("planniq.meetings.upcoming") %></h2>
-      <% if d[:upcoming].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_meetings") %></p><% end %>
-      <ul class="planniq-list">
-        <% d[:upcoming].each do |m| %>
-          <li class="planniq-home__row" data-test-selector="planniq-upcoming-meeting">
-            <span><span class="planniq-month__dot planniq-month__meeting--<%= d[:colours][m.project_id] %>"></span> <%= link_to m.title, meeting_path(m) %>
-              <span class="planniq-list__meta"><%= format_time(m.start_time) %> · <%= m.project&.name %></span></span>
-            <% if c.join?(m.start_time, m.duration.to_f * 60, now: d[:now]) %>
-              <%= link_to t("planniq.meetings.join"), (m.location.to_s.match?(%r{\Ahttps?://}) ? m.location : meeting_path(m)), class: "button -primary -small" %>
-            <% else %>
-              <%= link_to t("planniq.meetings.open"), meeting_path(m), class: "button -small" %>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-  </div>
-  <section class="planniq-card" data-test-selector="planniq-meeting-past">
-    <h2 class="planniq-card__title"><%= t("planniq.meetings.past") %></h2>
-    <% if d[:past].empty? %><p class="planniq-card__empty"><%= t("planniq.meetings.no_past") %></p><% end %>
-    <table class="planniq-subprojects">
-      <tbody>
-        <% d[:past].each do |m| %>
-          <tr data-test-selector="planniq-past-meeting"><td><%= link_to m.title, meeting_path(m) %></td><td><%= format_time(m.start_time) %></td><td><%= m.project&.name %></td>
-            <td><% if (page = d[:minutes][m.id]) %><%= link_to t("planniq.meetings.minutes"), project_wiki_path(m.project, page) %><% else %><span class="planniq-list__meta"><%= t("planniq.meetings.no_minutes") %></span><% end %></td>
-            <td><% if m.author_id == User.current.id || User.current.allowed_in_project?(:edit_meetings, m.project) %>
-              <%= button_to t("planniq.meetings.share_minutes"), planniq_share_minutes_path(m), method: :post, class: "button -small", form_class: "planniq-inline" %><% end %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </section>
+  <% end %>
 </div>

@@ -9,6 +9,7 @@ module Planniq
     menu_item :planniq_wiki, only: :wiki
     helper ::Planniq::ProjectsHelper
     helper ::Planniq::AgileHelper
+    helper ::Planniq::HomeHelper
 
     def wiki
       @planniq_wikis = OpenProject::Planniq::CollaboratePages.wikis(User.current)

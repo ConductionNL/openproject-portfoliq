@@ -1,27 +1,58 @@
-<%# The global Wiki page as OpAllWiki draws it (change meetings-wiki-news): a card per project with its recently
-    edited pages, the pages edited last across projects and the pages the person watches. %>
+<%# The global Wiki page as OpAllWiki draws it (change meetings-wiki-news): tabs Projects, Recently edited and Watching.
+    Projects has a card per project with its pages edited last. %>
 <% d = @planniq_wikis %>
+<% tab = %w[recent watching].include?(params[:tab]) ? params[:tab] : "projects" %>
+<% pages = d[:cards].sum { |card| card[:pages].length } %>
 <% html_title t("planniq.wiki.title") %>
 <div class="planniq-agile" data-test-selector="planniq-wiki">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.wiki.title") %></h1></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.wiki.intro") %></p>
-  <div class="planniq-cards">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.wiki.title") %></h1>
+    <div class="planniq-agile__actions">
+      <%= form_tag search_path, method: :get, class: "planniq-wiki__search", role: "search" do %>
+        <%= hidden_field_tag :wiki_pages, 1, id: nil %>
+        <%= search_field_tag :q, nil, id: nil, placeholder: t("planniq.wiki.search"), "aria-label": t("planniq.wiki.search") %>
+      <% end %>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.wiki.intro", pages:, projects: d[:cards].length) %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.wiki.title") %>">
+    <% [["projects", d[:cards].length], ["recent", d[:recent].length], ["watching", d[:watched].length]].each do |key, count| %>
+      <%= link_to planniq_wiki_path(tab: (key unless key == "projects")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
+        <%= t("planniq.wiki.tabs.#{key}") %> <span class="planniq-tabs__count"><%= count %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% case tab %>
+  <% when "projects" %>
+    <div class="planniq-wiki__cards" data-test-selector="planniq-wiki-cards">
+      <% d[:cards].each_with_index do |card, index| %>
+        <% edited = card[:pages].map(&:updated_at).max %>
+        <section class="planniq-card planniq-wiki__card" data-test-selector="planniq-wiki-card">
+          <header class="planniq-wiki__card-head">
+            <span class="planniq-wiki__badge planniq-month__meeting--<%= (index % 8) + 1 %>" aria-hidden="true"><%= card[:project].name.split.first(2).map { |w| w[0] }.join.upcase %></span>
+            <span>
+              <h2 class="planniq-wiki__name"><%= card[:project].name %></h2>
+              <span class="planniq-list__meta"><%= t("planniq.wiki.pages_edited", count: card[:pages].length, date: planniq_news_when(edited)) %></span>
+            </span>
+          </header>
+          <ul class="planniq-wiki__pages">
+            <% card[:pages].first(3).each do |pg| %>
+              <li><%= link_to pg.title, project_wiki_path(card[:project], pg) %></li>
+            <% end %>
+          </ul>
+          <%= link_to t("planniq.wiki.open"), index_project_wiki_index_path(card[:project]), class: "planniq-wiki__open" %>
+        </section>
+      <% end %>
+    </div>
+  <% when "recent" %>
     <section class="planniq-card" data-test-selector="planniq-wiki-recent">
-      <h2 class="planniq-card__title"><%= t("planniq.wiki.recent") %></h2>
-      <ul class="planniq-list"><% d[:recent].each do |pg| %><li class="planniq-home__row"><span><%= link_to pg.title, project_wiki_path(pg.wiki.project, pg) %> <span class="planniq-list__meta"><%= pg.wiki.project.name %></span></span><span class="planniq-list__meta"><%= format_date(pg.updated_at) %></span></li><% end %></ul>
+      <ul class="planniq-list"><% d[:recent].each do |pg| %><li class="planniq-home__row"><span><%= link_to pg.title, project_wiki_path(pg.wiki.project, pg) %> <span class="planniq-list__meta"><%= pg.wiki.project.name %></span></span><span class="planniq-list__meta"><%= planniq_news_when(pg.updated_at) %></span></li><% end %></ul>
     </section>
+  <% when "watching" %>
     <section class="planniq-card" data-test-selector="planniq-wiki-watched">
-      <h2 class="planniq-card__title"><%= t("planniq.wiki.watched") %></h2>
       <% if d[:watched].empty? %><p class="planniq-card__empty"><%= t("planniq.wiki.none_watched") %></p><% end %>
       <ul class="planniq-list"><% d[:watched].each do |pg| %><li><%= link_to pg.title, project_wiki_path(pg.wiki.project, pg) %> <span class="planniq-list__meta"><%= pg.wiki.project.name %></span></li><% end %></ul>
     </section>
-  </div>
-  <div class="planniq-cards" data-test-selector="planniq-wiki-cards">
-    <% d[:cards].each do |card| %>
-      <section class="planniq-card" data-test-selector="planniq-wiki-card">
-        <h2 class="planniq-card__title"><%= link_to card[:project].name, index_project_wiki_index_path(card[:project]) %> <span class="planniq-tabs__count"><%= card[:pages].length %></span></h2>
-        <ul class="planniq-list"><% card[:pages].first(4).each do |pg| %><li class="planniq-home__row"><span><%= link_to pg.title, project_wiki_path(card[:project], pg) %></span><span class="planniq-list__meta"><%= format_date(pg.updated_at) %></span></li><% end %></ul>
-      </section>
-    <% end %>
-  </div>
+  <% end %>
 </div>
