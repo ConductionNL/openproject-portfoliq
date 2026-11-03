@@ -40,7 +40,7 @@ module OpenProject
 
         # { user_id => job title } from a user attribute named "Job title", when the organisation keeps one.
         def job_titles(users)
-          field = ::UserCustomField.find_by(name: "Job title")
+          field = ::UserCustomField.find_by(semantic_key: "job_title") || ::UserCustomField.find_by(name: "Job title")
           return {} unless field
 
           ::CustomValue.where(customized_type: "Principal", customized_id: users.map(&:id), custom_field_id: field.id)

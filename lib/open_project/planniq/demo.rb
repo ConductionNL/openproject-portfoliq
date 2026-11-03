@@ -384,7 +384,7 @@ module OpenProject
           report << "Home: #{olivia.name} starts with OpHome's widgets"
         end
 
-        # The job titles of OpPeople, in a user attribute named "Job title": People shows them in its table and the
+        # The job titles of OpPeople, in OpenProject's job title attribute (a user attribute marked job_title): People shows them in its table and the
         # top bar under the name (OpHeader). A title someone set already is left alone.
         JOB_TITLES = {
           "Olivia Brandt" => "Delivery lead", "Tom Achterberg" => "Senior developer", "Priya Raman" => "Developer",
@@ -397,7 +397,9 @@ module OpenProject
         }.freeze
 
         def seed_job_titles(report)
-          field = ::UserCustomField.find_or_create_by!(name: "Job title") { |f| f.field_format = "string" }
+          field = ::UserCustomField.find_by(semantic_key: "job_title") || ::UserCustomField.find_by(name: "Job title") ||
+                  ::UserCustomField.create!(name: "Job title", field_format: "string", semantic_key: "job_title",
+                                            custom_field_section_id: ::UserCustomFieldSection.order(:position).first&.id)
           count = 0
           ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
             title = JOB_TITLES[user.name]
