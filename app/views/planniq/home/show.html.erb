@@ -43,7 +43,9 @@
   <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
     <% h[:layout].each do |w| %>
       <% d = @planniq_data[w["key"]] || {} %>
-      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), link: (planniq_home_link(w["key"], d) unless d[:error]), movable: !h[:simple]) do %>
+      <% title = (w["key"] == "welcome" && d[:title]) || t("planniq.home.widgets.#{w["key"]}.name") %>
+      <% note = { "welcome" => t("planniq.home.from_admin"), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail") }[w["key"]] %>
+      <%= planniq_widget(w["key"], w["size"], title:, note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: !h[:simple]) do %>
         <% if d[:error] %>
           <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
         <% else %>

@@ -79,6 +79,7 @@ module OpenProject
             seed_news(report)
             menu_modules(report)
             seed_people(report)
+            seed_week(report)
           end
           reset_sequence!
           report
@@ -380,6 +381,55 @@ module OpenProject
 
           ::Planniq::HomeLayout.create!(user_id: olivia.id, layout: Home.default_layout(:member), simple: false)
           report << "Home: #{olivia.name} starts with OpHome's widgets"
+        end
+
+        # OpHome's welcome from the administrator, unless an administrator wrote one already.
+        WELCOME_TITLE = "Welcome to Northwind Projects"
+        WELCOME_TEXT = <<~TEXT.freeze
+          This is the shared OpenProject of Northwind Projects and its customers. Every customer rollout is a project of its own, with an end. Our Scrum teams stay: they belong to a release train and deliver the projects. The project folder, mail and meetings live in Nextcloud and are linked to the work items.
+
+          New here? Read the Ways of working in the wiki of your team and log your hours by Friday 17:00. Questions go to Tom Achterberg.
+        TEXT
+
+        # Olivia's week as OpHome draws it, around the day the seed runs: her hours on Monday, and today's and
+        # tomorrow's meetings (the Daily Scrum of Team Lyon, the ART sync, the demo preparation). Run it again on
+        # another day for that day's week; what is there already is left alone. Needs Rails.
+        HOME_HOURS = [["Rollout plan phase 2", 1.5, "Rollout plan phase 2 review with Marc Dubois"],
+                      ["Prepare demo for Malmo Energi", 1.0, "Demo preparation, Malmo Energi"]].freeze
+        HOME_MEETINGS = [[0, 10, 0, 0.25, "Daily Scrum", "Team Lyon"], [0, 14, 0, 1.0, "ART sync", "Workplace ART"],
+                         [1, 11, 0, 1.0, "Demo preparation Malmo Energi", "Northwind rollout Lyon"]].freeze
+
+        def seed_week(report, today: Date.today)
+          if Setting.welcome_title.blank? || Setting.welcome_title.start_with?("Welcome to OpenProject")
+            Setting.welcome_title = WELCOME_TITLE
+            Setting.welcome_text = WELCOME_TEXT
+            Setting.welcome_on_homescreen = true if Setting.respond_to?(:welcome_on_homescreen=)
+            report << "Home: the administrator's welcome"
+          end
+          olivia = ::User.find_by(login: "olivia.brandt")
+          return unless olivia
+
+          monday = Home.week(today).first
+          activity = ::TimeEntryActivity.where(active: true).order(:position).first || ::TimeEntryActivity.first
+          HOME_HOURS.each do |subject, hours, comment|
+            wp = ::WorkPackage.find_by(subject:)
+            next unless wp && activity && !::TimeEntry.exists?(user: olivia, entity: wp, spent_on: monday)
+
+            ::TimeEntry.new(project: wp.project, user: olivia, logged_by: olivia, entity: wp, activity:, hours:, comments: comment,
+                            spent_on: monday).save!(validate: false)
+            report << "Home: #{hours} h of #{olivia.name} on #{monday}"
+          end
+          return unless defined?(::Meeting)
+
+          HOME_MEETINGS.each do |offset, hour, minute, duration, title, project_name|
+            project = ::Project.find_by(name: project_name)
+            day = today + offset
+            next unless project && !::Meeting.where(title:, project:, start_time: day.beginning_of_day..day.end_of_day).exists?
+
+            ::Meeting.new(project:, author: olivia, title:, duration:, location: "Nextcloud Talk",
+                          start_time: Time.zone.local(day.year, day.month, day.day, hour, minute)).save!(validate: false)
+            report << "Home: #{title} on #{day}"
+          end
         end
 
         def seed_workflows(report)

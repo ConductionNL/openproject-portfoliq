@@ -140,7 +140,13 @@ module OpenProject
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| ids.include?(row[:id]) }
           rows = rows.select { |row| row[:lead_id] == user.id }.presence || rows if key == "project_status"
           roles = ::Member.where(user_id: user.id, project_id: ids).includes(:roles).to_h { |m| [m.project_id, m.roles.map(&:name).join(", ")] }
-          { rows: rows.first(LIST), roles:, total: rows.length }
+          shown = rows.first(LIST)
+          shown_ids = shown.map { |row| row[:id] }
+          # Per project its open work and its next milestone, as OpHome's line under the name says them.
+          open = open_work(user).where(project_id: shown_ids).group(:project_id).count
+          milestones = ::WorkPackage.visible(user).where(project_id: shown_ids, due_date: Date.today..).joins(:type)
+                                    .where(types: { is_milestone: true }).order(:due_date).to_a.group_by(&:project_id).transform_values(&:first)
+          { rows: shown, roles:, total: rows.length, open:, milestones: }
         end
 
         def ways_of_working(user)

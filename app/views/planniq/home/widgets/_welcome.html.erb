@@ -1,2 +1,3 @@
-<% if d[:title] %><h3 class="planniq-home__welcome"><%= d[:title] %></h3><% end %>
-<div class="planniq-home__text"><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>
+<%# The administrator's welcome as OpHome draws it: its title is the widget's title, "From the administrator" on the
+    right, and the text under it. %>
+<div class="planniq-home__text planniq-home__welcome-text"><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>

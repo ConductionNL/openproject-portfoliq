@@ -1,5 +1,6 @@
 <%# My projects and teams as OpHome draws it: the initials of each project in a block, its name over its kind and
-    the person's role, then its progress as a bar the width of the widget. "All" is a link in the widget's head. %>
+    the person's role, its open work, phase and progress with the next milestone on the right, then its progress as a bar the width of
+    the widget. "All" is a link in the widget's head. %>
 <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_projects") %></p><% else %>
 <ul class="planniq-home__items">
   <% d[:rows].each do |row| %>
@@ -9,8 +10,11 @@
         <%= link_to row[:name], project_path(row[:identifier]), class: "planniq-home__subject" %>
         <span class="planniq-list__meta"><%= [row[:label], (t("planniq.home.you_are", role: d[:roles][row[:id]]) if d[:roles][row[:id]].present?)].compact.join(" · ") %></span>
       </span>
-      <span class="planniq-home__meta-line"><span><%= [row[:note].to_s.split(" · ").first.presence, row[:progress] ? t("planniq.home.percent_done", percent: row[:progress].to_i) : row[:progress_text]].compact.join(" · ") %></span>
-        <% if row[:finish_text].present? %><span><%= row[:finish_text] %></span><% end %></span>
+      <% open = d[:open].to_h[row[:id]].to_i %>
+      <% milestone = d[:milestones].to_h[row[:id]] %>
+      <span class="planniq-home__meta-line"><span><%= [t("planniq.home.open_count", count: open), row[:phase].presence, row[:progress] ? t("planniq.home.percent_done", percent: row[:progress].to_i) : row[:progress_text]].compact.join(" · ") %></span>
+        <% if milestone %><span class="planniq-home__milestone"><span class="planniq-home__diamond" aria-hidden="true"></span><%= milestone.subject %>, <%= l(milestone.due_date, format: "%-d %b") %></span>
+        <% elsif row[:finish_text].present? %><span><%= row[:finish_text] %></span><% end %></span>
       <% if row[:progress] %><span class="planniq-home__progress"><span class="planniq-progress__bar" role="img" aria-label="<%= row[:progress_text] %>"><span class="planniq-progress__done" style="width: <%= row[:progress].to_i %>%"></span></span></span><% end %>
     </li>
   <% end %>
