@@ -1386,7 +1386,8 @@ en:
         due: "Due date"
     projects:
       title: "Projects"
-      lead: "All projects you can see, in the portfolio they belong to. Every level is a project; the label says which."
+      lead: "All projects you can see, in the portfolio they belong to. A scaled agile portfolio holds a solution train with its release train and Scrum teams, labelled with the value stream they serve; the other portfolios hold programs, projects and their subprojects. Every level is a project; the label says which."
+      clear_all: "Clear all"
       export: "Export"
       search: "Search by name, key or lead"
       advanced: "Advanced list: OpenProject's own project list"

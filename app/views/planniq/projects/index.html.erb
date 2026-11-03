@@ -18,10 +18,12 @@
       <p class="planniq-projects__lead"><%= t("planniq.projects.lead") %></p>
     </div>
     <div class="planniq-projects__actions">
-      <%= link_to t("planniq.projects.export"), planniq_projects_export_path(format: :csv), class: "Button Button--secondary Button--medium" %>
+      <%= link_to planniq_projects_export_path(format: :csv), class: "Button Button--secondary Button--medium" do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><%= t("planniq.projects.export") %>
+      <% end %>
       <% if User.current.allowed_globally?(:add_project) || @parents.any? %>
         <button type="button" class="Button Button--primary Button--medium" data-planniq-open="planniq-new-project-dialog"
-                data-test-selector="planniq-new-project-button">+ <%= t("planniq.new_project.title") %></button>
+                data-test-selector="planniq-new-project-button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.new_project.title") %></button>
       <% end %>
     </div>
   </section>
@@ -47,6 +49,7 @@
               id: "planniq-projects-filter", target: "#planniq-projects-list", facets: @planniq_facets,
               mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {})) %>
       <% end %>
+      <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
     </div>
     <div class="planniq-projects__tools">
       <span class="planniq-projects__grouped"><%= t("planniq.projects.grouped") %></span>

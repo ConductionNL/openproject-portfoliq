@@ -5,7 +5,7 @@ module Planniq
   # lead with OpenProject's avatar (thematiq turns it into the twin's portrait) and the progress as a bar. Only markup
   # and class names: the look is thematiq's (ADR 0015, stylesheets/components/20-planniq-pages.css).
   module ProjectsHelper
-    KIND_GROUP = { solution_train: "trains", release_train: "trains", scrum_team: "teams", kanban_team: "teams",
+    KIND_GROUP = { solution_train: "solution", release_train: "trains", scrum_team: "teams", kanban_team: "teams",
                    portfolio: "portfolio-level", program: "portfolio-level" }.freeze
 
     def planniq_kind_cell(row)
@@ -15,7 +15,15 @@ module Planniq
     def planniq_way_cell(row)
       return "–" if row[:way].blank?
 
-      tag.span(row[:way], class: ["planniq-way", (OpenProject::Planniq::WaysOfWorking.agile?(row[:way]) ? "planniq-way--agile" : "planniq-way--classic")])
+      tag.span(row[:way], class: ["planniq-way", (OpenProject::Planniq::WaysOfWorking.agile?(row[:way]) ? "planniq-way--agile" : "planniq-way--classic"),
+                                  "planniq-way--#{row[:way].parameterize}"])
+    end
+
+    # A team or train has no end: "Long-lived" in quiet italics, as OpProjects writes it.
+    def planniq_finish_cell(row)
+      return row[:finish_text] unless row[:finish_sort] == "9999-12-31"
+
+      tag.span(row[:finish_text], class: "planniq-finish--long")
     end
 
     def planniq_lead_cell(row, leads)
@@ -57,7 +65,7 @@ module Planniq
         { id: row[:id], href: project_path(row[:identifier]), level: row[:level], group: row[:group], name: row[:name],
           line: row[:note],
           cells: { label: planniq_kind_cell(row), way: planniq_way_cell(row), lead: planniq_lead_cell(row, leads),
-                   status: planniq_status_cell(row), progress: planniq_progress_cell(row), finish: row[:finish_text] },
+                   status: planniq_status_cell(row), progress: planniq_progress_cell(row), finish: planniq_finish_cell(row) },
           sort: { label: row[:label].to_s, way: row[:way].to_s, lead: row[:lead_name].to_s, status: row[:status],
                   progress: row[:progress] || -1, finish: row[:finish_sort] || "" },
           filters: row[:facets] }
