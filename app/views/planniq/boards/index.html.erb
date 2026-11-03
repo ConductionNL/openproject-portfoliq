@@ -10,7 +10,22 @@
     <h1 class="planniq-overview__title"><%= t("planniq.agile.boards") %></h1>
     <div class="planniq-agile__actions">
       <% if %w[all mine].include?(b[:tab]) %><%= render "planniq/boards/lanes_menu", board: b, choices: agile::GLOBAL_LANES %><% end %>
-      <%= link_to t("planniq.agile.new_board"), new_work_package_board_path, class: "button -primary" if User.current.allowed_in_any_project?(:manage_board_views) %>
+      <% if %w[all mine].include?(b[:tab]) %>
+        <details class="planniq-menu planniq-boards__filter" data-test-selector="planniq-board-filters">
+          <summary class="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></svg><%= t("planniq.agile.filter") %><% if b[:filter] %> <span class="planniq-tabs__count">1</span><% end %></summary>
+          <ul class="planniq-menu__list" role="menu">
+            <% cards = b[:tab] == "mine" ? mine : b[:all] %>
+            <% agile::FILTERS.each do |name| %>
+              <li role="none"><%= link_to planniq_agile_url(filter: b[:filter] == name ? nil : name), role: "menuitemcheckbox", "aria-checked": (b[:filter] == name).to_s, class: "planniq-menu__item" do %>
+                <%= t("planniq.agile.filters.#{name}") %> <span class="planniq-tabs__count"><%= agile.filter(cards, name).length %></span>
+              <% end %></li>
+            <% end %>
+          </ul>
+        </details>
+      <% end %>
+      <% if User.current.allowed_in_any_project?(:manage_board_views) %>
+        <%= link_to new_work_package_board_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.agile.new_board") %><% end %>
+      <% end %>
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
@@ -25,17 +40,12 @@
   <% case b[:tab] %>
   <% when "all", "mine" %>
     <% cards = b[:tab] == "mine" ? mine : b[:all] %>
-    <div class="planniq-agile__filters" data-test-selector="planniq-board-filters">
-      <% agile::FILTERS.each do |name| %>
-        <%= link_to planniq_agile_url(filter: b[:filter] == name ? nil : name), class: "planniq-pill", "aria-pressed": (b[:filter] == name).to_s do %>
-          <%= t("planniq.agile.filters.#{name}") %> <span class="planniq-tabs__count"><%= agile.filter(cards, name).length %></span>
-        <% end %>
-      <% end %>
-      <% if b[:tab] == "mine" %>
+    <% if b[:tab] == "mine" %>
+      <div class="planniq-agile__filters">
         <% doing = mine.count { |c| b[:limits].key?(c.status) } %>
         <span class="planniq-agile__note"><%= t("planniq.agile.personal_limit", limit: agile::PERSONAL_LIMIT) %> <%= planniq_wip_count(doing, agile::PERSONAL_LIMIT) %></span>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
     <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true) %>
   <% when "boards" %>
     <section class="planniq-card" data-test-selector="planniq-all-boards">

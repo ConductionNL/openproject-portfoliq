@@ -6,6 +6,7 @@
 <% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
 <% columns = agile.columns(cards, statuses:, limits: board[:limits]) %>
 <% lanes = agile.lanes(cards, by: board[:lanes]) %>
+<% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
 <% if cards.empty? %>
   <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
 <% else %>
@@ -13,7 +14,8 @@
     <div class="planniq-board__heads" role="presentation">
       <% columns.each do |column| %>
         <div class="planniq-board__head" data-test-selector="planniq-column">
-          <span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"></span>
+          <span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
+                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) %>"></span>
           <span class="planniq-board__title"><%= column[:status] %></span>
           <%= planniq_wip_count(column[:count], column[:limit]) %>
         </div>
@@ -23,11 +25,13 @@
       <details class="planniq-lane" open data-test-selector="planniq-lane">
         <% if board[:lanes] != "none" %>
           <summary class="planniq-lane__head">
+            <% if board[:lanes] == "project" && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
             <span class="planniq-lane__count"><%= lane[:count] %></span>
             <span class="planniq-lane__counts"><%= statuses.filter_map { |s| "#{lane[:counts][s]} #{s.downcase}" if lane[:counts][s] }.join(" · ") %></span>
             <span class="planniq-lane__per-column" aria-hidden="true">
-              <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"><%= lane[:counts][column[:status]].to_i %></span><% end %>
+              <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"
+                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) if lane[:counts][column[:status]].to_i.positive? %>"><%= lane[:counts][column[:status]].to_i %></span><% end %>
             </span>
           </summary>
         <% end %>
@@ -35,13 +39,17 @@
           <% columns.each do |column| %>
             <ol class="planniq-board__cell" data-status-id="<%= board[:status_ids][column[:status]] %>" aria-label="<%= column[:status] %>">
               <% lane[:cards].select { |c| c.status == column[:status] }.each do |c| %>
-                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
+                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true"
+                    style="<%= planniq_colour_style("type", planniq_type_colours[c.type.to_s]) %>" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
                   <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span>#<%= c.id %></span>
-                    <% if board[:show_project] %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
+                    <% if board[:show_project] && board[:lanes] != "project" %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
                   <%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %>
                   <span class="planniq-bcard__foot">
-                    <span class="<%= "planniq-bcard__due--late" if c.due && c.due < Date.today %>"><%= c.due ? format_date(c.due) : "" %></span>
-                    <span><%= c.assignee_name %></span>
+                    <% soon = c.due && c.due >= Date.today && c.due <= Date.today + 2 %>
+                    <span class="<%= ["planniq-bcard__due", ("planniq-bcard__due--late" if c.due && c.due < Date.today), ("planniq-bcard__due--soon" if soon)].compact.join(" ") %>"><%= c.due ? format_date(c.due) : t("planniq.agile.no_date") %></span>
+                    <% if (person = people[c.assignee_id]) %>
+                      <span class="planniq-bcard__person" title="<%= person.name %>"><%= avatar(person, size: "mini", hide_name: true, hover_card: { active: false }) %></span>
+                    <% end %>
                   </span>
                 </li>
               <% end %>

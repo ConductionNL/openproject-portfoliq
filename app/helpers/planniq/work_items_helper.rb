@@ -4,6 +4,8 @@ module Planniq
   # The cells of the global Work items list (change work-items): type as a small label, status as a pill, the
   # assignee with OpenProject's avatar (thematiq's portrait). Only markup and class names; the look is thematiq's.
   module WorkItemsHelper
+    include ColoursHelper
+
     def planniq_slug(text)
       text.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
     end
@@ -37,19 +39,6 @@ module Planniq
                   priority: row[:priority].to_s, due: row[:due_sort] || "9999" },
           filters: row[:facets] }
       end
-    end
-
-    # The colours OpenProject keeps for each type and status, by name, as OpAllWorkItems shows them.
-    def planniq_type_colours
-      @planniq_type_colours ||= ::Type.includes(:color).to_h { |type| [type.name, type.color&.hexcode] }
-    end
-
-    def planniq_status_colours
-      @planniq_status_colours ||= ::Status.includes(:color).to_h { |status| [status.name, status.color&.hexcode] }
-    end
-
-    def planniq_colour_style(kind, hex)
-      "--planniq-#{kind}-colour: #{hex}" if hex.to_s.match?(/\A#\h{3,8}\z/)
     end
 
     def planniq_work_item_groups(groups)

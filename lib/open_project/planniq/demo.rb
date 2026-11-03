@@ -80,6 +80,7 @@ module OpenProject
             menu_modules(report)
             seed_people(report)
             seed_job_titles(report)
+            seed_colours(report)
             seed_week(report)
           end
           reset_sequence!
@@ -395,6 +396,33 @@ module OpenProject
           "Marc Dubois" => "Project owner, Ville de Lyon", "Hauke Jessen" => "Product manager",
           "Jonas Weber" => "Release train engineer", "Nina Vogt" => "Agile coach"
         }.freeze
+
+        # The colours of OpAllWorkItems for each type and status, which OpenProject keeps on them and planniq shows.
+        # Only where a type or status has no colour yet: an administrator's choice stays.
+        TYPE_COLOURS = {
+          "Goal" => "#6B3FA0", "Key result" => "#8A63C4", "Request" => "#7A6A58", "Epic" => "#005B77",
+          "Capability" => "#2B4C7E", "Feature" => "#538B28", "Bug" => "#AB0000", "Task" => "#08A5DF",
+          "Milestone" => "#2F9E44", "User story" => "#1A67A3", "Deliverable" => "#C98A12", "Impediment" => "#D9480F",
+          "Retro action" => "#4A3F8F", "Service request" => "#0082C9", "Work package" => "#A3741A", "Risk" => "#E8A33D",
+          "Decision" => "#3D4047", "Issue" => "#C64E0B", "Change request" => "#6B5FC7"
+        }.freeze
+        STATUS_COLOURS = {
+          "New" => "#7BF4CC", "In development" => "#21C8DE", "In progress" => "#21C8DE", "In review" => "#8FF09C",
+          "On hold" => "#FF9D2E", "Waiting" => "#FF9D2E", "Needs clarification" => "#F977A6",
+          "Ready for decision" => "#8A63C4"
+        }.freeze
+
+        def seed_colours(report)
+          count = [[::Type, TYPE_COLOURS], [::Status, STATUS_COLOURS]].sum do |model, colours|
+            model.where(color_id: nil, name: colours.keys).sum do |record|
+              hex = colours.fetch(record.name)
+              colour = ::Color.find_by(hexcode: hex) || ::Color.create!(name: "#{record.name} (#{hex})", hexcode: hex)
+              record.update_column(:color_id, colour.id)
+              1
+            end
+          end
+          report << "Colours: #{count} types and statuses" if count.positive?
+        end
 
         def seed_job_titles(report)
           field = ::UserCustomField.find_by(semantic_key: "job_title") || ::UserCustomField.find_by(name: "Job title") ||

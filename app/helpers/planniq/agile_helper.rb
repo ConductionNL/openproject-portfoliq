@@ -5,6 +5,8 @@ module Planniq
   # limit and links that keep the page's choices. Only markup and class names; the look is thematiq's (ADR 0015,
   # stylesheets/components/40-agile.css).
   module AgileHelper
+    include ColoursHelper
+
     def planniq_status_pill(name)
       return "–" if name.blank?
 
@@ -12,7 +14,8 @@ module Planniq
     end
 
     def planniq_type_label(name)
-      tag.span(name, class: "planniq-type planniq-type--#{name.to_s.parameterize}")
+      tag.span(name, class: "planniq-type planniq-type--#{name.to_s.parameterize}",
+                     style: planniq_colour_style("type", planniq_type_colours[name.to_s]))
     end
 
     # "3 of 4" against a limit, amber at it and red over it; a plain count without a limit.

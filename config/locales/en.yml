@@ -1199,7 +1199,9 @@ en:
       new_board: "New board"
       status_board: "Status board"
       your_boards: "Your boards"
-      boards_intro: "Every open work item of your projects on one board, your own work across teams, and every board of those projects. Drag a card to another column to change its status."
+      boards_intro: "Every open work item of your projects on one board, your own work across teams, and every board of those projects. Drag a card to another column to change its status; filter on status or due date to see only what is on hold or overdue."
+      filter: "Filter"
+      no_date: "No date"
       project_intro: "%{count} open work items of %{project}. Drag a card to another column to change its status."
       swimlanes: "Swimlanes"
       lanes:
