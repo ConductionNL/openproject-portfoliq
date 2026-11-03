@@ -78,6 +78,7 @@ module OpenProject
             seed_delivery(report)
             seed_news(report)
             menu_modules(report)
+            seed_people(report)
           end
           reset_sequence!
           report
@@ -664,6 +665,24 @@ module OpenProject
           link = ::Project.reflect_on_association(:project_types).klass
           ::Type.ids.each { |type_id| link.find_or_create_by!(project_id: project.id, type_id:) }
           project.reload
+        end
+
+        # The twin's people have worked here for a while: only a person the twin draws as new (OpOnboarding) gets the
+        # welcome and the checklist, so their accounts are a year old. Olivia Brandt is the person OpHome draws, so her
+        # Home starts with OpHome's widgets, not the product owner's. A layout she changed herself is left alone. Needs Rails.
+        HOME_PERSON = "olivia.brandt"
+
+        def seed_people(report)
+          old = Date.today - 365
+          people = ::User.where("mail LIKE ?", "%@example.org").where.not("login LIKE ?", "thematiq-e2e%")
+                         .where("created_at > ?", Date.today - Onboarding::NEW_DAYS)
+          count = people.update_all(created_at: old)
+          report << "People: #{count} made older than #{Onboarding::NEW_DAYS} days" if count.positive?
+          olivia = ::User.find_by(login: HOME_PERSON)
+          return unless olivia && !::Planniq::HomeLayout.exists?(user_id: olivia.id)
+
+          ::Planniq::HomeLayout.create!(user_id: olivia.id, layout: Home.default_layout(:member), simple: false)
+          report << "Home: #{olivia.name} starts with OpHome's widgets"
         end
 
         # A person of the twin, made when missing, with a login from the name and an address at example.org.

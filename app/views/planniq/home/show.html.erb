@@ -1,14 +1,17 @@
-<%# Home as OpHome draws it (change home): a greeting with the day's summary, Simplified mode, Add widget by category,
-    and the person's grid of widgets that thematiq's script moves, resizes and removes (OpWidgets). In Simple mode
-    only work, hours and projects (OpHomeSimple). See OpenProject::Planniq::HomePage. %>
+<%# Home as OpHome draws it (change home): a greeting with the sparkle and the day's summary, Simplified mode, the
+    person's grid of widgets that thematiq's script moves, resizes and removes (OpWidgets), and the + under the grid
+    that adds widgets by category. In Simple mode only work, hours and projects (OpHomeSimple). See
+    OpenProject::Planniq::HomePage. %>
 <% h = @planniq_home %>
 <% s = @planniq_summary %>
 <% home = OpenProject::Planniq::Home %>
+<% thematiq = defined?(Thematiq::Components::InsightsComponent) %>
 <% html_title t("planniq.home.title") %>
 <div class="planniq-home <%= "planniq-home--simple" if h[:simple] %>" data-test-selector="planniq-home">
   <header class="planniq-agile__head">
     <div>
-      <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %></h1>
+      <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %>
+        <% if thematiq && !h[:simple] %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
       <p class="planniq-home__summary" data-test-selector="planniq-home-summary">
         <%= l(Date.today, format: "%A %-d %B %Y") %> ·
         <%= t("planniq.home.summary", open: s[:open], due: s[:due], mentions: s[:mentions], hours: format("%g", s[:hours].round(1))) %>
@@ -16,37 +19,26 @@
     </div>
     <div class="planniq-agile__actions">
       <% if h[:simple] %><span class="planniq-chip planniq-home__mode"><%= t("planniq.home.simplified") %></span><% end %>
-      <%= button_to(h[:simple] ? t("planniq.home.show_everything") : t("planniq.home.simplified"), planniq_home_simple_path,
-                    params: { on: h[:simple] ? "0" : "1" }, class: (h[:simple] ? "planniq-home__link-button" : "button"), form_class: "planniq-inline",
-                    data: { test_selector: "planniq-home-mode" }) %>
-      <% unless h[:simple] %>
-        <details class="planniq-menu planniq-add" data-test-selector="planniq-add-widget">
-          <summary class="button -primary"><%= t("planniq.home.add_widget") %></summary>
-          <div class="planniq-menu__list planniq-add__panel">
-            <p class="planniq-list__meta"><%= t("planniq.home.add_intro") %></p>
-            <%= form_with url: planniq_home_widgets_path, method: :post do %>
-              <% on_page = h[:layout].map { |w| w["key"] } %>
-              <% home.by_category.each do |category, keys| %>
-                <fieldset class="planniq-add__group">
-                  <legend><%= t("planniq.home.categories.#{category}") %></legend>
-                  <% keys.each do |key| %>
-                    <label class="planniq-add__option">
-                      <input type="checkbox" name="keys[]" value="<%= key %>" <%= "disabled checked" if on_page.include?(key) %>>
-                      <span><strong><%= t("planniq.home.widgets.#{key}.name") %></strong>
-                        <span class="planniq-list__meta"><%= t("planniq.home.widgets.#{key}.desc") %></span></span>
-                    </label>
-                  <% end %>
-                </fieldset>
-              <% end %>
-              <div class="planniq-add__foot"><%= submit_tag t("planniq.home.add_widget"), class: "button -primary", name: nil %></div>
-            <% end %>
-            <%= button_to t("planniq.home.reset"), planniq_home_reset_path, class: "button -small", form_class: "planniq-inline" %>
-          </div>
-        </details>
+      <%= button_to(planniq_home_simple_path, params: { on: h[:simple] ? "0" : "1" },
+                    class: (h[:simple] ? "planniq-home__link-button" : "button planniq-home__mode-button"), form_class: "planniq-inline",
+                    title: (t("planniq.home.simplified_hint") unless h[:simple]), data: { test_selector: "planniq-home-mode" }) do %>
+        <% unless h[:simple] %><svg class="planniq-home__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><% end %>
+        <%= h[:simple] ? t("planniq.home.show_everything") : t("planniq.home.simplified") %>
       <% end %>
     </div>
   </header>
   <%= render "planniq/onboarding/home" unless h[:simple] %>
+
+  <% if thematiq && !h[:simple] %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: s[:open], label: t("planniq.home.insights.open"),
+            advice: t("planniq.home.insights.open_advice", due: s[:due]))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: s[:mentions], label: t("planniq.home.insights.mentions"),
+            advice: t("planniq.home.insights.mentions_advice"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: planniq_hours(s[:hours]), label: t("planniq.home.insights.hours"),
+            advice: t("planniq.home.insights.hours_advice"))) %>
+    <% end %>
+  <% end %>
 
   <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
     <% h[:layout].each do |w| %>
@@ -60,5 +52,33 @@
       <% end %>
     <% end %>
   </div>
+
+  <% unless h[:simple] %>
+    <details class="planniq-menu planniq-add planniq-home__add" data-test-selector="planniq-add-widget">
+      <summary class="planniq-home__add-button" title="<%= t("planniq.home.add_widget") %>" aria-label="<%= t("planniq.home.add_widget") %>">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </summary>
+      <div class="planniq-menu__list planniq-add__panel">
+        <p class="planniq-list__meta"><%= t("planniq.home.add_intro") %></p>
+        <%= form_with url: planniq_home_widgets_path, method: :post do %>
+          <% on_page = h[:layout].map { |w| w["key"] } %>
+          <% home.by_category.each do |category, keys| %>
+            <fieldset class="planniq-add__group">
+              <legend><%= t("planniq.home.categories.#{category}") %></legend>
+              <% keys.each do |key| %>
+                <label class="planniq-add__option">
+                  <input type="checkbox" name="keys[]" value="<%= key %>" <%= "disabled checked" if on_page.include?(key) %>>
+                  <span><strong><%= t("planniq.home.widgets.#{key}.name") %></strong>
+                    <span class="planniq-list__meta"><%= t("planniq.home.widgets.#{key}.desc") %></span></span>
+                </label>
+              <% end %>
+            </fieldset>
+          <% end %>
+          <div class="planniq-add__foot"><%= submit_tag t("planniq.home.add_widget"), class: "button -primary", name: nil %></div>
+        <% end %>
+        <%= button_to t("planniq.home.reset"), planniq_home_reset_path, class: "button -small", form_class: "planniq-inline" %>
+      </div>
+    </details>
+  <% end %>
   <% if h[:simple] %><p class="planniq-home__simple-note"><%= t("planniq.home.simple_intro") %></p><% end %>
 </div>
