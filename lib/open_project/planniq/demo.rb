@@ -79,6 +79,7 @@ module OpenProject
             seed_news(report)
             menu_modules(report)
             seed_people(report)
+            seed_job_titles(report)
             seed_week(report)
           end
           reset_sequence!
@@ -381,6 +382,35 @@ module OpenProject
 
           ::Planniq::HomeLayout.create!(user_id: olivia.id, layout: Home.default_layout(:member), simple: false)
           report << "Home: #{olivia.name} starts with OpHome's widgets"
+        end
+
+        # The job titles of OpPeople, in a user attribute named "Job title": People shows them in its table and the
+        # top bar under the name (OpHeader). A title someone set already is left alone.
+        JOB_TITLES = {
+          "Olivia Brandt" => "Delivery lead", "Tom Achterberg" => "Senior developer", "Priya Raman" => "Developer",
+          "Lars Jensen" => "System architect", "Jana Köhler" => "GIS engineer", "Henrik Vogel" => "UX designer",
+          "Bernd Krüger" => "Program manager", "Petra Lange" => "Project manager",
+          "Anke Petersen" => "Head of digital workplace", "Jens Hansen" => "Head of citizen services",
+          "Maren Clausen" => "Head of infrastructure", "Sven Möller" => "Data centre operator",
+          "Marc Dubois" => "Project owner, Ville de Lyon", "Hauke Jessen" => "Product manager",
+          "Jonas Weber" => "Release train engineer", "Nina Vogt" => "Agile coach"
+        }.freeze
+
+        def seed_job_titles(report)
+          field = ::UserCustomField.find_or_create_by!(name: "Job title") { |f| f.field_format = "string" }
+          count = 0
+          ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
+            title = JOB_TITLES[user.name]
+            next unless title
+
+            value = ::CustomValue.find_or_initialize_by(customized_type: "Principal", customized_id: user.id,
+                                                        custom_field_id: field.id)
+            next if value.value.present?
+
+            value.update!(value: title)
+            count += 1
+          end
+          report << "Job titles: #{count} people" if count.positive?
         end
 
         # OpHome's welcome from the administrator, unless an administrator wrote one already.
