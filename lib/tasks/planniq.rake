@@ -68,12 +68,13 @@ namespace :planniq do
     report.each { |line| puts line }
   end
 
-  desc "Makes the twin's people older than new, gives them their job titles, colours the types and statuses, starts Olivia Brandt's Home with OpHome's widgets, and fills her week"
+  desc "Makes the twin's people older than new, gives them their job titles, colours the types and statuses, archives OpenProject's sample projects, starts Olivia Brandt's Home with OpHome's widgets, and fills her week"
   task demo_people: :environment do
     report = []
     OpenProject::Planniq::Demo.seed_people(report)
     OpenProject::Planniq::Demo.seed_job_titles(report)
     OpenProject::Planniq::Demo.seed_colours(report)
+    OpenProject::Planniq::Demo.archive_samples(report)
     OpenProject::Planniq::Demo.seed_week(report)
     report.each { |line| puts line }
   end

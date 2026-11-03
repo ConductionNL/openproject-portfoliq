@@ -81,6 +81,7 @@ module OpenProject
             seed_people(report)
             seed_job_titles(report)
             seed_colours(report)
+            archive_samples(report)
             seed_week(report)
           end
           reset_sequence!
@@ -422,6 +423,17 @@ module OpenProject
             end
           end
           report << "Colours: #{count} types and statuses" if count.positive?
+        end
+
+        # OpenProject's own sample projects are not in the twin: their statuses, news and work would show beside the
+        # twin's on Boards, Projects and Home. Archived, not deleted, so an administrator can bring them back.
+        SAMPLE_PROJECTS = %w[demo-project your-scrum-project].freeze
+
+        def archive_samples(report)
+          samples = ::Project.where(identifier: SAMPLE_PROJECTS, active: true)
+          names = samples.map(&:name)
+          samples.update_all(active: false)
+          report << "Archived OpenProject's sample projects: #{names.join(', ')}" if names.any?
         end
 
         def seed_job_titles(report)
