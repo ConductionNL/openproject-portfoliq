@@ -25,7 +25,7 @@
       <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["overdue"], label: t("planniq.work_items.views.overdue"),
                                                                 advice: (t("planniq.work_items.insights.overdue_advice") if @planniq_counts["overdue"].positive?))) %>
     <% end %>
-    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, views:
+    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: true, views:
           views.map { |name| { key: name, label: t("planniq.work_items.views.#{name}"), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
           @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
   <% end %>
