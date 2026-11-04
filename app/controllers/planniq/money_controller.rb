@@ -29,9 +29,20 @@ module Planniq
 
       @tab = %w[hours team approvals budget].include?(params[:tab].to_s) ? params[:tab].to_s : "hours"
       @tab = "hours" if @tab == "budget" && !OpenProject::Planniq::MoneyPages.allowed?(User.current, @project)
+      return send_data(hours_csv, filename: "hours-#{@project.identifier}.csv", type: "text/csv") if params[:export].present?
+
       @money = OpenProject::Planniq::MoneyPages.project(@project, User.current)
       @week = OpenProject::Planniq::MoneyPages.week(@project, User.current, day: week_of(params[:week]))
       render "planniq/money/show", layout: "base"
+    end
+
+    def hours_csv
+      CSV.generate do |csv|
+        csv << %w[Date Person Hours Comment]
+        ::TimeEntry.visible(User.current).where(project: @project).includes(:user).order(spent_on: :desc).each do |entry|
+          csv << [entry.spent_on, entry.user&.name, entry.hours, entry.comments]
+        end
+      end
     end
 
     def finances_csv(lines)

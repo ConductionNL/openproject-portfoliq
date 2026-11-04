@@ -12,7 +12,7 @@
   <% if @planniq_events.empty? %><p class="planniq-card__empty"><%= t("planniq.activity.none") %></p><% end %>
   <% @planniq_events.group_by { |e| e.event_datetime.to_date }.each do |day, events| %>
     <h2 class="planniq-meetings__day"><%= [(t("planniq.activity.today") if day == Date.today), l(day, format: "%A %-d %B")].compact.join(", ") %></h2>
-    <section class="planniq-card planniq-activity__day">
+    <section class="planniq-card planniq-activity__daycard">
       <% events.each do |event| %>
         <% kind = page.kind(event.event_type) %>
         <article class="planniq-activity__row" data-test-selector="planniq-activity-row">
