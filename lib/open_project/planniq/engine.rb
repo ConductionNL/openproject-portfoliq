@@ -25,6 +25,9 @@ module OpenProject
              caption: :"planniq.decisions.title", after: :projects, icon: "check-circle"
         # These project items check a real permission themselves: core's menu check refuses a public permission to
         # anyone but an administrator, so the items would stay hidden from every member.
+        menu :project_menu, :planniq_roadmaps, { controller: "/planniq/roadmaps", action: :show }, param: :project_id,
+             caption: :"planniq.roadmaps.title", after: :work_packages, icon: "op-view-timeline", skip_permissions_check: true,
+             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert", skip_permissions_check: true,
              if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
@@ -90,6 +93,8 @@ module OpenProject
         require "open_project/planniq/life_cycle"
         require "open_project/planniq/project_overview"
         require "open_project/planniq/agile"
+        require "open_project/planniq/roadmap"
+        require "open_project/planniq/roadmap_page"
         require "open_project/planniq/agile_pages"
         require "open_project/planniq/home"
         require "open_project/planniq/home_page"

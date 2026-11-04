@@ -1,0 +1,92 @@
+<%# A project's Roadmaps as OpGantt draws it: Roadmap, Gantt and Calendar as a switch; the roadmap has a lane per release
+    with its epics and features as bars, a diamond on the target date and a line on today; the calendar is the month
+    of work items and meetings. The Gantt chart stays OpenProject's. %>
+<% r = @roadmap %>
+<% rm = OpenProject::Planniq::Roadmap %>
+<% html_title t("planniq.roadmaps.title"), @project.name %>
+<div class="planniq-agile" data-test-selector="planniq-roadmaps">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.roadmaps.title") %></h1>
+    <nav class="planniq-roadmaps__switch" aria-label="<%= t("planniq.roadmaps.title") %>">
+      <%= link_to t("planniq.roadmaps.roadmap"), planniq_roadmaps_path(@project), "aria-current": (@tab == "roadmap" ? "page" : nil) %>
+      <%= link_to t("planniq.roadmaps.gantt"), "#{project_path(@project)}/gantt" %>
+      <%= link_to t("planniq.roadmaps.calendar"), planniq_roadmaps_path(@project, tab: "calendar"), "aria-current": (@tab == "calendar" ? "page" : nil) %>
+    </nav>
+  </header>
+  <p class="planniq-overview__explanation"><%= [l(r[:weeks].first, format: "%-d %b"), t("planniq.roadmaps.to"), l(r[:weeks].last + 6, format: "%-d %b")].join(" ") %>, <%= t("planniq.roadmaps.counts", items: r[:items], milestones: r[:milestones], releases: r[:releases]) %></p>
+
+  <% if @tab == "roadmap" %>
+    <section class="planniq-card planniq-roadmap" data-test-selector="planniq-roadmap">
+      <div class="planniq-roadmap__head">
+        <h2 class="planniq-card__title"><%= t("planniq.roadmaps.roadmap") %></h2>
+        <% if User.current.allowed_in_project?(:manage_versions, @project) %><%= link_to t("planniq.roadmaps.new_release"), new_project_version_path(@project), class: "button -small" %><% end %>
+      </div>
+      <p class="planniq-list__meta"><%= t("planniq.roadmaps.intro") %></p>
+      <% if r[:lanes].empty? %><p class="planniq-card__empty"><%= t("planniq.roadmaps.empty") %></p><% else %>
+        <% today = rm.left(r[:today], r[:weeks]) %>
+        <div class="planniq-roadmap__table">
+          <div class="planniq-roadmap__row planniq-roadmap__row--head">
+            <span class="planniq-roadmap__lane"><%= t("planniq.roadmaps.release") %></span>
+            <span class="planniq-roadmap__scale"><% r[:weeks].each do |w| %><span class="planniq-roadmap__week"><%= l(w, format: "%-d %b") %></span><% end %></span>
+          </div>
+          <% r[:lanes].each do |lane| %>
+            <div class="planniq-roadmap__row" data-test-selector="planniq-roadmap-lane">
+              <div class="planniq-roadmap__lane">
+                <strong><%= lane[:name] || t("planniq.roadmaps.no_release") %></strong>
+                <span class="planniq-list__meta"><%= lane[:target] ? t("planniq.roadmaps.target", date: l(lane[:target], format: "%-d %b %Y")) : t("planniq.roadmaps.no_target") %></span>
+                <span class="planniq-roadmap__state"><span class="planniq-roadmap__chip planniq-roadmap__chip--<%= lane[:state] %>"><%= t("planniq.roadmaps.states.#{lane[:state]}") %></span>
+                  <% if lane[:total].positive? %><span class="planniq-list__meta"><%= t("planniq.roadmaps.done", done: lane[:done], total: lane[:total]) %></span><% end %></span>
+              </div>
+              <div class="planniq-roadmap__track">
+                <% lane[:bars].each do |bar| %>
+                  <div class="planniq-roadmap__slot">
+                    <%= link_to work_package_path(bar[:wp]), class: "planniq-roadmap__bar", style: "left: #{rm.left(bar[:from], r[:weeks])}%; width: #{rm.width(bar[:from], bar[:to], r[:weeks])}%; #{planniq_colour_style("type", planniq_type_colours[bar[:wp].type&.name])}", title: "#{bar[:wp].subject}, #{l(bar[:from], format: "%-d %b")} to #{l(bar[:to], format: "%-d %b")}" do %>
+                      <strong><%= bar[:wp].subject %></strong> <span><%= [bar[:wp].type&.name&.downcase, (t("planniq.roadmaps.done_short", done: bar[:done], total: bar[:total]) if bar[:total].positive?)].compact.join(", ") %></span>
+                    <% end %>
+                  </div>
+                <% end %>
+                <% if lane[:bars].empty? %><div class="planniq-roadmap__slot"><span class="planniq-roadmap__none"><%= t("planniq.roadmaps.nothing") %></span></div><% end %>
+                <% if lane[:target] %><% at = rm.left(lane[:target] + 1, r[:weeks]) %><span class="planniq-roadmap__target" style="left: <%= at %>%"></span><span class="planniq-roadmap__diamond" style="left: <%= at %>%" title="<%= t("planniq.roadmaps.target_legend") %>"></span><% end %>
+                <span class="planniq-roadmap__today" style="left: <%= today %>%"></span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+        <ul class="planniq-chart__legend planniq-chart__legend--left">
+          <li><span class="planniq-roadmap__key-diamond"></span><%= t("planniq.roadmaps.target_legend") %></li>
+          <li><span class="planniq-roadmap__key-today"></span><%= t("planniq.roadmaps.today") %></li>
+        </ul>
+      <% end %>
+    </section>
+  <% else %>
+    <% m = @month %>
+    <section class="planniq-card" data-test-selector="planniq-roadmap-calendar">
+      <div class="planniq-agile__head">
+        <h2 class="planniq-card__title"><%= l(m[:month], format: "%B %Y") %></h2>
+        <span class="planniq-agile__actions">
+          <%= link_to "‹", planniq_roadmaps_path(@project, tab: "calendar", month: m[:month].prev_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.previous") %>
+          <%= link_to t("planniq.timelines.today"), planniq_roadmaps_path(@project, tab: "calendar"), class: "button -small" %>
+          <%= link_to "›", planniq_roadmaps_path(@project, tab: "calendar", month: m[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
+        </span>
+      </div>
+      <table class="planniq-month">
+        <thead><tr><% m[:weeks].first.each do |day| %><th><%= l(day, format: "%a") %></th><% end %></tr></thead>
+        <tbody>
+          <% m[:weeks].each do |week| %>
+            <tr><% week.each do |day| %>
+              <td class="planniq-month__day <%= "planniq-month__day--other" if day.month != m[:month].month %> <%= "planniq-month__day--today" if day == Date.today %>">
+                <span class="planniq-month__date"><%= day.day %></span>
+                <% (m[:items][day] || []).each do |wp| %>
+                  <%= link_to work_package_path(wp), class: "planniq-roadmap__event", style: planniq_colour_style("type", planniq_type_colours[wp.type&.name]), title: wp.subject do %><span><%= wp.type&.name %></span> <%= wp.subject %><% end %>
+                <% end %>
+                <% (m[:meetings][day] || []).each do |meeting| %>
+                  <%= link_to meeting_path(meeting), class: "planniq-month__meeting planniq-month__meeting--8", title: meeting.title do %><%= meeting.start_time.strftime("%H:%M") %> <%= meeting.title %><% end %>
+                <% end %>
+              </td>
+            <% end %></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

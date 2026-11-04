@@ -85,6 +85,7 @@ module OpenProject
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
+            seed_releases(report)
             seed_week(report)
           end
           reset_sequence!
@@ -590,6 +591,25 @@ module OpenProject
             ::Journal.where(id: journal.id).update_all(["validity_period = tstzrange(?, ?, '[)')", *period.call(i)])
           end
           wp.update_columns(created_at: stamps.first)
+        end
+
+        # The releases of Northwind rollout Lyon as OpGantt draws them, and its epics and features in them.
+        RELEASES = [["Release 16.5", Date.new(2026, 10, 23), ["Release 16.5 scope", "Single sign-on through Keycloak"]],
+                    ["Phase 2 rollout", Date.new(2026, 11, 2), ["Link Nextcloud project folders on rollout"]],
+                    ["Release 16.6", nil, []]].freeze
+
+        def seed_releases(report)
+          project = ::Project.find_by(identifier: "northwind-rollout-lyon")
+          return unless project
+
+          finish = project.versions.find_by(name: "Finish")
+          finish&.update_columns(name: "Phase 2 rollout")
+          made = RELEASES.count do |name, date, subjects|
+            version = project.versions.find_by(name:) || ::Version.create!(project:, name:, effective_date: date, status: "open")
+            ::WorkPackage.where(project:, subject: subjects, version_id: nil).update_all(version_id: version.id)
+            version.previously_new_record?
+          end
+          report << "Releases: #{made} made" if made.positive?
         end
 
         def seed_job_titles(report)

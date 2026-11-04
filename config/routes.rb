@@ -40,6 +40,7 @@ Rails.application.routes.draw do
   post "planniq/intake/:id/score", to: "planniq/decisions#score", as: :planniq_intake_score
   post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
   get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
+  get "projects/:project_id/planniq/roadmaps", to: "planniq/roadmaps#show", as: :planniq_roadmaps
   # Reports and their dashboards (change reports).
   # Onboarding: the tour's moves and the checklist's Ways of working (change onboarding).
   post "planniq/onboarding/tour", to: "planniq/onboarding#tour", as: :planniq_onboarding_tour
