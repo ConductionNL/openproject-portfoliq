@@ -46,7 +46,7 @@
                   <%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %>
                   <span class="planniq-bcard__foot">
                     <% soon = c.due && c.due >= Date.today && c.due <= Date.today + 2 %>
-                    <span class="<%= ["planniq-bcard__due", ("planniq-bcard__due--late" if c.due && c.due < Date.today), ("planniq-bcard__due--soon" if soon)].compact.join(" ") %>"><%= c.due ? format_date(c.due) : t("planniq.agile.no_date") %></span>
+                    <span class="<%= ["planniq-bcard__due", ("planniq-bcard__due--late" if c.due && c.due < Date.today), ("planniq-bcard__due--soon" if soon)].compact.join(" ") %>"><%= c.due ? l(c.due, format: "%-d %b") : t("planniq.agile.no_date") %></span>
                     <% if (person = people[c.assignee_id]) %>
                       <span class="planniq-bcard__person" title="<%= person.name %>"><%= avatar(person, size: "mini", hide_name: true, hover_card: { active: false }) %></span>
                     <% end %>
