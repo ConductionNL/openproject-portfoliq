@@ -104,6 +104,7 @@ Rails.application.routes.draw do
   # Money and time (change money-and-time).
   get "planniq/finances", to: "planniq/money#finances", as: :planniq_finances
   get "projects/:project_id/planniq/money", to: "planniq/money#show", as: :planniq_money
+  post "projects/:project_id/planniq/money/log", to: "planniq/money#log", as: :planniq_money_log
   get "projects/:project_id/planniq/lean_budget", to: "planniq/money#lean", as: :planniq_lean_budget
   patch "projects/:project_id/planniq/lean_budget", to: "planniq/money#update_lean"
   # Strategic goals (change goals).

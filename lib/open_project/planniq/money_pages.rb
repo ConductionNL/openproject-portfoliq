@@ -78,6 +78,25 @@ module OpenProject
           }
         end
 
+        # A person's working week on a project (OpTimeCosts): per day their entries, and what they may log on.
+        def week(project, user, day: Date.today)
+          days = Home.week(day)
+          entries = ::TimeEntry.where(project:, user:, spent_on: days.first..days.last).includes(:entity).order(:id).to_a
+          { days: days.map { |d| { day: d, entries: entries.select { |e| e.spent_on == d } } }, total: entries.sum { |e| e.hours.to_f },
+            contract: (::Planniq::Availability.find_by(user_id: user.id)&.contract_hours || 40).to_f,
+            items: ::WorkPackage.visible(user).where(project:).joins(:status).where(statuses: { is_closed: false }).order(:subject).limit(60).to_a }
+        end
+
+        # true when logged, else the reason it was not.
+        def log!(project, user, id:, day:, hours:, comment:)
+          wp = ::WorkPackage.visible(user).find_by(project:, id:)
+          return I18n.t("planniq.money.pick_item") unless wp
+
+          result = ::TimeEntries::CreateService.new(user:).call(entity: wp, project:, user:, spent_on: day, hours: hours.to_f, comments: comment.to_s,
+                                                                activity: ::TimeEntryActivity.default || ::TimeEntryActivity.active.first)
+          result.success? ? true : result.errors.full_messages.to_sentence
+        end
+
         # A portfolio's lean budget for a year: guardrails per value stream with their trains (share, money, spent)
         # and their teams' cost; what is left for the portfolio's own projects.
         def lean(portfolio, user, year:)

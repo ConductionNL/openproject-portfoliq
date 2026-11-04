@@ -6,7 +6,7 @@ module Planniq
   class MoneyController < ::ApplicationController
     before_action :require_login
     before_action :find_project, except: :finances
-    no_authorization_required! :finances, :show, :lean, :update_lean
+    no_authorization_required! :finances, :show, :lean, :update_lean, :log
     menu_item :planniq_finances, only: :finances
     menu_item :planniq_money, only: %i[show lean]
     helper ::Planniq::ProjectsHelper
@@ -23,10 +23,21 @@ module Planniq
     def show
       deny_access and return unless User.current.allowed_in_project?(:view_time_entries, @project) || User.current.admin?
 
-      @tab = %w[hours budget].include?(params[:tab].to_s) ? params[:tab].to_s : "hours"
+      @tab = %w[hours team budget].include?(params[:tab].to_s) ? params[:tab].to_s : "hours"
       @tab = "hours" if @tab == "budget" && !OpenProject::Planniq::MoneyPages.allowed?(User.current, @project)
       @money = OpenProject::Planniq::MoneyPages.project(@project, User.current)
+      @week = OpenProject::Planniq::MoneyPages.week(@project, User.current, day: week_of(params[:week]))
       render "planniq/money/show", layout: "base"
+    end
+
+    # Log time on a day of the week, on one of the project's work items.
+    def log
+      deny_access and return unless User.current.allowed_in_project?(:log_own_time, @project)
+
+      result = OpenProject::Planniq::MoneyPages.log!(@project, User.current, id: params[:work_package_id], day: week_of(params[:day]),
+                                                                              hours: params[:hours], comment: params[:comment])
+      flash[:error] = result unless result == true
+      redirect_to planniq_money_path(@project, week: params[:day])
     end
 
     def lean
@@ -61,6 +72,12 @@ module Planniq
     end
 
     private
+
+    def week_of(value)
+      value.present? ? Date.parse(value.to_s) : Date.today
+    rescue Date::Error
+      Date.today
+    end
 
     def find_project
       @project = ::Project.visible.find(params[:project_id])

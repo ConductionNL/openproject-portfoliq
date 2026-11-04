@@ -3,32 +3,75 @@
 <% html_title t("planniq.money.title"), @project.name %>
 <div class="planniq-agile" data-test-selector="planniq-money">
   <header class="planniq-agile__head">
-    <div><span class="planniq-overview__kind"><%= @project.name %></span><h1 class="planniq-overview__title"><%= t("planniq.money.title") %></h1></div>
-    <div class="planniq-agile__actions"><%= link_to t("planniq.money.log_time"), project_work_packages_path(@project), class: "button" %></div>
+    <div><span class="planniq-overview__kind"><%= @project.name %></span><h1 class="planniq-overview__title"><%= t(@tab == "budget" ? "planniq.money.tabs.budget" : "planniq.money.tabs.hours") %></h1></div>
   </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.money.hours_intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.title") %>">
-    <%= link_to t("planniq.money.tabs.hours"), planniq_money_path(@project), class: "planniq-tabs__tab", "aria-current": (@tab == "hours" ? "page" : nil) %>
+    <%= link_to t("planniq.money.tabs.my_time"), planniq_money_path(@project), class: "planniq-tabs__tab", "aria-current": (@tab == "hours" ? "page" : nil) %>
+    <%= link_to t("planniq.money.tabs.team"), planniq_money_path(@project, tab: "team"), class: "planniq-tabs__tab", "aria-current": (@tab == "team" ? "page" : nil) %>
     <% if OpenProject::Planniq::MoneyPages.allowed?(User.current, @project) %>
       <%= link_to t("planniq.money.tabs.budget"), planniq_money_path(@project, tab: "budget"), class: "planniq-tabs__tab", "aria-current": (@tab == "budget" ? "page" : nil) %>
     <% end %>
   </nav>
   <% if @tab == "hours" %>
-    <div class="planniq-cards">
-      <section class="planniq-card" data-test-selector="planniq-my-hours">
-        <h2 class="planniq-card__title"><%= t("planniq.money.my_week") %></h2>
-        <%= render "planniq/home/widgets/time_week", d: { days: m[:week], total: m[:week].sum(&:last), latest: m[:mine].first(4) } %>
-      </section>
-      <section class="planniq-card" data-test-selector="planniq-team-hours">
-        <h2 class="planniq-card__title"><%= t("planniq.money.team_hours") %></h2>
-        <% if m[:team].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
-          <table class="planniq-subprojects">
-            <thead><tr><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.logged") %></th><th><%= t("planniq.money.planned") %></th></tr></thead>
-            <tbody><% m[:team].each do |r| %><tr><td><%= planniq_person(r[:user]) %></td><td class="planniq-backlog__points"><%= planniq_hours(r[:logged]) %></td>
-              <td class="planniq-backlog__points <%= "planniq-timelines__late" if r[:planned].positive? && r[:logged] > r[:planned] %>"><%= r[:planned].positive? ? planniq_hours(r[:planned]) : "–" %></td></tr><% end %></tbody>
-          </table>
-        <% end %>
-      </section>
+    <% w = @week %>
+    <% first = w[:days].first[:day] %>
+    <% can_log = User.current.allowed_in_project?(:log_own_time, @project) %>
+    <div class="planniq-hours__nav">
+      <%= link_to "‹", planniq_money_path(@project, week: first - 7), class: "button", "aria-label": t("planniq.money.previous_week") %>
+      <%= link_to "›", planniq_money_path(@project, week: first + 7), class: "button", "aria-label": t("planniq.money.next_week") %>
+      <span class="planniq-hours__range"><%= t("planniq.money.work_week", from: first.day, to: l(w[:days].last[:day], format: "%-d %B %Y")) %></span>
+      <span class="planniq-reports__spacer"></span>
+      <%= link_to t("planniq.timelines.today"), planniq_money_path(@project), class: "button" %>
     </div>
+    <section class="planniq-hours" data-test-selector="planniq-my-hours">
+      <div class="planniq-hours__days">
+        <% w[:days].each do |d| %>
+          <% today = d[:day] == Date.today %>
+          <div class="planniq-hours__day<%= " planniq-hours__day--today" if today %>" data-test-selector="planniq-hours-day">
+            <header class="planniq-hours__head"><%= l(d[:day], format: "%a") %> <span class="<%= "planniq-hours__today" if today %>"><%= d[:day].day %></span></header>
+            <div class="planniq-hours__entries">
+              <% d[:entries].each do |e| %>
+                <% wp = e.entity %>
+                <div class="planniq-hours__entry" style="<%= planniq_colour_style("type", planniq_type_colours[wp.try(:type)&.name]) %>">
+                  <span class="planniq-hours__meta"><% if wp.respond_to?(:type) %><span class="planniq-type"><%= wp.type&.name %></span> <%= link_to "##{wp.id}", work_package_path(wp) %><% end %><strong><%= planniq_hours(e.hours) %></strong></span>
+                  <span><%= e.comments.presence || wp.try(:subject) %></span>
+                </div>
+              <% end %>
+              <% if d[:entries].empty? %><span class="planniq-list__meta"><%= t("planniq.money.nothing_logged") %></span><% end %>
+            </div>
+            <% if can_log %>
+              <details class="planniq-menu planniq-hours__log">
+                <summary>+ <%= t("planniq.money.log_time") %></summary>
+                <div class="planniq-menu__list planniq-add__panel">
+                  <%= form_with url: planniq_money_log_path(@project), method: :post, class: "planniq-goal__form", data: { turbo: false } do %>
+                    <input type="hidden" name="day" value="<%= d[:day] %>">
+                    <label><%= t("planniq.money.work_item") %>
+                      <select name="work_package_id" class="form--select" required><% w[:items].each do |item| %><option value="<%= item.id %>">#<%= item.id %> <%= item.subject.truncate(44) %></option><% end %></select></label>
+                    <label><%= t("planniq.money.hours") %> <input type="number" name="hours" min="0.25" max="24" step="0.25" value="1" class="form--text-field" required></label>
+                    <label><%= t("planniq.money.comment") %> <input type="text" name="comment" maxlength="250" class="form--text-field"></label>
+                    <%= submit_tag t("planniq.money.log_time"), class: "button -primary -small", name: nil %>
+                  <% end %>
+                </div>
+              </details>
+            <% end %>
+            <footer class="planniq-hours__total"><%= planniq_hours(d[:entries].sum { |e| e.hours.to_f }) %></footer>
+          </div>
+        <% end %>
+      </div>
+      <footer class="planniq-hours__foot"><%= t("planniq.money.week_total") %> <strong><%= t("planniq.money.of_contract", total: format("%g", w[:total].round(1)), contract: format("%g", w[:contract].round(1))) %></strong></footer>
+    </section>
+  <% elsif @tab == "team" %>
+    <section class="planniq-card" data-test-selector="planniq-team-hours">
+      <h2 class="planniq-card__title"><%= t("planniq.money.team_hours") %></h2>
+      <% if m[:team].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.logged") %></th><th><%= t("planniq.money.planned") %></th></tr></thead>
+          <tbody><% m[:team].each do |r| %><tr><td><%= planniq_person(r[:user]) %></td><td class="planniq-backlog__points"><%= planniq_hours(r[:logged]) %></td>
+            <td class="planniq-backlog__points <%= "planniq-timelines__late" if r[:planned].positive? && r[:logged] > r[:planned] %>"><%= r[:planned].positive? ? planniq_hours(r[:planned]) : "–" %></td></tr><% end %></tbody>
+        </table>
+      <% end %>
+    </section>
   <% else %>
     <div class="planniq-tiles" data-test-selector="planniq-budget-tiles">
       <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.budget") %></span><strong class="planniq-tile__value"><%= planniq_euro(m[:budget]) %></strong></div>
