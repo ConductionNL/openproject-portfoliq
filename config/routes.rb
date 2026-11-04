@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   get "planniq/work_items/export", to: "planniq/work_item_exports#show", as: :planniq_work_items_export, defaults: { format: :csv }
   # The actions of the product backlog and the notes of a sprint (change boards-backlogs-teams).
   scope "projects/:project_id/planniq", as: :planniq do
+    post "backlog/move", to: "planniq/backlog_items#move", as: :backlog_items_move
     post "backlog/:id/top", to: "planniq/backlog_items#top", as: :backlog_item_top
     post "backlog/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
     post "backlog/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split

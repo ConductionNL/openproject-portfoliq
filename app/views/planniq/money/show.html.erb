@@ -110,13 +110,20 @@
     </section>
     <section class="planniq-card" data-test-selector="planniq-entries">
       <h2 class="planniq-card__title"><%= t("planniq.money.by_item") %></h2>
-      <% if m[:log].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
+      <% period = %w[this_month last_month].include?(params[:period]) ? params[:period] : "all" %>
+      <% month = Date.today.beginning_of_month %>
+      <% range = { "this_month" => month..month.end_of_month, "last_month" => month.prev_month..(month - 1) }[period] %>
+      <% log = m[:log].filter_map { |wp, rows| list = range ? rows.select { |e| range.cover?(e.spent_on) } : rows; [wp, list] if list.any? } %>
+      <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.money.by_item") %>">
+        <% %w[this_month last_month all].each do |key| %><%= link_to t("planniq.money.periods.#{key}"), planniq_money_path(@project, tab: "budget", period: (key unless key == "all")), class: "planniq-tabs__tab", "aria-current": (key == period ? "page" : nil) %><% end %>
+      </nav>
+      <% if log.empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
         <table class="planniq-budget-log">
           <thead><tr><th><%= t("planniq.money.date") %></th><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.activity") %></th><th><%= t("planniq.money.comment") %></th><th class="planniq-backlog__points"><%= t("planniq.money.hours") %></th></tr></thead>
-          <% m[:log].each do |wp, rows| %>
+          <% log.each do |wp, rows| %>
             <tbody>
               <tr class="planniq-budget-log__group"><th colspan="4"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %> <%= wp.subject %></th>
-                <th class="planniq-backlog__points"><%= t("planniq.money.of_estimated", hours: format("%g", rows.sum { |e| e.hours.to_f }.round(1)), estimated: format("%g", wp.estimated_hours.to_f.round(1))) %></th></tr>
+                <th class="planniq-backlog__points"><% spent = format("%g", rows.sum { |e| e.hours.to_f }.round(1)) %><%= wp.estimated_hours.to_f.positive? ? t("planniq.money.of_estimated", hours: spent, estimated: format("%g", wp.estimated_hours.to_f.round(1))) : t("planniq.money.logged_hours", hours: spent) %></th></tr>
               <% rows.each do |e| %>
                 <tr><td><%= l(e.spent_on, format: "%-d %b") %></td><td><%= e.user&.name %></td><td><%= e.activity&.name %></td><td><%= e.comments %></td><td class="planniq-backlog__points"><%= planniq_hours(e.hours) %></td></tr>
               <% end %>

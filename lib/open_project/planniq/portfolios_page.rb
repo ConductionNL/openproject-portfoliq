@@ -56,7 +56,7 @@ module OpenProject
           ways = ways_below(rows)
           rows = rows.map do |row|
             ids = [row[:id]] + descendants[row[:id]].to_a
-            row.merge(ways: ways[row[:id]], money: money(ids, budgets), goals: ids.sum { |id| goals[id].to_a.length })
+            row.merge(ways: ways[row[:id]], money: money(ids, budgets), goals: ids.flat_map { |id| goals[id].to_a }.map(&:last).uniq.length)
           end
           {
             tab:, groups:, rows:, folded: folded(rows), goal_count: groups.values.sum { |g| goals[g[:id]].to_a.length },
@@ -126,8 +126,11 @@ module OpenProject
         end
 
         def goals_of(user, ids)
-          ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: GOAL }).pluck(:project_id, :id)
-                       .group_by(&:first)
+          own = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: GOAL }).pluck(:project_id, :id)
+          results = ::WorkPackage.where(parent_id: own.map(&:last)).pluck(:id, :parent_id).to_h
+          # A goal also counts for who moves it (OpGoals): the projects of the work under its key results.
+          moved = ::WorkPackage.visible(user).where(parent_id: results.keys, project_id: ids).pluck(:project_id, :parent_id).map { |project, result| [project, results[result]] }
+          (own + moved).uniq.group_by(&:first)
         end
 
         # { portfolio name => [{ goal:, results: [work packages], by: [project names] }] }: the goals in a portfolio's

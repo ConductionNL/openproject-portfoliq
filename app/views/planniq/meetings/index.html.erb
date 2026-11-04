@@ -10,7 +10,8 @@
     <h1 class="planniq-overview__title"><%= t("planniq.meetings.title") %></h1>
     <div class="planniq-agile__actions">
       <%= planniq_filter_button("planniq-meetings-filter", "[data-test-selector=planniq-meeting-upcoming]", { t("planniq.work_items.columns.project") => d[:upcoming].map { |m| m.project&.name } }) if tab == "upcoming" %>
-      <%= link_to t("planniq.meetings.classic"), meetings_path(classic: 1), class: "button" %>
+      <button type="button" class="button" popovertarget="planniq-subscribe-note"><%= planniq_icon(:calendar) %> <%= t("planniq.meetings.subscribe") %></button>
+      <div id="planniq-subscribe-note" popover="auto" class="planniq-popover"><%= t("planniq.meetings.subscribe_note") %></div>
       <%= link_to new_meeting_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.meetings.new") %><% end %>
     </div>
   </header>
@@ -92,4 +93,5 @@
       </table>
     </section>
   <% end %>
+  <p class="planniq-list__meta"><%= link_to t("planniq.meetings.classic"), meetings_path(classic: 1) %></p>
 </div>

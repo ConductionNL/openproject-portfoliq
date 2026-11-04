@@ -845,6 +845,7 @@ en:
           nextcloud_user: "User"
           nextcloud_password: "App password"
     reports:
+      all_saved: "All changes saved"
       export_pdf: "Export PDF"
       title: "Reports"
       intro: "Reports across projects, trains and teams, from the same work items, hours and budgets. Pick a dashboard, then a kind of report in the tabs."
@@ -936,6 +937,8 @@ en:
         cycle_time: "Cycle time per type"
         overdue: "Overdue per project"
     meetings:
+      subscribe: "Subscribe in Nextcloud Calendar"
+      subscribe_note: "Nextcloud is not linked to this OpenProject yet. Once it is, your meetings show in your calendar."
       title: "Meetings"
       classic: "OpenProject list"
       new: "New meeting"
@@ -1068,6 +1071,11 @@ en:
       hours_intro: "Log your own time and compare the team's logged hours with the plan."
       submit_week: "Submit week"
       of_estimated: "%{hours} h of %{estimated} h estimated"
+      logged_hours: "%{hours} h"
+      periods:
+        this_month: "This month"
+        last_month: "Last month"
+        all: "Whole project"
       date: "Date"
       activity: "Activity"
       comment: "Comment"
@@ -1152,6 +1160,7 @@ en:
       share_of: "Share of %{train}, %"
       saved: "The lean budget is saved."
     goals:
+      other_views: "Also as a list:"
       title: "Goals"
       intro: "The strategic goals of every portfolio, with their key results and what moves them: trains, epics and projects. A goal's progress comes from its key results; owners check in every two weeks."
       new_goal: "New goal"
@@ -1390,6 +1399,8 @@ en:
       target_legend: "Target date of the release"
       today: "Today"
     timelines:
+      all_mine: "All my projects (%{count})"
+      led_by_me: "Led by me"
       row_head: "Project, with its releases, stages or iterations"
       title: "Timelines"
       intro: "Every project of Projects on one scale, %{from} to %{to}, with the same portfolios and hierarchy. Fold a portfolio and it stays folded on every tab."
@@ -1698,6 +1709,17 @@ en:
       people_homes: "%{count} people from %{homes} home teams"
       from_home: " · from %{home}"
       sprints_menu: "Sprints"
+      tick: "Tick"
+      tick_row: "Tick %{subject}"
+      move_to: "Move to"
+      move_ticked: "Move ticked rows"
+      moved:
+        one: "1 item moved to %{to}."
+        other: "%{count} items moved to %{to}."
+      not_moved: "%{count} items could not be moved."
+      criteria:
+        one: "1 acceptance criterion"
+        other: "%{count} acceptance criteria"
       project_description: "Project description"
       steering_committee: "Steering committee"
       calendar: "Calendar"

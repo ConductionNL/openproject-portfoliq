@@ -3,16 +3,12 @@
 <% d = @goals %>
 <% html_title t("planniq.goals.title") %>
 <div class="planniq-agile" data-test-selector="planniq-goals">
-  <%= planniq_page_head(t("planniq.goals.title"), crumbs: false, description: t("planniq.goals.intro")) do %>
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.goals.title"), crumbs: false, chips: [sparkle], description: t("planniq.goals.intro")) do %>
     <%= planniq_filter_button("planniq-goals-filter", "[data-test-selector=planniq-goals]", { t("planniq.work_items.columns.project") => d[:goals].map { |g| g[:goal].project&.name } }) %>
     <% if (first = d[:goals].first) %><%= link_to t("planniq.goals.check_in"), planniq_goal_path(first[:goal], anchor: "check-in"), class: "button" %><% end %>
-    <% if (n = d[:new_goal]) %><%= link_to t("planniq.goals.new_goal"), new_project_work_packages_path(n[:project], type: n[:type].id), class: "button -primary" %><% end %>
+    <% if (n = d[:new_goal]) %><%= planniq_icon_button(:plus, t("planniq.goals.new_goal"), new_project_work_packages_path(n[:project], type: n[:type].id), class: "button -primary") %><% end %>
   <% end %>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.goals.title") %>" data-test-selector="planniq-goal-tabs">
-    <% OpenProject::Planniq::Goals::TABS.each do |tab| %>
-      <%= link_to t("planniq.goals.tabs.#{tab}"), planniq_goals_path(tab:), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
-    <% end %>
-  </nav>
   <% if d[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.none") %></p><% end %>
   <% case d[:tab] %>
   <% when "goals" %>
@@ -58,4 +54,9 @@
       </ul>
     </section>
   <% end %>
+  <p class="planniq-goals__views" data-test-selector="planniq-goal-tabs"><span class="planniq-list__meta"><%= t("planniq.goals.other_views") %></span>
+    <% OpenProject::Planniq::Goals::TABS.each do |tab| %>
+      <%= link_to t("planniq.goals.tabs.#{tab}"), planniq_goals_path(tab:), "aria-current": (tab == d[:tab] ? "page" : nil) %>
+    <% end %>
+  </p>
 </div>

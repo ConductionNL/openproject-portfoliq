@@ -63,6 +63,7 @@
     </details>
     <span class="planniq-reports__spacer"></span>
     <% if d %>
+      <% if editable %><span class="planniq-list__meta"><%= t("planniq.reports.all_saved") %></span><% end %>
       <details class="planniq-menu"><summary class="button"><%= t("planniq.reports.save_as") %></summary>
         <div class="planniq-menu__list planniq-add__panel">
           <%= form_with url: planniq_dashboard_save_as_path(d), method: :post, class: "planniq-goal__form" do %>

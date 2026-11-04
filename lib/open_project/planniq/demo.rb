@@ -84,11 +84,13 @@ module OpenProject
             archive_samples(report)
             seed_customers(report)
             seed_authors(report)
+            seed_decision_dates(report)
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
             seed_northwind_phases(report)
             seed_meetings(report)
+            seed_more_trains(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -481,7 +483,7 @@ module OpenProject
         # the Workplace ART hangs under the Workplace solution train. Team Lyon and Team Core carry cards with a person
         # and a date, and every status on a board is one of the twin's five. Only what is missing is filled in, so a
         # later run leaves changes alone.
-        OLIVIA_PROJECTS = %w[service-desk digital-schleswig-holstein workplace-solution-train workplace-art team-core data-centre-move-kiel
+        OLIVIA_PROJECTS = %w[service-desk citizen-art grid-art identity-art digital-schleswig-holstein workplace-solution-train workplace-art team-core data-centre-move-kiel
                              server-migration-kiel network-migration records-archive-migration scanning-and-indexing
                              archive-system-tender product openproject-core gantt-export-rewrite internal].freeze
         CARD_PROJECTS = %w[team-lyon team-core workplace-art northwind-rollout-lyon].freeze
@@ -761,6 +763,24 @@ module OpenProject
           report << "Northwind: executing"
         end
 
+        # The other trains of OpPortfolios, under Digital Schleswig-Holstein, with Olivia in them as on the board.
+        MORE_TRAINS = [
+          { "id" => 33, "name" => "Citizen ART", "parent" => 1, "level" => "release_train", "way" => "safe", "lead" => "Henrik Vogel", "status" => "at_risk",
+            "note" => "value stream Citizen services · 2 teams" },
+          { "id" => 34, "name" => "Grid ART", "parent" => 1, "level" => "release_train", "way" => "safe", "lead" => "Jana Köhler", "status" => "on_track",
+            "note" => "value stream Grid and infrastructure · 1 team" },
+          { "id" => 32, "name" => "Identity ART", "parent" => 30, "level" => "release_train", "way" => "safe", "lead" => "Lars Jensen", "status" => "at_risk",
+            "note" => "value stream Digital workplace · 1 team" }
+        ].freeze
+
+        def seed_more_trains(report)
+          settings = Attributes.seed!
+          ids = { 1 => ::Project.find_by(identifier: "digital-schleswig-holstein"), 30 => ::Project.find_by(identifier: "workplace-solution-train") }
+          return report unless ids.values.all?
+
+          seed_rows({ "portfolios" => [], "projects" => MORE_TRAINS }, ids, settings, nil, report)
+        end
+
         # OpBacklogs: what is in a running sprint is ready, what needs clarification is not, and rows carry a label.
         LABELS = {
           "Send OIDC client settings to Lyon" => "Keycloak", "Single sign-on through Keycloak" => "Keycloak",
@@ -769,6 +789,8 @@ module OpenProject
           "Login page in Lyon's colours" => "Customer"
         }.freeze
 
+        CRITERIA = ["It works for the people it is for", "It is tested on the test environment", "The team has seen it in a review", "The docs say how it works"].freeze
+
         def seed_sprint_rows(report)
           ready = AgilePages.ready_field
           ::Sprint.where(status: "active").includes(:project).find_each do |sprint|
@@ -776,6 +798,10 @@ module OpenProject
               if ready
                 wp.custom_field_values = { ready.id => wp.status&.name == "Needs clarification" ? "0" : "1" }
                 wp.save!(validate: false)
+              end
+              if wp.description.blank?
+                criteria = [wp.story_points.to_i / 2, 1].max.clamp(1, 4)
+                wp.update_columns(description: (["Acceptance criteria:"] + Array.new(criteria) { |i| "- #{CRITERIA[i]}" }).join("\n"))
               end
               label = LABELS[wp.subject]
               next unless label && wp.category_id.nil?
@@ -789,6 +815,15 @@ module OpenProject
 
         # Lyon's own people on Northwind (OpMembers), and who wrote the demo's history: no work item came from the system.
         CUSTOMERS = [["Marc", "Dubois", "Customer"], ["Claire", "Martin", "Reader"]].freeze
+
+        # What waits for a decision has a date (OpDecisions), and the board's dashboard is Olivia's to change.
+        def seed_decision_dates(report, today: Date.today)
+          olivia = ::User.find_by(login: "olivia.brandt") || (return report)
+          waiting = ::WorkPackage.where(id: ::Planniq::Approval.where(state: "pending").select(:work_package_id), due_date: nil).order(:id).to_a
+          waiting.each_with_index { |wp, i| wp.update_columns(due_date: today + 2 + (i * 7)) }
+          ::Planniq::Dashboard.where(name: "Workplace ART, PI 26.4").update_all(user_id: olivia.id) if defined?(::Planniq::Dashboard)
+          report << "Decisions: #{waiting.length} dated" if waiting.any?
+        end
 
         def seed_customers(report)
           project = ::Project.find_by(identifier: "northwind-rollout-lyon") || (return report)

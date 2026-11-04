@@ -4,8 +4,19 @@ module Planniq
   # The actions of a row of the product backlog (change boards-backlogs-teams, OpBacklogs): Move to top, the Ready
   # state and Split into stories. Through OpenProject's services, so journals and permissions stay OpenProject's.
   class BacklogItemsController < ::ApplicationController
-    before_action :find_project_and_item
-    no_authorization_required! :top, :ready, :split
+    before_action :find_project_and_item, except: :move
+    no_authorization_required! :top, :ready, :split, :move
+
+    # The ticked rows into a sprint, or back to the product backlog without one.
+    def move
+      @project = ::Project.visible.find(params[:project_id])
+      deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)
+
+      sprint = params[:sprint_id].present? ? ::Sprint.find_by(id: params[:sprint_id], project: @project) : nil
+      items = ::WorkPackage.visible.where(project: @project, id: Array(params[:ids]))
+      failed = items.reject { |item| ::WorkPackages::UpdateService.new(user: User.current, model: item).call(sprint_id: sprint&.id).success? }
+      back(failed.empty? ? t("planniq.agile.moved", count: items.length, to: sprint&.name || t("planniq.agile.product_backlog")) : t("planniq.agile.not_moved", count: failed.length))
+    end
 
     def top
       deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)

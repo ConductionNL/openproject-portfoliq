@@ -148,7 +148,8 @@ module OpenProject
 
         def item(wp, ready, rank: nil)
           { wp:, id: wp.id, rank:, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
-            assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id], label: wp.category&.name }
+            assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id], label: wp.category&.name,
+            criteria: wp.description.to_s.scan(/^\s*[-*] /).length }
         end
 
         # { work_package_id => true } for the items marked Ready.

@@ -23,6 +23,16 @@
     <%= planniq_filter_button("planniq-backlog-filter", ".planniq-backlogs", {
           t("planniq.work_items.columns.status") => rows.map { |r| r[:status] }, t("planniq.work_items.columns.assignee") => rows.map { |r| r[:assignee]&.name },
           t("planniq.work_items.columns.type") => rows.map { |r| r[:type] } }) %>
+    <% if manage %>
+      <%= form_with url: planniq_backlog_items_move_path(@project), method: :post, id: "planniq-backlog-move", class: "planniq-backlogs__move" do %>
+        <label class="sr-only" for="planniq-move-to"><%= t("planniq.agile.move_to") %></label>
+        <select id="planniq-move-to" name="sprint_id" class="form--select">
+          <option value=""><%= t("planniq.agile.product_backlog") %></option>
+          <% d[:sprints].each do |s| %><option value="<%= s[:sprint].id %>"><%= s[:sprint].name %></option><% end %>
+        </select>
+        <button type="submit" class="button"><%= t("planniq.agile.move_ticked") %></button>
+      <% end %>
+    <% end %>
     <span class="planniq-backlogs__order">
       <span class="planniq-list__meta"><%= t("planniq.agile.product_backlog") %></span>
       <span class="planniq-segments">
@@ -47,7 +57,7 @@
         <span class="planniq-sprint__count"><%= t("planniq.agile.items_points", count: s[:items].length, points: s[:planned]) %></span>
       </summary>
       <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
-      <%= render "planniq/backlogs/items", items: s[:items], ranked: false, manage: false %>
+      <%= render "planniq/backlogs/items", items: s[:items], ranked: false, manage: false, pick: manage %>
     </details>
   <% end %>
   <% if d[:sprints].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_sprints") %></p><% end %>
@@ -61,10 +71,10 @@
     <% if grouped %>
       <% d[:backlog].group_by { |r| r[:parent] }.each do |parent, items| %>
         <h3 class="planniq-backlogs__group"><%= parent || t("planniq.agile.no_parent") %></h3>
-        <%= render "planniq/backlogs/items", items:, ranked: true, manage: %>
+        <%= render "planniq/backlogs/items", items:, ranked: true, manage:, pick: manage %>
       <% end %>
     <% else %>
-      <%= render "planniq/backlogs/items", items: d[:backlog], ranked: true, manage: %>
+      <%= render "planniq/backlogs/items", items: d[:backlog], ranked: true, manage:, pick: manage %>
     <% end %>
   </section>
 </div>
