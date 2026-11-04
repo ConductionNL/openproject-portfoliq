@@ -35,7 +35,7 @@
   <% case tab %>
   <% when "people" %>
     <div class="planniq-ring-tiles">
-      <% ring.call(share, "#{share}%", t("planniq.resources.allocated"), t("planniq.resources.of_hours", allocated: allocated.round, capacity: capacity.round), "blue") %>
+      <% ring.call(share, "#{share}%", t("planniq.resources.allocated_tile"), t("planniq.resources.of_hours", allocated: allocated.round, capacity: capacity.round), "blue") %>
       <% ring.call(d[:people].empty? ? 0 : d[:over] * 100 / d[:people].length, d[:over], t("planniq.resources.over"), t("planniq.resources.people_count", count: d[:over]), "red") %>
       <% ring.call(100 - [share, 100].min, "#{100 - [share, 100].min}%", t("planniq.resources.room"), "#{room.round} h", "green") %>
       <% ring.call(d[:unstaffed].empty? ? 0 : 100, d[:unstaffed].length, t("planniq.resources.unstaffed"), t("planniq.resources.roles_as_well", count: d[:roles].length), "amber") %>

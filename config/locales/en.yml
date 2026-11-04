@@ -818,7 +818,7 @@ en:
         unstaffed: "Work items"
         allocate: "Allocate"
       week: "Week of"
-      allocated: "Allocated"
+      allocated_tile: "Allocated"
       room: "Room left"
       of_hours: "%{allocated} of %{capacity} h"
       people_count:
