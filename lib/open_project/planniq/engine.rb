@@ -23,9 +23,11 @@ module OpenProject
         # Decisions and a project's logs (change decisions-intake).
         menu :global_menu, :planniq_decisions, { controller: "/planniq/decisions", action: :index },
              caption: :"planniq.decisions.title", after: :projects, icon: "check-circle"
+        # These project items check a real permission themselves: core's menu check refuses a public permission to
+        # anyone but an administrator, so the items would stay hidden from every member.
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
-             caption: :"planniq.logs.logs", after: :work_packages, icon: "alert",
-             if: ->(project) { project.module_enabled?(:work_package_tracking) }
+             caption: :"planniq.logs.logs", after: :work_packages, icon: "alert", skip_permissions_check: true,
+             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
         # Standard roles and the work item types in Administration (change administration).
         menu :admin_menu, :planniq_admin_roles, { controller: "/planniq/admin", action: :roles },
              caption: :"planniq.admin.roles.title", after: :roles, icon: "people"
@@ -38,8 +40,8 @@ module OpenProject
         menu :global_menu, :planniq_delivery, { controller: "/planniq/delivery", action: :index },
              caption: :"planniq.delivery.title", after: :projects, icon: "rocket"
         menu :project_menu, :planniq_project_delivery, { controller: "/planniq/delivery", action: :show }, param: :project_id,
-             caption: :"planniq.delivery.title", after: :work_packages, icon: "git-branch",
-             if: ->(project) { project.module_enabled?(:work_package_tracking) }
+             caption: :"planniq.delivery.title", after: :work_packages, icon: "git-branch", skip_permissions_check: true,
+             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
         # The service desk and its request portal (change service-desk).
         menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
              caption: :"planniq.desk.title", after: :projects, icon: "inbox"
@@ -60,15 +62,18 @@ module OpenProject
         menu :global_menu, :planniq_finances, { controller: "/planniq/money", action: :finances },
              caption: :"planniq.money.finances", after: :projects, icon: "op-cost-reports"
         menu :project_menu, :planniq_money, { controller: "/planniq/money", action: :show }, param: :project_id,
-             caption: :"planniq.money.title", after: :work_packages, icon: "op-cost-reports",
-             if: ->(project) { project.module_enabled?(:costs) || project.module_enabled?(:time_tracking) || project.module_enabled?(:budgets) }
+             caption: :"planniq.money.title", after: :work_packages, icon: "op-cost-reports", skip_permissions_check: true,
+             if: ->(project) {
+               (project.module_enabled?(:costs) || project.module_enabled?(:time_tracking) || project.module_enabled?(:budgets)) &&
+                 %i[view_time_entries view_own_time_entries log_own_time view_budgets].any? { |p| User.current.allowed_in_project?(p, project) }
+             }
         # The Goals page (change goals).
         menu :global_menu, :planniq_goals, { controller: "/planniq/goals", action: :index },
              caption: :"planniq.goals.title", after: :projects, icon: "goal"
         # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
         menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
-             caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline",
-             if: ->(project) { OpenProject::Planniq::PiPages.train?(project) }
+             caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline", skip_permissions_check: true,
+             if: ->(project) { OpenProject::Planniq::PiPages.train?(project) && User.current.allowed_in_project?(:view_work_packages, project) }
       end
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails

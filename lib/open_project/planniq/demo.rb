@@ -453,6 +453,9 @@ module OpenProject
           olivia = ::User.find_by(login: "olivia.brandt")
           return unless olivia
 
+          ::Role.givable.where(name: ["Member", "Project manager"]).each do |given|
+            given.add_permission!(:view_project_activity) unless given.permissions.include?(:view_project_activity)
+          end
           role = ::Role.givable.find_by(name: "Member")
           joined = ::Project.where(identifier: OLIVIA_PROJECTS).reject { |p| ::Member.exists?(project: p, principal: olivia) }
           joined.each { |p| add_member(p, olivia, role) }
