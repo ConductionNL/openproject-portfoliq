@@ -13,7 +13,7 @@
       <%= link_to t("planniq.roadmaps.calendar"), planniq_roadmaps_path(@project, tab: "calendar"), "aria-current": (@tab == "calendar" ? "page" : nil) %>
     </nav>
   </header>
-  <p class="planniq-overview__explanation"><%= [l(r[:weeks].first, format: "%-d %b"), t("planniq.roadmaps.to"), l(r[:weeks].last + 6, format: "%-d %b")].join(" ") %>, <%= t("planniq.roadmaps.counts", items: r[:items], milestones: r[:milestones], releases: r[:releases]) %></p>
+  <p class="planniq-overview__explanation"><%= [l(r[:weeks].first, format: "%-d %b"), t("planniq.roadmaps.to"), l(r[:weeks].last + 6, format: "%-d %b")].join(" ") %>, <%= t("planniq.roadmaps.counts", items: t("planniq.roadmaps.count_items", count: r[:items]), milestones: t("planniq.roadmaps.count_milestones", count: r[:milestones]), releases: t("planniq.roadmaps.count_releases", count: r[:releases])) %></p>
 
   <% if @tab == "roadmap" %>
     <section class="planniq-card planniq-roadmap" data-test-selector="planniq-roadmap">

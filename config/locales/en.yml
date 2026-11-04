@@ -1151,7 +1151,16 @@ en:
       gantt: "Gantt"
       calendar: "Calendar"
       to: "to"
-      counts: "%{items} work items, %{milestones} milestones, %{releases} releases"
+      counts: "%{items}, %{milestones}, %{releases}"
+      count_items:
+        one: "1 epic or feature"
+        other: "%{count} epics and features"
+      count_milestones:
+        one: "1 milestone"
+        other: "%{count} milestones"
+      count_releases:
+        one: "1 release"
+        other: "%{count} releases"
       intro: "Releases with a target date as lanes, with their epics and features under them. Switch to Gantt for every work item with its dates and dependencies."
       new_release: "New release"
       empty: "This project has no releases or epics yet."
