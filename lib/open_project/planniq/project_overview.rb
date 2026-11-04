@@ -31,6 +31,8 @@ module OpenProject
         controller.helper(::Planniq::ProjectsHelper)
         controller.helper(::Planniq::AgileHelper)
         controller.helper(::Planniq::PortfoliosHelper)
+        controller.helper(::Planniq::MoneyHelper)
+        controller.helper(::Planniq::HomeHelper)
       end
 
       # Everything the page shows, from OpenProject. Needs Rails.
@@ -48,7 +50,12 @@ module OpenProject
                           .sort_by { |m| [m.roles.all? { |r| r.name == "Member" } ? 1 : 0, m.principal.name.to_s] }
         child_ids = ::Project.where(parent_id: project.id).pluck(:id)
         children = child_ids.empty? ? [] : ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| child_ids.include?(row[:id]) }
+        money = MoneyPages.allowed?(user, project) ? MoneyPages.finances(user)[:lines].to_h { |l| [l[:id], l] } : {}
+        current = LifeCycle.current(phases)
+        children = children.map { |row| row.merge(line: money[row[:id]], stage: stage(row[:id])) }
+        logs = DecidePages.logs(project, user)[:lists].transform_values { |rows| rows.count { |r| !r[:wp].status&.is_closed } }
         {
+          line: money[project.id], logs:, stage: current && phases.index(current).to_i + 1,
           way: way && WaysOfWorking.way(way), kind: Attributes.kind_of(project, settings), phases:,
           current: LifeCycle.current(phases), status: project.status_code, explanation: project.status_explanation,
           by_status: by_status(work.map { |wp| { status: wp.status&.name, closed: wp.status&.is_closed } }),
@@ -56,6 +63,13 @@ module OpenProject
           member_count: members.length, children:, activity: by_day(activity(project, user)),
           lead: (id = Attributes.lead_id(project, settings)) && ::User.find_by(id:)
         }
+      end
+
+      # The phase or stage a project is in, for its row under its parent.
+      def self.stage(id)
+        phases = ::Project::Phase.where(project_id: id, active: true).includes(:definition).sort_by { |p| LifeCycle.order_key(p) }
+                                 .map { |p| { name: p.definition.name, start: p.start_date, finish: p.finish_date } }
+        LifeCycle.current(phases)&.fetch(:name)
       end
 
       # The latest changes of the project's work items, as { at:, kind:, user:, subject:, id: }.

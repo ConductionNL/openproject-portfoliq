@@ -2,13 +2,16 @@
     on top, then the cards every project has, and its subprojects. Only markup and planniq- class names; the look is
     thematiq's. See OpenProject::Planniq::ProjectOverview. %>
 <% o = @planniq_overview %>
+<% day = ->(date) { l(date, format: "%-d %b %Y") } %>
+<% program = o[:kind].to_s == "program" %>
 <% html_title @project.name %>
 <div class="planniq-overview" data-test-selector="planniq-overview">
   <%= planniq_page_head(@project.name, kind: o[:kind],
                         chips: [o[:way]&.label,
                                 (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) %>
-  <% if o[:explanation].present? %>
-    <p class="planniq-overview__explanation"><%= strip_tags(o[:explanation].to_s).truncate(240) %></p>
+  <% lead = @project.description.presence || o[:explanation] %>
+  <% if lead.present? %>
+    <p class="planniq-overview__explanation"><%= strip_tags(lead.to_s).truncate(320) %></p>
   <% end %>
 
   <% if o[:phases].any? %>
@@ -21,11 +24,54 @@
           <li class="planniq-phase planniq-phase--<%= state %>" <%= "aria-current=step" if state == "current" %>>
             <span class="planniq-phase__title"><strong class="planniq-phase__name"><%= phase[:name] %></strong>
               <span class="planniq-chip planniq-phase__state"><%= t("planniq.overview.phase_states.#{state}") %></span></span>
-            <span class="planniq-phase__dates"><%= phase[:start] ? "#{format_date(phase[:start])} – #{format_date(phase[:finish])}" : t("planniq.overview.no_dates") %></span>
+            <span class="planniq-phase__dates"><%= phase[:start] ? "#{day.call(phase[:start])} – #{day.call(phase[:finish])}" : t("planniq.overview.no_dates") %></span>
             <% if phase[:gate] %><span class="planniq-phase__gate"><%= t("planniq.overview.gate", name: phase[:gate]) %></span><% end %>
           </li>
         <% end %>
       </ol>
+    </section>
+  <% end %>
+
+  <div class="planniq-tiles planniq-overview__tiles" data-test-selector="planniq-overview-tiles">
+    <% if program %>
+      <% risky = o[:children].count { |c| %i[at_risk off_track].include?(c[:status_key]) } %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.projects") %></span><strong class="planniq-tile__value"><%= o[:children].length %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.overview.tiles.projects_note", risky:, fine: o[:children].length - risky) %></span></div>
+    <% end %>
+    <% if o[:current] %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t(program ? "planniq.overview.tiles.tranche" : "planniq.overview.tiles.phase") %></span><strong class="planniq-tile__value"><%= o[:current][:name] %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.overview.tiles.phase_note", at: o[:stage], of: o[:phases].length) %><%= ", #{day.call(o[:current][:finish])}" if o[:current][:finish] %></span></div>
+    <% end %>
+    <% if o[:line] %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.budget") %></span><strong class="planniq-tile__value"><%= planniq_euro(o[:line][:spent]) %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.overview.tiles.spent_of", budget: planniq_euro(o[:line][:budget])) %></span></div>
+      <% unless program %>
+        <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.cost") %></span><strong class="planniq-tile__value<%= " planniq-overview__below" if o[:line][:value][:cpi].to_f.positive? && o[:line][:value][:cpi].to_f < 1 %>"><%= planniq_ratio(o[:line][:value][:cpi]) %></strong>
+          <span class="planniq-tile__note"><%= t("planniq.money.states.#{o[:line][:state]}", default: "") %></span></div>
+      <% end %>
+    <% end %>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.logs") %></span><strong class="planniq-tile__value"><%= o[:logs].values.sum %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.overview.tiles.logs_note", risks: o[:logs]["risks"].to_i, issues: o[:logs]["issues"].to_i, changes: o[:logs]["changes"].to_i) %></span>
+      <%= link_to t("planniq.overview.tiles.open_logs"), planniq_logs_path(@project), class: "planniq-tile__link" %></div>
+  </div>
+
+  <% if o[:children].any? %>
+    <section class="planniq-card planniq-overview__children" data-test-selector="planniq-subprojects">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t(program ? "planniq.overview.projects_in" : "planniq.overview.subprojects") %> <span class="planniq-tabs__count"><%= o[:children].length %></span></h2>
+        <%= link_to t("planniq.overview.all_projects"), projects_path %></div>
+      <table class="planniq-reports__table">
+        <thead><tr><th>ID</th><th><%= t(program ? "planniq.overview.project" : "planniq.overview.subproject") %></th><th><%= t("planniq.overview.phase_or_stage") %></th><th><%= t("planniq.money.budget") %></th><th>SPI</th><th>CPI</th><th><%= t("planniq.projects.columns.finish") %></th></tr></thead>
+        <tbody>
+          <% o[:children].each do |row| %>
+            <% line = row[:line] %>
+            <tr><td>#<%= row[:id] %></td>
+              <td><%= link_to row[:name], project_path(row[:identifier]) %><br><span class="planniq-list__meta"><%= [row[:label], row[:way]].compact_blank.join(" · ") %></span></td>
+              <td><%= row[:stage] || "–" %></td>
+              <td><% if line && line[:budget].positive? %><span class="planniq-overview__budget"><%= t("planniq.overview.spent_of", spent: planniq_euro(line[:spent]), budget: planniq_euro(line[:budget])) %></span><%= planniq_budget_bar(line[:spent], line[:budget]) %><% else %>–<% end %></td>
+              <td><%= line ? planniq_ratio(line[:value][:spi]) : "–" %></td><td><%= line ? planniq_ratio(line[:value][:cpi]) : "–" %></td><td><%= row[:finish_text] %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
     </section>
   <% end %>
 
@@ -43,8 +89,8 @@
           <% if o[:status] %><dt><%= t("planniq.projects.columns.status") %></dt><dd><%= tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") %></dd><% end %>
           <dt><%= t("planniq.overview.project_lead") %></dt><dd><%= o[:lead]&.name || "–" %></dd>
           <dt><%= t("planniq.projects.columns.way") %></dt><dd><%= o[:way]&.label || "–" %></dd>
-          <% if (start = o[:phases].filter_map { |ph| ph[:start] }.min) %><dt><%= t("planniq.overview.started") %></dt><dd><%= format_date(start) %></dd><% end %>
-          <% if (finish = o[:phases].filter_map { |ph| ph[:finish] }.max) %><dt><%= t("planniq.overview.finishes") %></dt><dd><%= format_date(finish) %></dd><% end %>
+          <% if (start = o[:phases].filter_map { |ph| ph[:start] }.min) %><dt><%= t("planniq.overview.started") %></dt><dd><%= day.call(start) %></dd><% end %>
+          <% if (finish = o[:phases].filter_map { |ph| ph[:finish] }.max) %><dt><%= t("planniq.overview.finishes") %></dt><dd><%= day.call(finish) %></dd><% end %>
         </dl>
       </section>
 
@@ -73,18 +119,18 @@
         <% total = o[:by_status].sum { |_, count, _| count } %>
         <p class="planniq-overview__open"><strong><%= o[:open_count] %></strong> <%= t("planniq.overview.open_of", total:) %></p>
         <span class="planniq-overview__stack" role="img" aria-label="<%= o[:by_status].map { |st, n, _| "#{n} #{st}" }.join(", ") %>">
-          <% o[:by_status].each do |status, count, _| %><span class="planniq-status--<%= status.to_s.parameterize %>" style="flex-grow: <%= count %>"></span><% end %>
+          <% o[:by_status].each do |status, count, _| %><span class="planniq-status--<%= status.to_s.parameterize %>" style="flex-grow: <%= count %>; <%= planniq_colour_style("status", planniq_status_colours[status.to_s]) %>"></span><% end %>
         </span>
         <ul class="planniq-overview__statuses">
           <% o[:by_status].each do |status, count, _| %>
-            <li><span class="planniq-home__dot planniq-status--<%= status.to_s.parameterize %>" aria-hidden="true"></span><span><%= status %></span><span><%= count %></span></li>
+            <li><span class="planniq-home__dot planniq-status--<%= status.to_s.parameterize %>" style="<%= planniq_colour_style("status", planniq_status_colours[status.to_s]) %>" aria-hidden="true"></span><span><%= status %></span><span><%= count %></span></li>
           <% end %>
         </ul>
       </section>
   <section class="planniq-card" data-test-selector="planniq-activity">
     <h2 class="planniq-card__title"><%= t("planniq.overview.activity") %></h2>
-    <% o[:activity].each do |day, entries| %>
-      <h3 class="planniq-activity__day"><%= day == Date.today ? t("planniq.overview.today") : format_date(day) %></h3>
+    <% o[:activity].each do |date, entries| %>
+      <h3 class="planniq-activity__day"><%= date == Date.today ? t("planniq.overview.today") : day.call(date) %></h3>
       <ul class="planniq-list">
         <% entries.each do |entry| %>
           <li><span class="planniq-chip planniq-chip--<%= entry[:kind] %>"><%= t("planniq.overview.kinds.#{entry[:kind]}") %></span>
@@ -112,21 +158,5 @@
       </section>
     </div>
   </div>
-
-  <% if o[:children].any? %>
-    <section class="planniq-card" data-test-selector="planniq-subprojects">
-      <h2 class="planniq-card__title"><%= t("planniq.overview.subprojects") %></h2>
-      <table class="planniq-subprojects">
-        <thead><tr><th><%= t("planniq.projects.columns.name") %></th><th><%= t("planniq.projects.columns.label") %></th>
-          <th><%= t("planniq.projects.columns.status") %></th><th><%= t("planniq.projects.columns.progress") %></th><th><%= t("planniq.projects.columns.finish") %></th></tr></thead>
-        <tbody>
-          <% o[:children].each do |row| %>
-            <tr><td><%= link_to row[:name], project_path(row[:identifier]) %></td><td><%= planniq_kind_cell(row) %></td>
-              <td><%= planniq_status_cell(row) %></td><td><%= planniq_progress_cell(row) %></td><td><%= row[:finish_text] %></td></tr>
-          <% end %>
-        </tbody>
-      </table>
-    </section>
-  <% end %>
 
 </div>
