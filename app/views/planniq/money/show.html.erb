@@ -5,7 +5,7 @@
   <header class="planniq-agile__head">
     <div><span class="planniq-overview__kind"><%= @project.name %></span><h1 class="planniq-overview__title"><%= t(@tab == "budget" ? "planniq.money.tabs.budget" : "planniq.money.tabs.hours") %></h1></div>
   </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.money.hours_intro") %></p>
+  <p class="planniq-overview__explanation"><%= t(@tab == "budget" ? "planniq.money.budget_intro" : "planniq.money.hours_intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.title") %>">
     <%= link_to t("planniq.money.tabs.my_time"), planniq_money_path(@project), class: "planniq-tabs__tab", "aria-current": (@tab == "hours" ? "page" : nil) %>
     <%= link_to t("planniq.money.tabs.team"), planniq_money_path(@project, tab: "team"), class: "planniq-tabs__tab", "aria-current": (@tab == "team" ? "page" : nil) %>

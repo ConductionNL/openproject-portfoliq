@@ -457,6 +457,7 @@ module OpenProject
         CARD_TYPES = ["User story", "Feature", "Task", "Bug", "Epic", "PI objective", "Risk", "Enabler"].freeze
         LEFTOVER_PORTFOLIO = "digital-sh"
         DESCRIPTIONS = {
+          "northwind-rollout-lyon" => "Rollout of OpenProject with Nextcloud project folders for Ville de Lyon, phase 2. Go-live on Monday 2 November 2026.",
           "records-archive-migration" => "Move 40 years of paper and digital records into one archive system. A PM² project in four phases, " \
                                          "with a steering committee deciding at each gate. Two subprojects carry the work: one in PM², one as a waterfall tender.",
           "data-centre-move-kiel" => "Move the state's servers and networks out of the old rooms into the new data centre in Kiel, and close the " \
@@ -467,6 +468,10 @@ module OpenProject
         def seed_olivia(report, today: Date.today)
           olivia = ::User.find_by(login: "olivia.brandt")
           return unless olivia
+
+          # The twin writes dates as 2 Nov 2026 and times on the 24-hour clock.
+          Setting.date_format = "%-d %b %Y"
+          Setting.time_format = "%H:%M"
 
           ::Role.givable.where(name: ["Member", "Project manager"]).each do |given|
             %i[view_project_activity view_calendar].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }

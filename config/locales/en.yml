@@ -1003,6 +1003,7 @@ en:
       title: "Hours and budget"
       finances: "Finances"
       hours_intro: "Log your own time and compare the team's logged hours with the plan."
+      budget_intro: "The project's budget against the hours spent and what they cost, per work item. All projects together are under Finances."
       previous_week: "Previous week"
       next_week: "Next week"
       work_week: "Work week, %{from} to %{to}"
