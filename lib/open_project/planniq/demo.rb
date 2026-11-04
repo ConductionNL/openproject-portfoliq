@@ -86,6 +86,7 @@ module OpenProject
             seed_notifications(report)
             seed_history(report)
             seed_releases(report)
+            seed_organisations(report)
             seed_week(report)
           end
           reset_sequence!
@@ -610,6 +611,22 @@ module OpenProject
             version.previously_new_record?
           end
           report << "Releases: #{made} made" if made.positive?
+        end
+
+        # The organisation of the twin's people, for Members. Everyone is of Northwind unless named here.
+        ORGANISATIONS_OF = { "Marc Dubois" => "Ville de Lyon", "Jana Köhler" => "Stadtwerke Kassel" }.freeze
+
+        def seed_organisations(report)
+          field = ::UserCustomField.find_by(name: MembersPage::ORGANISATION) ||
+                  ::UserCustomField.create!(name: MembersPage::ORGANISATION, field_format: "string",
+                                            custom_field_section_id: ::UserCustomFieldSection.order(:position).first&.id)
+          made = ::User.where("users.mail LIKE ?", "%@example.org").count do |user|
+            value = ::CustomValue.find_or_initialize_by(customized_type: "Principal", customized_id: user.id, custom_field_id: field.id)
+            next false if value.value.present?
+
+            value.update!(value: ORGANISATIONS_OF.fetch(user.name, "Northwind Projects"))
+          end
+          report << "Organisations: #{made} people" if made.positive?
         end
 
         def seed_job_titles(report)

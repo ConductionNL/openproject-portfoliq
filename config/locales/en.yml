@@ -1184,6 +1184,36 @@ en:
       decisions: "Decisions"
       no_decisions: "Nothing waits for the portfolio board."
       request: "Request"
+    members:
+      title: "Members"
+      invite: "Invite a member"
+      intro:
+        one: "1 member, %{invited} invitations open"
+        other: "%{count} members, %{invited} invitations open"
+      all: "All"
+      invited: "Invited"
+      search: "Search name or organisation"
+      name: "Name"
+      organisation: "Organisation"
+      roles: "Roles"
+      since: "Member since"
+      state_active: "active"
+      state_invited: "invited"
+      edit_roles: "Edit roles"
+      none: "Nobody matches that."
+      foot: "%{shown} of %{total}, sorted by name"
+      foot_note: "Roles come from the project, the account from Keycloak"
+      what_a_role_allows: "What a role allows"
+      help:
+        admin:
+          name: "Project manager"
+          text: "Changes settings, modules and members. Sees hours and budgets for everyone."
+        member:
+          name: "Member"
+          text: "Creates and edits work items, logs time, joins meetings and edits the wiki."
+        reader:
+          name: "Customer and reader"
+          text: "Sees work items, files and meetings. A customer can comment and add files."
     roadmaps:
       title: "Roadmaps"
       roadmap: "Roadmap"
