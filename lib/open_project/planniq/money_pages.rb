@@ -92,7 +92,7 @@ module OpenProject
           wp = ::WorkPackage.visible(user).find_by(project:, id:)
           return I18n.t("planniq.money.pick_item") unless wp
 
-          result = ::TimeEntries::CreateService.new(user:).call(entity: wp, project:, user:, spent_on: day, hours: hours.to_f, comments: comment.to_s,
+          result = ::TimeEntries::CreateService.new(user:).call(entity: wp, project:, spent_on: day, hours: hours.to_f, comments: comment.to_s,
                                                                 activity: ::TimeEntryActivity.default || ::TimeEntryActivity.active.first)
           result.success? ? true : result.errors.full_messages.to_sentence
         end
