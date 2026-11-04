@@ -445,7 +445,7 @@ module OpenProject
                              server-migration-kiel network-migration records-archive-migration scanning-and-indexing
                              archive-system-tender product openproject-core gantt-export-rewrite internal].freeze
         CARD_PROJECTS = %w[team-lyon team-core workplace-art northwind-rollout-lyon].freeze
-        CARD_TYPES = ["User story", "Feature", "Task", "Bug", "Epic"].freeze
+        CARD_TYPES = ["User story", "Feature", "Task", "Bug", "Epic", "PI objective", "Risk", "Enabler"].freeze
         LEFTOVER_PORTFOLIO = "digital-sh"
 
         def seed_olivia(report, today: Date.today)
@@ -479,11 +479,12 @@ module OpenProject
           development = ::Status.find_by(name: "In development")
           open = ::WorkPackage.joins(:status, :project, :type).where(statuses: { is_closed: false }, projects: { identifier: CARD_PROJECTS },
                                                                      types: { name: CARD_TYPES })
-          moved = open.where(statuses: { name: ["Scheduled", "In progress"] }).pluck(:id)
+          moved = ::WorkPackage.joins(:status, :project).where(statuses: { name: ["Scheduled", "In progress"] },
+                                                               projects: { identifier: OLIVIA_PROJECTS + CARD_PROJECTS }).pluck(:id)
           ::WorkPackage.where(id: moved).update_all(status_id: development.id) if development
           filled = 0
           open.includes(:project).order(:id).each do |wp|
-            people = wp.project.users.where("mail LIKE ?", "%@example.org").order(:id).to_a
+            people = wp.project.users.where("users.mail LIKE ?", "%@example.org").order(:id).to_a
             changes = {}
             changes[:assigned_to_id] = people[wp.id % people.length].id if wp.assigned_to_id.nil? && people.any?
             changes[:due_date] = today + ((wp.id % 28) - 4).days if wp.due_date.nil?

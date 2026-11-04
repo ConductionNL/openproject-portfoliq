@@ -46,7 +46,7 @@
         <span class="planniq-agile__note"><%= t("planniq.agile.personal_limit", limit: agile::PERSONAL_LIMIT) %> <%= planniq_wip_count(doing, agile::PERSONAL_LIMIT) %></span>
       </div>
     <% end %>
-    <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true) %>
+    <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true, limits: {}) %>
   <% when "boards" %>
     <section class="planniq-card" data-test-selector="planniq-all-boards">
       <h2 class="planniq-card__title"><%= t("planniq.agile.boards_in_projects", boards: b[:boards].length, projects: b[:boards].map(&:project_id).uniq.length) %></h2>
