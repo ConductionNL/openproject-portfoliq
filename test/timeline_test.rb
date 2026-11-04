@@ -21,6 +21,17 @@ class TimelineTest < Minitest::Test
     assert_equal Date.new(2026, 10, 1), T.scale(today: TODAY, offset: 3)[:from]
   end
 
+  def test_the_roadmap_runs_thirteen_weeks_from_the_monday_of_last_week
+    w = T.weeks(today: TODAY)
+    assert_equal :week, w[:unit]
+    assert_equal 13, w[:months].length
+    assert_equal 1, w[:from].cwday
+    assert_operator w[:from], :<=, TODAY - 7
+    assert_operator w[:from], :>, TODAY - 14
+    assert_equal w[:from] + 90, w[:to]
+    assert_equal w[:from] + 28, T.weeks(today: TODAY, offset: 1)[:from]
+  end
+
   def test_a_bar_is_cut_at_the_edges
     bar = T.place(Date.new(2026, 1, 1), Date.new(2026, 8, 1), scale)
     assert bar[:cut_start]

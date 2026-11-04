@@ -12,6 +12,9 @@ module OpenProject
       # The scale starts this many months before today and runs this many months; a person moves it by a quarter.
       BEFORE = 3
       MONTHS = 15
+      # The roadmap runs in weeks (OpTimelines): from the Monday of last week, thirteen weeks; a person moves it by four.
+      WEEKS = 13
+      WEEK_STEP = 4
 
       class << self
         def first_of_month(date) = Date.new(date.year, date.month, 1)
@@ -26,7 +29,15 @@ module OpenProject
             finish = (start >> 1) - 1
             { date: start, left: ((start - from) / days * 100).round(3), width: ((finish - start + 1) / days * 100).round(3) }
           end
-          { from:, to:, months: list }
+          { from:, to:, unit: :month, months: list }
+        end
+
+        # The roadmap's scale in weeks, the same shape as scale: { from:, to:, unit: :week, months: [{ date:, left:, width: }] }.
+        def weeks(today: Date.today, offset: 0, weeks: WEEKS)
+          from = today - ((today.cwday - 1) + 7) + (offset.to_i * WEEK_STEP * 7)
+          to = from + (weeks * 7) - 1
+          width = (100.0 / weeks).round(3)
+          { from:, to:, unit: :week, months: Array.new(weeks) { |i| { date: from + (i * 7), left: (i * 100.0 / weeks).round(3), width: } } }
         end
 
         # Where a bar from start to finish sits on the scale, cut at its edges: { left:, width:, cut_start:, cut_end: }

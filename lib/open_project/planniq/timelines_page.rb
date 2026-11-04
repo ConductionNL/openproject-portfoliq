@@ -13,7 +13,8 @@ module OpenProject
 
       class << self
         def load(user:, tab:, offset:, scenario: nil, today: Date.today)
-          scale = Timeline.scale(today:, offset:)
+          # The roadmap runs in weeks (OpTimelines); Gantt, Milestones and Capacity keep the months.
+          scale = tab.to_s == "roadmap" ? Timeline.weeks(today:, offset:) : Timeline.scale(today:, offset:)
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
           ids = rows.map { |row| row[:id] }
           starts = ::WorkPackage.where(project_id: ids).where.not(start_date: nil).group(:project_id).minimum(:start_date)
@@ -85,7 +86,7 @@ module OpenProject
           sprints = defined?(::Sprint) ? ::Sprint.where(project_id: ids).to_a.group_by(&:project_id) : {}
           rows.to_h do |row|
             list = if %i[scrum_team kanban_team].include?(row[:kind])
-                     (sprints[row[:id]] || []).map { |s| { name: s.name, start: s.start_date, finish: s.finish_date, kind: :sprint } }
+                     (sprints[row[:id]] || []).map { |s| { name: s.name.sub("Sprint ", "S"), start: s.start_date, finish: s.finish_date, kind: :sprint } }
                    elsif row[:phases].any?
                      row[:phases].map { |p| p.slice(:name, :start, :finish).merge(kind: :phase) }
                    else

@@ -5,19 +5,22 @@
 <% s = d[:scale] %>
 <% html_title t("planniq.timelines.title") %>
 <% keep = { tab: d[:tab], offset: d[:offset], scenario: @scenario&.id }.compact %>
+<% weeks = s[:unit] == :week %>
+<% step = weeks ? 1 : 3 %>
 <div class="planniq-agile planniq-timelines" data-test-selector="planniq-timelines">
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.timelines.title") %></h1>
     <div class="planniq-agile__actions">
-      <%= link_to t("planniq.timelines.earlier"), planniq_timelines_path(keep.merge(offset: d[:offset] - 3)), class: "button" %>
+      <%= link_to t("planniq.timelines.earlier"), planniq_timelines_path(keep.merge(offset: d[:offset] - step)), class: "button" %>
       <%= link_to t("planniq.timelines.today"), planniq_timelines_path(keep.merge(offset: 0)), class: "button" %>
-      <%= link_to t("planniq.timelines.later"), planniq_timelines_path(keep.merge(offset: d[:offset] + 3)), class: "button" %>
+      <%= link_to t("planniq.timelines.later"), planniq_timelines_path(keep.merge(offset: d[:offset] + step)), class: "button" %>
+      <button type="button" class="button" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button>
     </div>
   </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.timelines.intro", from: l(s[:from], format: "%B %Y"), to: l(s[:to], format: "%B %Y")) %></p>
+  <p class="planniq-overview__explanation"><%= t("planniq.timelines.intro", from: l(s[:from], format: weeks ? "%-d %B %Y" : "%B %Y"), to: l(s[:to], format: weeks ? "%-d %B %Y" : "%B %Y")) %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.timelines.title") %>" data-test-selector="planniq-timeline-tabs">
     <% OpenProject::Planniq::Timeline::TABS.each do |tab| %>
-      <%= link_to t("planniq.timelines.tabs.#{tab}"), planniq_timelines_path(keep.merge(tab:)), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
+      <%= link_to t("planniq.timelines.tabs.#{tab}"), planniq_timelines_path(keep.except(:offset).merge(tab:)), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
     <% end %>
   </nav>
   <% if @scenario %>
@@ -44,7 +47,7 @@
       <div class="planniq-timeline__head" aria-hidden="true">
         <span class="planniq-timeline__corner"><span class="planniq-timeline__id">ID</span><%= t("planniq.timelines.row_head") %></span>
         <span class="planniq-timeline__months">
-          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: m[:date].month == 1 ? "%b %Y" : "%b") %></span><% end %>
+          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: weeks ? "%-d %b" : (m[:date].month == 1 ? "%b %Y" : "%b")) %></span><% end %>
         </span>
       </div>
       <div class="planniq-timeline__body">
