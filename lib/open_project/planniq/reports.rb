@@ -4,17 +4,25 @@ require "date"
 
 module OpenProject
   module Planniq
-    # Reports (change reports, ADR 0033; OpReports): dashboards as grids of report widgets, shared or personal, found
-    # by name; and the figures of the widgets: cumulative flow from status journals, velocity, burn-up, earned value,
-    # cost by type and work items by status. Plain Ruby, tested without Rails; ReportsPage loads.
+    # Reports (change reports, ADR 0033; OpReports): dashboards of report widgets, shared or personal, found by name,
+    # with their widgets in tabs per kind; and the figures of the widgets: cumulative flow from status journals,
+    # velocity, burn-up, earned value, cost by type, created against resolved and cycle time. Plain Ruby, tested
+    # without Rails; ReportsPage loads.
     module Reports
-      TABS = %w[all agile classic money mine].freeze
+      TABS = %w[agile classic money delivery work templates].freeze
       SIZES = %w[third half two_thirds full].freeze
-      # key => [kind, default size]; kind decides the tab a dashboard of it shows on.
+      # key => [kind, default size]; kind decides the tab a widget shows on.
       WIDGETS = {
-        "cumulative_flow" => %w[agile two_thirds], "velocity" => %w[agile third], "burn_up" => %w[agile half],
-        "status" => %w[classic half], "earned_value" => %w[money half], "cost_by_type" => %w[money half],
-        "dora" => %w[agile third]
+        "cumulative_flow" => %w[agile full], "velocity" => %w[agile half], "pi_predictability" => %w[agile half],
+        "burn_up" => %w[agile half], "earned_value" => %w[classic full], "budget_burn" => %w[money half],
+        "cost_by_type" => %w[money half], "dora" => %w[delivery full], "created_resolved" => %w[work half],
+        "cycle_time" => %w[work half], "status" => %w[work half], "overdue" => %w[work full]
+      }.freeze
+      # Dashboards to start from: name => widgets. A person makes their own from one.
+      TEMPLATES = {
+        "scrum_team" => %w[velocity burn_up cumulative_flow], "release_train" => %w[pi_predictability cumulative_flow velocity],
+        "classic_project" => %w[earned_value overdue status], "money" => %w[budget_burn cost_by_type earned_value],
+        "work" => %w[created_resolved cycle_time overdue status]
       }.freeze
       WEEKS = 8
 
@@ -27,10 +35,17 @@ module OpenProject
           dashboards.select { |d| words.all? { |w| d[:name].to_s.downcase.include?(w) } }
         end
 
-        # The tab a dashboard shows on: the kind most of its widgets have.
-        def kind(layout)
-          kinds = layout.map { |w| WIDGETS.dig(w["key"] || w[:key], 0) }.compact
-          kinds.empty? ? "classic" : kinds.tally.max_by { |k, n| [n, k == "agile" ? 1 : 0] }.first
+        # { tab => how many of the dashboard's widgets show on it }.
+        def counts(layout)
+          normalise(layout).map { |w| WIDGETS[w["key"]][0] }.tally
+        end
+
+        # The tab to open: the asked one, else the first with a widget, else the first.
+        def tab(asked, layout)
+          return asked if TABS.include?(asked.to_s)
+
+          present = counts(layout)
+          TABS.find { |t| present[t].to_i.positive? } || TABS.first
         end
 
         def normalise(layout)
@@ -75,6 +90,48 @@ module OpenProject
             done = items.select { |i| i[:closed] && i[:closed] <= ends }.sum { |i| i[:points].to_i }
             { week:, scope:, done: }
           end
+        end
+
+        # The bands of cumulative flow as polygons, the first status at the bottom: [{ status:, points: }]. weeks are
+        # those of cumulative_flow. Statuses not in order go on top.
+        def flow_bands(weeks, order, width: 760, height: 190, left: 40, top: 8)
+          peak = weeks.map { |w| w[:counts].values.sum }.max.to_i
+          return [] if weeks.length < 2 || peak.zero?
+
+          x = ->(i) { (left + (i * (width - left - 10).to_f / (weeks.length - 1))).round(1) }
+          y = ->(v) { (top + height - (v * height.to_f / peak)).round(1) }
+          line = ->(values) { values.each_with_index.map { |v, i| "#{x.call(i)},#{y.call(v)}" } }
+          base = Array.new(weeks.length, 0)
+          statuses = weeks.flat_map { |w| w[:counts].keys }.uniq
+          (order.select { |s| statuses.include?(s) } + (statuses - order)).map do |status|
+            upper = base.each_with_index.map { |b, i| b + weeks[i][:counts][status].to_i }
+            points = (line.call(upper) + line.call(base).reverse).join(" ")
+            base = upper
+            { status:, points: }
+          end
+        end
+
+        # Per week how many work items were made and how many closed. items are { created: date, closed: date or nil }.
+        def created_resolved(items, weeks)
+          weeks.map do |week|
+            days = week..(week + 6)
+            { week:, created: items.count { |i| days.cover?(i[:created]) }, resolved: items.count { |i| i[:closed] && days.cover?(i[:closed]) } }
+          end
+        end
+
+        def working_days(from, to) = (from...to).count { |d| d.cwday < 6 }
+
+        # Average working days from the first change to start until the first end after it, per type, longest first.
+        # changes are [{ id:, at: date, status:, type: }].
+        def cycle_times(changes, start:, ends:)
+          spans = changes.group_by { |c| c[:id] }.filter_map do |_, list|
+            list = list.sort_by { |c| c[:at] }
+            begun = list.find { |c| c[:status] == start }
+            done = begun && list.find { |c| c[:at] >= begun[:at] && ends.include?(c[:status]) }
+            [begun[:type], working_days(begun[:at], done[:at])] if done
+          end
+          spans.group_by(&:first).transform_values { |pairs| (pairs.sum(&:last).to_f / pairs.length).round(1) }
+               .sort_by { |_, days| -days }.to_h
         end
 
         # Cost by type: { label => cost }, biggest first.

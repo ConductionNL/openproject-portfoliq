@@ -1,9 +1,11 @@
-<%# Reports as OpReports draws it (change reports): tabs per kind, a searchable switcher of shared and personal
-    dashboards, Insights behind the sparkle, and the chosen dashboard as a grid of report widgets that its owner
-    moves, resizes and removes (thematiq's widget grid). %>
+<%# Reports as OpReports draws it (change reports): a dashboard picked from a searchable, grouped list, its reports in
+    tabs per kind with their count, Insights behind the sparkle, and Templates to start a dashboard from. The widgets
+    of a tab are thematiq's grid, which the owner moves, resizes and removes. %>
 <% l_ = @list %>
 <% d = @dashboard %>
 <% r = OpenProject::Planniq::Reports %>
+<% counts = d ? r.counts(d.layout) : {} %>
+<% editable = d&.editable_by?(User.current) %>
 <% html_title t("planniq.reports.title") %>
 <div class="planniq-agile" data-test-selector="planniq-reports">
   <header class="planniq-agile__head">
@@ -11,71 +13,105 @@
       <h1 class="planniq-overview__title"><%= t("planniq.reports.title") %></h1>
       <%= render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent) %>
     </div>
+    <div class="planniq-agile__actions">
+      <details class="planniq-menu planniq-reports__new">
+        <summary class="button -primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.reports.new") %></summary>
+        <div class="planniq-menu__list planniq-add__panel">
+          <%= form_with url: planniq_reports_path, method: :post, class: "planniq-goal__form" do %>
+            <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="120" class="form--text-field"></label>
+            <label><input type="checkbox" name="shared" value="1"> <%= t("planniq.reports.share") %></label>
+            <% r::WIDGETS.each_key do |key| %><label><input type="checkbox" name="keys[]" value="<%= key %>"> <%= t("planniq.reports.widgets.#{key}") %></label><% end %>
+            <%= submit_tag t("planniq.reports.make"), class: "button -primary -small", name: nil %>
+          <% end %>
+        </div>
+      </details>
+    </div>
   </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.reports.intro") %></p>
   <% if defined?(Thematiq::Components::InsightsComponent) %>
     <%= render(Thematiq::Components::InsightsComponent.new) do %>
       <% @insights.each do |i| %><%= render(Thematiq::Components::InsightTileComponent.new(value: i[:value], label: i[:label])) %><% end %>
     <% end %>
   <% end %>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.reports.title") %>" data-test-selector="planniq-report-tabs">
-    <% r::TABS.each do |tab| %>
-      <%= link_to t("planniq.reports.tabs.#{tab}"), planniq_reports_path(tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
-    <% end %>
-  </nav>
-  <div class="planniq-reports">
-    <aside class="planniq-agile__side" data-test-selector="planniq-switcher">
-      <%= form_with url: planniq_reports_path, method: :get, class: "planniq-reports__search" do %>
-        <input type="hidden" name="tab" value="<%= @tab %>">
-        <label class="sr-only" for="dashboard-search"><%= t("planniq.reports.search") %></label>
-        <input type="search" id="dashboard-search" name="q" value="<%= l_[:query] %>" placeholder="<%= t("planniq.reports.search") %>" class="form--text-field">
-      <% end %>
-      <ul class="planniq-list" data-test-selector="planniq-dashboards">
-        <% l_[:shown].each do |item| %>
-          <li><%= link_to item[:name], planniq_reports_path(tab: @tab, q: l_[:query], dashboard: item[:record].id), "aria-current": (item[:record] == d ? "page" : nil) %>
-            <span class="planniq-list__meta"><%= item[:mine] ? t("planniq.reports.personal") : t("planniq.reports.shared") %><%= " · #{item[:record].project.name}" if item[:record].project %></span></li>
+
+  <section class="planniq-reports__bar" aria-label="<%= t("planniq.reports.dashboard") %>">
+    <span class="planniq-reports__label"><%= t("planniq.reports.dashboard") %></span>
+    <details class="planniq-menu planniq-reports__picker" data-test-selector="planniq-switcher" <%= "open" if l_[:query].present? %>>
+      <summary class="planniq-reports__current">
+        <span data-test-selector="planniq-dashboard-name"><%= d&.name || t("planniq.reports.no_dashboard_short") %></span>
+        <% if d %><span class="planniq-list__meta"><%= [d.shared ? t("planniq.reports.shared") : t("planniq.reports.personal"), d.project&.name, t("planniq.reports.count", count: d.layout.length)].compact.join(" · ") %></span><% end %>
+      </summary>
+      <div class="planniq-menu__list planniq-reports__menu">
+        <%= form_with url: planniq_reports_path, method: :get, class: "planniq-reports__search" do %>
+          <label class="sr-only" for="dashboard-search"><%= t("planniq.reports.search") %></label>
+          <input type="search" id="dashboard-search" name="q" value="<%= l_[:query] %>" placeholder="<%= t("planniq.reports.search") %>" class="form--text-field">
         <% end %>
-      </ul>
-      <% if l_[:shown].empty? %><p class="planniq-card__empty"><%= t("planniq.reports.none_found") %></p><% end %>
-      <details class="planniq-reports__new">
-        <summary class="button"><%= t("planniq.reports.new") %></summary>
-        <%= form_with url: planniq_reports_path, method: :post, class: "planniq-goal__form" do %>
-          <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="120" class="form--text-field"></label>
-          <label><input type="checkbox" name="shared" value="1"> <%= t("planniq.reports.share") %></label>
-          <% r::WIDGETS.each_key do |key| %><label><input type="checkbox" name="keys[]" value="<%= key %>"> <%= t("planniq.reports.widgets.#{key}") %></label><% end %>
-          <%= submit_tag t("planniq.reports.make"), class: "button -primary -small", name: nil %>
-        <% end %>
-      </details>
-    </aside>
-    <div class="planniq-agile__main">
-      <% if d %>
-        <div class="planniq-agile__head">
-          <h2 class="planniq-card__title" data-test-selector="planniq-dashboard-name"><%= d.name %></h2>
-          <% if d.editable_by?(User.current) %>
-            <span class="planniq-agile__actions">
-              <details class="planniq-menu"><summary class="button -small"><%= t("planniq.home.add_widget") %></summary>
-                <div class="planniq-menu__list planniq-add__panel">
-                  <%= form_with url: planniq_dashboard_widgets_path(d), method: :post do %>
-                    <% r::WIDGETS.each_key do |key| %><label class="planniq-add__option"><input type="checkbox" name="keys[]" value="<%= key %>" <%= "disabled checked" if d.layout.any? { |w| w["key"] == key } %>> <span><%= t("planniq.reports.widgets.#{key}") %></span></label><% end %>
-                    <%= submit_tag t("planniq.home.add_widget"), class: "button -primary -small", name: nil %>
-                  <% end %>
-                </div>
-              </details>
-              <%= button_to t("planniq.timelines.delete"), planniq_dashboard_path(d), method: :delete, class: "button -small", form_class: "planniq-inline" %>
-            </span>
-          <% end %>
-        </div>
-        <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_dashboard_layout_path(d)}" if d.editable_by?(User.current) %> data-test-selector="planniq-report-widgets">
-          <% r.normalise(d.layout).each do |w| %>
-            <%= planniq_widget(w["key"], w["size"], title: t("planniq.reports.widgets.#{w["key"]}"), movable: d.editable_by?(User.current)) do %>
-              <% data = @data[w["key"]] || {} %>
-              <% if data[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %><%= render "planniq/reports/widgets/#{w["key"]}", d: data %><% end %>
+        <ul class="planniq-reports__list" data-test-selector="planniq-dashboards">
+          <% [[true, "yours"], [false, "shared_with_you"]].each do |mine, group| %>
+            <% items = l_[:shown].select { |item| item[:mine] == mine } %>
+            <% next if items.empty? %>
+            <li class="planniq-reports__group"><%= t("planniq.reports.groups.#{group}") %></li>
+            <% items.each do |item| %>
+              <li><%= link_to planniq_reports_path(dashboard: item[:record].id), "aria-current": (item[:record] == d ? "page" : nil) do %><%= item[:name] %>
+                <span class="planniq-list__meta"><%= [item[:record].project&.name, t("planniq.reports.count", count: item[:record].layout.length)].compact.join(" · ") %></span><% end %></li>
             <% end %>
           <% end %>
+        </ul>
+        <% if l_[:shown].empty? %><p class="planniq-card__empty"><%= t("planniq.reports.none_found") %></p><% end %>
+      </div>
+    </details>
+    <span class="planniq-reports__spacer"></span>
+    <% if editable %>
+      <details class="planniq-menu"><summary class="button"><%= t("planniq.home.add_widget") %></summary>
+        <div class="planniq-menu__list planniq-add__panel">
+          <%= form_with url: planniq_dashboard_widgets_path(d), method: :post do %>
+            <% r::WIDGETS.each_key do |key| %><label class="planniq-add__option"><input type="checkbox" name="keys[]" value="<%= key %>" <%= "disabled checked" if d.layout.any? { |w| w["key"] == key } %>> <span><%= t("planniq.reports.widgets.#{key}") %></span></label><% end %>
+            <%= submit_tag t("planniq.home.add_widget"), class: "button -primary -small", name: nil %>
+          <% end %>
         </div>
-        <% if d.layout.empty? %><p class="planniq-card__empty"><%= t("planniq.reports.empty") %></p><% end %>
-      <% else %>
-        <p class="planniq-card__empty"><%= t("planniq.reports.no_dashboard") %></p>
+      </details>
+      <%= button_to t("planniq.timelines.delete"), planniq_dashboard_path(d), method: :delete, class: "button", form_class: "planniq-inline" %>
+    <% end %>
+  </section>
+
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.reports.title") %>" data-test-selector="planniq-report-tabs">
+    <% r::TABS.each do |tab| %>
+      <% count = tab == "templates" ? r::TEMPLATES.length : counts[tab].to_i %>
+      <%= link_to planniq_reports_path(tab:, dashboard: d&.id), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
+        <%= t("planniq.reports.tabs.#{tab}") %> <span class="planniq-tabs__count"><%= count %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if @tab == "templates" %>
+    <p class="planniq-overview__explanation"><%= t("planniq.reports.templates_intro") %></p>
+    <div class="planniq-reports__templates" data-test-selector="planniq-report-templates">
+      <% r::TEMPLATES.each do |key, widgets| %>
+        <section class="planniq-card">
+          <h2 class="planniq-card__title"><%= t("planniq.reports.templates.#{key}") %></h2>
+          <p class="planniq-list__meta"><%= widgets.map { |w| t("planniq.reports.widgets.#{w}") }.to_sentence %></p>
+          <%= form_with url: planniq_reports_path, method: :post do %>
+            <input type="hidden" name="name" value="<%= t("planniq.reports.templates.#{key}") %>">
+            <% widgets.each do |w| %><input type="hidden" name="keys[]" value="<%= w %>"><% end %>
+            <%= submit_tag t("planniq.reports.use_template"), class: "button -small", name: nil %>
+          <% end %>
+        </section>
       <% end %>
     </div>
-  </div>
+  <% elsif d %>
+    <% widgets = r.normalise(d.layout).select { |w| r::WIDGETS[w["key"]][0] == @tab } %>
+    <div class="planniq-widgets planniq-reports__widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_dashboard_layout_path(d, tab: @tab)}" if editable %> data-test-selector="planniq-report-widgets">
+      <% widgets.each do |w| %>
+        <% title = t("planniq.reports.widgets.#{w["key"]}") %>
+        <%= planniq_widget(w["key"], w["size"], title: d.project ? "#{title}, #{d.project.name}" : title, movable: editable) do %>
+          <p class="planniq-reports__sub"><%= t("planniq.reports.subtitles.#{w["key"]}") %></p>
+          <% data = @data[w["key"]] || {} %>
+          <% if data[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %><%= render "planniq/reports/widgets/#{w["key"]}", d: data %><% end %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if widgets.empty? %><section class="planniq-card"><p class="planniq-card__empty"><%= t("planniq.reports.empty") %></p></section><% end %>
+  <% else %>
+    <section class="planniq-card"><p class="planniq-card__empty"><%= t("planniq.reports.no_dashboard") %></p></section>
+  <% end %>
 </div>

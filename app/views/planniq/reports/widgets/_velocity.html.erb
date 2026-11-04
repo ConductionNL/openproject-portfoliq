@@ -1,7 +1,17 @@
-<% if d[:rows].blank? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
-  <% top = [d[:rows].map { |r| r[:done] }.max.to_i, 1].max %>
-  <ul class="planniq-bars" data-test-selector="planniq-velocity-bars">
-    <% d[:rows].each do |r| %><li class="planniq-bars__row"><span class="planniq-bars__label"><%= r[:name] %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= r[:done] * 100 / top %>%"></span></span><span class="planniq-bars__count"><%= r[:done] %></span></li><% end %>
-  </ul>
-  <% if d[:average] %><p class="planniq-list__meta"><%= t("planniq.agile.average_velocity", points: d[:average]) %></p><% end %>
+<% teams = d[:teams] || [] %>
+<% if teams.empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+  <% top = [teams.flat_map { |team| team[:done] + [team[:planned].to_i] }.max.to_i, 1].max %>
+  <div class="planniq-velocity" data-test-selector="planniq-velocity-bars">
+    <% teams.each do |team| %>
+      <div class="planniq-velocity__team">
+        <%= link_to team[:team], project_path(team[:project]), class: "planniq-velocity__name" %>
+        <span class="planniq-velocity__bars">
+          <% team[:done].each_with_index do |points, i| %><span class="planniq-velocity__bar" style="height: <%= points * 100 / top %>%" title="<%= team[:sprints][i] %>: <%= points %>"></span><% end %>
+          <% if team[:planned] %><span class="planniq-velocity__bar planniq-velocity__bar--planned<%= " planniq-velocity__bar--over" if team[:average] && team[:planned] > team[:average] %>" style="height: <%= team[:planned] * 100 / top %>%" title="<%= team[:following] %>: <%= team[:planned] %>"></span><% end %>
+        </span>
+        <span class="planniq-velocity__average"><%= t("planniq.reports.average", points: team[:average] || 0) %></span>
+      </div>
+    <% end %>
+  </div>
+  <p class="planniq-reports__note"><%= t("planniq.reports.velocity_note") %></p>
 <% end %>

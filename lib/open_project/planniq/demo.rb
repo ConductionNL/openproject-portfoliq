@@ -84,6 +84,7 @@ module OpenProject
             archive_samples(report)
             seed_olivia(report)
             seed_notifications(report)
+            seed_history(report)
             seed_week(report)
           end
           reset_sequence!
@@ -532,6 +533,60 @@ module OpenProject
           report << "Notifications: #{made} for Olivia" if made.positive?
         end
 
+        # Eight weeks of status history for the flow reports: seeded work is made in one go, so cumulative flow, created
+        # against resolved and cycle time would stay empty. A work item with only its first journal gets the steps to the
+        # status it has now, spread over the weeks before the seed. Real journals, so the reports read them as any other.
+        HISTORY_PROJECTS = %w[workplace-art team-lyon team-core northwind-rollout-lyon netzausbau-nord].freeze
+
+        def seed_history(report, today: Date.today)
+          ids = ::Status.pluck(:name, :id).to_h
+          made = 0
+          ::WorkPackage.joins(:project).where(projects: { identifier: HISTORY_PROJECTS }).includes(:status).find_each do |wp|
+            journals = ::Journal.where(journable_type: "WorkPackage", journable_id: wp.id).to_a
+            next unless journals.one?
+
+            steps = history_steps(wp.status)
+            dates = history_dates(wp.id, steps.length, today)
+            ::WorkPackage.transaction { write_history(wp, journals.first, steps.map { |s| ids.fetch(s) }, dates) }
+            made += 1
+          end
+          report << "History: #{made} work items" if made.positive?
+        end
+
+        def history_steps(status)
+          return ["New"] if status.name == "New"
+          return ["New", "In development", status.name].uniq unless status.is_closed || status.name == "In development"
+
+          status.is_closed ? ["New", "In development", "In review", status.name] : ["New", status.name]
+        end
+
+        def history_dates(id, count, today)
+          random = Random.new(id)
+          day = today - random.rand(21..55)
+          Array.new(count) do |i|
+            day = [day + random.rand(3..9), today - 1].min if i.positive?
+            day
+          end
+        end
+
+        def write_history(wp, first, statuses, dates)
+          stamps = dates.map { |d| d.to_time(:utc) + (12 * 3600) }
+          period = ->(i) { [stamps[i], stamps[i + 1]] }
+          data = first.data
+          data.update_columns(status_id: statuses.first)
+          ::Journal.where(id: first.id).update_all(["created_at = ?, updated_at = ?, validity_period = tstzrange(?, ?, '[)')", stamps.first, stamps.first, *period.call(0)])
+          statuses.each_with_index.drop(1).each do |status, i|
+            step = data.dup
+            step.status_id = status
+            step.save!(validate: false)
+            journal = ::Journal.new(journable_type: "WorkPackage", journable_id: wp.id, user_id: wp.author_id, version: i + 1, notes: "",
+                                    data_type: first.data_type, data_id: step.id, created_at: stamps[i], updated_at: stamps[i], validity_period: stamps[i]..)
+            journal.save!(validate: false)
+            ::Journal.where(id: journal.id).update_all(["validity_period = tstzrange(?, ?, '[)')", *period.call(i)])
+          end
+          wp.update_columns(created_at: stamps.first)
+        end
+
         def seed_job_titles(report)
           field = ::UserCustomField.find_by(semantic_key: "job_title") || ::UserCustomField.find_by(name: "Job title") ||
                   ::UserCustomField.create!(name: "Job title", field_format: "string", semantic_key: "job_title",
@@ -653,15 +708,19 @@ module OpenProject
 
         # Shared dashboards of the twin's Reports (change reports). A dashboard with the name kept. Needs Rails.
         DASHBOARDS = [
+          ["Workplace ART, PI 26.4", "Workplace ART", %w[cumulative_flow velocity pi_predictability burn_up created_resolved cycle_time status overdue]],
           ["Velocity of the Workplace ART", "Workplace ART", %w[velocity cumulative_flow burn_up]],
           ["Team Core velocity and flow", "Team Core", %w[velocity cumulative_flow]],
-          ["Portfolio money", nil, %w[earned_value cost_by_type status]],
-          ["Work across projects", nil, %w[status cumulative_flow]]
+          ["Portfolio money", nil, %w[earned_value budget_burn cost_by_type]],
+          ["Work across projects", nil, %w[created_resolved overdue status cumulative_flow]]
         ].freeze
 
         def seed_dashboards(report)
           made = DASHBOARDS.count do |name, project_name, keys|
-            next false if ::Planniq::Dashboard.exists?(name:)
+            existing = ::Planniq::Dashboard.find_by(name:)
+            # One nobody changed follows the list; a dashboard someone arranged stays theirs.
+            existing.update!(layout: Reports.normalise(keys.map { |k| { "key" => k } })) if existing && existing.updated_at == existing.created_at
+            next false if existing
 
             project = project_name && ::Project.find_by(identifier: identifier(project_name))
             ::Planniq::Dashboard.create!(name:, project:, shared: true, user: ::User.admin.first,

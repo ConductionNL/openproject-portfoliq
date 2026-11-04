@@ -14,9 +14,9 @@ module Planniq
     helper ::Planniq::MoneyHelper
 
     def index
-      @tab = OpenProject::Planniq::Reports::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "all"
-      @list = OpenProject::Planniq::ReportsPage.list(User.current, tab: @tab, query: params[:q])
-      @dashboard = @list[:all].find { |d| d[:record].id.to_s == params[:dashboard].to_s }&.dig(:record) || @list[:shown].first&.dig(:record)
+      @list = OpenProject::Planniq::ReportsPage.list(User.current, query: params[:q])
+      @dashboard = OpenProject::Planniq::ReportsPage.pick(@list, params[:dashboard])
+      @tab = OpenProject::Planniq::Reports.tab(params[:tab], @dashboard&.layout || [])
       @data = @dashboard ? OpenProject::Planniq::ReportsPage.data(@dashboard, User.current) : {}
       @insights = OpenProject::Planniq::ReportsPage.insights(User.current)
       render layout: "base"
@@ -36,7 +36,10 @@ module Planniq
     end
 
     def layout
-      @record.update!(layout: OpenProject::Planniq::Reports.normalise(params.permit(layout: %i[key size]).to_h.fetch("layout", [])))
+      reports = OpenProject::Planniq::Reports
+      # A tab shows part of the dashboard: what is on the other tabs stays.
+      others = reports.normalise(@record.layout).reject { |w| reports::WIDGETS[w["key"]][0] == params[:tab] }
+      @record.update!(layout: reports.normalise(params.permit(layout: %i[key size]).to_h.fetch("layout", []) + others))
       head :no_content
     end
 

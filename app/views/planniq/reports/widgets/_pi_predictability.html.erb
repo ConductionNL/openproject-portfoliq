@@ -1,0 +1,11 @@
+<% rows = d[:rows] || [] %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.reports.no_predictability") %></p><% else %>
+  <ul class="planniq-reports__meters">
+    <% rows.each do |row| %>
+      <li><span class="planniq-reports__name"><%= row[:train] %></span>
+        <span class="planniq-reports__meter"><span class="planniq-reports__fill<%= " planniq-reports__fill--low" if row[:percent] < 80 %>" style="width: <%= [row[:percent], 100].min %>%"></span><span class="planniq-reports__mark" style="left: 80%"></span></span>
+        <strong><%= row[:percent] %> %</strong></li>
+    <% end %>
+  </ul>
+  <p class="planniq-reports__note"><%= t("planniq.reports.predictability_note") %></p>
+<% end %>

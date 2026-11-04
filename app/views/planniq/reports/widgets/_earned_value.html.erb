@@ -1,9 +1,12 @@
 <% if d[:count].to_i.zero? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
-  <div class="planniq-tiles">
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.money.budget") %></span><strong class="planniq-tile__value"><%= planniq_euro(d[:budget]) %></strong></div>
-    <div class="planniq-tile"><span class="planniq-tile__label">EV</span><strong class="planniq-tile__value"><%= planniq_euro(d[:ev]) %></strong></div>
-    <div class="planniq-tile"><span class="planniq-tile__label">AC</span><strong class="planniq-tile__value"><%= planniq_euro(d[:ac]) %></strong></div>
-    <div class="planniq-tile"><span class="planniq-tile__label">SPI · CPI</span><strong class="planniq-tile__value"><%= planniq_ratio(d[:spi]) %> · <%= planniq_ratio(d[:cpi]) %></strong></div>
-  </div>
-  <p class="planniq-list__meta"><%= t("planniq.reports.ev_note", count: d[:count]) %></p>
+  <table class="planniq-reports__table">
+    <thead><tr><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.money.budget") %></th><th>EV</th><th>AC</th><th>SPI</th><th>CPI</th></tr></thead>
+    <tbody>
+      <% d[:lines].each do |line| %>
+        <tr><td><%= link_to line[:name], planniq_money_path(line[:identifier], tab: "budget") %></td><td><%= planniq_euro(line[:budget]) %></td>
+          <td><%= planniq_euro(line[:value][:ev]) %></td><td><%= planniq_euro(line[:spent]) %></td><td><%= planniq_ratio(line[:value][:spi]) %></td><td><%= planniq_ratio(line[:value][:cpi]) %></td></tr>
+      <% end %>
+    </tbody>
+    <tfoot><tr><th><%= t("planniq.reports.total") %></th><th><%= planniq_euro(d[:budget]) %></th><th><%= planniq_euro(d[:ev]) %></th><th><%= planniq_euro(d[:ac]) %></th><th><%= planniq_ratio(d[:spi]) %></th><th><%= planniq_ratio(d[:cpi]) %></th></tr></tfoot>
+  </table>
 <% end %>

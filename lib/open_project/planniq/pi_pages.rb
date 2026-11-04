@@ -37,6 +37,9 @@ module OpenProject
 
         def train?(project) = TRAINS.include?(Attributes.kind_of(project))
 
+        # The PI objectives of a train and everything under it (Reports).
+        def train_objectives(project, user) = objectives(user, scope_ids(project))
+
         # A train's own page: its PI and iteration, its teams with their sprint, PI objectives, features and milestones.
         def train(project, user, today: Date.today)
           pi = ::Planniq::ProgramIncrement.current_for(project, today:)

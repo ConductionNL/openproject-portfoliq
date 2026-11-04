@@ -10,16 +10,17 @@ module OpenProject
     # are in Reports. Needs Rails.
     module ReportsPage
       class << self
-        def list(user, tab:, query:)
+        def list(user, query:)
           all = ::Planniq::Dashboard.visible_to(user).includes(:project, :user).order(:name).to_a.map do |d|
-            { record: d, name: d.name, kind: Reports.kind(d.layout), mine: d.user_id == user.id }
+            { record: d, name: d.name, mine: d.user_id == user.id }
           end
-          shown = case tab
-                  when "mine" then all.select { |d| d[:mine] }
-                  when "all" then all
-                  else all.select { |d| d[:kind] == tab }
-                  end
-          { all:, shown: Reports.search(shown, query), query: }
+          { all:, shown: Reports.search(all, query), query: }
+        end
+
+        # The dashboard to open: the asked one, else the one with the most reports.
+        def pick(list, id)
+          item = list[:all].find { |d| d[:record].id.to_s == id.to_s } || list[:shown].max_by { |d| d[:record].layout.length }
+          item&.dig(:record)
         end
 
         def scope_ids(dashboard, user)
@@ -57,18 +58,55 @@ module OpenProject
 
         def load(key, ids, user, weeks)
           case key
-          when "cumulative_flow" then { weeks: Reports.cumulative_flow(status_changes(ids, user, weeks.first), weeks) }
+          when "cumulative_flow" then { weeks: Reports.cumulative_flow(status_changes(ids, user, weeks.first), weeks), order: flow_order }
           when "velocity" then velocity(ids)
+          when "pi_predictability" then predictability(ids, user)
           when "burn_up" then { weeks: Reports.burn_up(points_items(ids, user), weeks) }
           when "status"
             { rows: ::WorkPackage.visible(user).where(project_id: ids).joins(:status).where(statuses: { is_closed: false })
                                  .group("statuses.name").count.sort_by { |_, n| -n } }
           when "earned_value" then earned_value(ids, user)
+          when "budget_burn" then { rows: money_lines(ids, user).select { |l| l[:budget].positive? } }
           when "cost_by_type"
             entries = ::TimeEntry.where(project_id: ids).includes(:activity).map { |e| { type: e.activity&.name, hours: e.hours, cost: e.costs&.to_f&.positive? ? e.costs.to_f : nil } }
             { rows: Reports.cost_by_type(entries, MoneyPages.rate) }
+          when "created_resolved" then { weeks: Reports.created_resolved(work_items(ids, user), weeks) }
+          when "cycle_time" then { rows: cycle_times(ids, user, weeks.first) }
+          when "overdue" then overdue(ids, user)
           when "dora" then {}
           end
+        end
+
+        def flow_order = ::Status.order(position: :desc).pluck(:name)
+
+        def money_lines(ids, user) = MoneyPages.finances(user)[:lines].select { |l| ids.include?(l[:id]) }
+
+        def work_items(ids, user)
+          wps = ::WorkPackage.visible(user).where(project_id: ids).includes(:status).to_a
+          closed = closed_dates(wps.select { |wp| wp.status&.is_closed }.map(&:id))
+          wps.map { |wp| { created: wp.created_at.to_date, closed: closed[wp.id] } }
+        end
+
+        def cycle_times(ids, user, since)
+          types = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).pluck(:id, "types.name").to_h
+          changes = status_changes(ids, user, since).map { |c| c.merge(type: types[c[:id]]) }
+          Reports.cycle_times(changes, start: "In development", ends: ::Status.where(is_closed: true).pluck(:name))
+        end
+
+        def overdue(ids, user)
+          late = ::WorkPackage.visible(user).where(project_id: ids, due_date: ...Date.today).joins(:status)
+                              .where(statuses: { is_closed: false }).includes(:project).to_a
+          rows = late.group_by(&:project).map { |project, list| { project:, count: list.length, oldest: list.map(&:due_date).min } }
+          { rows: rows.sort_by { |r| -r[:count] } }
+        end
+
+        def predictability(ids, user)
+          trains = ::Project.where(id: ids).select { |p| Attributes.kind_of(p) == :release_train }
+          { rows: trains.filter_map do |train|
+            objectives = PiPages.train_objectives(train, user)
+            percent = Pi.predictability(objectives)
+            { train: train.name, percent: } if percent
+          end }
         end
 
         # Every status change of the work items in scope since a day, and where each stood before it.
@@ -84,11 +122,17 @@ module OpenProject
                    .map { |id, at, status| { id:, at: at.to_date, status: names[status] } }
         end
 
+        # Per Scrum team the points done in its last four sprints, what is planned in the next, and the average.
         def velocity(ids)
-          sprints = ::Sprint.where(project_id: ids, status: "completed").where.not(finish_date: nil).order(:finish_date).last(8)
+          sprints = ::Sprint.where(project_id: ids, status: "completed").where.not(finish_date: nil).order(:finish_date).includes(:project).to_a
           points = ::WorkPackage.where(sprint_id: sprints.map(&:id)).joins(:status).where(statuses: { is_closed: true }).group(:sprint_id).sum(:story_points)
-          rows = sprints.map { |s| { name: "#{s.project.name} · #{s.name}", done: points[s.id].to_i } }
-          { rows:, average: Agile.velocity(rows.map { |r| r[:done] }) }
+          { teams: sprints.group_by(&:project).map do |project, list|
+            recent = list.last(4)
+            done = recent.map { |s| points[s.id].to_i }
+            following = ::Sprint.for_project(project).not_completed.order_by_date.first
+            { team: project.name, project:, done:, sprints: recent.map(&:name), following: following&.name, average: Agile.velocity(done),
+              planned: following ? ::WorkPackage.where(sprint_id: following.id).sum(:story_points).to_i : nil }
+          end }
         end
 
         def points_items(ids, user)
@@ -106,11 +150,11 @@ module OpenProject
         end
 
         def earned_value(ids, user)
-          lines = MoneyPages.finances(user)[:lines].select { |l| ids.include?(l[:id]) }
+          lines = money_lines(ids, user)
           ev = lines.sum { |l| l[:value][:ev].to_f }
           pv = lines.sum { |l| l[:value][:pv].to_f }
           ac = lines.sum { |l| l[:spent].to_f }
-          { budget: lines.sum { |l| l[:budget] }, ev:, pv:, ac:, spi: Money.ratio(ev, pv), cpi: Money.ratio(ev, ac), count: lines.length }
+          { budget: lines.sum { |l| l[:budget] }, ev:, pv:, ac:, spi: Money.ratio(ev, pv), cpi: Money.ratio(ev, ac), count: lines.length, lines: }
         end
       end
     end

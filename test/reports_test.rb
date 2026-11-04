@@ -4,7 +4,8 @@ require "test_helper"
 require "date"
 require "open_project/planniq/reports"
 
-# Reports (change reports): finding dashboards, their tab, cumulative flow, burn-up and cost by type.
+# Reports (change reports): finding dashboards, their tabs, cumulative flow, burn-up, cost by type, created against
+# resolved and cycle time.
 class ReportsTest < Minitest::Test
   R = OpenProject::Planniq::Reports
   MON = Date.new(2026, 10, 12)
@@ -19,11 +20,36 @@ class ReportsTest < Minitest::Test
     assert_equal 3, R.search(dashboards, " ").length
   end
 
-  def test_the_tab_follows_the_widgets
-    assert_equal "agile", R.kind([{ "key" => "velocity" }, { "key" => "cumulative_flow" }, { "key" => "earned_value" }])
-    assert_equal "money", R.kind([{ "key" => "earned_value" }, { "key" => "cost_by_type" }])
-    assert_equal "classic", R.kind([])
-    assert_equal [{ "key" => "velocity", "size" => "third" }], R.normalise([{ "key" => "velocity", "size" => "x" }, { "key" => "nope" }, { key: "velocity" }])
+  def test_the_tabs_follow_the_widgets
+    layout = [{ "key" => "velocity" }, { "key" => "cumulative_flow" }, { "key" => "earned_value" }]
+    assert_equal({ "agile" => 2, "classic" => 1 }, R.counts(layout))
+    assert_equal "agile", R.tab(nil, layout)
+    assert_equal "classic", R.tab(nil, [{ "key" => "earned_value" }])
+    assert_equal "money", R.tab("money", layout)
+    assert_equal "agile", R.tab("nope", [])
+    assert_equal [{ "key" => "velocity", "size" => "half" }], R.normalise([{ "key" => "velocity", "size" => "x" }, { "key" => "nope" }, { key: "velocity" }])
+  end
+
+  def test_flow_bands_stack_with_the_first_status_at_the_bottom
+    weeks = [{ week: MON, counts: { "New" => 2, "Done" => 2 } }, { week: MON + 7, counts: { "New" => 1, "Done" => 3 } }]
+    bands = R.flow_bands(weeks, %w[Done New], width: 110, height: 100, left: 0, top: 0)
+    assert_equal %w[Done New], bands.map { |b| b[:status] }
+    assert_equal "0.0,50.0 100.0,25.0 100.0,100.0 0.0,100.0", bands.first[:points]
+    assert_equal "0.0,0.0 100.0,0.0 100.0,25.0 0.0,50.0", bands.last[:points]
+    assert_empty R.flow_bands(weeks.first(1), %w[Done New])
+  end
+
+  def test_created_against_resolved_per_week
+    items = [{ created: MON, closed: MON + 8 }, { created: MON + 9, closed: nil }]
+    assert_equal [[1, 0], [1, 1]], R.created_resolved(items, [MON, MON + 7]).map { |w| [w[:created], w[:resolved]] }
+  end
+
+  def test_cycle_time_counts_working_days_per_type
+    assert_equal 5, R.working_days(MON, MON + 7)
+    changes = [{ id: 1, at: MON, status: "In development", type: "Bug" }, { id: 1, at: MON + 7, status: "Closed", type: "Bug" },
+               { id: 2, at: MON, status: "In development", type: "Task" }, { id: 2, at: MON + 1, status: "Closed", type: "Task" },
+               { id: 3, at: MON, status: "New", type: "Task" }]
+    assert_equal({ "Bug" => 5.0, "Task" => 1.0 }, R.cycle_times(changes, start: "In development", ends: ["Closed"]))
   end
 
   def test_cumulative_flow_counts_each_item_in_its_status_at_the_end_of_the_week
