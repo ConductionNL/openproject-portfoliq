@@ -6,6 +6,7 @@
 <% filter = ->(group: d[:group], project: d[:chosen]) { news_index_path({ group:, project: project.presence }.compact) } %>
 <div class="planniq-agile planniq-news-page" data-test-selector="planniq-news">
   <%= planniq_page_head(t("planniq.news.title"), crumbs: false, description: t("planniq.news.intro")) do %>
+    <%= planniq_filter_button("planniq-news-page-filter", "[data-test-selector=planniq-news]", { t("planniq.work_items.columns.project") => d[:items].map { |row| row[:news].project&.name } }) %>
     <%= link_to t("planniq.news.subscribe"), my_notifications_path, class: "button" %>
     <% if d[:writable] %><%= link_to t("planniq.news.write"), new_project_news_path(d[:writable]), class: "button -primary" %><% end %>
   <% end %>
@@ -26,7 +27,7 @@
       <% if d[:items].empty? %><section class="planniq-card"><p class="planniq-card__empty"><%= t("planniq.home.no_news") %></p></section><% end %>
       <% d[:items].each do |row| %>
         <% n = row[:news]; everyone = row[:group] == :everyone %>
-        <article class="planniq-card planniq-news-card" data-test-selector="planniq-news-item">
+        <article class="planniq-card planniq-news-card" data-test-selector="planniq-news-item" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => n.project&.name) %>>
           <% if row[:image] %>
             <img class="planniq-news-card__image" src="<%= ::API::V3::Utilities::PathHelper::ApiV3Path.attachment_content(row[:image].id) %>" alt="<%= row[:image].description %>" loading="lazy">
           <% end %>

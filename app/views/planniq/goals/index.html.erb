@@ -4,6 +4,7 @@
 <% html_title t("planniq.goals.title") %>
 <div class="planniq-agile" data-test-selector="planniq-goals">
   <%= planniq_page_head(t("planniq.goals.title"), crumbs: false, description: t("planniq.goals.intro")) do %>
+    <%= planniq_filter_button("planniq-goals-filter", "[data-test-selector=planniq-goals]", { t("planniq.work_items.columns.project") => d[:goals].map { |g| g[:goal].project&.name } }) %>
     <% if (first = d[:goals].first) %><%= link_to t("planniq.goals.check_in"), planniq_goal_path(first[:goal], anchor: "check-in"), class: "button" %><% end %>
     <% if (n = d[:new_goal]) %><%= link_to t("planniq.goals.new_goal"), new_project_work_packages_path(n[:project], type: n[:type].id), class: "button -primary" %><% end %>
   <% end %>

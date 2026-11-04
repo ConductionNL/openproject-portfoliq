@@ -2,7 +2,7 @@
     key result with its code, its value on the right and a bar under it; what moves the goal as chips; the latest
     check-in in a grey box. Locals: c, number (the goal's place on the page, for G-1 and KR-1.1). %>
 <% code = "G-#{number}" %>
-<article class="planniq-goal" data-status="<%= c[:status] %>" data-test-selector="planniq-goal-card">
+<article class="planniq-goal" data-status="<%= c[:status] %>" data-test-selector="planniq-goal-card" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => c[:goal].project&.name) %>>
   <header class="planniq-goal__head">
     <%= planniq_ring(c[:percent], t("planniq.goals.progress", percent: c[:percent] || 0)) %>
     <div class="planniq-goal__title">

@@ -3,7 +3,8 @@
 <% d = @finances %>
 <% html_title t("planniq.money.finances") %>
 <div class="planniq-agile" data-test-selector="planniq-finances">
-  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.money.finances") %></h1></header>
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.money.finances") %></h1>
+    <div class="planniq-agile__actions"><%= planniq_filter_button("planniq-finance-filter", "[data-test-selector=planniq-finance-lines]", { t("planniq.money.state") => d[:lines].map { |l| t("planniq.money.states.#{l[:state]}", default: "") }, t("planniq.timelines.portfolio") => d[:lines].map { |l| l[:group] } }) if @tab == "projects" %></div></header>
   <p class="planniq-overview__explanation"><%= t("planniq.money.finances_intro", rate: planniq_euro(OpenProject::Planniq::MoneyPages.rate)) %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.finances") %>">
     <%= link_to planniq_finances_path(year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "projects" ? "page" : nil) do %><%= t("planniq.money.tabs.projects") %> <span class="planniq-tabs__count"><%= d[:lines].length %></span><% end %>
@@ -35,7 +36,7 @@
             <% d[:lines].each do |l| %>
               <% if l[:group] != group %><% group = l[:group] %><tr class="planniq-finance__group"><th colspan="<%= dg ? 10 : 9 %>"><%= group %></th></tr><% end %>
               <% figures = [("SPI #{planniq_ratio(l[:value][:spi])}" if l[:value][:spi]), ("CPI #{planniq_ratio(l[:value][:cpi])}" if l[:value][:cpi])].compact.join(", ") %>
-              <tr data-test-selector="planniq-finance-line">
+              <tr data-test-selector="planniq-finance-line" <%= planniq_filter_attrs(t("planniq.money.state") => t("planniq.money.states.#{l[:state]}", default: ""), t("planniq.timelines.portfolio") => l[:group]) %>>
                 <td class="planniq-finance__id">#<%= l[:id] %></td>
                 <td><span class="planniq-finance__name" style="--planniq-level: <%= l[:level].to_i %>">
                   <span class="planniq-finance__badge planniq-month__meeting--<%= (l[:id].to_i % 8) + 1 %>" aria-hidden="true"><%= l[:name].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span>

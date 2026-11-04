@@ -8,6 +8,7 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.wiki.title") %></h1>
     <div class="planniq-agile__actions">
+      <%= planniq_filter_button("planniq-wiki-filter", "[data-test-selector=planniq-wiki-cards]", { t("planniq.work_items.columns.project") => d[:cards].map { |c| c[:project].name } }) if tab == "projects" %>
       <%= form_tag search_path, method: :get, class: "planniq-wiki__search", role: "search" do %>
         <%= hidden_field_tag :wiki_pages, 1, id: nil %>
         <%= search_field_tag :q, nil, id: nil, placeholder: t("planniq.wiki.search"), "aria-label": t("planniq.wiki.search") %>
@@ -28,7 +29,7 @@
     <div class="planniq-wiki__cards" data-test-selector="planniq-wiki-cards">
       <% d[:cards].each_with_index do |card, index| %>
         <% edited = card[:pages].map(&:updated_at).max %>
-        <section class="planniq-card planniq-wiki__card" data-test-selector="planniq-wiki-card">
+        <section class="planniq-card planniq-wiki__card" data-test-selector="planniq-wiki-card" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => card[:project].name) %>>
           <header class="planniq-wiki__card-head">
             <span class="planniq-wiki__badge planniq-month__meeting--<%= (index % 8) + 1 %>" aria-hidden="true"><%= card[:project].name.split.first(2).map { |w| w[0] }.join.upcase %></span>
             <span>

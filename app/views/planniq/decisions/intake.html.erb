@@ -5,7 +5,7 @@
 <div class="planniq-agile" data-test-selector="planniq-intake">
   <header class="planniq-agile__head">
     <div><span class="planniq-head__trail"><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %> / <%= t("planniq.intake.title") %></span><h1 class="planniq-overview__title"><%= t("planniq.intake.title") %></h1></div>
-    <div class="planniq-agile__actions"><%= link_to t("planniq.decisions.title"), planniq_decisions_path, class: "button" %></div>
+    <div class="planniq-agile__actions"><%= planniq_filter_button("planniq-intake-filter", "[data-test-selector=planniq-intake]", { t("planniq.timelines.portfolio") => d[:columns].flat_map { |col| col[:cards].map { |c| c[:wp].project&.name } } }) %><%= link_to t("planniq.decisions.title"), planniq_decisions_path, class: "button" %></div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.intake.intro") %></p>
   <div class="planniq-intake" style="--planniq-columns: <%= d[:columns].length %>">
@@ -13,7 +13,7 @@
       <section class="planniq-intake__column" data-test-selector="planniq-intake-column" data-status="<%= col[:status] %>">
         <h2 class="planniq-board__head"><span class="planniq-board__title"><%= col[:status] %></span><span class="planniq-wip"><%= col[:cards].length %></span></h2>
         <% col[:cards].each do |c| %>
-          <article class="planniq-bcard planniq-intake__card" data-test-selector="planniq-request-card">
+          <article class="planniq-bcard planniq-intake__card" data-test-selector="planniq-request-card" <%= planniq_filter_attrs(t("planniq.timelines.portfolio") => c[:wp].project&.name) %>>
             <span class="planniq-bcard__meta">#<%= c[:wp].id %> <span class="planniq-bcard__project"><%= c[:wp].project&.name %></span></span>
             <%= link_to c[:wp].subject, work_package_path(c[:wp]), class: "planniq-bcard__subject" %>
             <span class="planniq-intake__wsjf" data-test-selector="planniq-wsjf"><%= c[:wsjf] ? t("planniq.intake.wsjf", value: c[:wsjf]) : t("planniq.intake.not_scored") %></span>

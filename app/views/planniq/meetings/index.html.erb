@@ -9,6 +9,7 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.meetings.title") %></h1>
     <div class="planniq-agile__actions">
+      <%= planniq_filter_button("planniq-meetings-filter", "[data-test-selector=planniq-meeting-upcoming]", { t("planniq.work_items.columns.project") => d[:upcoming].map { |m| m.project&.name } }) if tab == "upcoming" %>
       <%= link_to t("planniq.meetings.classic"), meetings_path(classic: 1), class: "button" %>
       <%= link_to new_meeting_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.meetings.new") %><% end %>
     </div>
@@ -31,7 +32,7 @@
         <% meetings.each do |m| %>
           <% ends = m.start_time + (m.duration.to_f * 3600) %>
           <% online = m.location.to_s.match?(%r{\Ahttps?://}) %>
-          <div class="planniq-card planniq-meetings__row" data-test-selector="planniq-upcoming-meeting">
+          <div class="planniq-card planniq-meetings__row" data-test-selector="planniq-upcoming-meeting" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => m.project&.name) %>>
             <span class="planniq-meetings__time"><%= t("planniq.meetings.from_to", from: m.start_time.strftime("%H:%M"), to: ends.strftime("%H:%M")) %></span>
             <span class="planniq-meetings__what">
               <%= link_to m.title, meeting_path(m) %>
