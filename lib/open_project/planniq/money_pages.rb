@@ -82,9 +82,32 @@ module OpenProject
         def week(project, user, day: Date.today)
           days = Home.week(day)
           entries = ::TimeEntry.where(project:, user:, spent_on: days.first..days.last).includes(:entity).order(:id).to_a
-          { days: days.map { |d| { day: d, entries: entries.select { |e| e.spent_on == d } } }, total: entries.sum { |e| e.hours.to_f },
+          lead = (id = Attributes.lead_id(project)) && ::User.find_by(id:)
+          { days: days.map { |d| { day: d, entries: entries.select { |e| e.spent_on == d } } }, total: entries.sum { |e| e.hours.to_f }, lead:,
+            submission: ::Planniq::WeekSubmission.find_by(project:, user:, monday: days.first),
+            waiting: approver?(project, user) ? waiting(project) : [],
             contract: (::Planniq::Availability.find_by(user_id: user.id)&.contract_hours || 40).to_f,
             items: ::WorkPackage.visible(user).where(project:).joins(:status).where(statuses: { is_closed: false }).order(:subject).limit(60).to_a }
+        end
+
+        def approver?(project, user) = user.admin? || Attributes.lead_id(project).to_i == user.id
+
+        # Weeks handed in that wait for the lead: [{ submission:, hours: }].
+        def waiting(project)
+          ::Planniq::WeekSubmission.where(project:, state: "submitted").includes(:user).order(:monday).map do |s|
+            { submission: s, hours: ::TimeEntry.where(project:, user: s.user, spent_on: s.monday..(s.monday + 6)).sum(:hours).to_f }
+          end
+        end
+
+        def submit_week!(project, user, day)
+          record = ::Planniq::WeekSubmission.find_or_initialize_by(project:, user:, monday: Home.week(day).first)
+          record.update!(state: "submitted", decided_by_id: nil)
+        end
+
+        def decide_week!(project, user, id, outcome)
+          return unless %w[approved returned].include?(outcome)
+
+          ::Planniq::WeekSubmission.find_by(project:, id:)&.update!(state: outcome, decided_by_id: user.id)
         end
 
         # true when logged, else the reason it was not.

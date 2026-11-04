@@ -9,6 +9,9 @@
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.title") %>">
     <%= link_to t("planniq.money.tabs.my_time"), planniq_money_path(@project), class: "planniq-tabs__tab", "aria-current": (@tab == "hours" ? "page" : nil) %>
     <%= link_to t("planniq.money.tabs.team"), planniq_money_path(@project, tab: "team"), class: "planniq-tabs__tab", "aria-current": (@tab == "team" ? "page" : nil) %>
+    <% if OpenProject::Planniq::MoneyPages.approver?(@project, User.current) %>
+      <%= link_to planniq_money_path(@project, tab: "approvals"), class: "planniq-tabs__tab", "aria-current": (@tab == "approvals" ? "page" : nil) do %><%= t("planniq.money.tabs.approvals") %> <span class="planniq-tabs__count"><%= @week[:waiting].length %></span><% end %>
+    <% end %>
     <% if OpenProject::Planniq::MoneyPages.allowed?(User.current, @project) %>
       <%= link_to t("planniq.money.tabs.budget"), planniq_money_path(@project, tab: "budget"), class: "planniq-tabs__tab", "aria-current": (@tab == "budget" ? "page" : nil) %>
     <% end %>
@@ -59,7 +62,24 @@
           </div>
         <% end %>
       </div>
-      <footer class="planniq-hours__foot"><%= t("planniq.money.week_total") %> <strong><%= t("planniq.money.of_contract", total: format("%g", w[:total].round(1)), contract: format("%g", w[:contract].round(1))) %></strong></footer>
+      <footer class="planniq-hours__foot">
+        <% state = w[:submission]&.state || "open" %>
+        <span class="planniq-hours__state"><%= t("planniq.money.week_states.#{state}", lead: w[:lead]&.name || t("planniq.money.the_lead")) %></span>
+        <span><%= t("planniq.money.week_total") %> <strong><%= t("planniq.money.of_contract", total: format("%g", w[:total].round(1)), contract: format("%g", w[:contract].round(1))) %></strong></span>
+        <% if can_log && state != "approved" && state != "submitted" %><%= button_to t("planniq.money.submit_week"), planniq_money_submit_path(@project, week: first), method: :post, class: "button -small", form_class: "planniq-inline" %><% end %>
+      </footer>
+    </section>
+  <% elsif @tab == "approvals" %>
+    <section class="planniq-card" data-test-selector="planniq-approvals">
+      <h2 class="planniq-card__title"><%= t("planniq.money.tabs.approvals") %></h2>
+      <% if @week[:waiting].empty? %><p class="planniq-card__empty"><%= t("planniq.money.none_waiting") %></p><% else %>
+        <table class="planniq-reports__table">
+          <thead><tr><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.week") %></th><th><%= t("planniq.money.hours") %></th><th></th></tr></thead>
+          <tbody><% @week[:waiting].each do |row| %><% s = row[:submission] %><tr><td><%= planniq_person(s.user) %></td><td><%= l(s.monday, format: "%-d %b %Y") %></td><td><%= planniq_hours(row[:hours]) %></td>
+            <td class="planniq-hours__decide"><%= button_to t("planniq.money.approve"), planniq_money_decide_path(@project, s, outcome: "approved"), method: :post, class: "button -small -primary", form_class: "planniq-inline" %>
+              <%= button_to t("planniq.money.send_back"), planniq_money_decide_path(@project, s, outcome: "returned"), method: :post, class: "button -small", form_class: "planniq-inline" %></td></tr><% end %></tbody>
+        </table>
+      <% end %>
     </section>
   <% elsif @tab == "team" %>
     <section class="planniq-card" data-test-selector="planniq-team-hours">

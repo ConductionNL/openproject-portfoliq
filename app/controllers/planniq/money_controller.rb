@@ -6,7 +6,7 @@ module Planniq
   class MoneyController < ::ApplicationController
     before_action :require_login
     before_action :find_project, except: :finances
-    no_authorization_required! :finances, :show, :lean, :update_lean, :log
+    no_authorization_required! :finances, :show, :lean, :update_lean, :log, :submit_week, :decide_week
     menu_item :planniq_finances, only: :finances
     menu_item :planniq_money, only: %i[show lean]
     helper ::Planniq::ProjectsHelper
@@ -23,11 +23,26 @@ module Planniq
     def show
       deny_access and return unless User.current.allowed_in_project?(:view_time_entries, @project) || User.current.admin?
 
-      @tab = %w[hours team budget].include?(params[:tab].to_s) ? params[:tab].to_s : "hours"
+      @tab = %w[hours team approvals budget].include?(params[:tab].to_s) ? params[:tab].to_s : "hours"
       @tab = "hours" if @tab == "budget" && !OpenProject::Planniq::MoneyPages.allowed?(User.current, @project)
       @money = OpenProject::Planniq::MoneyPages.project(@project, User.current)
       @week = OpenProject::Planniq::MoneyPages.week(@project, User.current, day: week_of(params[:week]))
       render "planniq/money/show", layout: "base"
+    end
+
+    # Hand in the week: its lead approves it or sends it back.
+    def submit_week
+      deny_access and return unless User.current.allowed_in_project?(:log_own_time, @project)
+
+      OpenProject::Planniq::MoneyPages.submit_week!(@project, User.current, week_of(params[:week]))
+      redirect_to planniq_money_path(@project, week: params[:week])
+    end
+
+    def decide_week
+      deny_access and return unless OpenProject::Planniq::MoneyPages.approver?(@project, User.current)
+
+      OpenProject::Planniq::MoneyPages.decide_week!(@project, User.current, params[:id], params[:outcome].to_s)
+      redirect_to planniq_money_path(@project, tab: "approvals")
     end
 
     # Log time on a day of the week, on one of the project's work items.

@@ -107,6 +107,8 @@ Rails.application.routes.draw do
   get "planniq/finances", to: "planniq/money#finances", as: :planniq_finances
   get "projects/:project_id/planniq/money", to: "planniq/money#show", as: :planniq_money
   post "projects/:project_id/planniq/money/log", to: "planniq/money#log", as: :planniq_money_log
+  post "projects/:project_id/planniq/money/submit", to: "planniq/money#submit_week", as: :planniq_money_submit
+  post "projects/:project_id/planniq/money/decide/:id", to: "planniq/money#decide_week", as: :planniq_money_decide
   get "projects/:project_id/planniq/lean_budget", to: "planniq/money#lean", as: :planniq_lean_budget
   patch "projects/:project_id/planniq/lean_budget", to: "planniq/money#update_lean"
   # Strategic goals (change goals).

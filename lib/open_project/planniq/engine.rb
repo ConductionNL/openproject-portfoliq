@@ -168,7 +168,7 @@ module OpenProject
         # who may see costs.
         unless OpenProject::AccessControl.permission(:view_planniq_money)
           OpenProject::AccessControl.map do |map|
-            map.permission :view_planniq_money, { "planniq/money": %i[show lean update_lean log] }, permissible_on: :project, public: true
+            map.permission :view_planniq_money, { "planniq/money": %i[show lean update_lean log submit_week decide_week] }, permissible_on: :project, public: true
           end
         end
       end

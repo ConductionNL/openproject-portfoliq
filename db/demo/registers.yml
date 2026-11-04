@@ -13,9 +13,9 @@
     - ["Resources for Executing confirmed", "", "Scanning team from January", "done"]
     - ["Steering committee invited", "", "30 Nov, 10:00", "done"]
   artefact:
-    - ["Business case", "Initiating", "Ute Brandt", "ok"]
-    - ["Project charter", "Initiating", "Ute Brandt", "ok"]
-    - ["Project handbook", "Planning", "Petra Lange", "ok"]
+    - ["Business case", "Initiating", "Ute Brandt", "approved"]
+    - ["Project charter", "Initiating", "Ute Brandt", "approved"]
+    - ["Project handbook", "Planning", "Petra Lange", "approved"]
     - ["Project work plan", "Planning", "Petra Lange", "review"]
     - ["Communications plan", "Planning", "Petra Lange", "live"]
     - ["Project-end review report", "Closing", "Petra Lange", "todo"]
