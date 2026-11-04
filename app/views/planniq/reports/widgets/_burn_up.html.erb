@@ -5,4 +5,4 @@
   <polyline class="planniq-burndown__ideal" points="<%= OpenProject::Planniq::Agile.polyline(weeks.map { |w| w[:scope] }, n: weeks.length, max: top) %>"></polyline>
   <polyline class="planniq-burndown__line" points="<%= OpenProject::Planniq::Agile.polyline(weeks.map { |w| w[:done] }, n: weeks.length, max: top) %>"></polyline>
 </svg>
-<p class="planniq-list__meta"><%= t("planniq.reports.burn_up_note", scope: weeks.last&.dig(:scope).to_i, done: weeks.last&.dig(:done).to_i) %></p>
+<p class="planniq-list__meta"><%= t("planniq.reports.burn_up_note", total: weeks.last&.dig(:scope).to_i, done: weeks.last&.dig(:done).to_i) %></p>

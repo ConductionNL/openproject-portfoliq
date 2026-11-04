@@ -775,7 +775,7 @@ en:
       make: "Make it"
       empty: "This dashboard has no widgets yet."
       no_dashboard: "No dashboard here yet. Make one with New dashboard."
-      burn_up_note: "%{done} of %{scope} points done"
+      burn_up_note: "%{done} of %{total} points done"
       ev_note:
         one: "Earned value of 1 project with a budget"
         other: "Earned value of %{count} projects with a budget"
