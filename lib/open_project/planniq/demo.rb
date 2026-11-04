@@ -82,6 +82,7 @@ module OpenProject
             seed_job_titles(report)
             seed_colours(report)
             archive_samples(report)
+            seed_olivia(report)
             seed_week(report)
           end
           reset_sequence!
@@ -434,6 +435,64 @@ module OpenProject
           names = samples.map(&:name)
           samples.update_all(active: false)
           report << "Archived OpenProject's sample projects: #{names.join(', ')}" if names.any?
+        end
+
+        # What the twin's Olivia sees: she is a member of the portfolios on OpProjects, not only of her own projects, and
+        # the Workplace ART hangs under the Workplace solution train. Team Lyon and Team Core carry cards with a person
+        # and a date, and every status on a board is one of the twin's five. Only what is missing is filled in, so a
+        # later run leaves changes alone.
+        OLIVIA_PROJECTS = %w[digital-schleswig-holstein workplace-solution-train workplace-art team-core data-centre-move-kiel
+                             server-migration-kiel network-migration records-archive-migration scanning-and-indexing
+                             archive-system-tender product openproject-core gantt-export-rewrite internal].freeze
+        CARD_PROJECTS = %w[team-lyon team-core workplace-art northwind-rollout-lyon].freeze
+        CARD_TYPES = ["User story", "Feature", "Task", "Bug", "Epic"].freeze
+        LEFTOVER_PORTFOLIO = "digital-sh"
+
+        def seed_olivia(report, today: Date.today)
+          olivia = ::User.find_by(login: "olivia.brandt")
+          return unless olivia
+
+          role = ::Role.givable.find_by(name: "Member")
+          joined = ::Project.where(identifier: OLIVIA_PROJECTS).reject { |p| ::Member.exists?(project: p, principal: olivia) }
+          joined.each { |p| add_member(p, olivia, role) }
+          report << "Olivia joined #{joined.length} projects" if joined.any?
+          place_workplace_art(report)
+          fill_cards(report, today)
+        end
+
+        def place_workplace_art(report)
+          art = ::Project.find_by(identifier: "workplace-art")
+          train = ::Project.find_by(identifier: "workplace-solution-train")
+          if art && train && art.parent_id != train.id
+            art.parent = train
+            art.save!(validate: false)
+            report << "Workplace ART moved under the Workplace solution train"
+          end
+          leftover = ::Project.find_by(identifier: LEFTOVER_PORTFOLIO)
+          return unless leftover&.active?
+
+          ::Project.where(id: leftover.self_and_descendants.select(:id)).update_all(active: false)
+          report << "Archived the leftover portfolio #{leftover.name}"
+        end
+
+        def fill_cards(report, today)
+          development = ::Status.find_by(name: "In development")
+          open = ::WorkPackage.joins(:status, :project, :type).where(statuses: { is_closed: false }, projects: { identifier: CARD_PROJECTS },
+                                                                     types: { name: CARD_TYPES })
+          moved = open.where(statuses: { name: ["Scheduled", "In progress"] }).pluck(:id)
+          ::WorkPackage.where(id: moved).update_all(status_id: development.id) if development
+          filled = 0
+          open.includes(:project).order(:id).each do |wp|
+            people = wp.project.users.where("mail LIKE ?", "%@example.org").order(:id).to_a
+            changes = {}
+            changes[:assigned_to_id] = people[wp.id % people.length].id if wp.assigned_to_id.nil? && people.any?
+            changes[:due_date] = today + ((wp.id % 28) - 4).days if wp.due_date.nil?
+            next if changes.empty?
+
+            wp.update_columns(changes)
+            filled += 1
+          end
+          report << "Cards: #{filled} filled in, #{moved.length} in the twin's statuses" if filled.positive? || moved.any?
         end
 
         def seed_job_titles(report)
