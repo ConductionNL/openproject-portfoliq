@@ -8,7 +8,12 @@
 <div class="planniq-overview" data-test-selector="planniq-overview">
   <%= planniq_page_head(@project.name, kind: o[:kind],
                         chips: [o[:way]&.label,
-                                (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) %>
+                                (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) do %>
+    <% if o[:children].any? %>
+      <%= planniq_icon_button(:document, t(program ? "planniq.overview.program_report" : "planniq.overview.status_report"), planniq_reports_path, class: "button") %>
+      <% if User.current.allowed_in_project?(:add_subprojects, @project) %><%= planniq_icon_button(:plus, t(program ? "planniq.overview.new_project" : "planniq.overview.new_subproject"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %><% end %>
+    <% end %>
+  <% end %>
   <% lead = @project.description.presence || o[:explanation] %>
   <%# A project a Scrum team delivers (PM²-Agile, OpProjectOverview): the description in its card, no tiles and no logs above the work. %>
   <% delivered = o[:way]&.key == :pm2agile %>

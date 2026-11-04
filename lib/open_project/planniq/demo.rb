@@ -478,7 +478,7 @@ module OpenProject
         # the Workplace ART hangs under the Workplace solution train. Team Lyon and Team Core carry cards with a person
         # and a date, and every status on a board is one of the twin's five. Only what is missing is filled in, so a
         # later run leaves changes alone.
-        OLIVIA_PROJECTS = %w[digital-schleswig-holstein workplace-solution-train workplace-art team-core data-centre-move-kiel
+        OLIVIA_PROJECTS = %w[service-desk digital-schleswig-holstein workplace-solution-train workplace-art team-core data-centre-move-kiel
                              server-migration-kiel network-migration records-archive-migration scanning-and-indexing
                              archive-system-tender product openproject-core gantt-export-rewrite internal].freeze
         CARD_PROJECTS = %w[team-lyon team-core workplace-art northwind-rollout-lyon].freeze

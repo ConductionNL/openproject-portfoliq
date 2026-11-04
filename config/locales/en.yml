@@ -17,6 +17,10 @@ en:
       project_parent: "A project cannot sit under a train, a team or a subproject."
       subproject_parent: "A subproject sits under a project."
     overview:
+      program_report: "Program report"
+      status_report: "Project status report"
+      new_project: "Project"
+      new_subproject: "Subproject"
       tiles:
         projects: "Projects"
         projects_note: "%{risky} at risk, %{fine} on track"
