@@ -1,15 +1,15 @@
 <% teams = d[:teams] || [] %>
 <% if teams.empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
   <% top = [teams.flat_map { |team| team[:done] + [team[:planned].to_i] }.max.to_i, 1].max %>
-  <div class="planniq-velocity" data-test-selector="planniq-velocity-bars">
+  <div class="planniq-team-bars" data-test-selector="planniq-team-bars-bars">
     <% teams.each do |team| %>
-      <div class="planniq-velocity__team">
-        <%= link_to team[:team], project_path(team[:project]), class: "planniq-velocity__name" %>
-        <span class="planniq-velocity__bars">
-          <% team[:done].each_with_index do |points, i| %><span class="planniq-velocity__bar" style="height: <%= points * 100 / top %>%" title="<%= team[:sprints][i] %>: <%= points %>"></span><% end %>
-          <% if team[:planned] %><span class="planniq-velocity__bar planniq-velocity__bar--planned<%= " planniq-velocity__bar--over" if team[:average] && team[:planned] > team[:average] %>" style="height: <%= team[:planned] * 100 / top %>%" title="<%= team[:following] %>: <%= team[:planned] %>"></span><% end %>
+      <div class="planniq-team-bars__team">
+        <%= link_to team[:team], project_path(team[:project]), class: "planniq-team-bars__name" %>
+        <span class="planniq-team-bars__bars">
+          <% team[:done].each_with_index do |points, i| %><span class="planniq-team-bars__bar" style="height: <%= points * 100 / top %>%" title="<%= team[:sprints][i] %>: <%= points %>"></span><% end %>
+          <% if team[:planned] %><span class="planniq-team-bars__bar planniq-team-bars__bar--planned<%= " planniq-team-bars__bar--over" if team[:average] && team[:planned] > team[:average] %>" style="height: <%= team[:planned] * 100 / top %>%" title="<%= team[:following] %>: <%= team[:planned] %>"></span><% end %>
         </span>
-        <span class="planniq-velocity__average"><%= t("planniq.reports.average", points: team[:average] || 0) %></span>
+        <span class="planniq-team-bars__average"><%= t("planniq.reports.average", points: team[:average] || 0) %></span>
       </div>
     <% end %>
   </div>
