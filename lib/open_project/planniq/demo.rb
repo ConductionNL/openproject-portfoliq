@@ -448,13 +448,25 @@ module OpenProject
         CARD_PROJECTS = %w[team-lyon team-core workplace-art northwind-rollout-lyon].freeze
         CARD_TYPES = ["User story", "Feature", "Task", "Bug", "Epic", "PI objective", "Risk", "Enabler"].freeze
         LEFTOVER_PORTFOLIO = "digital-sh"
+        DESCRIPTIONS = {
+          "records-archive-migration" => "Move 40 years of paper and digital records into one archive system. A PM² project in four phases, " \
+                                         "with a steering committee deciding at each gate. Two subprojects carry the work: one in PM², one as a waterfall tender.",
+          "data-centre-move-kiel" => "Move the state's servers and networks out of the old rooms into the new data centre in Kiel, and close the " \
+                                     "old rooms by June 2027. A program is a project with projects below it: it owns the benefits and the shared " \
+                                     "budget, each project delivers its part."
+        }.freeze
 
         def seed_olivia(report, today: Date.today)
           olivia = ::User.find_by(login: "olivia.brandt")
           return unless olivia
 
           ::Role.givable.where(name: ["Member", "Project manager"]).each do |given|
-            given.add_permission!(:view_project_activity) unless given.permissions.include?(:view_project_activity)
+            %i[view_project_activity view_calendar].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
+          end
+          ::Project.where(identifier: CARD_PROJECTS).each { |p| p.enabled_module_names = p.enabled_module_names | ["calendar_view"] }
+          DESCRIPTIONS.each do |identifier, text|
+            project = ::Project.find_by(identifier:)
+            project.update_columns(description: text) if project && project.description.blank?
           end
           role = ::Role.givable.find_by(name: "Member")
           joined = ::Project.where(identifier: OLIVIA_PROJECTS).reject { |p| ::Member.exists?(project: p, principal: olivia) }
