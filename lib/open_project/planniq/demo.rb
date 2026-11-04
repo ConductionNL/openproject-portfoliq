@@ -82,6 +82,8 @@ module OpenProject
             seed_job_titles(report)
             seed_colours(report)
             archive_samples(report)
+            seed_customers(report)
+            seed_authors(report)
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
@@ -783,6 +785,35 @@ module OpenProject
             end
           end
           report << "Sprint rows: ready and labelled"
+        end
+
+        # Lyon's own people on Northwind (OpMembers), and who wrote the demo's history: no work item came from the system.
+        CUSTOMERS = [["Marc", "Dubois", "Customer"], ["Claire", "Martin", "Reader"]].freeze
+
+        def seed_customers(report)
+          project = ::Project.find_by(identifier: "northwind-rollout-lyon") || (return report)
+          field = ::UserCustomField.find_by(name: MembersPage::ORGANISATION)
+          CUSTOMERS.each do |first, last, role_name|
+            login = "#{first}.#{last}".downcase
+            user = ::User.find_by(login:) || ::User.new(login:, firstname: first, lastname: last, mail: "#{login}@example.org", status: :active).tap { |u| u.save!(validate: false) }
+            role = ::Role.givable.find_by(name: role_name)
+            add_member(project, user, role) if role && !::Member.exists?(project:, principal: user)
+            next unless field
+
+            ::CustomValue.find_or_initialize_by(customized_type: "Principal", customized_id: user.id, custom_field_id: field.id).update!(value: "Ville de Lyon")
+          end
+          report << "Customers on Northwind"
+        end
+
+        def seed_authors(report)
+          nobody = [::User.system.id, ::User.anonymous.id]
+          olivia = ::User.find_by(login: "olivia.brandt") || (return report)
+          ::WorkPackage.where(author_id: nobody).update_all(author_id: olivia.id)
+          ids = ::WorkPackage.pluck(:id, :assigned_to_id).to_h
+          ::Journal.where(journable_type: "WorkPackage", user_id: nobody).find_each do |journal|
+            journal.update_columns(user_id: ids[journal.journable_id] || olivia.id)
+          end
+          report << "History has its authors"
         end
 
         def seed_homes(report)

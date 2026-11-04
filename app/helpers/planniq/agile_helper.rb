@@ -34,7 +34,8 @@ module Planniq
       plus: "M12 5v14M5 12h14", board: "M3 4h18v16H3zM9 4v16M15 4v16", filter: "M3 5h18l-7 8v6l-4 2v-8z",
       export: "M12 3v12M7 10l5 5 5-5M4 19h16", calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
       chart: "M3 3v18h18M7 15l4-4 3 3 6-7", save: "M5 3h11l5 5v13H3V3zM8 3v5h7V3M7 21v-7h10v7",
-      document: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8"
+      document: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8",
+      people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9"
     }.freeze
 
     def planniq_icon(name)

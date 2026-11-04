@@ -16,6 +16,29 @@ en:
       kanban_team_parent: "A Kanban team sits under a release train."
       project_parent: "A project cannot sit under a train, a team or a subproject."
       subproject_parent: "A subproject sits under a project."
+    activity:
+      title: "Activity"
+      intro: "Everything that changed in %{project}, from %{from} to %{to}. The activity of all your projects is under Notifications."
+      show: "Show"
+      none: "Nothing changed in this period."
+      today: "Today"
+      by: "By %{name} at %{time}"
+      types:
+        work_item: "Work items"
+        wiki: "Wiki"
+        time: "Spent time"
+        news: "News"
+        meeting: "Meetings"
+        details: "Project details"
+        document: "Documents"
+      types_one:
+        work_item: "WORK ITEM"
+        wiki: "WIKI"
+        time: "SPENT TIME"
+        news: "NEWS"
+        meeting: "MEETING"
+        details: "PROJECT"
+        document: "DOCUMENT"
     overview:
       program_report: "Program report"
       status_report: "Project status report"
@@ -1301,6 +1324,7 @@ en:
     members:
       title: "Members"
       invite: "Invite a member"
+      add_group: "Add a group"
       intro:
         one: "1 member, %{invited} invitations open"
         other: "%{count} members, %{invited} invitations open"

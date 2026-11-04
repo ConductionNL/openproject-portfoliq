@@ -7,6 +7,7 @@
     <h1 class="planniq-overview__title"><%= t("planniq.members.title") %></h1>
     <% if d[:editable] %>
       <div class="planniq-agile__actions">
+        <%= planniq_icon_button(:people, t("planniq.members.add_group"), project_members_path(@project, classic: 1), class: "button") %>
         <%= link_to project_members_path(@project, classic: 1), class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.members.invite") %><% end %>
       </div>
     <% end %>
@@ -40,7 +41,7 @@
             <td><span class="planniq-members__roles"><% r[:roles].each do |role| %><span class="planniq-members__role"><%= role %></span><% end %></span></td>
             <td><span class="planniq-members__state planniq-members__state--<%= r[:invited] ? "invited" : "active" %>"><%= t(r[:invited] ? "planniq.members.state_invited" : "planniq.members.state_active") %></span></td>
             <td><%= l(r[:since], format: "%-d %b %Y") %></td>
-            <td class="planniq-members__actions"><% if d[:editable] %><%= link_to t("planniq.members.edit_roles"), project_members_path(@project, classic: 1), class: "button -small" %><% end %></td>
+            <td class="planniq-members__actions"><% if d[:editable] %><%= link_to t("planniq.members.edit_roles"), project_members_path(@project, classic: 1), class: "button planniq-members__edit" %><% end %></td>
           </tr>
         <% end %>
       </tbody>
