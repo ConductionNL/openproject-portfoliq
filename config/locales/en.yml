@@ -812,6 +812,21 @@ en:
       none_watched: "You watch no wiki pages yet."
     resources:
       title: "Resource management"
+      tabs:
+        people: "People"
+        roles: "Open roles"
+        unstaffed: "Work items"
+        allocate: "Allocate"
+      week: "Week of"
+      allocated: "Allocated"
+      room: "Room left"
+      of_hours: "%{allocated} of %{capacity} h"
+      people_count:
+        one: "1 person"
+        other: "%{count} people"
+      roles_as_well:
+        one: "1 open role as well"
+        other: "%{count} open roles as well"
       intro: "How many hours each person gives to which project, train or Scrum team per week, against what they have: their contract less their time off. Who does what on which day is planned in a project's Team planner."
       my_availability: "My availability"
       people: "People"
@@ -855,7 +870,7 @@ en:
       finances_intro: "Every project's budget, spent and forecast, by portfolio. Spent is what OpenProject's time and cost entries cost, or their hours at %{rate} an hour where no rate is set; forecast adds the remaining work at that rate."
       year: "Year"
       tabs:
-        projects: "Projects"
+        projects: "Budgets"
         lean: "Lean budgets"
         hours: "Hours"
         budget: "Budget"
@@ -872,6 +887,9 @@ en:
       bar: "%{spent} spent of %{budget}"
       none: "No project has a budget or costs yet."
       no_lean: "No lean budget for %{year}."
+      forecast_end: "Forecast to the end"
+      forecast_over: "Forecast over budget"
+      spent_and_forecast: "Spent and forecast"
       log_time: "Log time"
       my_week: "My time this week"
       team_hours: "The team's hours this month against plan"

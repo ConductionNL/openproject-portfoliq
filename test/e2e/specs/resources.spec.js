@@ -14,6 +14,7 @@ test.describe.serial("Resource management", () => {
     await expect(row(page, "Tom Achterberg").locator(".planniq-capacity__cell--over").first()).toBeVisible();
     await expect(row(page, "Henrik Vogel").locator(".planniq-capacity__cell--over")).toHaveCount(0);
 
+    await page.goto("/planniq/resources?tab=allocate");
     const form = page.locator('[data-test-selector="planniq-allocate"]');
     await form.locator('select[name="principal_id"]').selectOption({ label: "Priya Raman" });
     await form.locator('select[name="project_id"]').selectOption({ label: "Team Lyon" });
@@ -24,7 +25,7 @@ test.describe.serial("Resource management", () => {
   });
 
   test("Allocate a person who fits", async ({ page }) => {
-    await page.goto("/planniq/resources");
+    await page.goto("/planniq/resources?tab=allocate");
     const form = page.locator('[data-test-selector="planniq-allocate"]');
     await form.locator('select[name="principal_id"]').selectOption({ label: "Henrik Vogel" });
     await form.locator('select[name="project_id"]').selectOption({ label: "Team Core" });
