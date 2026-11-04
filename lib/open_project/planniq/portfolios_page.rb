@@ -114,11 +114,8 @@ module OpenProject
         end
 
         def budgets_by_project(ids)
-          return {} unless defined?(::Budget)
-
-          ::Budget.where(project_id: ids).to_a.group_by(&:project_id).transform_values do |list|
-            [list.sum { |b| b.budget.to_f }, list.sum { |b| b.spent.to_f }]
-          end
+          MoneyPages.figures(ids.uniq).transform_values { |n| [n[:budget], n[:spent]] }
+                    .select { |_, (budget, spent)| budget.positive? || spent.positive? }
         rescue StandardError => e
           Rails.logger.warn("[openproject-planniq] Portfolio budgets: #{e.class}: #{e.message}")
           {}
