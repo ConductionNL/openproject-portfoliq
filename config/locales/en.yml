@@ -27,8 +27,17 @@ en:
         spent_of: "spent of %{budget}"
         cost: "Cost (CPI)"
         logs: "Open in logs"
-        logs_note: "%{risks} risks, %{issues} issues, %{changes} changes"
+        risks:
+          one: "1 risk"
+          other: "%{count} risks"
+        issues:
+          one: "1 issue"
+          other: "%{count} issues"
+        changes:
+          one: "1 change"
+          other: "%{count} changes"
         open_logs: "Open the logs"
+      attributes: "Project attributes"
       projects_in: "Projects in this program"
       all_projects: "All projects"
       project: "Project"

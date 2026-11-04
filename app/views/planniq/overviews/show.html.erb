@@ -51,7 +51,7 @@
       <% end %>
     <% end %>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.logs") %></span><strong class="planniq-tile__value"><%= o[:logs].values.sum %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.overview.tiles.logs_note", risks: o[:logs]["risks"].to_i, issues: o[:logs]["issues"].to_i, changes: o[:logs]["changes"].to_i) %></span>
+      <span class="planniq-tile__note"><%= %w[risks issues changes].map { |key| t("planniq.overview.tiles.#{key}", count: o[:logs][key].to_i) }.to_sentence(two_words_connector: ", ", last_word_connector: ", ") %></span>
       <%= link_to t("planniq.overview.tiles.open_logs"), planniq_logs_path(@project), class: "planniq-tile__link" %></div>
   </div>
 
@@ -78,13 +78,9 @@
   <div class="planniq-overview__columns">
     <div class="planniq-overview__column">
       <section class="planniq-card" data-test-selector="planniq-description">
-        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.project_description") %></h2>
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t(@project.description.present? ? "planniq.overview.attributes" : "planniq.overview.project_description") %></h2>
           <% if User.current.allowed_in_project?(:edit_project, @project) %><%= link_to t("planniq.overview.edit"), project_settings_general_path(@project) %><% end %></div>
-        <% if @project.description.present? %>
-          <div class="planniq-card__text"><%= format_text(@project.description) %></div>
-        <% else %>
-          <p class="planniq-card__empty"><%= t("planniq.overview.no_description") %></p>
-        <% end %>
+        <% if @project.description.blank? %><p class="planniq-card__empty"><%= t("planniq.overview.no_description") %></p><% end %>
         <dl class="planniq-overview__facts">
           <% if o[:status] %><dt><%= t("planniq.projects.columns.status") %></dt><dd><%= tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") %></dd><% end %>
           <dt><%= t("planniq.overview.project_lead") %></dt><dd><%= o[:lead]&.name || "–" %></dd>
