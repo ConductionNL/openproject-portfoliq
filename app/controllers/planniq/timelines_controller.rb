@@ -11,7 +11,7 @@ module Planniq
     helper ::Planniq::AgileHelper
 
     def index
-      tab = OpenProject::Planniq::Timeline::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "gantt"
+      tab = OpenProject::Planniq::Timeline::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "roadmap"
       @scenarios = TimelineScenario.where(user_id: User.current.id).order(:name).to_a
       @scenario = @scenarios.find { |s| s.id.to_s == params[:scenario].to_s }
       @timelines = OpenProject::Planniq::TimelinesPage.load(user: User.current, tab:, offset: params[:offset].to_i.clamp(-24, 24), scenario: @scenario)

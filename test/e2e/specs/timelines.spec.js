@@ -62,7 +62,7 @@ test.describe.serial("Timelines", () => {
   test("Timelines lists Projects on one scale with its four tabs", async ({ page }) => {
     await page.goto("/timelines");
     await expect(page.locator('[data-test-selector="planniq-timeline-tabs"] a')).toHaveText(["Roadmap", "Gantt", "Milestones", "Capacity and scenarios"]);
-    await expect(page.locator('[data-test-selector="planniq-timeline-row"]', { hasText: "Demo project" })).toBeVisible();
+    await expect(page.locator('[data-test-selector="planniq-timeline-row"]', { hasText: "Northwind rollout Lyon" })).toBeVisible();
     const height = await page.locator('[data-test-selector="planniq-timeline-row"]').first().evaluate((el) => el.getBoundingClientRect().height);
     expect(Math.round(height)).toBe(36);
   });

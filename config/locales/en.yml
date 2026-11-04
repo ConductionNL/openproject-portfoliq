@@ -1296,6 +1296,7 @@ en:
       target_legend: "Target date of the release"
       today: "Today"
     timelines:
+      row_head: "Project, with its releases, stages or iterations"
       title: "Timelines"
       intro: "Every project of Projects on one scale, %{from} to %{to}, with the same portfolios and hierarchy. Fold a portfolio and it stays folded on every tab."
       earlier: "Earlier"

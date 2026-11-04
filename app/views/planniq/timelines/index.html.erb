@@ -31,7 +31,7 @@
         <thead><tr><th><%= t("planniq.timelines.date") %></th><th><%= t("planniq.timelines.milestone") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.timelines.portfolio") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
         <tbody>
           <% d[:milestones].each do |m| %>
-            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td><%= format_date(m[:due]) %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
+            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td><%= l(m[:due], format: "%-d %b %Y") %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
               <td><%= link_to m[:subject], work_package_path(m[:id]) %></td><td><%= m[:project] %></td><td><%= m[:portfolio] %></td><td><%= planniq_status_pill(m[:status]) %></td></tr>
           <% end %>
         </tbody>
@@ -42,7 +42,7 @@
     <% rows = d[:tab] == "capacity" ? d[:capacity].map { |c| c[:row] } : d[:rows] %>
     <div class="planniq-timeline" data-test-selector="planniq-timeline">
       <div class="planniq-timeline__head" aria-hidden="true">
-        <span class="planniq-timeline__corner"><%= t("planniq.projects.columns.name") %></span>
+        <span class="planniq-timeline__corner"><span class="planniq-timeline__id">ID</span><%= t("planniq.timelines.row_head") %></span>
         <span class="planniq-timeline__months">
           <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: m[:date].month == 1 ? "%b %Y" : "%b") %></span><% end %>
         </span>
@@ -57,7 +57,9 @@
             </div>
           <% end %>
           <div class="planniq-timeline__row" data-group="<%= row[:group].to_s.parameterize %>" data-test-selector="planniq-timeline-row" style="--tq-level: <%= row[:level] %>">
-            <span class="planniq-timeline__name"><%= link_to row[:name], project_path(row[:identifier]) %> <span class="planniq-list__meta"><%= row[:label] %></span></span>
+            <span class="planniq-timeline__name"><span class="planniq-timeline__id">#<%= row[:id] %></span>
+              <span class="planniq-timeline__title"><%= link_to row[:name], project_path(row[:identifier]) %><% if row[:status_key] %><span class="planniq-timeline__dot planniq-timeline__dot--<%= row[:status_key].to_s.tr("_", "-") %>" title="<%= row[:status] %>"></span><% end %></span>
+              <%= planniq_kind_cell(row) %></span>
             <span class="planniq-timeline__lane">
               <% if d[:today] %><span class="planniq-timeline__today" style="left: <%= d[:today] %>%"></span><% end %>
               <% case d[:tab] %>
