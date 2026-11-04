@@ -425,6 +425,11 @@ module OpenProject
               1
             end
           end
+          # OpenProject's New and Closed are dark and grey; the reports stack them as the boards do.
+          { "New" => "#C3FAE8", "Closed" => "#2F9E44" }.each do |name, hex|
+            colour = ::Color.find_by(hexcode: hex) || ::Color.create!(name: "#{name} (#{hex})", hexcode: hex)
+            ::Status.where(name:).update_all(color_id: colour.id)
+          end
           report << "Colours: #{count} types and statuses" if count.positive?
         end
 

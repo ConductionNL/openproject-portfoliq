@@ -77,7 +77,8 @@ module OpenProject
           end
         end
 
-        def flow_order = ::Status.order(position: :desc).pluck(:name)
+        # Done at the bottom, new on top, as OpReports stacks them.
+        def flow_order = ::Status.where(is_closed: true).pluck(:name) + ["In review", "In development"]
 
         def money_lines(ids, user) = MoneyPages.finances(user)[:lines].select { |l| ids.include?(l[:id]) }
 

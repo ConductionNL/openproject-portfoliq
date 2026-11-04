@@ -93,7 +93,7 @@ module OpenProject
         end
 
         # The bands of cumulative flow as polygons, the first status at the bottom: [{ status:, points: }]. weeks are
-        # those of cumulative_flow. Statuses not in order go on top.
+        # those of cumulative_flow. Statuses not in order go on top, New last.
         def flow_bands(weeks, order, width: 760, height: 190, left: 40, top: 8)
           peak = weeks.map { |w| w[:counts].values.sum }.max.to_i
           return [] if weeks.length < 2 || peak.zero?
@@ -103,7 +103,7 @@ module OpenProject
           line = ->(values) { values.each_with_index.map { |v, i| "#{x.call(i)},#{y.call(v)}" } }
           base = Array.new(weeks.length, 0)
           statuses = weeks.flat_map { |w| w[:counts].keys }.uniq
-          (order.select { |s| statuses.include?(s) } + (statuses - order)).map do |status|
+          (order.select { |s| statuses.include?(s) } + (statuses - order).sort_by { |s| s == "New" ? 1 : 0 }).map do |status|
             upper = base.each_with_index.map { |b, i| b + weeks[i][:counts][status].to_i }
             points = (line.call(upper) + line.call(base).reverse).join(" ")
             base = upper
