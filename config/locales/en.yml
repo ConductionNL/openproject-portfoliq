@@ -845,6 +845,7 @@ en:
           nextcloud_user: "User"
           nextcloud_password: "App password"
     reports:
+      export_pdf: "Export PDF"
       title: "Reports"
       intro: "Reports across projects, trains and teams, from the same work items, hours and budgets. Pick a dashboard, then a kind of report in the tabs."
       save_as: "Save as"
@@ -1066,6 +1067,10 @@ en:
       finances: "Finances"
       hours_intro: "Log your own time and compare the team's logged hours with the plan."
       submit_week: "Submit week"
+      of_estimated: "%{hours} h of %{estimated} h estimated"
+      date: "Date"
+      activity: "Activity"
+      comment: "Comment"
       search: "Search budgets and reports"
       new_report: "New report"
       funding: "Funding"

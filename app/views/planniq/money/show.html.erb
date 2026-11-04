@@ -110,10 +110,18 @@
     </section>
     <section class="planniq-card" data-test-selector="planniq-entries">
       <h2 class="planniq-card__title"><%= t("planniq.money.by_item") %></h2>
-      <% if m[:entries].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
-        <table class="planniq-subprojects">
-          <thead><tr><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.money.hours") %></th><th><%= t("planniq.money.cost") %></th></tr></thead>
-          <tbody><% m[:entries].each do |e| %><tr><td><%= link_to e[:wp].subject, work_package_path(e[:wp]) %></td><td class="planniq-backlog__points"><%= planniq_hours(e[:hours]) %></td><td class="planniq-backlog__points"><%= planniq_euro(e[:cost]) %></td></tr><% end %></tbody>
+      <% if m[:log].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
+        <table class="planniq-budget-log">
+          <thead><tr><th><%= t("planniq.money.date") %></th><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.activity") %></th><th><%= t("planniq.money.comment") %></th><th class="planniq-backlog__points"><%= t("planniq.money.hours") %></th></tr></thead>
+          <% m[:log].each do |wp, rows| %>
+            <tbody>
+              <tr class="planniq-budget-log__group"><th colspan="4"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %> <%= wp.subject %></th>
+                <th class="planniq-backlog__points"><%= t("planniq.money.of_estimated", hours: format("%g", rows.sum { |e| e.hours.to_f }.round(1)), estimated: format("%g", wp.estimated_hours.to_f.round(1))) %></th></tr>
+              <% rows.each do |e| %>
+                <tr><td><%= l(e.spent_on, format: "%-d %b") %></td><td><%= e.user&.name %></td><td><%= e.activity&.name %></td><td><%= e.comments %></td><td class="planniq-backlog__points"><%= planniq_hours(e.hours) %></td></tr>
+              <% end %>
+            </tbody>
+          <% end %>
         </table>
       <% end %>
     </section>

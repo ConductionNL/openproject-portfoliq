@@ -83,7 +83,10 @@ module OpenProject
             week: week.map { |d| [d, mine.select { |e| e.spent_on == d }.sum { |e| e.hours.to_f }] }, mine:, team:,
             budgets:, budget: n[:budget], spent: n[:spent], hours: n[:hours], forecast:, state: Money.state(forecast, n[:budget]),
             value: Money.earned_value(budget: n[:budget], start:, finish:, progress: row && row[:progress], spent: n[:spent]),
-            entries: by_item.map { |id, hours| { wp: items[id], hours: hours.to_f, cost: hours.to_f * rate } }.select { |e| e[:wp] }.sort_by { |e| -e[:hours] }.first(15)
+            entries: by_item.map { |id, hours| { wp: items[id], hours: hours.to_f, cost: hours.to_f * rate } }.select { |e| e[:wp] }.sort_by { |e| -e[:hours] }.first(15),
+            # OpBudgets' log: per work item its entries, the demo's total for the project's remaining work left out.
+            log: ::TimeEntry.where(project:, entity_type: "WorkPackage").where("hours < ?", 100).includes(:user, :activity).order(spent_on: :desc).limit(60)
+                            .group_by(&:entity_id).filter_map { |id, rows| items[id] && [items[id], rows] }
           }
         end
 

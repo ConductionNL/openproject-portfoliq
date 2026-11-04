@@ -14,6 +14,7 @@
       <%= render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent) %>
     </div>
     <div class="planniq-agile__actions">
+      <button type="button" class="button" data-thematiq-print><%= t("planniq.reports.export_pdf") %></button>
       <details class="planniq-menu planniq-reports__new">
         <summary class="button -primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.reports.new") %></summary>
         <div class="planniq-menu__list planniq-add__panel">
