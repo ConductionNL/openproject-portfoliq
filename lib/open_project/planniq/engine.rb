@@ -96,6 +96,7 @@ module OpenProject
         require "open_project/planniq/roadmap"
         require "open_project/planniq/roadmap_page"
         require "open_project/planniq/members_page"
+        require "open_project/planniq/admin_overview"
         require "open_project/planniq/agile_pages"
         require "open_project/planniq/home"
         require "open_project/planniq/home_page"
@@ -141,6 +142,7 @@ module OpenProject
         OpenProject::Planniq::HomePage.install!
         OpenProject::Planniq::CollaboratePages.install!
         OpenProject::Planniq::MembersPage.install!
+        OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::OnboardingPages.install!
         # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or

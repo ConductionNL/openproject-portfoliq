@@ -329,6 +329,45 @@ en:
             title: "Log your first hours"
             text: "By Friday 17:00"
     admin:
+      overview:
+        title: "Administration"
+        intro: "%{name} · OpenProject %{version} · %{projects} projects, %{users} users"
+        all_settings: "All settings"
+        add_user: "Add a user"
+        users_value: "%{active} active, %{invited} invited"
+        per_type: "per type and role"
+        passwords: "Passwords"
+        minutes: "%{minutes} minutes"
+        no_limit: "no limit"
+        not_connected: "not connected"
+        default_look: "OpenProject"
+        "on": "on"
+        "off": "off"
+        cards:
+          users: { title: "Users and groups", note: "Who works here" }
+          work: { title: "Work items", note: "What a work item can be" }
+          auth: { title: "Authentication", note: "How people sign in" }
+          storages: { title: "File storages", note: "Where project files live" }
+          forges: { title: "Code forges", note: "Code, pipelines and packages next to the plan" }
+          design: { title: "Design", note: "Look of the product" }
+          plugins: { title: "Plugins", note: "Installed extensions" }
+        lines:
+          users: "Users"
+          groups: "Groups"
+          roles: "Roles"
+          types: "Types"
+          statuses: "Statuses"
+          workflows: "Workflows"
+          sign_in: "Sign-in"
+          sessions: "Sessions"
+          nextcloud: "Nextcloud"
+          project_folders: "Project folders"
+          forgejo: "Forgejo"
+          repositories: "Repositories"
+          design_system: "Design system"
+          planniq: "Planniq"
+          thematiq: "Thematiq"
+          backlogs: "Backlogs"
       roles:
         title: "Standard roles"
         intro: "A standard role for every role in waterfall, agile and hybrid portfolios, programs and projects. A member gets one role per project; the role decides what they may do there. Copy a standard role to make a custom one."
@@ -453,6 +492,16 @@ en:
         leads: "Leads a project, train or team"
         over: "Over capacity"
     delivery:
+      overview_title: "Delivery by train, team and project"
+      overview_note: "Each row opens that project's own Delivery pages."
+      train_team_project: "Train, team or project"
+      next_release: "Next release"
+      tests_passed: "Tests passed"
+      deploys: "Deploys"
+      in_production: "In production"
+      no_pipeline: "No pipeline"
+      not_started: "Not started"
+      none_yet: "None yet"
       title: "Delivery"
       intro: "Code, pipelines, packages, tests and releases next to the plan. Delivery reads Forgejo; deploys to production wait for approval in Decisions."
       filter: "Train or program"

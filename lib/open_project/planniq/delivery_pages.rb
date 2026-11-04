@@ -211,16 +211,23 @@ module OpenProject
 
         # Global Delivery: per project with a repository its production version, waiting deploys and last test run;
         # filtered to one train or program and what is under it.
+        # What delivers, as OpDelivery lists it: release trains, teams and projects, in the order of Projects. Portfolios,
+        # solution trains and programs have no Delivery of their own.
+        DELIVERS = %i[release_train scrum_team kanban_team project subproject].freeze
+
         def overview(user, parent: nil)
-          ids = (settings["forgejo_repos"] || {}).keys.map(&:to_i)
-          projects = ::Project.visible(user).where(id: ids + ::Planniq::Deploy.distinct.pluck(:project_id) + ::Planniq::TestRun.distinct.pluck(:project_id)).to_a
+          order = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
+          levels = order.to_h { |row| [row[:id], row] }
+          projects = ::Project.visible(user).active.where(id: levels.keys).to_a.select { |p| DELIVERS.include?(Attributes.kind_of(p)) }
           projects = projects.select { |p| p == parent || p.ancestors.include?(parent) } if parent
           deploys = ::Planniq::Deploy.where(project: projects).to_a.group_by(&:project_id)
           runs = ::Planniq::TestRun.where(project: projects).includes(:results).order(created_at: :desc).to_a.group_by(&:project_id)
-          rows = projects.sort_by(&:name).map do |p|
+          places = order.each_with_index.to_h { |row, i| [row[:id], i] }
+          rows = projects.sort_by { |p| places[p.id] }.map do |p|
             last = runs[p.id]&.first
             cases = ::Planniq::TestCase.where(project: p).count
-            { project: p, repo: repo(p), environments: Delivery.environments((deploys[p.id] || []).map(&:to_rule)),
+            { project: p, repo: repo(p), row: levels[p.id], next_release: p.versions.select { |v| v.effective_date && v.effective_date >= Date.today }.min_by(&:effective_date),
+              deploys: (deploys[p.id] || []).length, environments: Delivery.environments((deploys[p.id] || []).map(&:to_rule)),
               waiting: (deploys[p.id] || []).count { |d| d.state == "waiting" },
               tests: last && Delivery.summary(last.results.map { |x| { state: x.state } }, cases) }
           end

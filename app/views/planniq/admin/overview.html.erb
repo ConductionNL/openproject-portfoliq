@@ -1,0 +1,26 @@
+<%# Administration's overview as OpAdmin draws it: a card per area, each line what is set up and a link to its page.
+    OpenProject's tiles stay under All settings. See OpenProject::Planniq::AdminOverview. %>
+<% html_title t("planniq.admin.overview.title") %>
+<div class="planniq-agile" data-test-selector="planniq-admin-overview">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.admin.overview.title") %></h1>
+    <div class="planniq-agile__actions">
+      <%= link_to t("planniq.admin.overview.all_settings"), admin_index_path(classic: 1), class: "button" %>
+      <%= link_to "/users/new", class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.admin.overview.add_user") %><% end %>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.admin.overview.intro", name: Setting.app_title, version: OpenProject::VERSION.to_semver, projects: @planniq_counts[:projects], users: @planniq_counts[:users]) %></p>
+  <div class="planniq-admin__cards">
+    <% @planniq_cards.each do |card| %>
+      <section class="planniq-card planniq-admin__card" data-test-selector="planniq-admin-card">
+        <h2 class="planniq-card__title"><%= t("planniq.admin.overview.cards.#{card[:key]}.title") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.admin.overview.cards.#{card[:key]}.note") %></p>
+        <dl class="planniq-admin__lines">
+          <% card[:lines].each do |label, value, href, on| %>
+            <div><dt><%= link_to t("planniq.admin.overview.lines.#{label}"), href %></dt><dd class="<%= "planniq-admin__on" if on %>"><%= value %></dd></div>
+          <% end %>
+        </dl>
+      </section>
+    <% end %>
+  </div>
+</div>
