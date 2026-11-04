@@ -83,6 +83,7 @@ module OpenProject
             seed_colours(report)
             archive_samples(report)
             seed_olivia(report)
+            seed_notifications(report)
             seed_week(report)
           end
           reset_sequence!
@@ -494,6 +495,26 @@ module OpenProject
             filled += 1
           end
           report << "Cards: #{filled} filled in, #{moved.length} in the twin's statuses" if filled.positive? || moved.any?
+        end
+
+        # Olivia's inbox as OpNotifications draws it: what others did on her work, unread. Only when her inbox is empty.
+        NOTIFICATIONS = [["Tom Achterberg", "Single sign-on through Keycloak", :mentioned],
+                         ["Priya Raman", "Folder link breaks on rename", :assigned],
+                         ["Tom Achterberg", "Keycloak realm for Lyon arrives late", :watched],
+                         ["Jana Köhler", "Go-live clashes with the city's holidays", :mentioned]].freeze
+
+        def seed_notifications(report)
+          olivia = ::User.find_by(login: "olivia.brandt")
+          return if olivia.nil? || ::Notification.exists?(recipient_id: olivia.id)
+
+          made = NOTIFICATIONS.count do |name, subject, reason|
+            wp = ::WorkPackage.find_by(subject:)
+            actor = person(name)
+            next false unless wp && actor && wp.last_journal
+
+            ::Notification.create!(recipient: olivia, actor:, resource: wp, journal: wp.last_journal, reason:, read_ian: false)
+          end
+          report << "Notifications: #{made} for Olivia" if made.positive?
         end
 
         def seed_job_titles(report)

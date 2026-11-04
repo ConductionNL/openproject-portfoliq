@@ -6,27 +6,20 @@
 <% html_title t("planniq.logs.#{word}"), @project.name %>
 <div class="planniq-agile" data-test-selector="planniq-logs">
   <header class="planniq-agile__head"><div><span class="planniq-overview__kind"><%= @project.name %></span><h1 class="planniq-overview__title"><%= t("planniq.logs.#{word}") %></h1></div></header>
+  <div class="planniq-tiles">
+    <% OpenProject::Planniq::Decide::LOGS.each_key do |key| %>
+      <% open = d[:lists][key].reject { |r| r[:wp].status&.is_closed } %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.logs.open.#{key}") %></span><strong class="planniq-tile__value"><%= open.length %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.logs.in_the_log", count: d[:lists][key].length) %></span></div>
+    <% end %>
+  </div>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.logs.#{word}") %>" data-test-selector="planniq-log-tabs">
     <% OpenProject::Planniq::Decide::LOGS.each_key do |key| %>
       <%= link_to planniq_logs_path(@project, tab: key), class: "planniq-tabs__tab", "aria-current": (key == @tab ? "page" : nil) do %><%= t("planniq.logs.tabs.#{key}") %> <span class="planniq-tabs__count"><%= d[:lists][key].length %></span><% end %>
     <% end %>
   </nav>
-  <div class="planniq-cards">
-    <section class="planniq-card" data-test-selector="planniq-log-list">
-      <% rows = d[:lists][@tab] %>
-      <% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.logs.empty") %></p><% else %>
-        <table class="planniq-subprojects">
-          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.goals.owner") %></th><% if @tab == "risks" %><th><%= t("planniq.logs.rating") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
-          <tbody><% rows.each do |r| %>
-            <tr data-test-selector="planniq-log-row"><td>#<%= r[:wp].id %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].assigned_to&.name || "–" %></td>
-              <% if @tab == "risks" %><td><% if r[:rating] %><span class="planniq-rating planniq-rating--<%= r[:rating][:level] %>"><%= r[:rating][:score] %></span><% else %>–<% end %></td><% end %>
-              <td><%= planniq_status_pill(r[:wp].status&.name) %></td></tr>
-          <% end %></tbody>
-        </table>
-      <% end %>
-    </section>
-    <% if @tab == "risks" %>
-      <section class="planniq-card" data-test-selector="planniq-heat-map">
+  <% if @tab == "risks" %>
+    <section class="planniq-card planniq-logs__heat" data-test-selector="planniq-heat-map">
         <h2 class="planniq-card__title"><%= t("planniq.logs.heat_map") %></h2>
         <table class="planniq-heat">
           <tbody>
@@ -38,7 +31,20 @@
           </tbody>
         </table>
         <p class="planniq-list__meta"><%= t("planniq.logs.axes") %></p>
-      </section>
-    <% end %>
-  </div>
+    </section>
+  <% end %>
+  <section class="planniq-card" data-test-selector="planniq-log-list">
+      <% rows = d[:lists][@tab] %>
+      <% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.logs.empty") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.goals.owner") %></th><% if @tab == "risks" %><th><%= t("planniq.logs.rating") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+          <tbody><% rows.each do |r| %>
+            <tr data-test-selector="planniq-log-row"><td>#<%= r[:wp].id %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].assigned_to&.name || "–" %></td>
+              <% if @tab == "risks" %><td><% if r[:rating] %><span class="planniq-rating planniq-rating--<%= r[:rating][:level] %>"><%= r[:rating][:score] %></span><% else %>–<% end %></td><% end %>
+              <td><%= planniq_status_pill(r[:wp].status&.name) %></td></tr>
+          <% end %></tbody>
+        </table>
+      <% end %>
+  </section>
+
 </div>

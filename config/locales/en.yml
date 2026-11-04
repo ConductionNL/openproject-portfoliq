@@ -220,8 +220,8 @@ en:
         approved: "%{name} is approved."
         rejected: "%{name} is rejected and archived."
     intake:
-      title: "Intake"
-      intro: "New requests for the portfolios, scored with WSJF: business value, time criticality and risk reduction over job size. Ready for decision goes to Decisions."
+      title: "Requests"
+      intro: "New work starts as a request: a project for a classic portfolio or an epic with a value stream label for a train. The portfolio manager scores it with WSJF (business value, time criticality and risk reduction, divided by job size), and when it is ready the request goes to Decisions."
       wsjf: "WSJF %{value}"
       not_scored: "Not scored yet"
       score: "Score"
@@ -234,6 +234,14 @@ en:
       in_decisions: "In Decisions"
       scored: "%{subject} is scored."
     logs:
+      open:
+        risks: "Open risks"
+        issues: "Open issues"
+        decisions: "Decisions waiting"
+        changes: "Changes waiting"
+      in_the_log:
+        one: "1 in the log"
+        other: "%{count} in the log"
       logs: "Logs"
       registers: "Registers"
       tabs:
