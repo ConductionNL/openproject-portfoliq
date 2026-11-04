@@ -779,6 +779,15 @@ module OpenProject
           return report unless ids.values.all?
 
           seed_rows({ "portfolios" => [], "projects" => MORE_TRAINS }, ids, settings, nil, report)
+          engineer = ::Role.givable.find_by(name: "Release train engineer")
+          MORE_TRAINS.each do |row|
+            project = ::Project.find_by(identifier: identifier(row["name"]))
+            lead = person(row["lead"])
+            next unless project && lead && engineer
+
+            member = ::Member.find_by(project:, principal: lead)
+            member ? member.update!(roles: [engineer]) : add_member(project, lead, engineer)
+          end
         end
 
         # OpBacklogs: what is in a running sprint is ready, what needs clarification is not, and rows carry a label.

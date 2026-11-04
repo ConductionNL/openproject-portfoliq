@@ -127,9 +127,8 @@ module OpenProject
 
         def goals_of(user, ids)
           own = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: GOAL }).pluck(:project_id, :id)
-          results = ::WorkPackage.where(parent_id: own.map(&:last)).pluck(:id, :parent_id).to_h
-          # A goal also counts for who moves it (OpGoals): the projects of the work under its key results.
-          moved = ::WorkPackage.visible(user).where(parent_id: results.keys, project_id: ids).pluck(:project_id, :parent_id).map { |project, result| [project, results[result]] }
+          # A goal also counts for who moves it (OpGoals): the projects linked to it.
+          moved = ::Planniq::GoalLink.where(work_package_id: own.map(&:last), project_id: ids).pluck(:project_id, :work_package_id)
           (own + moved).uniq.group_by(&:first)
         end
 
