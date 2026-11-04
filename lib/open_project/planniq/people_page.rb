@@ -51,8 +51,8 @@ module OpenProject
 
         # { user_id => the name of their first group }.
         public def homes(users)
-          ::Group.includes(:users).where(users: { id: users.map(&:id) }).order(:lastname).each_with_object({}) do |group, out|
-            group.users.each { |u| out[u.id] ||= group.name }
+          ::GroupUser.where(user_id: users.map(&:id)).includes(:group).to_a.sort_by { |row| row.group.name.to_s }.each_with_object({}) do |row, out|
+            out[row.user_id] ||= row.group.name
           end
         rescue StandardError
           {}

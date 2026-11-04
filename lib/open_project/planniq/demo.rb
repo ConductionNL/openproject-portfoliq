@@ -489,7 +489,14 @@ module OpenProject
                                          "with a steering committee deciding at each gate. Two subprojects carry the work: one in PM², one as a waterfall tender.",
           "data-centre-move-kiel" => "Move the state's servers and networks out of the old rooms into the new data centre in Kiel, and close the " \
                                      "old rooms by June 2027. A program is a project with projects below it: it owns the benefits and the shared " \
-                                     "budget, each project delivers its part."
+                                     "budget, each project delivers its part.",
+          "team-lyon" => "Product owner Olivia Brandt. The team delivers the PM²-Agile project Northwind rollout Lyon and features of epic E-19 " \
+                         "for the Workplace ART. It stays together after the rollout ends.",
+          "team-core" => "Product owner Hauke Jessen. The team builds the OpenProject product, epics E-19 and E-12, for the Workplace ART. " \
+                         "It stays together from release to release.",
+          "workplace-art" => "A long-lived team of agile teams that serves the value stream Digital workplace, one of the two trains of the " \
+                             "Workplace solution train under the portfolio. The teams plan together every program increment and deliver on " \
+                             "one cadence. A train has no project, no finish date and no budget of its own."
         }.freeze
 
         def seed_olivia(report, today: Date.today)
@@ -506,7 +513,14 @@ module OpenProject
           # OpNav's menu for everyone who leads or works in a project: Team planner, Budgets and Activity are in it.
           ::Role.givable.where(name: ["Member", "Project manager", "Product owner", "Program manager", "Release train engineer",
                                       "Solution train engineer", "Portfolio owner"]).each do |given|
-            %i[view_project_activity view_calendar view_team_planner view_budgets].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
+            %i[view_project_activity view_calendar view_team_planner view_budgets add_subprojects].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
+          end
+          ::Role.givable.where(name: "Product owner").each { |given| given.add_permission!(:create_sprints) unless given.permissions.include?(:create_sprints) }
+          # Olivia may invite a person, as on OpPeople.
+          staff = ::GlobalRole.find_by(name: "Staff and projects manager")
+          if staff
+            staff.add_permission!(:create_user) unless staff.permissions.include?(:create_user)
+            ::Member.new(principal: olivia, project: nil, roles: [staff]).save! unless ::Member.exists?(principal: olivia, project: nil)
           end
           seed_planned_sprints(report)
           ::Project.active.where.not(identifier: SAMPLE_PROJECTS).find_each do |p|

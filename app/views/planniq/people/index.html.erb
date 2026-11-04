@@ -39,7 +39,9 @@
               <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></span></td>
             <td class="planniq-people__home"><%= p[:home] || "—" %><% if p[:team] %><span class="planniq-list__meta"><%= p[:team] %></span><% end %></td>
             <td><span class="planniq-people__roles">
-              <% p[:roles].each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %>
+              <% roles = p[:roles].sort_by.with_index { |r, i| [r[:role] == "Member" ? 1 : 0, i] } %>
+              <% roles.first(4).each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %>
+              <% if roles.length > 4 %><%= link_to "+#{roles.length - 4}", user_path(p[:user]), class: "planniq-role planniq-role--project", title: roles.drop(4).map { |r| "#{r[:role]} · #{r[:project]}" }.join(", ") %><% end %>
             </span></td>
             <td><% if p[:allocated] %><span class="planniq-people__load<%= " planniq-people__load--over" if p[:allocated] > 100 %>"><span><%= p[:allocated] %> %</span><span class="planniq-people__bar-track"><span class="planniq-people__bar-fill" style="width: <%= [p[:allocated], 100].min %>%"></span></span></span><% else %><span class="planniq-list__meta"><%= t("planniq.people.not_planned") %></span><% end %></td>
             <% if d[:rates] %>

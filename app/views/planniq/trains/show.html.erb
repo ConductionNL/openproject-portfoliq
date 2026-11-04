@@ -13,9 +13,9 @@
                        class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
   <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
                         description: (format_text(@project.description) if @project.description.present?)) do %>
-    <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button" %>
+    <%= planniq_icon_button(:calendar, t("planniq.pi.planner"), planniq_pi_path(@project), class: "button") %>
     <% if User.current.allowed_in_project?(:add_subprojects, @project) %>
-      <%= link_to "+ #{t(solution ? "planniq.pi.new_train" : "planniq.pi.new_team")}", planniq_new_project_path(parent_id: @project.id), class: "button -primary" %>
+      <%= planniq_icon_button(:plus, t(solution ? "planniq.pi.new_train" : "planniq.pi.new_team"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %>
     <% end %>
   <% end %>
 

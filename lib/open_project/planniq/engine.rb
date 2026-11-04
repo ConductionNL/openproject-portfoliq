@@ -181,9 +181,10 @@ module OpenProject
       # items are mapped; the item keeps core's name, so its page still marks it current.
       config.after_initialize do
         Redmine::MenuManager.map(:project_menu) do |menu, _project|
-          menu.delete(:backlog)
-          menu.delete(:all_sprints)
-          menu.delete(:board_menu)
+          # The mapper's delete only knows the root: a second level goes through its own parent.
+          { backlogs: %i[backlog all_sprints], boards: %i[board_menu] }.each do |parent, children|
+            children.each { |name| (item = menu.find(name)) && menu.find(parent)&.remove!(item) }
+          end
           menu.push(:all_sprints, { controller: "/backlogs/sprints", action: :index }, param: :project_id, after: :backlogs,
                                   caption: :"planniq.agile.sprints_menu", icon: "op-backlogs",
                                   if: ->(project) { project.module_enabled?(:backlogs) && OpenProject::Planniq::Attributes.kind_of(project).to_s == "scrum_team" })
