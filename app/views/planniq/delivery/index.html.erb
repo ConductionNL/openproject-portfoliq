@@ -3,7 +3,7 @@
 <% o = @overview %>
 <% html_title t("planniq.delivery.title") %>
 <div class="planniq-agile" data-test-selector="planniq-delivery-overview">
-  <header class="planniq-agile__head planniq-delivery__head">
+  <header class="planniq-agile__head planniq-delivery-all__head">
     <div class="planniq-reports__title"><h1 class="planniq-overview__title"><%= t("planniq.delivery.title") %></h1>
       <%= render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent) %></div>
     <%= form_with url: planniq_delivery_path, method: :get, class: "planniq-desk__filters" do %>
@@ -26,7 +26,7 @@
       <% end %></ul>
     </section>
   <% end %>
-  <section class="planniq-card planniq-delivery" data-test-selector="planniq-delivery-projects">
+  <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-projects">
     <h2 class="planniq-card__title"><%= t("planniq.delivery.overview_title") %></h2>
     <p class="planniq-list__meta"><%= t("planniq.delivery.overview_note") %></p>
     <% if o[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.no_projects") %></p><% else %>
@@ -45,9 +45,9 @@
                 <% if r[:waiting].positive? %><span class="planniq-chip planniq-chip--waiting"><%= t("planniq.delivery.waiting", count: r[:waiting]) %></span><% end %></td>
               <td><%= r[:next_release] ? "#{r[:next_release].name} · #{l(r[:next_release].effective_date, format: "%a %-d %b")}" : "–" %></td>
               <td><% if r[:repo] %><code><%= r[:repo] %></code><% else %><span class="planniq-list__meta"><%= t("planniq.delivery.no_pipeline") %></span><% end %></td>
-              <td class="<%= "planniq-delivery__passed" if r[:tests] && r[:tests]["rate"] %>"><%= r[:tests] && r[:tests]["rate"] ? "#{r[:tests]["rate"]} %" : t("planniq.delivery.not_started") %></td>
+              <td class="<%= "planniq-delivery-all__passed" if r[:tests] && r[:tests]["rate"] %>"><%= r[:tests] && r[:tests]["rate"] ? "#{r[:tests]["rate"]} %" : t("planniq.delivery.not_started") %></td>
               <td><%= r[:deploys].positive? ? r[:deploys] : "–" %></td>
-              <td><span class="planniq-delivery__version"><%= production ? production[:version] : t("planniq.delivery.none_yet") %></span></td></tr>
+              <td><span class="planniq-delivery-all__version"><%= production ? production[:version] : t("planniq.delivery.none_yet") %></span></td></tr>
           <% end %>
         </tbody>
       </table>

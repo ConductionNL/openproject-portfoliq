@@ -20,7 +20,7 @@ module OpenProject
 
         def load(project, user, filter: nil, query: nil)
           members = ::Member.where(project:, entity_id: nil).includes(:principal, :roles).to_a.select { |m| m.principal.is_a?(::User) }
-          organisations = organisations_of(members.map(&:principal_id))
+          organisations = organisations_of(members.map(&:user_id))
           rows = members.map { |m| row(m, organisations) }.sort_by { |r| r[:user].name.to_s }
           named = rows.filter_map { |r| r[:organisation] }.tally
           shown = rows.select { |r| filter.blank? || (filter == "invited" ? r[:invited] : r[:organisation] == filter) }
