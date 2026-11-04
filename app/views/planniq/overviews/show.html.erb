@@ -75,6 +75,57 @@
     </section>
   <% end %>
 
+  <% reg = o[:registers] %>
+  <% if reg.any? || o[:log_rows].any? %>
+    <div class="planniq-overview__registers">
+      <div class="planniq-overview__register-main">
+        <% if reg["benefit"] %>
+          <section class="planniq-card planniq-register" data-test-selector="planniq-benefits">
+            <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.benefits") %></h2><span class="planniq-list__meta"><%= t("planniq.overview.benefits_note") %></span></div>
+            <table class="planniq-reports__table"><thead><tr><th><%= t("planniq.overview.benefit") %></th><th><%= t("planniq.overview.target") %></th><th><%= t("planniq.overview.now") %></th><th><%= t("planniq.money.state") %></th></tr></thead>
+              <tbody><% reg["benefit"].each do |item| %><tr><td><strong><%= item.name %></strong></td><td><%= item.detail %></td><td><%= item.note %></td><td><span class="planniq-register__state planniq-register__state--<%= item.state %>"><%= t("planniq.overview.states.#{item.state}") %></span></td></tr><% end %></tbody></table>
+          </section>
+        <% end %>
+        <% if reg["dependency"] %>
+          <section class="planniq-card planniq-register" data-test-selector="planniq-dependencies-card">
+            <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.dependencies") %></h2><%= link_to t("planniq.roadmaps.gantt"), "#{project_path(@project)}/gantt" %></div>
+            <table class="planniq-reports__table"><tbody><% reg["dependency"].each do |item| %><tr><td><strong><%= item.name %></strong><br><span class="planniq-list__meta"><%= item.note %></span></td><td>→</td><td><%= item.detail %></td><td><span class="planniq-register__state planniq-register__state--<%= item.state %>"><%= t("planniq.overview.states.#{item.state}") %></span></td></tr><% end %></tbody></table>
+          </section>
+        <% end %>
+        <% if reg["check"] %>
+          <% done = reg["check"].count { |c| c.state == "done" } %>
+          <section class="planniq-card planniq-register" data-test-selector="planniq-checklist">
+            <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.checklist", gate: o[:phases].find { |ph| ph == o[:current] }&.dig(:gate) || o[:current]&.dig(:name)) %></h2><%= link_to t("planniq.overview.gate_in_decisions"), planniq_decisions_path %></div>
+            <p class="planniq-list__meta"><%= t("planniq.overview.checklist_note", done:, total: reg["check"].length) %></p>
+            <ul class="planniq-register__checks">
+              <% reg["check"].each do |item| %><li class="planniq-register__check<%= " planniq-register__check--open" unless item.state == "done" %>"><span class="planniq-register__box" aria-hidden="true"></span><span><%= item.name %></span><span class="planniq-list__meta"><%= item.note %></span></li><% end %>
+            </ul>
+          </section>
+        <% end %>
+        <% if reg["artefact"] %>
+          <section class="planniq-card planniq-register" data-test-selector="planniq-artefacts">
+            <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.artefacts", way: o[:way]&.label) %></h2></div>
+            <table class="planniq-reports__table"><tbody><% reg["artefact"].each do |item| %><tr><td><strong><%= item.name %></strong></td><td><%= item.detail %></td><td><%= item.note %></td><td><span class="planniq-register__state planniq-register__state--<%= item.state %>"><%= t("planniq.overview.states.#{item.state}") %></span></td></tr><% end %></tbody></table>
+          </section>
+        <% end %>
+        <% if o[:log_rows].any? %>
+          <section class="planniq-card planniq-register" data-test-selector="planniq-log-card">
+            <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.logs.logs") %></h2><%= link_to t("planniq.overview.all_logs"), planniq_logs_path(@project) %></div>
+            <table class="planniq-reports__table"><tbody><% o[:log_rows].each do |row| %><tr><td>#<%= row[:wp].id %></td><td><span class="planniq-register__state planniq-register__state--<%= row[:key] %>"><%= row[:wp].type&.name %></span></td><td><%= link_to row[:wp].subject, work_package_path(row[:wp]) %></td><td><%= row[:wp].assigned_to&.name %></td></tr><% end %></tbody></table>
+          </section>
+        <% end %>
+      </div>
+      <% if reg["board"] %>
+        <section class="planniq-card planniq-register" data-test-selector="planniq-board-members">
+          <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t(program ? "planniq.overview.program_board" : "planniq.overview.steering_committee") %></h2><%= link_to t("planniq.meetings.title"), project_meetings_path(@project) %></div>
+          <ul class="planniq-register__people">
+            <% reg["board"].each do |item| %><li><span class="planniq-register__initials" aria-hidden="true"><%= item.name.split.map { |w| w[0] }.join %></span><span class="planniq-lead__text"><span class="planniq-lead__name"><%= item.name %></span><span class="planniq-lead__role"><%= item.detail %></span></span></li><% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+
   <div class="planniq-overview__columns">
     <div class="planniq-overview__column">
       <section class="planniq-card" data-test-selector="planniq-description">

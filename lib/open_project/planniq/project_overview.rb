@@ -55,7 +55,7 @@ module OpenProject
         children = children.map { |row| row.merge(line: money[row[:id]], stage: stage(row[:id])) }
         logs = DecidePages.logs(project, user)[:lists].transform_values { |rows| rows.count { |r| !r[:wp].status&.is_closed } }
         {
-          line: money[project.id], logs:, stage: current && phases.index(current).to_i + 1,
+          line: money[project.id], logs:, registers: ::Planniq::RegisterItem.of(project), log_rows: log_rows(project, user), stage: current && phases.index(current).to_i + 1,
           way: way && WaysOfWorking.way(way), kind: Attributes.kind_of(project, settings), phases:,
           current: LifeCycle.current(phases), status: project.status_code, explanation: project.status_explanation,
           by_status: by_status(work.map { |wp| { status: wp.status&.name, closed: wp.status&.is_closed } }),
@@ -63,6 +63,13 @@ module OpenProject
           member_count: members.length, children:, activity: by_day(activity(project, user)),
           lead: (id = Attributes.lead_id(project, settings)) && ::User.find_by(id:)
         }
+      end
+
+      # The open lines of the logs, newest first, for the card on the overview.
+      def self.log_rows(project, user)
+        lists = DecidePages.logs(project, user)[:lists]
+        rows = lists.flat_map { |key, list| list.map { |r| r.merge(key:) } }.reject { |r| r[:wp].status&.is_closed }
+        rows.sort_by { |r| -r[:wp].id }.first(5)
       end
 
       # The phase or stage a project is in, for its row under its parent.

@@ -87,6 +87,7 @@ module OpenProject
             seed_history(report)
             seed_releases(report)
             seed_organisations(report)
+            seed_registers(report)
             seed_week(report)
           end
           reset_sequence!
@@ -635,6 +636,23 @@ module OpenProject
             value.update!(value: ORGANISATIONS_OF.fetch(user.name, "Northwind Projects"))
           end
           report << "Organisations: #{made} people" if made.positive?
+        end
+
+        # Benefits, checklists, artefacts, dependencies and boards of the twin's projects.
+        def seed_registers(report)
+          made = 0
+          YAML.safe_load_file(File.join(ROOT, "registers.yml")).each do |name, kinds|
+            project = ::Project.find_by(identifier: identifier(name)) || next
+            next if ::Planniq::RegisterItem.exists?(project:)
+
+            kinds.each do |kind, rows|
+              rows.each_with_index do |(item, detail, note, state), position|
+                ::Planniq::RegisterItem.create!(project:, kind:, name: item, detail:, note:, state:, position:)
+                made += 1
+              end
+            end
+          end
+          report << "Registers: #{made} lines" if made.positive?
         end
 
         def seed_job_titles(report)
