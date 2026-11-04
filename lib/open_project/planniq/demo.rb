@@ -84,6 +84,7 @@ module OpenProject
             archive_samples(report)
             seed_homes(report)
             seed_fresh_dates(report)
+            seed_sprint_rows(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -729,13 +730,39 @@ module OpenProject
           report << "Olivia's open work: #{moved.length} moved to this week" if moved.any?
         end
 
+        # OpBacklogs: what is in a running sprint is ready, what needs clarification is not, and rows carry a label.
+        LABELS = {
+          "Send OIDC client settings to Lyon" => "Keycloak", "Single sign-on through Keycloak" => "Keycloak",
+          "Gantt PDF export drops trailing columns" => "Customer", "Prepare demo for Malmo Energi" => "Customer",
+          "Quote for project lead training Kassel" => "Customer", "Keycloak realm for Lyon" => "Keycloak",
+          "Login page in Lyon's colours" => "Customer"
+        }.freeze
+
+        def seed_sprint_rows(report)
+          ready = AgilePages.ready_field
+          ::Sprint.where(status: "active").includes(:project).find_each do |sprint|
+            sprint.work_packages_for(sprint.project).includes(:status).each do |wp|
+              if ready
+                wp.custom_field_values = { ready.id => wp.status&.name == "Needs clarification" ? "0" : "1" }
+                wp.save!(validate: false)
+              end
+              label = LABELS[wp.subject]
+              next unless label && wp.category_id.nil?
+
+              category = ::Category.find_or_create_by!(project: wp.project, name: label)
+              wp.update_column(:category_id, category.id)
+            end
+          end
+          report << "Sprint rows: ready and labelled"
+        end
+
         def seed_homes(report)
           ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
             home, rate = HOMES[user.name]
             next unless home
 
             group = ::Group.find_by(lastname: home) || ::Group.create!(lastname: home)
-            group.users << user unless group.users.include?(user)
+            ::GroupUser.create!(group:, user:) unless ::GroupUser.exists?(group:, user:)
             next unless rate && defined?(::DefaultHourlyRate)
 
             ::DefaultHourlyRate.create!(user:, rate:, valid_from: Date.new(2026, 1, 1)) unless ::DefaultHourlyRate.exists?(user_id: user.id)

@@ -1240,6 +1240,7 @@ en:
         one: "1 request waits for a decision: %{names}"
         other: "%{count} requests wait for a decision: %{names}"
       see_requests: "See them under Requests"
+      spent: "%{spent} spent"
       search: "Search by name, train or project"
       expand_all: "Expand all"
       none: "No portfolio items yet."
@@ -1367,6 +1368,8 @@ en:
       move: "Move"
       delete: "Delete"
     home:
+      all: "All"
+      log_time: "Log time"
       title: "Home"
       profile: "My page"
       greeting:
@@ -1644,6 +1647,7 @@ en:
       people_homes: "%{count} people from %{homes} home teams"
       from_home: " · from %{home}"
       sprints_menu: "Sprints"
+      calendar: "Calendar"
       range: "%{from} to %{to}"
       sprint_tabs:
         sprints: "Sprints"

@@ -46,6 +46,10 @@ module OpenProject
           built = ProjectRows.build(ProjectRows.load(user:, archived: false))
           groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
           rows = built[:rows].select { |row| groups.key?(row[:group]) }
+          sizes = rows.group_by { |row| row[:group] }.transform_values(&:length)
+          order = sizes.keys.sort_by { |name| [-sizes[name], name] }
+          groups = groups.sort_by { |name, _| order.index(name) || order.length }.to_h
+          rows = rows.each_with_index.sort_by { |row, index| [order.index(row[:group]), index] }.map(&:first)
           descendants = descendants_of(rows)
           budgets = budgets_by_project(rows.map { |r| r[:id] } + groups.values.map { |g| g[:id] })
           goals = goals_of(user, groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] })

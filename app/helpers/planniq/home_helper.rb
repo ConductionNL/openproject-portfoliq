@@ -37,6 +37,11 @@ module Planniq
       case key
       when "assigned" then [t("planniq.home.all_count", count: data[:total]), work_packages_path(view: "mine")] if data[:total]
       when "projects" then [t("planniq.home.all_count", count: data[:total]), projects_path] if data[:total]
+      when "due_week", "today_tomorrow" then [t("planniq.agile.calendar"), meetings_path(tab: "calendar")]
+      when "news" then [t("planniq.home.all"), news_index_path]
+      when "time_week"
+        project = data[:latest]&.first&.project
+        [t("planniq.home.log_time"), planniq_money_path(project)] if project
       end
     end
 

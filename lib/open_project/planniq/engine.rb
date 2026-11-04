@@ -180,7 +180,7 @@ module OpenProject
       # OpNav has no second level under Backlogs and Boards, and Sprints beside Backlogs on a Scrum team. Run after core's
       # items are mapped; the item keeps core's name, so its page still marks it current.
       config.after_initialize do
-        Redmine::MenuManager.loose(:project_menu) do |menu|
+        Redmine::MenuManager.map(:project_menu) do |menu, _project|
           menu.delete(:backlog)
           menu.delete(:all_sprints)
           menu.delete(:board_menu)

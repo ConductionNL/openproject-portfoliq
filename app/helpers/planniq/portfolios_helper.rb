@@ -13,6 +13,8 @@ module Planniq
     def planniq_money_cell(money)
       return tag.span("–", class: "planniq-list__meta") if money.nil?
 
+      return tag.span(t("planniq.portfolios.spent", spent: planniq_amount(money[:spent])), class: "planniq-money__text") unless money[:budget].to_f.positive?
+
       text = t("planniq.portfolios.spent_of", spent: planniq_amount(money[:spent]), budget: planniq_amount(money[:budget]))
       tag.span(class: ["planniq-money", ("planniq-money--over" if money[:share] > 100)]) do
         safe_join([tag.span(tag.span(class: "planniq-money__spent", style: "width: #{[money[:share], 100].min}%"),
@@ -24,7 +26,7 @@ module Planniq
     def planniq_amount(value)
       value = value.to_f
       return "€ #{(value / 1_000_000).round(1)}m" if value >= 1_000_000
-      return "€ #{(value / 1000).round}k" if value >= 1000
+      return "€ #{format('%g', (value / 1000).round(1))}k" if value >= 1000
 
       "€ #{value.round}"
     end
