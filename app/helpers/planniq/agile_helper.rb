@@ -33,7 +33,7 @@ module Planniq
     PLANNIQ_ICONS = {
       plus: "M12 5v14M5 12h14", board: "M3 4h18v16H3zM9 4v16M15 4v16", filter: "M3 5h18l-7 8v6l-4 2v-8z",
       export: "M12 3v12M7 10l5 5 5-5M4 19h16", calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
-      chart: "M3 3v18h18M7 15l4-4 3 3 6-7"
+      chart: "M3 3v18h18M7 15l4-4 3 3 6-7", save: "M5 3h11l5 5v13H3V3zM8 3v5h7V3M7 21v-7h10v7"
     }.freeze
 
     def planniq_icon(name)
@@ -92,6 +92,14 @@ module Planniq
       steps = project.ancestors.select(&:visible?).map { |a| { name: a.name, href: project_path(a) } }
       steps << { name: project.name, href: project_path(project) } unless title == project.name
       steps
+    end
+
+    # A sprint's dates as the boards write them: 12 to 23 October, or 26 October to 6 November.
+    def planniq_sprint_range(from, to, month: "%B")
+      return t("planniq.overview.no_dates") unless from && to
+
+      first = from.month == to.month ? from.day.to_s : l(from, format: "%-d #{month}")
+      t("planniq.agile.range", from: first, to: l(to, format: "%-d #{month}"))
     end
 
     def planniq_date_range(from, to)

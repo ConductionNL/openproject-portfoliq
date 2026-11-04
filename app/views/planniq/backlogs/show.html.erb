@@ -15,13 +15,30 @@
     <% end %>
   <% end %>
 
+  <% grouped = params[:order] == "epic" %>
+  <% rows = d[:sprints].flat_map { |s| s[:items] } + d[:backlog] %>
+  <div class="planniq-backlogs__bar">
+    <input type="search" class="planniq-backlogs__search" placeholder="<%= t("planniq.agile.search_backlog") %>" aria-label="<%= t("planniq.agile.search_backlog") %>"
+           data-thematiq-search=".planniq-backlogs [data-test-selector=planniq-backlog-row]">
+    <%= planniq_filter_button("planniq-backlog-filter", ".planniq-backlogs", {
+          t("planniq.work_items.columns.status") => rows.map { |r| r[:status] }, t("planniq.work_items.columns.assignee") => rows.map { |r| r[:assignee]&.name },
+          t("planniq.work_items.columns.type") => rows.map { |r| r[:type] } }) %>
+    <span class="planniq-backlogs__order">
+      <span class="planniq-list__meta"><%= t("planniq.agile.product_backlog") %></span>
+      <span class="planniq-segments">
+        <%= link_to t("planniq.agile.in_order"), project_backlogs_backlog_path(@project), "aria-current": (grouped ? nil : "page") %>
+        <%= link_to t("planniq.agile.by_epic"), project_backlogs_backlog_path(@project, order: "epic"), "aria-current": (grouped ? "page" : nil) %>
+      </span>
+    </span>
+  </div>
+
   <% d[:sprints].each do |s| %>
     <details class="planniq-sprint<%= " planniq-sprint--running" if s[:sprint].active? %>" <%= "open" if s[:sprint].active? %> data-test-selector="planniq-sprint">
       <summary class="planniq-sprint__head">
         <span class="planniq-sprint__who">
           <span class="planniq-sprint__title"><strong class="planniq-sprint__name"><%= s[:sprint].name %></strong>
             <span class="planniq-chip planniq-chip--<%= s[:sprint].status %>"><%= t("planniq.agile.sprint_states.#{s[:sprint].status}") %></span></span>
-          <span class="planniq-list__meta"><%= planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %><%= " · #{t("planniq.agile.day_of", day: s[:day], of: s[:of])}" if s[:sprint].active? && s[:of].positive? %></span>
+          <span class="planniq-list__meta"><%= planniq_sprint_range(s[:sprint].start_date, s[:sprint].finish_date) %><%= " · #{t("planniq.agile.day_of", day: s[:day], of: s[:of])}" if s[:sprint].active? && s[:of].positive? %></span>
         </span>
         <span class="planniq-sprint__load planniq-load--<%= s[:load] %>" data-test-selector="planniq-sprint-load">
           <span><%= s[:capacity] ? t("planniq.agile.points_of_capacity", points: s[:planned], capacity: s[:capacity]) : planniq_points(s[:planned]) %></span>
@@ -41,6 +58,13 @@
         <span class="planniq-list__meta"><%= t("planniq.agile.product_backlog_note") %></span></div>
       <span class="planniq-list__meta"><%= t("planniq.agile.items_points", count: d[:backlog].length, points: d[:backlog].sum { |r| r[:points].to_i }) %></span>
     </div>
-    <%= render "planniq/backlogs/items", items: d[:backlog], ranked: true, manage: %>
+    <% if grouped %>
+      <% d[:backlog].group_by { |r| r[:parent] }.each do |parent, items| %>
+        <h3 class="planniq-backlogs__group"><%= parent || t("planniq.agile.no_parent") %></h3>
+        <%= render "planniq/backlogs/items", items:, ranked: true, manage: %>
+      <% end %>
+    <% else %>
+      <%= render "planniq/backlogs/items", items: d[:backlog], ranked: true, manage: %>
+    <% end %>
   </section>
 </div>

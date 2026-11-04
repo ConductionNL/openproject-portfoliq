@@ -19,7 +19,9 @@
           <% end %>
         </ul>
       </details>
-      <div class="planniq-head__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %></div>
+      <div class="planniq-head__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %>
+        <%= planniq_filter_button("planniq-board-filter", "[data-test-selector=planniq-board]", { t("planniq.work_items.columns.type") => b[:all].map(&:type) }) %>
+        <% if User.current.allowed_in_project?(:manage_board_views, @project) %><%= planniq_icon_button(:save, t("planniq.agile.save_board"), new_project_work_package_board_path(@project), class: "button") %><% end %></div>
     </div>
     <div class="planniq-head__description"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></div>
   </header>

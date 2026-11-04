@@ -73,6 +73,15 @@ module OpenProject
         end
 
         # Decides a requested project: approved keeps it with its request closed, rejected archives it.
+        # Who decides a request: an administrator, or the owner of the portfolio it is requested in.
+        def decides_request?(project_id, user)
+          return true if user.admin?
+
+          project = ::Project.find_by(id: project_id)
+          portfolio = project&.ancestors&.find { |p| p.workspace_type == "portfolio" }
+          portfolio.present? && Attributes.lead_id(portfolio).to_i == user.id
+        end
+
         def decide_request!(project, user, outcome)
           wp = ::WorkPackage.find_by(id: project.try(:project_creation_wizard_artifact_work_package_id))
           close(wp, user, I18n.t("planniq.decisions.note.#{outcome}", name: user.name, comment: "")) if wp

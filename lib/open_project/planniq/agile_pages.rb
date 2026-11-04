@@ -53,7 +53,13 @@ module OpenProject
           end
         end
 
-        def status_order = ::Status.order(:position).pluck(:name)
+        # OpBoards' columns first, then whatever else an instance has, in its own order.
+        BOARD_ORDER = ["New", "In development", "In review", "On hold", "Needs clarification"].freeze
+
+        def status_order
+          names = ::Status.order(:position).pluck(:name)
+          (BOARD_ORDER & names) + (names - BOARD_ORDER)
+        end
 
         def status_ids = ::Status.pluck(:name, :id).to_h
 

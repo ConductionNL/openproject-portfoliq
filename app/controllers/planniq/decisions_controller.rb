@@ -36,9 +36,9 @@ module Planniq
     end
 
     def decide_request
-      deny_access and return unless User.current.admin?
-
       project = ::Project.find(params[:project_id])
+      deny_access and return unless OpenProject::Planniq::DecidePages.decides_request?(project.id, User.current)
+
       outcome = params[:outcome] == "rejected" ? "rejected" : "approved"
       OpenProject::Planniq::DecidePages.decide_request!(project, User.current, outcome)
       flash[:notice] = t("planniq.decisions.request_decided.#{outcome}", name: project.name)

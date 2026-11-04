@@ -19,7 +19,7 @@
     <% if s %>
       <div class="planniq-tile"><span class="planniq-tile__label"><%= s[:sprint].name %></span>
         <strong class="planniq-tile__value"><%= t("planniq.agile.day_of", day: s[:day], of: s[:of]).upcase_first %></strong>
-        <span class="planniq-tile__note"><%= planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %></span></div>
+        <span class="planniq-tile__note"><%= planniq_sprint_range(s[:sprint].start_date, s[:sprint].finish_date) %></span></div>
       <div class="planniq-tile planniq-load--<%= s[:load] %>" data-test-selector="planniq-team-load"><span class="planniq-tile__label"><%= t("planniq.agile.planned") %></span>
         <strong class="planniq-tile__value"><%= planniq_points(s[:planned]) %></strong>
         <span class="planniq-tile__note"><%= s[:capacity] ? t("planniq.agile.planned_note", done: s[:done], capacity: s[:capacity]) : t("planniq.agile.planned_note_open", done: s[:done]) %></span></div>
@@ -38,7 +38,7 @@
         <section class="planniq-card" data-test-selector="planniq-team-sprint">
           <div class="planniq-card__head">
             <div><h2 class="planniq-card__title"><%= s[:sprint].name %> <span class="planniq-tabs__count"><%= s[:items].length %></span></h2>
-              <% dates = planniq_date_range(s[:sprint].start_date, s[:sprint].finish_date) %>
+              <% dates = planniq_sprint_range(s[:sprint].start_date, s[:sprint].finish_date) %>
               <span class="planniq-list__meta"><%= s[:capacity] ? t("planniq.agile.sprint_meta", dates:, planned: s[:planned], capacity: s[:capacity]) : dates %></span></div>
             <%= link_to t("planniq.agile.sprint_board"), project_backlogs_sprint_taskboard_path(@project, s[:sprint]) %>
           </div>

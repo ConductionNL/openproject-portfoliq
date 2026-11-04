@@ -26,7 +26,7 @@ class PeopleTest < Minitest::Test
     assert_equal 125, P.allocated([{ capacity: 32, allocated: 40 }, { capacity: 40, allocated: 50 }])
     assert_nil P.allocated([{ capacity: 0, allocated: 4 }])
     others = { name: "Priya Raman", roles: [{ role: "Developer", project: "Team Lyon" }], allocated: 100 }
-    assert_equal({ "all" => 2, "team" => 1, "leads" => 1, "over" => 1 }, P.counts([jana, others]))
+    assert_equal({ "all" => 2, "team" => 1, "leads" => 1, "over" => 1, "external" => 0 }, P.counts([jana, others]))
   end
 
   def test_role_chips_take_the_colour_of_where_the_role_is_held

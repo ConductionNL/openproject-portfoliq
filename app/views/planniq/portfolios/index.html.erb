@@ -6,10 +6,9 @@
 <div class="planniq-agile planniq-portfolios" data-test-selector="planniq-portfolios">
   <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
   <%= planniq_page_head(t("planniq.portfolios.title"), crumbs: false, chips: [sparkle], description: t("planniq.portfolios.intro")) do %>
-    <%= link_to t("planniq.intake.title"), planniq_intake_path, class: "button" %>
-    <%= link_to t("planniq.streams.title"), planniq_value_streams_path, class: "button" %>
-    <%= link_to t("planniq.portfolios.export"), planniq_projects_export_path, class: "button" %>
-    <%= link_to "+ #{t("planniq.portfolios.new_item")}", planniq_new_project_path, class: "button -primary" %>
+    <%= planniq_filter_button("planniq-portfolio-filter", "#planniq-portfolio-backlog", { t("planniq.projects.columns.status") => d[:rows].map { |r| r[:status] } }) if d[:tab] == "all" %>
+    <%= planniq_icon_button(:export, t("planniq.portfolios.export"), planniq_projects_export_path, class: "button") %>
+    <%= planniq_icon_button(:plus, t("planniq.portfolios.new_item"), planniq_new_project_path, class: "button -primary") %>
   <% end %>
   <% counts = { "all" => d[:rows].length, "goals" => d[:goal_count], "kanban" => nil,
                 "trains" => d[:trains].length, "programs" => d[:programs].length } %>
@@ -20,13 +19,25 @@
       <% end %>
     <% end %>
   </nav>
-  <% if d[:requests].any? %>
-    <p class="planniq-portfolios__requests" data-test-selector="planniq-portfolio-requests">
-      <strong><%= t("planniq.portfolios.requests", count: d[:requests].length) %></strong>
-      <%= d[:requests].map { |r| r[:name] }.to_sentence %> ·
-      <%= link_to t("planniq.portfolios.see_requests"), projects_path %>
-    </p>
-  <% end %>
+  <div class="planniq-portfolios__bar">
+    <% if d[:tab] == "all" %>
+      <input type="search" class="planniq-backlogs__search" placeholder="<%= t("planniq.portfolios.search") %>" aria-label="<%= t("planniq.portfolios.search") %>"
+             data-thematiq-search="#planniq-portfolio-backlog tbody tr[data-ancestors], #planniq-portfolio-backlog tbody tr[data-filter-row]">
+    <% end %>
+    <% if d[:requests].any? %>
+      <div class="planniq-portfolios__requests" data-test-selector="planniq-portfolio-requests">
+        <span><%= t("planniq.portfolios.requests", count: d[:requests].length, names: d[:requests].map { |r| r[:name] }.to_sentence) %></span>
+        <% first = d[:requests].first %>
+        <% if OpenProject::Planniq::DecidePages.decides_request?(first[:id], User.current) %>
+          <%= button_to t("planniq.decisions.approve"), planniq_decide_request_path(first[:id], outcome: "approved"), method: :post, class: "button -small", form_class: "planniq-inline" %>
+          <%= button_to t("planniq.decisions.decline"), planniq_decide_request_path(first[:id], outcome: "rejected"), method: :post, class: "button -small", form_class: "planniq-inline" %>
+        <% else %>
+          <%= link_to t("planniq.portfolios.see_requests"), planniq_intake_path %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if d[:tab] == "all" %><button type="button" class="button -small planniq-portfolios__expand" data-thematiq-expand="#planniq-portfolio-backlog"><%= t("planniq.portfolios.expand_all") %></button><% end %>
+  </div>
 
   <% case d[:tab] %>
   <% when "all" %>

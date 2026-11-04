@@ -9,6 +9,9 @@ module OpenProject
     # comes from OpenProject, loaded only for the widgets on the page. The rules are in Home. Needs Rails.
     module HomePage
       LIST = 5
+      DUE_LIST = 4
+      PROJECT_LIST = 3
+      LOG_TYPES = %w[Risk Issue Decision Lesson].freeze
       TEAM = %w[current_sprint velocity team_backlog].freeze
 
       class << self
@@ -98,7 +101,8 @@ module OpenProject
             { items: scope.includes(:project, :status, :type).order(::WorkPackage.arel_table[:due_date].asc.nulls_last).limit(LIST).to_a, total: scope.count }
           when "due_week"
             week = Home.week(today)
-            items = open_work(user).where(assigned_to: user, due_date: week.first..week.last).includes(:project, :type).order(:due_date).to_a
+            kept = ::Type.where.not(name: LOG_TYPES).select(:id)
+            items = open_work(user).where(assigned_to: user, due_date: week.first..week.last, type_id: kept).includes(:project, :type).order(:due_date).limit(DUE_LIST).to_a
             { days: week.map { |day| [day, items.select { |wp| wp.due_date == day }] } }
           when "overdue"
             scope = open_work(user).where(project_id: my_project_ids(user)).where(due_date: ...today)
@@ -135,12 +139,15 @@ module OpenProject
           { rows: rows.sort_by { |row| -row[:counts].values.sum }.first(6) }
         end
 
+        def open_counts(user, row) = open_work(user).where(project_id: row[:id]).count
+
         def projects(user, key)
           ids = my_project_ids(user)
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| ids.include?(row[:id]) }
           rows = rows.select { |row| row[:lead_id] == user.id }.presence || rows if key == "project_status"
           roles = ::Member.where(user_id: user.id, project_id: ids).includes(:roles).to_h { |m| [m.project_id, m.roles.map(&:name).join(", ")] }
-          shown = rows.first(LIST)
+          rows = rows.sort_by { |row| [row[:lead_id] == user.id || roles[row[:id]].to_s.match?(/owner|manager/i) ? 0 : 1, row[:status_key] == :requested ? 1 : 0, -open_counts(user, row)] } if key == "projects"
+          shown = rows.first(key == "projects" ? PROJECT_LIST : LIST)
           shown_ids = shown.map { |row| row[:id] }
           # Per project its open work and its next milestone, as OpHome's line under the name says them.
           open = open_work(user).where(project_id: shown_ids).group(:project_id).count

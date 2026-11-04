@@ -12,21 +12,60 @@
   <%= planniq_page_head(t("planniq.agile.sprints"), crumbs: false, chips: ["#{@project.name} · #{t("planniq.agile.scrum_team")}"], description: intro) do %>
     <%= link_to t("planniq.agile.plan_in_backlogs"), project_backlogs_backlog_path(@project), class: "button" %>
     <% if edit %>
-      <%= link_to "+ #{t("planniq.agile.new_sprint")}", new_dialog_project_backlogs_sprints_path(@project), class: "button -primary", data: { controller: "async-dialog" } %>
+      <%= planniq_icon_button(:plus, t("planniq.agile.new_sprint"), new_dialog_project_backlogs_sprints_path(@project), class: "button -primary", data: { controller: "async-dialog" }) %>
     <% end %>
   <% end %>
+
+  <% done = d[:rows].select { |row| row[:sprint].completed? } %>
+  <% retros = done.select { |row| row[:retro_action].present? } %>
+  <% tab = %w[reviews retros].include?(params[:tab]) ? params[:tab] : "sprints" %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.sprints") %>" data-test-selector="planniq-sprint-tabs">
+    <% [["sprints", d[:rows].length], ["reviews", done.length], ["retros", retros.length]].each do |key, count| %>
+      <%= link_to project_backlogs_sprints_path(@project, tab: (key unless key == "sprints")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
+        <%= t("planniq.agile.sprint_tabs.#{key}") %> <span class="planniq-tabs__count"><%= count %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if tab == "reviews" %>
+    <section class="planniq-card planniq-card--table" data-test-selector="planniq-sprint-reviews">
+      <div class="planniq-card__head planniq-sprints__all-head">
+        <h2 class="planniq-card__title"><%= t("planniq.agile.all_reviews") %> <span class="planniq-tabs__count"><%= done.length %></span></h2>
+      </div>
+      <table class="planniq-subprojects planniq-sprints__table">
+        <thead><tr><th><%= t("planniq.agile.sprint") %></th><th><%= t("planniq.agile.review_on") %></th><th><%= t("planniq.agile.goal_head") %></th><th><%= t("planniq.agile.goal_met") %></th><th class="planniq-sprints__num"><%= t("planniq.agile.done") %></th></tr></thead>
+        <tbody><% done.each do |row| %><tr>
+          <td class="planniq-sprints__name"><%= row[:sprint].name.sub("Sprint ", "S") %></td>
+          <td><%= l(row[:sprint].finish_date, format: "%a %-d %b") if row[:sprint].finish_date %></td>
+          <td class="planniq-sprints__goal"><%= row[:goal] || "–" %></td>
+          <td><% unless row[:goal_met].nil? %><span class="planniq-ready planniq-ready--<%= row[:goal_met] ? "yes" : "no" %>"><%= t(row[:goal_met] ? "planniq.agile.met" : "planniq.agile.not_met") %></span><% end %></td>
+          <td class="planniq-sprints__num"><%= planniq_points(row[:done]) %></td>
+        </tr><% end %></tbody>
+      </table>
+    </section>
+  <% elsif tab == "retros" %>
+    <section class="planniq-card planniq-card--table" data-test-selector="planniq-sprint-retros">
+      <div class="planniq-card__head planniq-sprints__all-head">
+        <h2 class="planniq-card__title"><%= t("planniq.agile.retro_actions") %> <span class="planniq-tabs__count"><%= retros.length %></span></h2>
+      </div>
+      <table class="planniq-subprojects planniq-sprints__table">
+        <thead><tr><th><%= t("planniq.agile.sprint") %></th><th><%= t("planniq.agile.retro_action") %></th></tr></thead>
+        <tbody><% retros.each do |row| %><tr><td class="planniq-sprints__name"><%= row[:sprint].name.sub("Sprint ", "S") %></td><td><%= row[:retro_action] %></td></tr><% end %></tbody>
+      </table>
+    </section>
+  <% else %>
 
   <% if strip.any? %>
     <section class="planniq-card" data-test-selector="planniq-sprint-strip">
       <div class="planniq-card__head">
         <h2 class="planniq-card__title"><%= t("planniq.agile.sprint_by_sprint") %></h2>
-        <span class="planniq-list__meta"><%= planniq_date_range(strip.first[:sprint].start_date, strip.last[:sprint].finish_date) %></span>
+        <span class="planniq-list__meta"><%= planniq_sprint_range(strip.first[:sprint].start_date, strip.last[:sprint].finish_date) %></span>
       </div>
       <ol class="planniq-sprints__strip">
-        <% strip.each do |row| %>
+        <% strip.each_with_index do |row, index| %>
           <li class="planniq-sprints__card<%= " planniq-sprints__card--now" if row[:sprint].active? %>">
-            <span class="planniq-sprints__card-name"><%= row[:sprint].name %></span>
-            <span class="planniq-list__meta"><%= planniq_date_range(row[:sprint].start_date, row[:sprint].finish_date) %></span>
+            <span class="planniq-sprints__card-name"><span><%= row[:sprint].name.sub("Sprint ", "S") %></span><span class="planniq-sprints__iteration">I<%= index + 1 %></span></span>
+            <span class="planniq-list__meta"><%= planniq_sprint_range(row[:sprint].start_date, row[:sprint].finish_date, month: "%b") %></span>
             <span class="planniq-sprints__card-goal"><%= row[:goal].presence || "–" %></span>
             <span class="planniq-sprints__card-load planniq-load--<%= agile.load_state(row[:planned], row[:capacity]) %>">
               <%= row[:capacity] ? t("planniq.agile.points_of_capacity", points: row[:planned], capacity: row[:capacity]) : planniq_points(row[:planned]) %></span>
@@ -44,7 +83,7 @@
       <section class="planniq-card" data-test-selector="planniq-current-sprint">
         <div class="planniq-card__head">
           <div><h2 class="planniq-card__title"><%= t("planniq.agile.sprint_now", name: c[:sprint].name) %></h2>
-            <span class="planniq-list__meta"><%= planniq_date_range(c[:sprint].start_date, c[:sprint].finish_date) %> · <%= t("planniq.agile.day_of", day:, of:) %></span></div>
+            <span class="planniq-list__meta"><%= planniq_sprint_range(c[:sprint].start_date, c[:sprint].finish_date) %> · <%= t("planniq.agile.day_of", day:, of:) %></span></div>
           <%= link_to t("planniq.agile.burndown_on_team"), project_path(@project) %>
         </div>
         <% if c[:goal].present? %><p class="planniq-sprints__goal"><%= t("planniq.agile.goal") %> <%= c[:goal] %></p><% end %>
@@ -83,8 +122,8 @@
         <% d[:rows].each do |row| %>
           <% state = row[:sprint].status %>
           <tr data-test-selector="planniq-sprint-row" class="<%= "planniq-sprints__row--now" if row[:sprint].active? %>">
-            <td class="planniq-sprints__name"><%= row[:sprint].name %></td>
-            <td class="planniq-sprints__dates"><%= planniq_date_range(row[:sprint].start_date, row[:sprint].finish_date) %></td>
+            <td class="planniq-sprints__name"><%= row[:sprint].name.sub("Sprint ", "S") %></td>
+            <td class="planniq-sprints__dates"><%= planniq_sprint_range(row[:sprint].start_date, row[:sprint].finish_date, month: "%b") %></td>
             <td class="planniq-sprints__goal"><%= row[:goal] || "–" %></td>
             <td class="planniq-sprints__num"><%= planniq_points(row[:planned]) %></td>
             <td class="planniq-sprints__num"><%= row[:sprint].in_planning? ? "–" : planniq_points(row[:done]) %></td>
@@ -112,4 +151,5 @@
       </tbody>
     </table>
   </section>
+  <% end %>
 </div>

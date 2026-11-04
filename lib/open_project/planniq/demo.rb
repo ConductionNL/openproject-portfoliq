@@ -83,6 +83,7 @@ module OpenProject
             seed_colours(report)
             archive_samples(report)
             seed_homes(report)
+            seed_fresh_dates(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -154,6 +155,29 @@ module OpenProject
             end
             log_hours(project, running, team["members"]) if running
             report << "sprints of #{project.name}: #{team['sprints'].length} with their items"
+          end
+        end
+
+        # OpSprints plans five sprints ahead: what a running demo misses is added, with the load the board shows.
+        PLANNED_SPRINTS = {
+          "Team Lyon" => [[23, "Phase 3 site list and folder sharing", 14], [24, "Link the mail archive from work items", 10], [25, "Hardening, PI objectives met", 6]],
+          "Team Core" => [[23, "WIP limits on boards", 20], [24, "Quick filters for boards", 18], [25, "Burndown chart in Backlogs", 12]]
+        }.freeze
+
+        def seed_planned_sprints(report, today: Date.today)
+          PLANNED_SPRINTS.each do |name, rows|
+            project = ::Project.find_by(name:) || next
+            rows.each do |number, goal, points|
+              next if ::Sprint.exists?(project:, name: "Sprint #{number}")
+
+              start, finish = sprint_dates(number, running: 21, today:)
+              sprint = ::Sprint.new(name: "Sprint #{number}", project:, start_date: start, finish_date: finish, status: "in_planning")
+              sprint.save!(validate: false)
+              ::SprintGoal.create!(sprint:, project:, text: goal)
+              ::Planniq::SprintNote.create!(sprint:, capacity: 24)
+              sprint_item(project, sprint, { "subject" => goal, "type" => "User story", "status" => "New", "points" => points })
+              report << "#{name}: #{sprint.name}"
+            end
           end
         end
 
@@ -483,6 +507,7 @@ module OpenProject
                                       "Solution train engineer", "Portfolio owner"]).each do |given|
             %i[view_project_activity view_calendar view_team_planner view_budgets].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
           end
+          seed_planned_sprints(report)
           ::Project.active.where.not(identifier: SAMPLE_PROJECTS).find_each do |p|
             wanted = p.enabled_module_names | %w[activity backlogs board_view budgets calendar_view costs gantt meetings team_planner_view time_tracking wiki]
             p.enabled_module_names = wanted unless (wanted - p.enabled_module_names).empty?
@@ -689,6 +714,20 @@ module OpenProject
           "Sven Möller" => ["External, Kieler Rechenzentrum", 120], "Marc Dubois" => ["External, customer", nil],
           "Hauke Jessen" => ["Delivery and projects", 95], "Jonas Weber" => ["Delivery and projects", 92], "Nina Vogt" => ["Platform", 80]
         }.freeze
+
+        # OpHome is drawn on 12 October; on a later day Olivia's open tasks would all be overdue. They move with the day.
+        BOARD_DAY = Date.new(2026, 10, 12)
+
+        def seed_fresh_dates(report, today: Date.today)
+          olivia = ::User.find_by(login: "olivia.brandt") || (return report)
+          shift = (today - BOARD_DAY).to_i
+          return report unless shift.positive?
+
+          moved = ::WorkPackage.where(assigned_to: olivia).joins(:status, :type).where(statuses: { is_closed: false }, types: { is_milestone: false })
+                               .where(due_date: ...today).to_a
+          moved.each { |wp| wp.update_columns(due_date: wp.due_date + shift, start_date: wp.start_date && (wp.start_date + shift)) }
+          report << "Olivia's open work: #{moved.length} moved to this week" if moved.any?
+        end
 
         def seed_homes(report)
           ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
