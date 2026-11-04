@@ -512,6 +512,7 @@ en:
         team: "In a Scrum team"
         leads: "Leads a project, train or team"
         over: "Over capacity"
+        external: "External"
     delivery:
       overview_title: "Delivery by train, team and project"
       overview_note: "Each row opens that project's own Delivery pages."
@@ -1636,14 +1637,17 @@ en:
       room: "%{points} points of room"
       over: "%{points} points over capacity"
       hours_this_sprint: "Hours this sprint"
-      members_note: "Who works in the team, with their roles"
+      members_note: "Multidisciplinary: people join from their home team"
+      people_homes: "%{count} people from %{homes} home teams"
+      from_home: " · from %{home}"
+      sprints_menu: "Sprints"
       points_per_sprint: "Points done per sprint"
       planned_bar: "planned"
       velocity_summary: "%{name} is planned at %{planned} points; the average is %{average}."
       impediments_note:
         one: "1 open"
         other: "%{count} open"
-      add_people: "Add people"
+      add_people: "Add people from any team"
       events:
         daily: "Daily scrum"
         review: "Sprint review"

@@ -7,8 +7,9 @@
 <div class="planniq-agile planniq-people-page" data-test-selector="planniq-people">
   <% description = capture do %><span><%= t("planniq.people.intro") %></span><% if d[:rates] %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.manager_view") %></span><% end %><% end %>
   <%= planniq_page_head(t("planniq.people.title"), crumbs: false, description:) do %>
-    <%= link_to t("planniq.people.export"), planniq_people_export_path(filter: @filter, q: @query.presence), class: "button", data: { test_selector: "planniq-people-export" } %>
-    <% if User.current.admin? %><%= link_to t("planniq.people.invite"), new_user_path, class: "button -primary" %><% end %>
+    <%= planniq_filter_button("planniq-people-filter", "[data-test-selector=planniq-people-list] tbody", { t("planniq.people.home") => d[:people].map { |p| p[:home] } }) %>
+    <%= planniq_icon_button(:export, t("planniq.people.export"), planniq_people_export_path(filter: @filter, q: @query.presence), class: "button", data: { test_selector: "planniq-people-export" }) %>
+    <% if User.current.admin? || User.current.allowed_globally?(:create_user) %><%= planniq_icon_button(:plus, t("planniq.people.invite"), new_user_path, class: "button -primary") %><% end %>
   <% end %>
   <div class="planniq-people__bar">
     <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
@@ -32,7 +33,7 @@
         <% if d[:rates] %><th class="planniq-people__num"><%= t("planniq.people.rate") %></th><th class="planniq-people__num"><%= t("planniq.people.cost", quarter: d[:quarter]) %></th><% end %></tr></thead>
       <tbody>
         <% d[:people].each do |p| %>
-          <tr data-test-selector="planniq-person">
+          <tr data-test-selector="planniq-person" <%= planniq_filter_attrs(t("planniq.people.home") => p[:home]) %>>
             <td class="planniq-people__id"><%= link_to p[:id], user_path(p[:user]) %></td>
             <td><span class="planniq-people__who"><%= avatar(p[:user], size: "default") if respond_to?(:avatar) %>
               <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></span></td>

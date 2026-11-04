@@ -7,11 +7,11 @@
 <% s = d[:sprint] %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-team" data-test-selector="planniq-team">
-  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived"), t("planniq.agile.people", count: d[:members].length)],
+  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived"), t("planniq.agile.people_homes", count: d[:members].length, homes: d[:members].filter_map { |m| m[:home] }.uniq.length)],
                         description: (format_text(@project.description) if @project.description.present?)) do %>
-    <%= link_to t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button" %>
+    <%= planniq_icon_button(:board, t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button") %>
     <% if User.current.allowed_in_project?(:add_work_packages, @project) %>
-      <%= link_to "+ #{t("planniq.agile.story")}", new_project_work_packages_path(@project, type: ::Type.find_by(name: "User story")&.id), class: "button -primary" %>
+      <%= planniq_icon_button(:plus, t("planniq.agile.story"), new_project_work_packages_path(@project, type: ::Type.find_by(name: "User story")&.id), class: "button -primary") %>
     <% end %>
   <% end %>
 
@@ -43,7 +43,7 @@
             <%= link_to t("planniq.agile.sprint_board"), project_backlogs_sprint_taskboard_path(@project, s[:sprint]) %>
           </div>
           <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
-          <%= render "planniq/backlogs/items", items: s[:items], ranked: false, manage: false %>
+          <%= render "planniq/teams/sprint_items", items: s[:items] %>
           <footer class="planniq-card__foot">
             <span><%= t("planniq.agile.sprint_summary", count: s[:items].length, done: s[:done], planned: s[:planned]) %></span>
             <% if s[:capacity] %>
@@ -113,12 +113,12 @@
           <% d[:members].each do |m| %>
             <li class="planniq-lead">
               <%= avatar(m[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
-              <span class="planniq-lead__text"><span class="planniq-lead__name"><%= m[:user].name %></span><span class="planniq-lead__role"><%= m[:roles].join(", ") %></span></span>
+              <span class="planniq-lead__text"><span class="planniq-lead__name"><%= m[:user].name %></span><span class="planniq-lead__role"><%= m[:roles].join(", ") %><%= t("planniq.agile.from_home", home: m[:home]) if m[:home] %></span></span>
               <span class="planniq-team__hours"><%= m[:hours] %> h</span>
             </li>
           <% end %>
         </ul>
-        <%= link_to "+ #{t("planniq.agile.add_people")}", project_members_path(@project), class: "button planniq-team__add" %>
+        <%= planniq_icon_button(:plus, t("planniq.agile.add_people"), project_members_path(@project), class: "button planniq-team__add") %>
       </section>
 
       <section class="planniq-card" data-test-selector="planniq-team-velocity">

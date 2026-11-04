@@ -20,7 +20,7 @@
           <td class="planniq-backlog__id"><%= link_to "##{row[:id]}", work_package_path(row[:id]) %></td>
           <td class="planniq-backlog__item"><%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-backlog__subject" %>
             <% if row[:parent] %><span class="planniq-list__meta"><%= t("planniq.agile.in_parent", parent: row[:parent]) %></span><% end %></td>
-          <td><%= planniq_person(row[:assignee]) %></td>
+          <td class="planniq-backlog__who"><% if row[:assignee] %><%= avatar(row[:assignee], size: "default", hide_name: true, hover_card: { active: false }) %><% end %></td>
           <% if labels %><td><% if row[:label].present? %><span class="planniq-label"><%= row[:label] %></span><% end %></td><% end %>
           <td><%= planniq_status_pill(row[:status]) %></td>
           <td><span class="planniq-ready planniq-ready--<%= row[:ready] ? "yes" : "no" %>"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %></span></td>

@@ -172,6 +172,7 @@ module OpenProject
                   end
           ::Member.where(project:, entity_id: nil).includes(:principal, :roles).to_a.select { |m| m.principal.is_a?(::User) }
                   .map { |m| { user: m.principal, roles: m.roles.map(&:name), hours: hours[m.principal.id].to_f.round } }
+                  .tap { |rows| homes = PeoplePage.homes(rows.map { |m| m[:user] }); rows.each { |m| m[:home] = homes[m[:user].id] } }
                   .sort_by { |m| [-m[:hours], m[:user].name.to_s] }
         end
 

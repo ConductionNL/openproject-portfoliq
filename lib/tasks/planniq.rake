@@ -84,6 +84,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_finances(report)
     OpenProject::Planniq::Demo.seed_organisations(report)
     OpenProject::Planniq::Demo.seed_registers(report)
+    OpenProject::Planniq::Demo.seed_homes(report)
     OpenProject::Planniq::Demo.seed_week(report)
     report.each { |line| puts line }
   end

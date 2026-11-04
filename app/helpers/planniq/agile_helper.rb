@@ -24,7 +24,26 @@ module Planniq
     def planniq_status_pill(name)
       return "–" if name.blank?
 
-      tag.span(name, class: "planniq-status planniq-status--#{name.to_s.parameterize}")
+      colour = planniq_status_colours[name.to_s]
+      tag.span(name, class: ["planniq-status", "planniq-status--#{name.to_s.parameterize}", ("planniq-status--dot" if colour)],
+                     style: planniq_colour_style("status", colour))
+    end
+
+    # An icon for a button on a page head, drawn as the boards draw it.
+    PLANNIQ_ICONS = {
+      plus: "M12 5v14M5 12h14", board: "M3 4h18v16H3zM9 4v16M15 4v16", filter: "M3 5h18l-7 8v6l-4 2v-8z",
+      export: "M12 3v12M7 10l5 5 5-5M4 19h16", calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
+      chart: "M3 3v18h18M7 15l4-4 3 3 6-7"
+    }.freeze
+
+    def planniq_icon(name)
+      tag.svg(tag.path(d: PLANNIQ_ICONS.fetch(name)), width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+                                                      "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
+    end
+
+    # A button with its icon before the words.
+    def planniq_icon_button(icon, words, url, **options)
+      link_to(safe_join([planniq_icon(icon), words]), url, **options)
     end
 
     def planniq_type_label(name)

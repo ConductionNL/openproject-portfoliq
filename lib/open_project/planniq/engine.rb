@@ -28,9 +28,13 @@ module OpenProject
         menu :project_menu, :planniq_roadmaps, { controller: "/planniq/roadmaps", action: :show }, param: :project_id,
              caption: :"planniq.roadmaps.title", after: :work_packages, icon: "op-view-timeline", skip_permissions_check: true,
              if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
+        # Agile keeps no logs: trains and Scrum teams look back in sprint reviews and retrospectives (OpNav).
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert", skip_permissions_check: true,
-             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
+             if: ->(project) {
+               project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) &&
+                 !%w[solution_train release_train scrum_team].include?(OpenProject::Planniq::Attributes.kind_of(project).to_s)
+             }
         # Standard roles and the work item types in Administration (change administration).
         menu :admin_menu, :planniq_admin_roles, { controller: "/planniq/admin", action: :roles },
              caption: :"planniq.admin.roles.title", after: :roles, icon: "people"
@@ -170,6 +174,19 @@ module OpenProject
           OpenProject::AccessControl.map do |map|
             map.permission :view_planniq_money, { "planniq/money": %i[show lean update_lean log submit_week decide_week] }, permissible_on: :project, public: true
           end
+        end
+      end
+
+      # OpNav has no second level under Backlogs and Boards, and Sprints beside Backlogs on a Scrum team. Run after core's
+      # items are mapped; the item keeps core's name, so its page still marks it current.
+      config.after_initialize do
+        Redmine::MenuManager.loose(:project_menu) do |menu|
+          menu.delete(:backlog)
+          menu.delete(:all_sprints)
+          menu.delete(:board_menu)
+          menu.push(:all_sprints, { controller: "/backlogs/sprints", action: :index }, param: :project_id, after: :backlogs,
+                                  caption: :"planniq.agile.sprints_menu", icon: "op-backlogs",
+                                  if: ->(project) { project.module_enabled?(:backlogs) && OpenProject::Planniq::Attributes.kind_of(project).to_s == "scrum_team" })
         end
       end
 

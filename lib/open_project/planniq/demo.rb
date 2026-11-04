@@ -82,6 +82,7 @@ module OpenProject
             seed_job_titles(report)
             seed_colours(report)
             archive_samples(report)
+            seed_homes(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -477,10 +478,15 @@ module OpenProject
           settings = Setting.plugin_openproject_thematiq if Setting.respond_to?(:plugin_openproject_thematiq)
           Setting.plugin_openproject_thematiq = settings.to_h.merge("organisation" => "Schleswig-Holstein") if settings.respond_to?(:to_h)
 
-          ::Role.givable.where(name: ["Member", "Project manager"]).each do |given|
-            %i[view_project_activity view_calendar].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
+          # OpNav's menu for everyone who leads or works in a project: Team planner, Budgets and Activity are in it.
+          ::Role.givable.where(name: ["Member", "Project manager", "Product owner", "Program manager", "Release train engineer",
+                                      "Solution train engineer", "Portfolio owner"]).each do |given|
+            %i[view_project_activity view_calendar view_team_planner view_budgets].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
           end
-          ::Project.where(identifier: CARD_PROJECTS).each { |p| p.enabled_module_names = p.enabled_module_names | ["calendar_view"] }
+          ::Project.active.where.not(identifier: SAMPLE_PROJECTS).find_each do |p|
+            wanted = p.enabled_module_names | %w[activity backlogs board_view budgets calendar_view costs gantt meetings team_planner_view time_tracking wiki]
+            p.enabled_module_names = wanted unless (wanted - p.enabled_module_names).empty?
+          end
           DESCRIPTIONS.each do |identifier, text|
             project = ::Project.find_by(identifier:)
             project.update_columns(description: text) if project && project.description.blank?
@@ -672,6 +678,32 @@ module OpenProject
             count += 1
           end
           report << "Job titles: #{count} people" if count.positive?
+        end
+
+        # OpPeople's home teams and cost rates. A home team is a group; a rate stays when an administrator set one.
+        HOMES = {
+          "Olivia Brandt" => ["Delivery and projects", 95], "Tom Achterberg" => ["Platform", 90], "Priya Raman" => ["Platform", 85],
+          "Lars Jensen" => ["Platform", 98], "Jana Köhler" => ["Field and data", 80], "Henrik Vogel" => ["Web and UX", 75],
+          "Bernd Krüger" => ["Delivery and projects", 92], "Petra Lange" => ["Delivery and projects", 88],
+          "Anke Petersen" => ["Management", 110], "Jens Hansen" => ["Management", 105], "Maren Clausen" => ["Management", 100],
+          "Sven Möller" => ["External, Kieler Rechenzentrum", 120], "Marc Dubois" => ["External, customer", nil],
+          "Hauke Jessen" => ["Delivery and projects", 95], "Jonas Weber" => ["Delivery and projects", 92], "Nina Vogt" => ["Platform", 80]
+        }.freeze
+
+        def seed_homes(report)
+          ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
+            home, rate = HOMES[user.name]
+            next unless home
+
+            group = ::Group.find_by(lastname: home) || ::Group.create!(lastname: home)
+            group.users << user unless group.users.include?(user)
+            next unless rate && defined?(::DefaultHourlyRate)
+
+            ::DefaultHourlyRate.create!(user:, rate:, valid_from: Date.new(2026, 1, 1)) unless ::DefaultHourlyRate.exists?(user_id: user.id)
+          end
+          # The test account of this instance is no one on the boards.
+          ::Member.where(principal: ::User.where(firstname: "Test", lastname: "User")).destroy_all
+          report << "Home teams: #{HOMES.values.map(&:first).uniq.length}"
         end
 
         # OpHome's welcome from the administrator, unless an administrator wrote one already.

@@ -50,7 +50,7 @@ module OpenProject
         end
 
         # { user_id => the name of their first group }.
-        def homes(users)
+        public def homes(users)
           ::Group.includes(:users).where(users: { id: users.map(&:id) }).order(:lastname).each_with_object({}) do |group, out|
             group.users.each { |u| out[u.id] ||= group.name }
           end

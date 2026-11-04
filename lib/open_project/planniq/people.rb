@@ -5,7 +5,7 @@ module OpenProject
     # People (change people-and-account, ADRs 0022, 0023; OpPeople): who matches a search, who leads, which filter a
     # person is in, and their allocation over the next two weeks. Plain Ruby, tested without Rails; PeoplePage loads.
     module People
-      FILTERS = %w[all team leads over].freeze
+      FILTERS = %w[all team leads over external].freeze
       LEADING = /lead|manager|owner|master|train engineer|architect|executive/i
 
       class << self
@@ -35,6 +35,7 @@ module OpenProject
           when "team" then !person[:team].nil?
           when "leads" then leads?(person[:roles])
           when "over" then person[:allocated].to_i > 100
+          when "external" then person[:home].to_s.start_with?("External")
           else true
           end
         end

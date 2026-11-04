@@ -8,10 +8,10 @@
 <div class="planniq-agile planniq-backlogs" data-test-selector="planniq-backlogs">
   <% intro = capture do %><%= t("planniq.agile.backlogs_intro") %> <%= link_to t("planniq.agile.classic_backlog_link"), project_backlogs_backlog_path(@project, classic: 1) %><% end %>
   <%= planniq_page_head(t("planniq.agile.backlogs"), crumbs: false, chips: ["#{@project.name} · #{t("planniq.agile.scrum_team")}"], description: intro) do %>
-    <%= link_to t("planniq.agile.burndown_on_sprints"), project_backlogs_sprints_path(@project), class: "button" %>
+    <%= planniq_icon_button(:chart, t("planniq.agile.burndown_on_sprints"), project_backlogs_sprints_path(@project), class: "button") %>
     <% if User.current.allowed_in_project?(:create_sprints, @project) %>
-      <%= link_to "+ #{t("planniq.agile.new_sprint")}", new_dialog_project_backlogs_sprints_path(@project), class: "button -primary",
-                  data: { controller: "async-dialog" } %>
+      <%= planniq_icon_button(:plus, t("planniq.agile.new_sprint"), new_dialog_project_backlogs_sprints_path(@project), class: "button -primary",
+                  data: { controller: "async-dialog" }) %>
     <% end %>
   <% end %>
 
