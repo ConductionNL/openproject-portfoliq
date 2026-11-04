@@ -86,6 +86,7 @@ module OpenProject
             seed_fresh_dates(report)
             seed_sprint_rows(report)
             seed_northwind_phases(report)
+            seed_meetings(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -846,6 +847,47 @@ module OpenProject
             ::Meeting.new(project:, author: olivia, title:, duration:, location: "Nextcloud Talk",
                           start_time: Time.zone.local(day.year, day.month, day.day, hour, minute)).save!(validate: false)
             report << "Home: #{title} on #{day}"
+          end
+        end
+
+        # OpAllMeetings' coming week, from today on: [days ahead, hour, minute, hours, title, project, where, people, agenda items].
+        VIDEO_CALL = "https://talk.example.org/northwind"
+        WEEK_MEETINGS = [
+          [1, 11, 0, 1.0, "Demo Malmo Energi", "Northwind rollout Lyon", VIDEO_CALL, 4, 4],
+          [2, 11, 0, 1.5, "Release 16.5 scope review", "OpenProject core", "Room 3.02", 8, 5],
+          [5, 14, 0, 1.0, "Rollout review Lyon, phase 2", "Northwind rollout Lyon", VIDEO_CALL, 6, 6],
+          [6, 9, 30, 1.0, "Field survey debrief", "Netzausbau Nord", "Site office Husum", 5, 3],
+          [7, 13, 0, 2.0, "Page templates workshop", "Digital Schleswig-Holstein", "Room 2.14", 6, 2],
+          [9, 9, 0, 8.0, "Project lead training, day 1", "Project lead training Kassel", "Kassel", 12, 3]
+        ].freeze
+        AGENDA = ["Where we stand", "What changed since last time", "Decisions we need", "Risks and blockers", "Next steps", "Any other business"].freeze
+
+        def seed_meetings(report, today: Date.today)
+          olivia = ::User.find_by(login: "olivia.brandt") || (return report)
+          WEEK_MEETINGS.each do |offset, hour, minute, duration, title, project_name, location, people, items|
+            project = ::Project.find_by(name: project_name) || next
+            day = today + offset
+            next if ::Meeting.where(title:, project:).where(start_time: today.beginning_of_day..).exists?
+
+            ::Meeting.new(project:, author: olivia, title:, duration:, location:,
+                          start_time: Time.zone.local(day.year, day.month, day.day, hour, minute)).save!(validate: false)
+            fill_meeting(::Meeting.where(title:, project:).order(:id).last, olivia, people, items)
+          end
+          ::Meeting.where(title: HOME_MEETINGS.map { |row| row[4] }).find_each { |meeting| fill_meeting(meeting, olivia, 4, 3) }
+          report << "Meetings: the coming week"
+        end
+
+        def fill_meeting(meeting, author, people, items)
+          if meeting.participants.empty?
+            ::User.where(id: ::Member.where(project: meeting.project).select(:user_id)).active.limit(people).each do |user|
+              ::MeetingParticipant.new(meeting:, user:, invited: true, attended: false).save!(validate: false)
+            end
+          end
+          return if meeting.agenda_items.exists?
+
+          section = meeting.sections.first || ::MeetingSection.new(meeting:, title: "Agenda", position: 1).tap { |s| s.save!(validate: false) }
+          AGENDA.first(items).each_with_index do |title, index|
+            ::MeetingAgendaItem.new(meeting:, meeting_section: section, title:, author:, position: index + 1, item_type: :simple).save!(validate: false)
           end
         end
 

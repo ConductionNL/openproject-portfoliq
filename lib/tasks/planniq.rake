@@ -89,6 +89,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_sprint_rows(report)
     OpenProject::Planniq::Demo.seed_northwind_phases(report)
     OpenProject::Planniq::Demo.seed_week(report)
+    OpenProject::Planniq::Demo.seed_meetings(report)
     report.each { |line| puts line }
   end
 

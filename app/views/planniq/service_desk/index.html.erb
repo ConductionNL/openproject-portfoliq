@@ -10,7 +10,7 @@
   <%= planniq_page_head(t("planniq.desk.title"), crumbs: false, chips: [sparkle], description: t("planniq.desk.intro")) do %>
     <%# The filters sit behind Filter, as on the board; open while one is set. %>
     <details class="planniq-desk__filter"<%= " open" if @filters.any? %>>
-      <summary class="button" data-test-selector="planniq-desk-filter"><%= t("planniq.desk.filter") %><% if @filters.any? %> <span class="planniq-tabs__count"><%= @filters.size %></span><% end %></summary>
+      <summary class="button" data-test-selector="planniq-desk-filter"><%= planniq_icon(:filter) %> <%= t("planniq.desk.filter") %><% if @filters.any? %> <span class="planniq-tabs__count"><%= @filters.size %></span><% end %></summary>
       <%= form_with url: planniq_service_desk_path, method: :get, class: "planniq-desk__filters", data: { test_selector: "planniq-desk-filters" } do %>
         <input type="hidden" name="queue" value="<%= @queue %>">
         <label><%= t("planniq.desk.kind") %>
@@ -26,7 +26,7 @@
       <% end %>
     </details>
     <%= link_to t("planniq.desk.portal.title"), planniq_portal_path, class: "button" %>
-    <%= link_to "+ #{t("planniq.desk.new_request")}", planniq_portal_path, class: "button -primary" %>
+    <%= planniq_icon_button(:plus, t("planniq.desk.new_request"), planniq_portal_path, class: "button -primary") %>
   <% end %>
   <% if defined?(Thematiq::Components::InsightsComponent) %>
     <%= render(Thematiq::Components::InsightsComponent.new) do %>
