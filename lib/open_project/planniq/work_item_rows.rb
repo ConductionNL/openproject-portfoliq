@@ -16,7 +16,7 @@ module OpenProject
                          :due, keyword_init: true)
       Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
 
-      VIEWS = %w[open mine due_this_week overdue].freeze
+      VIEWS = %w[open mine due_this_week overdue milestones bugs].freeze
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
 
@@ -29,6 +29,8 @@ module OpenProject
           when "mine" then entries.select { |e| e.assignee_id && e.assignee_id == user_id }
           when "due_this_week" then entries.select { |e| e.due && e.due >= today && e.due <= week_end }
           when "overdue" then entries.select { |e| e.due && e.due < today }
+          when "milestones" then entries.select { |e| e.type == "Milestone" }
+          when "bugs" then entries.select { |e| e.type == "Bug" }
           else entries
           end
         end

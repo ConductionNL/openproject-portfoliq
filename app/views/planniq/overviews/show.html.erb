@@ -10,7 +10,10 @@
                         chips: [o[:way]&.label,
                                 (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) %>
   <% lead = @project.description.presence || o[:explanation] %>
-  <% if lead.present? %>
+  <%# A project a Scrum team delivers (PM²-Agile, OpProjectOverview): the description in its card, no tiles and no logs above the work. %>
+  <% delivered = o[:way]&.key == :pm2agile %>
+  <% reg = o[:registers] %>
+  <% if lead.present? && !delivered %>
     <p class="planniq-overview__explanation"><%= strip_tags(lead.to_s).truncate(320) %></p>
   <% end %>
 
@@ -29,9 +32,14 @@
           </li>
         <% end %>
       </ol>
+      <% if delivered && reg["board"] %>
+        <p class="planniq-overview__steering"><span><%= t("planniq.agile.steering_committee") %></span>
+          <% reg["board"].each do |row| %><span><strong><%= row.name %></strong> <%= row.detail %></span><% end %></p>
+      <% end %>
     </section>
   <% end %>
 
+  <% unless delivered %>
   <div class="planniq-tiles planniq-overview__tiles" data-test-selector="planniq-overview-tiles">
     <% if program %>
       <% risky = o[:children].count { |c| %i[at_risk off_track].include?(c[:status_key]) } %>
@@ -55,6 +63,7 @@
       <%= link_to t("planniq.overview.tiles.open_logs"), planniq_logs_path(@project), class: "planniq-tile__link" %></div>
   </div>
 
+  <% end %>
   <% if o[:children].any? %>
     <section class="planniq-card planniq-overview__children" data-test-selector="planniq-subprojects">
       <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t(program ? "planniq.overview.projects_in" : "planniq.overview.subprojects") %> <span class="planniq-tabs__count"><%= o[:children].length %></span></h2>
@@ -75,8 +84,7 @@
     </section>
   <% end %>
 
-  <% reg = o[:registers] %>
-  <% if reg.any? || o[:log_rows].any? %>
+  <% if (reg.any? || o[:log_rows].any?) && !delivered %>
     <div class="planniq-overview__registers">
       <div class="planniq-overview__register-main">
         <% if reg["benefit"] %>
@@ -129,8 +137,9 @@
   <div class="planniq-overview__columns">
     <div class="planniq-overview__column">
       <section class="planniq-card" data-test-selector="planniq-description">
-        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t(@project.description.present? ? "planniq.overview.attributes" : "planniq.overview.project_description") %></h2>
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= delivered ? t("planniq.agile.project_description") : t(@project.description.present? ? "planniq.overview.attributes" : "planniq.overview.project_description") %></h2>
           <% if User.current.allowed_in_project?(:edit_project, @project) %><%= link_to t("planniq.overview.edit"), project_settings_general_path(@project) %><% end %></div>
+        <% if delivered && lead.present? %><p class="planniq-overview__about"><%= strip_tags(lead.to_s) %></p><% end %>
         <% if @project.description.blank? %><p class="planniq-card__empty"><%= t("planniq.overview.no_description") %></p><% end %>
         <dl class="planniq-overview__facts">
           <% if o[:status] %><dt><%= t("planniq.projects.columns.status") %></dt><dd><%= tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") %></dd><% end %>

@@ -4,11 +4,15 @@
 <% html_title t("planniq.money.finances") %>
 <div class="planniq-agile" data-test-selector="planniq-finances">
   <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.money.finances") %></h1>
-    <div class="planniq-agile__actions"><%= planniq_filter_button("planniq-finance-filter", "[data-test-selector=planniq-finance-lines]", { t("planniq.money.state") => d[:lines].map { |l| t("planniq.money.states.#{l[:state]}", default: "") }, t("planniq.timelines.portfolio") => d[:lines].map { |l| l[:group] } }) if @tab == "projects" %></div></header>
+    <div class="planniq-agile__actions"><input type="search" class="planniq-backlogs__search" placeholder="<%= t("planniq.money.search") %>" aria-label="<%= t("planniq.money.search") %>" data-thematiq-search="[data-test-selector=planniq-finance-line]">
+      <%= planniq_filter_button("planniq-finance-filter", "[data-test-selector=planniq-finance-lines]", { t("planniq.money.state") => d[:lines].map { |l| t("planniq.money.states.#{l[:state]}", default: "") }, t("planniq.timelines.portfolio") => d[:lines].map { |l| l[:group] } }) if @tab == "projects" %>
+      <%= planniq_icon_button(:export, t("planniq.people.export"), planniq_finances_path(year: d[:year], export: 1), class: "button") %>
+      <%= planniq_icon_button(:plus, t("planniq.money.new_report"), planniq_reports_path, class: "button -primary") %></div></header>
   <p class="planniq-overview__explanation"><%= t("planniq.money.finances_intro", rate: planniq_euro(OpenProject::Planniq::MoneyPages.rate)) %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.finances") %>">
     <%= link_to planniq_finances_path(year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "projects" ? "page" : nil) do %><%= t("planniq.money.tabs.projects") %> <span class="planniq-tabs__count"><%= d[:lines].length %></span><% end %>
     <%= link_to planniq_finances_path(tab: "lean", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "lean" ? "page" : nil) do %><%= t("planniq.money.tabs.lean") %> <span class="planniq-tabs__count"><%= d[:lean].length %></span><% end %>
+    <%= link_to t("planniq.money.tabs.reports"), planniq_reports_path, class: "planniq-tabs__tab" %>
   </nav>
   <div class="planniq-finance__bar">
     <% if @tab == "projects" %>
@@ -29,12 +33,13 @@
         <% dg = d[:lines].any? { |l| l[:dg] } %>
         <table class="planniq-finance__table">
           <thead><tr><th>ID</th><th><%= t("planniq.projects.columns.name") %></th><% if dg %><th><%= t("planniq.home.dg") %></th><% end %>
+            <th><%= t("planniq.money.funding") %></th>
             <th class="planniq-finance__n"><%= t("planniq.money.budget") %></th><th class="planniq-finance__n"><%= t("planniq.money.spent") %></th><th class="planniq-finance__n"><%= t("planniq.money.forecast") %></th>
             <th><%= t("planniq.money.spent_and_forecast") %></th><th class="planniq-finance__n"><%= t("planniq.money.left") %></th><th><%= t("planniq.money.state") %></th><th></th></tr></thead>
           <tbody>
             <% group = nil %>
             <% d[:lines].each do |l| %>
-              <% if l[:group] != group %><% group = l[:group] %><tr class="planniq-finance__group"><th colspan="<%= dg ? 10 : 9 %>"><%= group %></th></tr><% end %>
+              <% if l[:group] != group %><% group = l[:group] %><tr class="planniq-finance__group"><th colspan="<%= dg ? 11 : 10 %>"><%= group %></th></tr><% end %>
               <% figures = [("SPI #{planniq_ratio(l[:value][:spi])}" if l[:value][:spi]), ("CPI #{planniq_ratio(l[:value][:cpi])}" if l[:value][:cpi])].compact.join(", ") %>
               <tr data-test-selector="planniq-finance-line" <%= planniq_filter_attrs(t("planniq.money.state") => t("planniq.money.states.#{l[:state]}", default: ""), t("planniq.timelines.portfolio") => l[:group]) %>>
                 <td class="planniq-finance__id">#<%= l[:id] %></td>
@@ -44,11 +49,13 @@
                     <span class="planniq-list__meta"><%= [[l[:label], l[:way]].compact_blank.join(", "), figures.presence].compact.join(" · ") %></span></span>
                 </span></td>
                 <% if dg %><td><%= l[:dg] || "–" %></td><% end %>
-                <td class="planniq-finance__n"><%= planniq_euro(l[:budget]) %></td><td class="planniq-finance__n"><%= planniq_euro(l[:spent]) %></td>
-                <td class="planniq-finance__n"><%= planniq_euro(l[:forecast]) %></td>
-                <td><%= planniq_budget_bar(l[:spent], l[:budget], l[:forecast]) %></td>
-                <td class="planniq-finance__n planniq-finance__left<%= " planniq-finance__left--over" if l[:left].negative? %>"><%= planniq_euro(l[:left]) %></td>
-                <td><%= planniq_money_state(l[:state]) %></td>
+                <% cost = l[:funding] == :cost %>
+                <td><span class="planniq-finance__funding planniq-finance__funding--<%= l[:funding] %>"><%= t("planniq.money.fundings.#{l[:funding]}") %></span></td>
+                <td class="planniq-finance__n"><%= cost ? "–" : planniq_euro(l[:budget]) %></td><td class="planniq-finance__n"><%= planniq_euro(l[:spent]) %></td>
+                <td class="planniq-finance__n"><%= cost ? "–" : planniq_euro(l[:forecast]) %></td>
+                <td><% if cost %><span class="planniq-list__meta"><%= t("planniq.money.from_share", name: l[:parent_name]) %></span><% else %><%= planniq_budget_bar(l[:spent], l[:budget], l[:forecast]) %><% end %></td>
+                <td class="planniq-finance__n planniq-finance__left<%= " planniq-finance__left--over" if l[:left].negative? && !cost %>"><%= cost ? "–" : planniq_euro(l[:left]) %></td>
+                <td><%= cost ? tag.span(t("planniq.money.fundings.cost_short"), class: "planniq-finance__funding planniq-finance__funding--cost") : planniq_money_state(l[:state]) %></td>
                 <td class="planniq-finance__n"><%= link_to t("planniq.money.budget"), planniq_money_path(l[:identifier], tab: "budget") %></td></tr>
             <% end %>
           </tbody>

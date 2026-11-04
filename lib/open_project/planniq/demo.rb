@@ -85,6 +85,7 @@ module OpenProject
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
+            seed_northwind_phases(report)
             seed_olivia(report)
             seed_notifications(report)
             seed_history(report)
@@ -742,6 +743,19 @@ module OpenProject
                                .where(due_date: ...today).to_a
           moved.each { |wp| wp.update_columns(due_date: wp.due_date + shift, start_date: wp.start_date && (wp.start_date + shift)) }
           report << "Olivia's open work: #{moved.length} moved to this week" if moved.any?
+        end
+
+        # OpProjectOverview: Northwind is executing, with closing next. Its phases are OpenProject's, so they follow the day.
+        NORTHWIND_PHASES = { 0 => ["2026-06-01", "2026-08-14"], 1 => ["2026-08-15", "2026-09-02"], 2 => ["2026-09-03", "2026-11-08"], 3 => ["2026-11-09", "2026-11-30"] }.freeze
+
+        def seed_northwind_phases(report)
+          project = ::Project.find_by(identifier: "northwind-rollout-lyon") || (return report)
+          phases = ::Project::Phase.where(project:, active: true).includes(:definition).sort_by { |p| LifeCycle.order_key(p) }
+          phases.each_with_index do |phase, index|
+            first, last = NORTHWIND_PHASES[index]
+            phase.update_columns(start_date: Date.parse(first), finish_date: Date.parse(last)) if first
+          end
+          report << "Northwind: executing"
         end
 
         # OpBacklogs: what is in a running sprint is ready, what needs clarification is not, and rows carry a label.

@@ -45,10 +45,19 @@ module OpenProject
             forecast = Money.forecast(n[:spent], n[:remaining], rate)
             finish = row[:finish_sort].present? ? Date.parse(row[:finish_sort].to_s) : nil
             row.merge(n).merge(forecast:, left: n[:budget] - forecast, state: Money.state(forecast, n[:budget]), dg: dgs[row[:id]],
+                               funding: funding(row[:kind], n[:budget]), parent_name: visible[row[:id]].parent&.name,
                                value: Money.earned_value(budget: n[:budget], start: starts[row[:id]], finish:, progress: row[:progress], spent: n[:spent]))
           end
           lean = ::Planniq::LeanBudget.where(year:).includes(:project, :guardrails).to_a.select { |lb| lb.project.visible?(user) && allowed?(user, lb.project) }
           { lines:, lean:, year:, totals: { budget: lines.sum { |l| l[:budget] }, spent: lines.sum { |l| l[:spent] }, forecast: lines.sum { |l| l[:forecast] } } }
+        end
+
+        # Where a line's money comes from (OpFinances): trains share the lean budget, Scrum teams only show what they cost.
+        def funding(kind, budget)
+          return :cost if %i[scrum_team kanban_team].include?(kind&.to_sym) && !budget.positive?
+          return :share if %i[release_train solution_train].include?(kind&.to_sym)
+
+          :fixed
         end
 
         # A project's hours and budget.

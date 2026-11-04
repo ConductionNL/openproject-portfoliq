@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "csv"
+
 module Planniq
   # Money and time (change money-and-time): Finances across projects, a project's hours and budget, and a portfolio's
   # lean budget. Costs only for who may see budgets; the lean budget is set by the portfolio's lead or an admin.
@@ -17,6 +19,8 @@ module Planniq
     def finances
       @tab = %w[projects lean].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
       @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
+      return send_data(finances_csv(@finances[:lines]), filename: "finances-#{year}.csv", type: "text/csv") if params[:export].present?
+
       render "planniq/money/finances", layout: "base"
     end
 
@@ -28,6 +32,13 @@ module Planniq
       @money = OpenProject::Planniq::MoneyPages.project(@project, User.current)
       @week = OpenProject::Planniq::MoneyPages.week(@project, User.current, day: week_of(params[:week]))
       render "planniq/money/show", layout: "base"
+    end
+
+    def finances_csv(lines)
+      CSV.generate do |csv|
+        csv << %w[ID Name Budget Spent Forecast Left State]
+        lines.each { |l| csv << [l[:id], l[:name], l[:budget], l[:spent], l[:forecast], l[:left], l[:state]] }
+      end
     end
 
     # Hand in the week: its lead approves it or sends it back.

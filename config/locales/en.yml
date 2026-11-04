@@ -253,6 +253,13 @@ en:
       approve: "Approve"
       decline: "Decline"
       ask_changes: "Ask for changes"
+      workflows: "Approval workflows"
+      decision: "Decision"
+      who_decides: "Who decides"
+      decide_by: "Decide by"
+      decide_on: "decide by %{date}"
+      your_turn: "Your turn"
+      open_decision: "Open to decide"
       reject: "Reject"
       waits_for: "Waits for %{name}."
       not_your_turn: "It is not your turn to decide this."
@@ -973,6 +980,7 @@ en:
       watched: "Pages you watch"
       none_watched: "You watch no wiki pages yet."
     resources:
+      working_days: "%{range} %{year}, working days, the week's hours spread evenly"
       title: "Resource management"
       tabs:
         people: "People"
@@ -1031,6 +1039,15 @@ en:
       finances: "Finances"
       hours_intro: "Log your own time and compare the team's logged hours with the plan."
       submit_week: "Submit week"
+      search: "Search budgets and reports"
+      new_report: "New report"
+      funding: "Funding"
+      from_share: "From the share of %{name}"
+      fundings:
+        fixed: "Fixed budget"
+        share: "Share of lean"
+        cost: "Cost only"
+        cost_short: "Cost"
       the_lead: "the project lead"
       week: "Week of"
       approve: "Approve"
@@ -1055,6 +1072,7 @@ en:
       year: "Year"
       tabs:
         my_time: "My time"
+        reports: "Reports"
         approvals: "Approvals"
         team: "Team"
         projects: "Budgets"
@@ -1647,6 +1665,8 @@ en:
       people_homes: "%{count} people from %{homes} home teams"
       from_home: " · from %{home}"
       sprints_menu: "Sprints"
+      project_description: "Project description"
+      steering_committee: "Steering committee"
       calendar: "Calendar"
       range: "%{from} to %{to}"
       sprint_tabs:
@@ -1686,6 +1706,8 @@ en:
         mine: "Assigned to me"
         due_this_week: "Due this week"
         overdue: "Overdue"
+        milestones: "Milestones"
+        bugs: "Bugs"
       insights:
         overdue_advice: "Past their due date and still open."
       columns:

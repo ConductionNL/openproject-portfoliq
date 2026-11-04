@@ -39,3 +39,9 @@
     - ["Bernd Krüger", "Program manager"]
     - ["Jens Hansen", "Business change manager"]
     - ["Maren Clausen", "Program assurance"]
+"Northwind rollout Lyon":
+  board:
+    - ["Marc Dubois", "project owner, Ville de Lyon"]
+    - ["Claire Martin", "business manager"]
+    - ["Northwind Projects", "solution provider"]
+    - ["Olivia Brandt", "project manager"]

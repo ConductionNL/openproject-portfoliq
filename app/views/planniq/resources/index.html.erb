@@ -40,20 +40,35 @@
       <% ring.call(100 - [share, 100].min, "#{100 - [share, 100].min}%", t("planniq.resources.room"), "#{room.round} h", "green") %>
       <% ring.call(d[:unstaffed].empty? ? 0 : 100, d[:unstaffed].length, t("planniq.resources.unstaffed"), t("planniq.resources.roles_as_well", count: d[:roles].length), "amber") %>
     </div>
+    <% start = [[params[:from].to_i, 0].max, [d[:weeks].length - 2, 0].max].min %>
+    <% shown = d[:weeks][start, 2].to_a %>
+    <div class="planniq-capacity__paging">
+      <%= link_to "‹", planniq_resources_path(from: start - 1), class: "button", "aria-label": t("planniq.meetings.previous"), "aria-disabled": start.zero? %>
+      <%= link_to "›", planniq_resources_path(from: start + 1), class: "button", "aria-label": t("planniq.meetings.next") %>
+      <span><%= t("planniq.resources.working_days", range: planniq_sprint_range(shown.first, shown.last && (shown.last + 4)), year: shown.first&.year) %></span>
+    </div>
     <section class="planniq-capacity-grid" data-test-selector="planniq-capacity">
-      <table class="planniq-capacity">
+      <table class="planniq-capacity planniq-capacity--days">
         <thead><tr><th><%= t("planniq.resources.person") %></th>
-          <% d[:weeks].each do |w| %><th class="planniq-capacity__week"><span><%= t("planniq.resources.week") %></span><strong><%= l(w, format: "%-d %b") %></strong></th><% end %></tr></thead>
+          <% shown.each_with_index do |monday, week| %>
+            <% 5.times do |n| %><% day = monday + n %><th class="planniq-capacity__day<%= " planniq-capacity__day--first" if n.zero? && week.positive? %>"><span><%= l(day, format: "%a").upcase %></span><strong class="<%= "planniq-capacity__today" if day == Date.today %>"><%= day.day %></strong></th><% end %>
+          <% end %></tr></thead>
         <tbody>
           <% d[:people].each do |p| %>
-            <% load = p[:weeks].first %>
+            <% load = p[:weeks][start] %>
+            <% two = p[:weeks][start, 2].to_a %>
+            <% hours = two.sum { |w| w[:allocated] } %>
+            <% cap = two.sum { |w| w[:capacity] } %>
             <tr data-test-selector="planniq-capacity-row" data-person="<%= p[:user].name %>">
-              <td class="planniq-capacity__person" title="<%= p[:projects].map { |x| "#{x[:project].name} #{x[:hours].round} h" }.join(" · ") %>"><%= planniq_person(p[:user]) %>
-                <% if load %><span class="planniq-capacity__sum"><span class="planniq-capacity__bar"><span style="width: <%= load[:capacity].positive? ? [load[:allocated] / load[:capacity] * 100, 100].min.round : 100 %>%"></span></span><span class="planniq-list__meta"><%= load[:allocated].round %> / <%= load[:capacity].round %> h</span></span><% end %></td>
-              <% p[:weeks].each do |w| %>
+              <td class="planniq-capacity__person" title="<%= p[:projects].map { |x| "#{x[:project].name} #{x[:hours].round} h" }.join(" · ") %>"><%= avatar(p[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
+                <span class="planniq-capacity__who"><span><%= p[:user].name %></span>
+                  <% if load %><span class="planniq-capacity__sum"><span class="planniq-capacity__bar"><span style="width: <%= cap.positive? ? [hours / cap * 100, 100].min.round : 100 %>%"></span></span><span class="planniq-list__meta"><%= hours.round %> / <%= cap.round %> h</span></span><% end %></span></td>
+              <% two.each_with_index do |w, week| %>
                 <% fill = w[:capacity].positive? ? w[:allocated] / w[:capacity] : 1 %>
-                <td class="planniq-capacity__cell <%= "planniq-capacity__cell--over" if w[:over] %>" title="<%= t("planniq.resources.of", allocated: w[:allocated].round(1), capacity: w[:capacity].round(1)) %>">
-                  <span class="planniq-capacity__load planniq-capacity__load--<%= fill >= 0.9 ? "full" : (fill >= 0.5 ? "half" : "low") %>"><%= w[:allocated].round %> h</span></td>
+                <% 5.times do |n| %>
+                  <td class="planniq-capacity__cell <%= "planniq-capacity__cell--over" if w[:over] %> <%= "planniq-capacity__cell--first" if n.zero? && week.positive? %>" title="<%= t("planniq.resources.of", allocated: w[:allocated].round(1), capacity: w[:capacity].round(1)) %>">
+                    <span class="planniq-capacity__load planniq-capacity__load--<%= fill >= 0.9 ? "full" : (fill >= 0.5 ? "half" : "low") %>"><%= (w[:allocated] / 5.0).round %> h</span></td>
+                <% end %>
               <% end %>
             </tr>
           <% end %>

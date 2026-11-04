@@ -4,7 +4,11 @@
 <% html_title t("planniq.decisions.title") %>
 <div class="planniq-agile" data-test-selector="planniq-decisions">
   <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.decisions.title") %></h1>
-    <div class="planniq-agile__actions"><%= link_to t("planniq.intake.title"), planniq_intake_path, class: "button" %></div></header>
+    <div class="planniq-agile__actions">
+      <% all = d[:mine] + d[:others] + d[:log] %>
+      <%= planniq_filter_button("planniq-decision-filter", "[data-test-selector=planniq-decision-list]", { t("planniq.work_items.columns.project") => all.map { |r| r[:wp].project&.name } }) unless @tab == "requests" %>
+      <%= link_to t("planniq.intake.title"), planniq_intake_path, class: "button" %>
+      <% if User.current.admin? %><%= link_to t("planniq.decisions.workflows"), planniq_workflows_path, class: "button" %><% end %></div></header>
   <p class="planniq-overview__explanation"><%= t("planniq.decisions.intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.decisions.title") %>" data-test-selector="planniq-decision-tabs">
     <% { "mine" => d[:mine].length, "others" => d[:others].length, "log" => d[:log].length, "requests" => d[:requests].length }.each do |tab, count| %>
@@ -12,7 +16,7 @@
       <%= link_to planniq_decisions_path(tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %><%= t("planniq.decisions.tabs.#{tab}") %> <span class="planniq-tabs__count"><%= count %></span><% end %>
     <% end %>
   </nav>
-  <section class="planniq-card" data-test-selector="planniq-decision-list">
+  <section data-test-selector="planniq-decision-list">
     <% if @tab == "requests" %>
       <% if d[:requests].empty? %><p class="planniq-card__empty"><%= t("planniq.decisions.no_requests") %></p><% end %>
       <ul class="planniq-list">
@@ -27,16 +31,42 @@
     <% else %>
       <% rows = d[@tab.to_sym] %>
       <% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.decisions.empty.#{@tab}") %></p><% end %>
-      <table class="planniq-subprojects">
-        <tbody>
-          <% rows.each do |r| %>
-            <tr data-test-selector="planniq-decision-row"><td><%= planniq_type_label(r[:wp].type&.name) %> <%= link_to r[:wp].subject, planniq_decision_path(r[:wp]) %>
-              <br><span class="planniq-list__meta"><%= r[:wp].project&.name %> · <%= t("planniq.decisions.asked_by", name: r[:wp].author&.name) %></span></td>
-              <td><%= safe_join(r[:steps].map { |s| tag.span(s.user.name, class: "planniq-chip planniq-chip--#{s.state}") }, " → ") %></td>
-              <td><span class="planniq-chip planniq-chip--<%= r[:state] %>"><%= t("planniq.decisions.states.#{r[:state]}") %></span></td></tr>
-          <% end %>
-        </tbody>
-      </table>
+      <% open_row = rows.find { |r| r[:wp].id.to_s == params[:open].to_s } || rows.first %>
+      <div class="planniq-decisions">
+        <table class="planniq-subprojects planniq-decisions__table">
+          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.decisions.decision") %></th><th><%= t("planniq.work_items.columns.project") %></th>
+            <th><%= t("planniq.decisions.who_decides") %></th><th><%= t("planniq.decisions.decide_by") %></th><th><%= t("planniq.projects.columns.status") %></th></tr></thead>
+          <tbody>
+            <% rows.each do |r| %>
+              <% who = r[:steps].find { |s| s.state == "pending" } || r[:steps].last %>
+              <tr data-test-selector="planniq-decision-row" class="<%= "planniq-decisions__row--open" if r == open_row %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => r[:wp].project&.name) %>>
+                <td><%= link_to "##{r[:wp].id}", planniq_decisions_path(tab: @tab, open: r[:wp].id) %></td>
+                <td><span class="planniq-decisions__type"><%= r[:wp].type&.name %></span><%= link_to r[:wp].subject, planniq_decisions_path(tab: @tab, open: r[:wp].id), class: "planniq-decisions__subject" %></td>
+                <td><%= r[:wp].project&.name %></td><td><%= who&.user&.name %></td>
+                <td><%= r[:wp].due_date ? l(r[:wp].due_date, format: "%a %-d %b") : "–" %></td>
+                <td><span class="planniq-chip planniq-chip--<%= r[:state] %>"><%= t("planniq.decisions.states.#{r[:state]}") %></span></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <% if open_row %>
+          <% wp = open_row[:wp] %>
+          <aside class="planniq-decisions__panel" data-test-selector="planniq-decision-panel">
+            <span class="planniq-decisions__type"><%= wp.type&.name %> · #<%= wp.id %></span>
+            <h2 class="planniq-decisions__title"><%= wp.subject %></h2>
+            <p class="planniq-list__meta"><%= [wp.project&.name, t("planniq.decisions.asked_by", name: wp.author&.name), (t("planniq.decisions.decide_on", date: l(wp.due_date, format: "%a %-d %b")) if wp.due_date)].compact.join(" · ") %></p>
+            <% if wp.description.present? %><div class="planniq-decisions__text"><%= format_text(wp.description) %></div><% end %>
+            <h3 class="planniq-decisions__label"><%= t("planniq.decisions.chain") %></h3>
+            <ul class="planniq-decisions__steps">
+              <% open_row[:steps].each do |step| %>
+                <li><span class="planniq-decisions__dot planniq-decisions__dot--<%= step.state %>"></span><span><%= step.user.name %></span>
+                  <span class="planniq-list__meta"><%= step.user == User.current && step.state == "pending" ? t("planniq.decisions.your_turn") : step.state.to_s.humanize %></span></li>
+              <% end %>
+            </ul>
+            <%= link_to t("planniq.decisions.open_decision"), planniq_decision_path(wp), class: "button -primary" %>
+          </aside>
+        <% end %>
+      </div>
     <% end %>
   </section>
 </div>
