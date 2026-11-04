@@ -61,7 +61,18 @@
       </div>
     </details>
     <span class="planniq-reports__spacer"></span>
+    <% if d %>
+      <details class="planniq-menu"><summary class="button"><%= t("planniq.reports.save_as") %></summary>
+        <div class="planniq-menu__list planniq-add__panel">
+          <%= form_with url: planniq_dashboard_save_as_path(d), method: :post, class: "planniq-goal__form" do %>
+            <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="120" class="form--text-field" value="<%= t("planniq.reports.copy_of", name: d.name) %>"></label>
+            <%= submit_tag t("planniq.reports.save_as"), class: "button -primary -small", name: nil %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
     <% if editable %>
+      <%= button_to t(d.shared ? "planniq.reports.unshare" : "planniq.reports.share_button"), planniq_dashboard_share_path(d), method: :post, class: "button", form_class: "planniq-inline" %>
       <details class="planniq-menu"><summary class="button"><%= t("planniq.home.add_widget") %></summary>
         <div class="planniq-menu__list planniq-add__panel">
           <%= form_with url: planniq_dashboard_widgets_path(d), method: :post do %>

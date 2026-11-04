@@ -5,6 +5,10 @@ budgets:
   - { project: "Northwind rollout Lyon", budget: 180000, spent: 112000, remaining: 300 }
   - { project: "Netzausbau Nord", budget: 450000, spent: 210000, remaining: 2400 }
   - { project: "Data centre move Kiel", budget: 900000, spent: 610000, remaining: 3000 }
+  - { project: "Server migration Kiel", budget: 900000, spent: 274000, remaining: 3900 }
+  - { project: "Network migration", budget: 220000, spent: 97000, remaining: 950 }
+  - { project: "Scanning and indexing", budget: 150000, spent: 61000, remaining: 700 }
+  - { project: "Archive system tender", budget: 110000, spent: 27500, remaining: 800 }
   - { project: "Data centre Luxembourg move", budget: 400000, spent: 380000, remaining: 600 }
   - { project: "Records archive migration", budget: 260000, spent: 150000, remaining: 1100 }
   - { project: "Customs data model 2027", budget: 300000, spent: 140000, remaining: 1500 }

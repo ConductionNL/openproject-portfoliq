@@ -472,6 +472,9 @@ module OpenProject
           # The twin writes dates as 2 Nov 2026 and times on the 24-hour clock.
           Setting.date_format = "%-d %b %Y"
           Setting.time_format = "%H:%M"
+          # The name in the top bar, as the twin shows it.
+          settings = Setting.plugin_openproject_thematiq if Setting.respond_to?(:plugin_openproject_thematiq)
+          Setting.plugin_openproject_thematiq = settings.to_h.merge("organisation" => "Schleswig-Holstein") if settings.respond_to?(:to_h)
 
           ::Role.givable.where(name: ["Member", "Project manager"]).each do |given|
             %i[view_project_activity view_calendar].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
