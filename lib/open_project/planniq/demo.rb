@@ -97,6 +97,7 @@ module OpenProject
             seed_sprint_rows(report)
             seed_northwind_phases(report)
             seed_netzausbau_phases(report)
+            seed_agifall(report)
             seed_meetings(report)
             seed_more_trains(report)
             seed_olivia(report)
@@ -651,9 +652,12 @@ module OpenProject
         def seed_history(report, today: Date.today)
           ids = ::Status.pluck(:name, :id).to_h
           made = 0
+          # The sprints of a stage have their own closing days; the stage burndown reads those.
+          staged = ::Sprint.where(project_id: ::Planniq::Stage.select(:project_id)).ids
           ::WorkPackage.joins(:project).where(projects: { identifier: HISTORY_PROJECTS }).includes(:status).find_each do |wp|
             journals = ::Journal.where(journable_type: "WorkPackage", journable_id: wp.id).to_a
             next unless journals.one?
+            next if staged.include?(wp.sprint_id)
 
             steps = history_steps(wp.status)
             dates = history_dates(wp.id, steps.length, today)
@@ -803,6 +807,53 @@ module OpenProject
             phase.update_columns(start_date: Date.parse(first), finish_date: Date.parse(last)) if first
           end
           report << "Northwind: executing"
+        end
+
+        # OpProjectAgifall: [name, delivers, first day, last day (from the Monday of this week), closed, days, percent, budget,
+        # actual, forecast]. The running sprint starts on that Monday, as on the board.
+        AGIFALL_STAGES = [
+          ["Stage 1, survey", "Field survey of districts 1 to 4, cable data collected", -56, -17, true, 5, 10, 48_000, 46_300, 46_300],
+          ["Stage 2, analysis and report", "Grid model, rebuild list and the phase 1 report", -14, 18, false, 7, 10, 64_000, 41_200, 66_000],
+          ["Phase 2, design and tender", "Design of the rebuild and the tender, after the board reads the report", nil, nil, false, 0, 0, nil, nil, nil]
+        ].freeze
+        # [name, first day, last day, status, goal, done points, open points]; a point list is [subject, points, assignee, status].
+        AGIFALL_SPRINTS = [
+          ["S1", -56, -45, "completed", "Survey of districts 1 and 2", [["Field survey district 1", 10], ["Field survey district 2", 8]], []],
+          ["S2", -42, -31, "completed", "Survey of districts 3 and 4", [["Field survey district 3", 10], ["Field survey district 4", 8]], []],
+          ["S3", -14, -3, "completed", "Cable data of districts 1 and 2 in the grid model",
+           [["Cable data district 1", 10], ["Cable data district 2", 8]], [["Corrections to the cable data", 2, "Sven Möller", "In development"]]],
+          ["S4", 0, 11, "active", "Rebuild list for districts 3 and 4", [["Map export for the report", 4]],
+           [["Rebuild list for district 3", 8, "Jana Köhler", "In development"], ["Rebuild list for district 4", 8, "Sven Möller", "New"]]],
+          ["S5", 14, 18, "in_planning", "Phase 1 report written and reviewed", [], [["Phase 1 report, chapter costs", 8, "Jana Köhler", "New"]]]
+        ].freeze
+        AGIFALL_BOARD = [["Jens Hansen", "Executive, chairs the project board"], ["Jana Köhler", "Project manager"],
+                         ["Sven Möller", "Product owner, orders the stage backlog"], ["Nina Vogt", "Team coach, runs the sprints"]].freeze
+
+        def seed_agifall(report, today: Date.today)
+          project = ::Project.find_by(identifier: "netzausbau-nord") || (return report)
+          return report if ::Planniq::Stage.of(project).exists?
+
+          monday = today - (today.cwday - 1)
+          project.enabled_module_names = project.enabled_module_names | %w[backlogs board_view work_package_tracking]
+          AGIFALL_STAGES.each_with_index do |(name, delivers, first, last, closed, days, percent, budget, actual, forecast), position|
+            ::Planniq::Stage.create!(project:, position:, name:, delivers:, starts_on: first && (monday + first), ends_on: last && (monday + last),
+                                     closed_on: closed ? monday + last : nil, tolerance_days: days, tolerance_percent: percent,
+                                     budget:, actual_cost: actual, forecast_cost: forecast)
+          end
+          AGIFALL_SPRINTS.each do |name, first, last, status, goal, done, open|
+            sprint = ::Sprint.new(name:, project:, start_date: monday + first, finish_date: monday + last, status:)
+            sprint.save!(validate: false)
+            ::SprintGoal.create!(sprint:, project:, text: goal)
+            done.each do |subject, points|
+              sprint_item(project, sprint, { "subject" => subject, "points" => points, "status" => "Closed", "assignee" => "Sven Möller" },
+                          closed_on: [monday + last - 1, today - 1].min)
+            end
+            open.each { |subject, points, assignee, state| sprint_item(project, sprint, { "subject" => subject, "points" => points, "assignee" => assignee, "status" => state }) }
+          end
+          unless ::Planniq::RegisterItem.exists?(project:, kind: "board")
+            AGIFALL_BOARD.each_with_index { |(name, detail), position| ::Planniq::RegisterItem.create!(project:, kind: "board", name:, detail:, position:) }
+          end
+          report << "Netzausbau: stages and sprints"
         end
 
         NETZAUSBAU_PHASES = [%w[2026-08-31 2026-09-11], %w[2026-09-14 2026-09-25], %w[2026-09-28 2026-11-06], %w[2026-11-09 2026-11-27], %w[2026-11-30 2026-12-18]].freeze

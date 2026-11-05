@@ -162,7 +162,7 @@ module OpenProject
         end
 
         # { work_package_id => date } of the first journal in which each was in a closed status.
-        def closed_dates(ids)
+        public def closed_dates(ids)
           return {} if ids.empty?
 
           closed = ::Status.where(is_closed: true).ids

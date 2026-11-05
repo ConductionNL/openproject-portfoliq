@@ -88,6 +88,8 @@ module OpenProject
       # callbacks and an included validation on OpenProject's own classes; no core file is changed (ADR 0018).
       config.to_prepare do
         require "open_project/planniq/moment_dates"
+        require "open_project/planniq/agifall"
+        require "open_project/planniq/agifall_pages"
         ::API::V3::Configuration::ConfigurationRepresenter.prepend(OpenProject::Planniq::MomentDates)
         require "open_project/planniq/attributes"
         require "open_project/planniq/project_rules"
