@@ -1279,6 +1279,7 @@ en:
         mine: "Mine"
         due_this_week: "Due this week"
     resources:
+      away: "Away"
       today: "Today"
       home_team: "Home team"
       load_title: "Load"

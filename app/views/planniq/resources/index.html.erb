@@ -75,8 +75,9 @@
               <% two.each_with_index do |w, week| %>
                 <% fill = w[:capacity].positive? ? w[:allocated] / w[:capacity] : 1 %>
                 <% 5.times do |n| %>
-                  <td class="planniq-capacity__cell <%= "planniq-capacity__cell--over" if w[:over] %> <%= "planniq-capacity__cell--first" if n.zero? && week.positive? %>" title="<%= t("planniq.resources.of", allocated: w[:allocated].round(1), capacity: w[:capacity].round(1)) %>">
-                    <span class="planniq-capacity__load planniq-capacity__load--<%= fill >= 0.9 ? "full" : (fill >= 0.5 ? "half" : "low") %>"><%= (w[:allocated] / 5.0).round %> h</span></td>
+                  <% away = p[:time_off].any? { |off| (w[:week] + n).between?(off.from_date, off.to_date) } %>
+                  <td class="planniq-capacity__cell <%= "planniq-capacity__cell--away" if away %> <%= "planniq-capacity__cell--over" if w[:over] && !away %> <%= "planniq-capacity__cell--first" if n.zero? && week.positive? %>" title="<%= t("planniq.resources.of", allocated: w[:allocated].round(1), capacity: w[:capacity].round(1)) %>">
+                    <% if away %><span class="planniq-capacity__away"><%= t("planniq.resources.away") %></span><% else %><span class="planniq-capacity__load planniq-capacity__load--<%= fill >= 0.9 ? "full" : (fill >= 0.5 ? "half" : "low") %>"><%= (w[:allocated] / 5.0).round %> h</span><% end %></td>
                 <% end %>
               <% end %>
             </tr>

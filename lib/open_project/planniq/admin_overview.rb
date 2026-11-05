@@ -24,8 +24,8 @@ module OpenProject
         # What administrators changed last on projects: [{ at:, who:, project: }].
         def recent(limit = 5)
           admins = ::User.where(admin: true).select(:id)
-          journals = ::Journal.where(journable_type: "Project", user_id: admins).order(created_at: :desc).limit(limit).includes(:user).to_a
-          names = ::Project.where(id: journals.map(&:journable_id)).pluck(:id, :name).to_h
+          journals = ::Journal.where(journable_type: "Project", user_id: admins, journable_id: ::Project.active.select(:id)).order(created_at: :desc).limit(limit).includes(:user).to_a
+          names = ::Project.active.where(id: journals.map(&:journable_id)).pluck(:id, :name).to_h
           journals.filter_map { |j| names[j.journable_id] && { at: j.created_at, who: j.user&.name, project: names[j.journable_id], id: j.journable_id } }
         end
 
