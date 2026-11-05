@@ -51,4 +51,12 @@ class WorkItemRowsTest < Minitest::Test
     assert_equal "no date", W.due_text(nil)
     assert_equal({ "Type" => "Feature", "Status" => "New", "Priority" => "Not set" }, row[:facets])
   end
+  def test_the_release_view_is_the_epic_and_everything_under_it
+    entries = [{ id: 1, subject: "Release 16.5 scope", type: "Epic", parent_id: nil },
+               { id: 2, subject: "Login", type: "Feature", parent_id: 1 },
+               { id: 3, subject: "Button", type: "Task", parent_id: 2 },
+               { id: 4, subject: "Other", type: "Task", parent_id: nil }]
+    rows = OpenProject::Planniq::WorkItemRows.view(entries, "release", user_id: 1)
+    assert_equal [1, 2, 3], rows.map(&:id)
+  end
 end

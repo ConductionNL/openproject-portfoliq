@@ -53,10 +53,26 @@
     </div>
     <div class="planniq-projects__tools">
       <span class="planniq-projects__grouped"><%= t("planniq.projects.grouped") %></span>
-      <%# Saved project lists of OpenProject as pills; they open OpenProject's own list for now. %>
-      <% if thematiq && @planniq_views.any? %>
-        <%= render(Thematiq::Components::ViewPillsComponent.new(current: "all", views:
+      <% saved = params[:view].present? ? @planniq_my_views[params[:view].to_i] : nil %>
+      <% if thematiq %>
+        <details class="planniq-menu planniq-projects__save" data-test-selector="planniq-save-view">
+          <summary class="button"><%= t("planniq.projects.save_view") %></summary>
+          <%= form_with url: planniq_project_views_path, method: :post, class: "planniq-menu__list planniq-add__panel", data: { "thematiq-save-view": "planniq-projects-filter-panel" } do %>
+            <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="60" class="form--text-field"></label>
+            <input type="hidden" name="state" value="">
+            <%= submit_tag t("planniq.projects.save_view"), class: "button -primary -small", name: nil %>
+          <% end %>
+        </details>
+        <% if saved %>
+          <span hidden data-thematiq-filter-state="<%= saved["state"] %>" data-filter-panel="planniq-projects-filter-panel"></span>
+          <%= button_to t("planniq.projects.remove_view"), planniq_project_view_path(params[:view].to_i), method: :delete, class: "button -small", form_class: "planniq-inline" %>
+        <% end %>
+      <% end %>
+      <%# Saved project lists of OpenProject as pills; they open OpenProject's own list for now. Your own views filter this page. %>
+      <% if thematiq && (@planniq_views.any? || @planniq_my_views.any?) %>
+        <%= render(Thematiq::Components::ViewPillsComponent.new(current: saved ? "mine-#{params[:view].to_i}" : "all", views:
               [{ key: "all", label: t("planniq.projects.views.all"), href: projects_path }] +
+              @planniq_my_views.each_with_index.map { |view, index| { key: "mine-#{index}", label: view["name"], href: projects_path(view: index) } } +
               @planniq_views.map { |view| { key: view.id, label: view.name, href: projects_path(query_id: view.id) } })) %>
       <% end %>
     </div>

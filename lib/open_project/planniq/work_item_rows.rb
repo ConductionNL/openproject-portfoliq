@@ -16,7 +16,7 @@ module OpenProject
                          :due, keyword_init: true)
       Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
 
-      VIEWS = %w[open mine due_this_week overdue milestones bugs].freeze
+      VIEWS = %w[open mine due_this_week overdue release milestones bugs].freeze
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
 
@@ -29,6 +29,7 @@ module OpenProject
           when "mine" then entries.select { |e| e.assignee_id && e.assignee_id == user_id }
           when "due_this_week" then entries.select { |e| e.due && e.due >= today && e.due <= week_end }
           when "overdue" then entries.select { |e| e.due && e.due < today }
+          when "release" then release_scope(entries)
           when "milestones" then entries.select { |e| e.type == "Milestone" }
           when "bugs" then entries.select { |e| e.type == "Bug" }
           else entries
@@ -61,6 +62,27 @@ module OpenProject
           return "no date" if date.nil?
 
           date.year == today.year ? "#{date.day} #{Date::ABBR_MONTHNAMES[date.month]}" : "#{date.day} #{Date::ABBR_MONTHNAMES[date.month]} #{date.year}"
+        end
+
+        # The epic of the coming release: the one named for its scope, else the first epic named Release.
+        def release_epic(entries)
+          epics = entries.select { |e| e.type == "Epic" && e.subject.to_s.start_with?("Release") }
+          epics.find { |e| e.subject.to_s.end_with?("scope") } || epics.first
+        end
+
+        # That epic and everything under it, as OpAllWorkItems' Release 16.5 scope.
+        def release_scope(entries)
+          epic = release_epic(entries)
+          return [] unless epic
+
+          ids = [epic.id]
+          loop do
+            more = entries.select { |e| ids.include?(e.parent_id) && !ids.include?(e.id) }.map(&:id)
+            break if more.empty?
+
+            ids += more
+          end
+          entries.select { |e| ids.include?(e.id) }
         end
 
         # The open work items a user can see, and the projects they are in, from OpenProject. Needs Rails.

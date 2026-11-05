@@ -99,6 +99,7 @@ module OpenProject
         require "open_project/planniq/agile"
         require "open_project/planniq/roadmap"
         require "open_project/planniq/roadmap_page"
+        require "open_project/planniq/preferences"
         require "open_project/planniq/members_page"
         require "open_project/planniq/activity_page"
         require "open_project/planniq/admin_overview"

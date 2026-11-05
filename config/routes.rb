@@ -44,6 +44,9 @@ Rails.application.routes.draw do
   get "projects/:project_id/planniq/roadmaps", to: "planniq/roadmaps#show", as: :planniq_roadmaps
   post "planniq/reports/:id/save_as", to: "planniq/reports#save_as", as: :planniq_dashboard_save_as
   post "planniq/reports/:id/share", to: "planniq/reports#share", as: :planniq_dashboard_share
+  post "planniq/reports/:id/star", to: "planniq/reports#star", as: :planniq_dashboard_star
+  post "planniq/project_views", to: "planniq/project_views#create", as: :planniq_project_views
+  delete "planniq/project_views/:index", to: "planniq/project_views#destroy", as: :planniq_project_view
   # Reports and their dashboards (change reports).
   # Onboarding: the tour's moves and the checklist's Ways of working (change onboarding).
   post "planniq/onboarding/tour", to: "planniq/onboarding#tour", as: :planniq_onboarding_tour

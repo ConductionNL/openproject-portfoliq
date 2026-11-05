@@ -11,15 +11,17 @@ module OpenProject
     module ReportsPage
       class << self
         def list(user, query:)
+          starred = Preferences.read(user, :planniq_starred)
           all = ::Planniq::Dashboard.visible_to(user).includes(:project, :user).order(:name).to_a.map do |d|
-            { record: d, name: d.name, mine: d.user_id == user.id }
+            { record: d, name: d.name, mine: d.user_id == user.id, starred: starred.include?(d.id) }
           end
           { all:, shown: Reports.search(all, query), query: }
         end
 
-        # The dashboard to open: the asked one, else the one with the most reports.
+        # The dashboard to open: the asked one, else a starred one, else the one with the most reports.
         def pick(list, id)
-          item = list[:all].find { |d| d[:record].id.to_s == id.to_s } || list[:shown].max_by { |d| d[:record].layout.length }
+          item = list[:all].find { |d| d[:record].id.to_s == id.to_s } || list[:shown].find { |d| d[:starred] } ||
+                 list[:shown].max_by { |d| d[:record].layout.length }
           item&.dig(:record)
         end
 

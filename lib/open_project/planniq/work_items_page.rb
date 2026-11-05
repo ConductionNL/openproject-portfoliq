@@ -42,6 +42,7 @@ module OpenProject
           view = WorkItemRows::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
           entries = loaded[:entries]
           @planniq_counts = WorkItemRows::VIEWS.to_h { |name| [name, WorkItemRows.view(entries, name, user_id: User.current.id).length] }
+          @planniq_release = WorkItemRows.release_epic(entries.map { |e| e.is_a?(WorkItemRows::Entry) ? e : WorkItemRows::Entry.new(**e) })&.subject
           @planniq_counts["open"] = loaded[:total]
           built = WorkItemRows.build(WorkItemRows.view(entries, view, user_id: User.current.id), loaded[:projects])
           @planniq_view = view

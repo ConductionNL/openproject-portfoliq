@@ -5,8 +5,8 @@ module Planniq
   # grid of report widgets, and making, filling and arranging one's own dashboards.
   class ReportsController < ::ApplicationController
     before_action :require_login
-    before_action :find_dashboard, only: %i[layout add destroy share]
-    no_authorization_required! :index, :create, :layout, :add, :destroy, :save_as, :share
+    before_action :find_dashboard, only: %i[star layout add destroy share]
+    no_authorization_required! :star, :index, :create, :layout, :add, :destroy, :save_as, :share
     menu_item :planniq_reports
     helper ::Planniq::ProjectsHelper
     helper ::Planniq::AgileHelper
@@ -56,6 +56,14 @@ module Planniq
       copy = Dashboard.new(name: params[:name].to_s.strip, user: User.current, project: source.project, shared: false, layout: source.layout)
       flash[:error] = copy.errors.full_messages.to_sentence unless copy.save
       redirect_to planniq_reports_path(dashboard: copy.persisted? ? copy.id : source.id)
+    end
+
+    # The star: a person's own favourites, which come first in the list and open first.
+    def star
+      stars = OpenProject::Planniq::Preferences.read(User.current, :planniq_starred)
+      stars = stars.include?(@record.id) ? stars - [@record.id] : stars + [@record.id]
+      OpenProject::Planniq::Preferences.write(User.current, :planniq_starred, stars)
+      redirect_to planniq_reports_path(dashboard: @record.id)
     end
 
     # Share: everyone who sees the project, or everyone, sees it; again and it is one's own.

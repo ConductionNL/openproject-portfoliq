@@ -69,6 +69,7 @@ module OpenProject
           @planniq_server_filter = rows.length > BROWSER_LIMIT
           rows = @planniq_rows = ProjectsPage.filtered(rows, @planniq_facets, params[:filter]) if @planniq_server_filter
           @planniq_views = ::ProjectQuery.visible(User.current).order(:name).to_a
+          @planniq_my_views = Preferences.read(User.current, :planniq_project_views)
           @planniq_leads = ::User.where(id: rows.filter_map { |row| row[:lead_id] }.uniq).index_by(&:id)
           @choices = WaysOfWorking::CHOICES
           @ways = WaysOfWorking::WAYS

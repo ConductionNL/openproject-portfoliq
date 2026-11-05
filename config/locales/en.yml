@@ -845,6 +845,8 @@ en:
           nextcloud_user: "User"
           nextcloud_password: "App password"
     reports:
+      star: "Star this dashboard"
+      report: "Report"
       all_saved: "All changes saved"
       export_pdf: "Export PDF"
       title: "Reports"
@@ -866,6 +868,7 @@ en:
         one: "1 report"
         other: "%{count} reports"
       groups:
+        starred: "Starred"
         yours: "Yours"
         shared_with_you: "Shared with you"
       templates_intro: "Start a dashboard of your own from a template; it fills itself from live data."
@@ -1761,6 +1764,7 @@ en:
         mine: "Assigned to me"
         due_this_week: "Due this week"
         overdue: "Overdue"
+        release: "Release scope"
         milestones: "Milestones"
         bugs: "Bugs"
       insights:
@@ -1774,6 +1778,8 @@ en:
         priority: "Priority"
         due: "Due date"
     projects:
+      save_view: "Save view"
+      remove_view: "Remove this view"
       title: "Projects"
       lead: "All projects you can see, in the portfolio they belong to. A scaled agile portfolio holds a solution train with its release train and Scrum teams, labelled with the value stream they serve; the other portfolios hold programs, projects and their subprojects. Every level is a project; the label says which."
       clear_all: "Clear all"
