@@ -138,6 +138,8 @@ en:
       stages: "Stages and gates"
       agifall:
         edit: "Edit stages"
+        highlight: "Highlight report"
+        stage_backlog: "Stage backlog"
         set_up: "Set up stages"
         edit_title: "Stages and tolerances"
         edit_intro: "What the project board set for each stage. The overview works out the forecast and burndown from the sprints; the cost is what you enter here."

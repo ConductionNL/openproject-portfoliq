@@ -98,6 +98,8 @@ module OpenProject
             seed_northwind_phases(report)
             seed_netzausbau_phases(report)
             seed_agifall(report)
+            seed_agifall_lead(report)
+            seed_agifall_milestone(report)
             seed_meetings(report)
             seed_more_trains(report)
             seed_olivia(report)
@@ -828,6 +830,31 @@ module OpenProject
         ].freeze
         AGIFALL_BOARD = [["Jens Hansen", "Executive, chairs the project board"], ["Jana Köhler", "Project manager"],
                          ["Sven Möller", "Product owner, orders the stage backlog"], ["Nina Vogt", "Team coach, runs the sprints"]].freeze
+
+        # Olivia leads customer rollouts, so she keeps the stages of Netzausbau Nord beside Jana Köhler.
+        def seed_agifall_lead(report)
+          project = ::Project.find_by(identifier: "netzausbau-nord") || (return report)
+          olivia = ::User.find_by(login: "olivia.brandt")
+          role = ::Role.find_by(name: "Project manager")
+          member = ::Member.find_by(project:, user_id: olivia&.id, entity_id: nil)
+          return report unless member && role
+
+          member.roles << role unless member.roles.include?(role)
+          report << "Olivia leads Netzausbau with Jana"
+        end
+
+        # The board's last line of the stage backlog: the report goes to the project board on the stage end.
+        def seed_agifall_milestone(report)
+          project = ::Project.find_by(identifier: "netzausbau-nord") || (return report)
+          stage = ::Planniq::Stage.of(project).find { |row| row.closed_on.nil? } || (return report)
+          sprint = ::Sprint.for_project(project).order_by_date.to_a.last
+          subject = "Phase 1 report to the board"
+          return report if sprint.nil? || ::WorkPackage.exists?(project:, subject:)
+
+          wp = sprint_item(project, sprint, { "subject" => subject, "type" => "Milestone", "status" => "New", "assignee" => "Jana Köhler" })
+          wp.update_columns(due_date: stage.ends_on, start_date: stage.ends_on)
+          report << "Netzausbau: the milestone"
+        end
 
         def seed_agifall(report, today: Date.today)
           project = ::Project.find_by(identifier: "netzausbau-nord") || (return report)

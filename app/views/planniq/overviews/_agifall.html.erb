@@ -97,7 +97,7 @@
           <tbody>
             <% a[:backlog].each do |wp| %>
               <tr><td><%= link_to "##{wp.id}", work_package_path(wp) %></td><td><%= planniq_type_label(wp.type&.name) %></td><td><%= link_to wp.subject, work_package_path(wp) %></td>
-                <td><%= wp.status&.name %></td><td><%= wp.story_points || "–" %></td></tr>
+                <td><%= wp.type&.is_milestone? && wp.due_date ? day.call(wp.due_date) : wp.status&.name %></td><td><%= wp.story_points || "–" %></td></tr>
             <% end %>
           </tbody>
         </table>
