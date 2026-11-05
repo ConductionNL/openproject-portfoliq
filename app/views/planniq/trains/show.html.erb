@@ -114,10 +114,38 @@
             <% end %></tbody>
           </table>
         <% end %>
-      </section>
+      </section>
+      <% deps = solution ? Array(Planniq::RegisterItem.of(@project)["dependency"]) : [] %>
+      <% if deps.any? %>
+        <section class="planniq-card planniq-card--table" data-test-selector="planniq-train-dependencies">
+          <div class="planniq-card__head planniq-train__table-head"><h2 class="planniq-card__title"><%= t("planniq.pi.between_trains") %> <span class="planniq-tabs__count"><%= deps.length %></span></h2></div>
+          <table class="planniq-reports__table">
+            <tbody><% deps.each do |row| %>
+              <tr><td><%= row.name %><br><span class="planniq-list__meta"><%= row.detail %></span></td><td><%= row.note %></td>
+                <td><span class="planniq-waterfall__state planniq-waterfall__state--<%= row.state %>"><%= t("planniq.pi.dependency_states.#{row.state}") %></span></td></tr>
+            <% end %></tbody>
+          </table>
+        </section>
+      <% end %>
     </div>
 
     <aside class="planniq-train__side">
+      <% if solution %>
+        <% roles = OpenProject::Planniq::AgifallPages.roles(@project) %>
+        <% if roles.any? %>
+          <section class="planniq-card" data-test-selector="planniq-train-roles">
+            <h2 class="planniq-card__title"><%= t("planniq.pi.solution_roles") %></h2>
+            <ul class="planniq-home__items">
+              <% roles.each do |row| %>
+                <li class="planniq-home__item planniq-agifall__role">
+                  <% if row[:user] %><%= avatar(row[:user], size: "medium", hide_name: true, hover_card: { active: false }) %><% end %>
+                  <span class="planniq-home__what"><span><%= row[:name] %></span><span class="planniq-list__meta"><%= row[:role] %></span></span>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      <% end %>
       <section class="planniq-card" data-test-selector="planniq-train-attributes">
         <h2 class="planniq-card__title"><%= t("planniq.pi.attributes") %></h2>
         <dl class="planniq-overview__facts">

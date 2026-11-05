@@ -285,6 +285,12 @@ en:
         created: "Created"
         changed: "Changed"
     pi:
+      solution_roles: "Solution roles"
+      between_trains: "Dependencies between the trains"
+      dependency_states:
+        ok: "Planned"
+        watch: "At risk"
+        out: "Late"
       new_team: "Team"
       new_train: "Release train"
       objectives_plain: "PI objectives"

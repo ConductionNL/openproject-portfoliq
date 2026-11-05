@@ -1087,6 +1087,13 @@ module OpenProject
           ["Audit log format is not agreed in time", "Risk", "New", "Lars Jensen", nil]
         ].freeze
 
+        TRAIN_ROLES = [["Maren Clausen", "Solution train engineer"], ["Hauke Jessen", "Solution management"], ["Lars Jensen", "Solution architect"], ["Anke Petersen", "Business owner"]].freeze
+        TRAIN_DEPENDENCIES = [
+          ["Keycloak realm per district, for one sign-on", "Identity ART delivers to Workplace ART", "I2", "watch"],
+          ["Board counts after a filter, for the solution demo", "Team Core delivers to the demo of both trains", "I1", "ok"],
+          ["Audit log format agreed, for the shared audit log", "Both trains, decided by the solution architect", "I3", "out"]
+        ].freeze
+
         def seed_train_items(report)
           project = ::Project.find_by(identifier: "workplace-solution-train") || (return report)
           TRAIN_ITEMS.each do |subject, type, status, assignee, parent|
@@ -1100,6 +1107,17 @@ module OpenProject
             ::WorkPackage.where(project:, subject:).update_all(parent_id: ::WorkPackage.find_by(project:, subject: parent)&.id)
           end
           ::WorkPackage.where(project:, subject: "One sign-on").update_all(parent_id: ::WorkPackage.find_by(project:, subject: "Release 16.5")&.id)
+          pi = ::Planniq::ProgramIncrement.current_for(project)
+          days = ["Project folders that follow the project", "Federated sign-on, by group of districts", "Shared audit log for both products", "Mail archive linked to work items"]
+          days.each_with_index do |subject, index|
+            ::WorkPackage.where(project:, subject:, due_date: nil).update_all(due_date: pi.start_date + (14 * (index + 1))) if pi
+          end
+          TRAIN_ROLES.each_with_index do |(name, detail), position|
+            ::Planniq::RegisterItem.find_or_create_by!(project:, kind: "board", name:) { |row| row.assign_attributes(detail:, position:) }
+          end
+          TRAIN_DEPENDENCIES.each_with_index do |(name, detail, note, state), position|
+            ::Planniq::RegisterItem.find_or_create_by!(project:, kind: "dependency", name:) { |row| row.assign_attributes(detail:, note:, state:, position:) }
+          end
           report << "Solution train: its work items"
         end
 
