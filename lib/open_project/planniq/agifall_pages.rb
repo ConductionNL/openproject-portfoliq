@@ -25,12 +25,12 @@ module OpenProject
       end
 
       def self.measures(stage, left, velocity, points, today)
-        return { forecast: nil, time: nil, cost: nil, needed: nil, chart: nil } unless stage&.ends_on
+        return { forecast: nil, time: nil, cost: nil, needed: nil, chart: nil } unless stage&.ends_on && stage.starts_on
 
         forecast = Agifall.forecast(left:, velocity:, today:)
         {
           forecast:, time: forecast && Agifall.time(forecast:, finish: stage.ends_on, tolerance: stage.tolerance_days),
-          cost: stage.budget && Agifall.cost(forecast: stage.forecast_cost, budget: stage.budget, percent: stage.tolerance_percent),
+          cost: stage.budget && stage.forecast_cost && Agifall.cost(forecast: stage.forecast_cost, budget: stage.budget, percent: stage.tolerance_percent),
           needed: Agifall.needed(left:, today:, finish: stage.ends_on),
           chart: Agifall.chart(start: stage.starts_on, finish: stage.ends_on, limit: stage.limit, forecast:, items: points, today:)
         }

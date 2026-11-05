@@ -20,6 +20,21 @@ module OpenProject
           stage.equal?(current) ? :now : :next
         end
 
+        # Only the running stage closes, at its end stage review; only the last closed one opens again.
+        def closable?(stage, current) = !stage.closed_on && stage.equal?(current)
+
+        def reopenable?(stage, stages) = !!stage.closed_on && stage.equal?(stages.select(&:closed_on).last)
+
+        # What is wrong with the values of a stage, as keys: a stage has both dates or neither, an end after its start,
+        # and no negative figure.
+        def problems(starts_on:, ends_on:, tolerance_days:, tolerance_percent:, money: [])
+          list = []
+          list << :both_dates if starts_on.nil? != ends_on.nil?
+          list << :end_before_start if starts_on && ends_on && ends_on < starts_on
+          list << :negative if [tolerance_days, tolerance_percent, *money].compact.any? { |value| value.to_f.negative? }
+          list
+        end
+
         # The working day the points left are done at this velocity, a sprint being ten working days. Nil without one.
         def forecast(left:, velocity:, today:)
           return nil unless velocity.to_f.positive?

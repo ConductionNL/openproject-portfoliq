@@ -14,6 +14,13 @@ Rails.application.routes.draw do
     post "backlog/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
     post "backlog/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
     patch "sprints/:sprint_id/note", to: "planniq/sprint_notes#update", as: :sprint_note
+    # The stages of an Agifall project and their tolerances (ADR 0025).
+    get "stages", to: "planniq/stages#index", as: :stages
+    post "stages", to: "planniq/stages#create"
+    patch "stages/:id", to: "planniq/stages#update", as: :stage
+    delete "stages/:id", to: "planniq/stages#destroy"
+    post "stages/:id/close", to: "planniq/stages#close", as: :stage_close
+    post "stages/:id/reopen", to: "planniq/stages#reopen", as: :stage_reopen
     # PI planning of a train (change trains-and-pi).
     get "pi", to: "planniq/pi#index", as: :pi
     post "pi/vote", to: "planniq/pi#vote", as: :pi_vote

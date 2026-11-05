@@ -29,7 +29,8 @@
   <% if o[:phases].any? && !o[:agifall] %>
     <section class="planniq-card" aria-label="<%= t("planniq.overview.phases") %>" data-test-selector="planniq-phases">
       <div class="planniq-card__head"><h2 class="planniq-card__title"><%= o[:way] && %i[waterfall hybrid].include?(o[:way].key) ? t("planniq.overview.stages") : t("planniq.overview.phases") %>
-        <% if o[:way] %><span class="planniq-chip"><%= o[:way].label %></span><% end %></h2></div>
+        <% if o[:way] %><span class="planniq-chip"><%= o[:way].label %></span><% end %></h2>
+        <% if o[:way]&.key == :hybrid && User.current.allowed_in_project?(:edit_project, @project) %><%= link_to t("planniq.overview.agifall.set_up"), planniq_stages_path(@project) %><% end %></div>
       <ol class="planniq-frame__phases planniq-overview__phases">
         <% o[:phases].each do |phase| %>
           <% state = if phase == o[:current] then "current" elsif phase[:finish] && phase[:finish] < Date.today then "done" else "later" end %>

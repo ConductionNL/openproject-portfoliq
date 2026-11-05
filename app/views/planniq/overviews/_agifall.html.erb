@@ -9,7 +9,8 @@
 <% short = stage&.name.to_s.split(",").first %>
 <section class="planniq-card" aria-label="<%= t("planniq.overview.agifall.stages") %>" data-test-selector="planniq-agifall-stages">
   <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.stages") %></h2>
-    <% if stage&.ends_on %><span class="planniq-list__meta"><%= t("planniq.overview.agifall.stage_of", at: number, of: a[:stages].length, date: day.call(stage.ends_on)) %></span><% end %></div>
+    <% if stage&.ends_on %><span class="planniq-list__meta"><%= t("planniq.overview.agifall.stage_of", at: number, of: a[:stages].length, date: day.call(stage.ends_on)) %></span><% end %>
+    <% if User.current.allowed_in_project?(:edit_project, project) %><%= link_to t("planniq.overview.agifall.edit"), planniq_stages_path(project), data: { test_selector: "planniq-agifall-edit" } %><% end %></div>
   <ol class="planniq-agifall__stages">
     <% a[:stages].each do |item| %>
       <% state = agifall.state(item, stage) %>
@@ -20,7 +21,7 @@
         <% if state == :done %>
           <span class="planniq-agifall__ok"><%= t("planniq.overview.agifall.closed_within") %></span>
         <% elsif item.ends_on %>
-          <span class="planniq-agifall__tolerance"><%= t("planniq.overview.agifall.tolerances", date: day.call(item.ends_on), days: item.tolerance_days, budget: planniq_euro(item.budget), percent: item.tolerance_percent) %></span>
+          <span class="planniq-agifall__tolerance"><%= t("planniq.overview.agifall.tolerances", date: day.call(item.ends_on), days: item.tolerance_days, budget: item.budget ? planniq_euro(item.budget) : "–", percent: item.tolerance_percent) %></span>
         <% end %>
       </li>
     <% end %>
@@ -34,8 +35,12 @@
       <strong class="planniq-tile__value <%= "planniq-agifall__warn" if time && time[:state] != :on_time %>"><%= time ? t("planniq.overview.agifall.days", count: time[:late]) : "–" %></strong>
       <span class="planniq-tile__note"><%= a[:forecast] ? t("planniq.overview.agifall.time_note", forecast: day.call(a[:forecast]), limit: day.call(stage.limit), state: t("planniq.overview.agifall.time_states.#{time[:state]}")) : t("planniq.overview.agifall.no_velocity") %></span></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.cost", name: short) %></span>
-      <strong class="planniq-tile__value <%= "planniq-agifall__warn" if a[:cost] == :over %>"><%= planniq_euro(stage.actual_cost) %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.overview.agifall.cost_note", budget: planniq_euro(stage.budget), forecast: planniq_euro(stage.forecast_cost), percent: stage.tolerance_percent, state: t("planniq.overview.agifall.cost_states.#{a[:cost] || :within}")) %></span></div>
+      <strong class="planniq-tile__value <%= "planniq-agifall__warn" if a[:cost] == :over %>"><%= stage.actual_cost ? planniq_euro(stage.actual_cost) : "–" %></strong>
+      <% if a[:cost] && stage.forecast_cost %>
+        <span class="planniq-tile__note"><%= t("planniq.overview.agifall.cost_note", budget: planniq_euro(stage.budget), forecast: planniq_euro(stage.forecast_cost), percent: stage.tolerance_percent, state: t("planniq.overview.agifall.cost_states.#{a[:cost]}")) %></span>
+      <% else %>
+        <span class="planniq-tile__note"><%= t("planniq.overview.agifall.no_cost") %></span>
+      <% end %></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.sprint") %></span>
       <% run = a[:running] %>
       <strong class="planniq-tile__value"><%= run ? run[:sprint].name : "–" %></strong>
