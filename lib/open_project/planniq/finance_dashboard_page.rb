@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+module OpenProject
+  module Planniq
+    # What the Dashboards tab shows, from the lines of Finances and the hours and costs behind them. Needs Rails.
+    module FinanceDashboardPage
+      TOP = 6
+
+      def self.load(finances, today: Date.today)
+        lines = finances[:lines]
+        ids = lines.map { |line| line[:id] }
+        entries = hours(ids)
+        months = FinanceDashboard.months(today)
+        health = FinanceDashboard.health(lines)
+        { lines:, health:, months: FinanceDashboard.per_month(entries, months), burn: FinanceDashboard.burn_up(entries, months),
+          totals: FinanceDashboard.totals(lines), split: FinanceDashboard.split(lines), teams: FinanceDashboard.teams(lines),
+          by_type: FinanceDashboard.top(entries.map { |e| e.merge(label: e[:type]) }, TOP),
+          items: items(entries), people: FinanceDashboard.top(entries.map { |e| e.merge(label: e[:person]) }, TOP) }
+      end
+
+      def self.hours(ids)
+        ::TimeEntry.where(project_id: ids).includes(:activity, :user).map do |entry|
+          { on: entry.spent_on, cost: entry.costs.to_f.positive? ? entry.costs.to_f : entry.hours.to_f * MoneyPages.rate, label: entry.work_package_id,
+            type: entry.activity&.name || "Other", person: entry.user&.name || "–", item: entry.work_package_id }
+        end
+      end
+
+      def self.items(entries)
+        top = FinanceDashboard.top(entries.select { |e| e[:item] }.map { |e| e.merge(label: e[:item]) }, TOP)
+        known = ::WorkPackage.where(id: top.map(&:first)).index_by(&:id)
+        top.filter_map { |id, cost| known[id] && [known[id], cost] }
+      end
+    end
+  end
+end

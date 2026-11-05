@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_spread_hours(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1190,6 +1191,31 @@ module OpenProject
           note = goal && ::Planniq::SprintNote.find_by(sprint_id: goal.sprint_id)
           note&.update_columns(goal_partly: true)
           report
+        end
+
+        # The demo's hours arrive as one large booking per project. Spread over seven months and the activities, with the
+        # same total, so the charts on Finances have something to show. A spread project has no large booking left.
+        SPREAD_FROM = 100
+
+        def seed_spread_hours(report, today: Date.today)
+          activities = ::TimeEntryActivity.where(active: true).order(:position).to_a
+          return report if activities.empty?
+
+          ::TimeEntry.where(hours: SPREAD_FROM..).find_each do |entry|
+            total = entry.hours.to_f
+            cost = entry.costs.to_f
+            7.times do |i|
+              share = [10, 12, 13, 15, 16, 17, 17][i] / 100.0
+              part = entry.dup
+              part.spent_on = (today << (7 - i)).change(day: 15)
+              part.hours = (total * share).round(2)
+              part.costs = (cost * share).round(2) if cost.positive?
+              part.activity = activities[i % activities.length]
+              part.save!(validate: false)
+            end
+            entry.destroy
+          end
+          report << "Hours spread over the months"
         end
 
         def seed_review_people(report)

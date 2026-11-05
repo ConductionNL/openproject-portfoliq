@@ -1,0 +1,96 @@
+<%# The Dashboards tab of Finances, as OpFinances: widgets over the same budgets, hours and costs. Invoicing is left out
+    while there are no invoices. What if and Budget alerts answer in the browser (thematiq's finance.js). Local: f. %>
+<% s = "planniq.money.dashboard" %>
+<% burn = f[:burn] %>
+<% budget = f[:totals][:budget] %>
+<% top = [budget, f[:totals][:forecast], burn.map(&:last).max.to_f, 1].max %>
+<% x = ->(i) { 50 + (i * 620.0 / [burn.length - 1, 1].max).round } %>
+<% y = ->(v) { (170 - (v.to_f / top * 150)).round(1) } %>
+<% month = ->(date) { l(date, format: "%b") } %>
+<div class="planniq-fin" data-test-selector="planniq-finance-dashboard">
+  <section class="planniq-card planniq-fin__wide" data-test-selector="planniq-fin-burn">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.burn") %></h2>
+      <span class="planniq-list__meta"><%= t("#{s}.burn_note", forecast: planniq_euro(f[:totals][:forecast]), budget: planniq_euro(budget)) %></span></div>
+    <svg class="planniq-burndown" viewBox="0 0 700 200" width="100%" height="200" role="img" aria-label="<%= t("#{s}.burn") %>">
+      <line class="planniq-burndown__axis" x1="50" y1="170" x2="670" y2="170"></line>
+      <line class="planniq-fin__budget" x1="50" y1="<%= y.call(budget) %>" x2="670" y2="<%= y.call(budget) %>"></line>
+      <polyline class="planniq-burndown__line" points="<%= burn.each_with_index.map { |(_, v), i| "#{x.call(i)},#{y.call(v)}" }.join(" ") %>"></polyline>
+      <% burn.each_with_index do |(date, _), i| %><text class="planniq-fin__tick" x="<%= x.call(i) %>" y="190" text-anchor="middle"><%= month.call(date) %></text><% end %>
+    </svg>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-types">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.types") %></h2></div>
+    <%= render "planniq/money/dashboard_bars", rows: f[:by_type].map { |name, cost| [name, cost] } %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-months">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.months") %></h2></div>
+    <% high = [f[:months].map(&:last).max.to_f, 1].max %>
+    <ol class="planniq-fin__months">
+      <% f[:months].each do |date, cost| %>
+        <li><span class="planniq-list__meta"><%= planniq_euro(cost) %></span><span class="planniq-fin__column"><span style="height: <%= (cost / high * 100).round %>%"></span></span><span class="planniq-list__meta"><%= month.call(date) %></span></li>
+      <% end %>
+    </ol>
+  </section>
+
+  <section class="planniq-card" data-thematiq-what-if data-rate="<%= OpenProject::Planniq::MoneyPages.rate %>" data-test-selector="planniq-fin-what-if">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.what_if") %></h2><span class="planniq-list__meta"><%= t("#{s}.what_if_note") %></span></div>
+    <div class="planniq-fin__form">
+      <label><span><%= t("#{s}.budget") %></span>
+        <select data-what-line><% f[:health].each do |line| %><option value="<%= line[:id] %>" data-spent="<%= line[:spent].round %>" data-forecast="<%= line[:forecast].round %>" data-budget="<%= line[:budget].round %>"><%= line[:name] %></option><% end %></select></label>
+      <label><span><%= t("#{s}.rate_change") %></span><input type="range" min="-20" max="20" value="0" data-what-rate></label>
+      <label><span><%= t("#{s}.extra_hours") %></span><input type="range" min="0" max="400" step="10" value="0" data-what-hours></label>
+      <label><span><%= t("#{s}.scope_cut") %></span><input type="range" min="0" max="50" value="0" data-what-scope></label>
+      <p class="planniq-fin__answer"><strong data-what-result></strong> <span class="planniq-list__meta" data-what-note></span></p>
+    </div>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-health">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.health") %></h2></div>
+    <ul class="planniq-fin__health">
+      <% f[:health].first(10).each do |line| %>
+        <li><span class="planniq-fin__row"><span><%= line[:name] %></span><span class="planniq-list__meta"><%= t("#{s}.used", used: line[:used]) %></span>
+            <strong class="<%= "planniq-agifall__warn" if line[:forecast_share] > 100 %>"><%= line[:forecast_share] %> %</strong></span>
+          <span class="planniq-fin__meter"><span class="planniq-fin__forecast" style="width: <%= [line[:forecast_share], 100].min %>%"></span><span class="planniq-fin__spent" style="width: <%= [line[:used], 100].min %>%"></span></span></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="planniq-card" data-thematiq-alerts data-test-selector="planniq-fin-alerts">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.alerts") %></h2><span class="planniq-tabs__count" data-alert-count></span></div>
+    <div class="planniq-fin__form">
+      <label><span><%= t("#{s}.alert_from") %> <strong data-alert-value></strong></span><input type="range" min="50" max="130" step="5" value="100" data-alert-range></label>
+      <ul class="planniq-fin__alerts">
+        <% f[:health].each do |line| %>
+          <li data-share="<%= line[:forecast_share] %>"><strong><%= line[:name] %></strong><br><span class="planniq-list__meta"><%= t("#{s}.alert_line", share: line[:forecast_share], forecast: planniq_euro(line[:forecast]), budget: planniq_euro(line[:budget])) %></span></li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-items">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.items") %></h2><span class="planniq-list__meta"><%= t("#{s}.items_note") %></span></div>
+    <%= render "planniq/money/dashboard_bars", rows: f[:items].map { |wp, cost| [link_to("##{wp.id} #{wp.subject.truncate(40)}", work_package_path(wp)), cost] } %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-split">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.split") %></h2><span class="planniq-list__meta"><%= t("#{s}.split_note") %></span></div>
+    <ul class="planniq-fin__health">
+      <% { lean: f[:split][:lean], fixed: f[:split][:fixed] }.each do |key, row| %>
+        <li><span class="planniq-fin__row"><span><%= t("#{s}.#{key}") %></span><span class="planniq-list__meta"><%= t("#{s}.split_line", spent: planniq_euro(row[:spent]), budget: planniq_euro(row[:budget]), forecast: planniq_euro(row[:forecast])) %></span></span>
+          <span class="planniq-fin__meter"><span class="planniq-fin__forecast" style="width: <%= row[:budget].positive? ? [(row[:forecast] / row[:budget] * 100).round, 100].min : 0 %>%"></span><span class="planniq-fin__spent" style="width: <%= row[:budget].positive? ? [(row[:spent] / row[:budget] * 100).round, 100].min : 0 %>%"></span></span></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-teams">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.teams") %></h2><span class="planniq-list__meta"><%= t("#{s}.teams_note") %></span></div>
+    <%= render "planniq/money/dashboard_bars", rows: f[:teams].map { |line| [line[:name], line[:spent]] } %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-people">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.people") %></h2></div>
+    <%= render "planniq/money/dashboard_bars", rows: f[:people] %>
+  </section>
+</div>

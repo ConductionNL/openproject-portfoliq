@@ -109,6 +109,8 @@ module OpenProject
         require "open_project/planniq/agifall"
         require "open_project/planniq/agifall_pages"
         require "open_project/planniq/earned_value"
+        require "open_project/planniq/finance_dashboard"
+        require "open_project/planniq/finance_dashboard_page"
         require "open_project/planniq/waterfall_pages"
         require "open_project/planniq/project_items"
         ::API::V3::Configuration::ConfigurationRepresenter.prepend(OpenProject::Planniq::MomentDates)

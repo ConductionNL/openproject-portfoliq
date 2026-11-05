@@ -17,8 +17,9 @@ module Planniq
     helper ::Planniq::MoneyHelper
 
     def finances
-      @tab = %w[projects lean].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
+      @tab = %w[projects lean dashboards].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
       @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
+      @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances) if @tab == "dashboards"
       return send_data(finances_csv(@finances[:lines]), filename: "finances-#{year}.csv", type: "text/csv") if params[:export].present?
 
       render "planniq/money/finances", layout: "base"

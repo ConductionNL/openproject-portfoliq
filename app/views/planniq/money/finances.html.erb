@@ -13,8 +13,10 @@
     <%= link_to planniq_finances_path(year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "projects" ? "page" : nil) do %><%= t("planniq.money.tabs.projects") %> <span class="planniq-tabs__count"><%= d[:lines].length %></span><% end %>
     <%= link_to planniq_finances_path(tab: "lean", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "lean" ? "page" : nil) do %><%= t("planniq.money.tabs.lean") %> <span class="planniq-tabs__count"><%= d[:lean].length %></span><% end %>
     <%= link_to t("planniq.money.tabs.reports"), planniq_reports_path, class: "planniq-tabs__tab" %>
+    <%= link_to t("planniq.money.tabs.dashboards"), planniq_finances_path(tab: "dashboards", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "dashboards" ? "page" : nil) %>
   </nav>
-  <div class="planniq-finance__bar">
+  <% if @tab == "dashboards" %><%= render "planniq/money/dashboard", f: @dashboard %><% end %>
+  <% unless @tab == "dashboards" %><div class="planniq-finance__bar">
     <% if @tab == "projects" %>
       <ul class="planniq-finance__legend">
         <li><span class="planniq-finance__key planniq-finance__key--spent"></span><%= t("planniq.money.spent") %></li>
@@ -26,7 +28,7 @@
     <nav class="planniq-finance__years" aria-label="<%= t("planniq.money.year") %>">
       <% [d[:year] - 1, d[:year], d[:year] + 1].each do |y| %><%= link_to y, planniq_finances_path(tab: @tab, year: y), class: "planniq-pill", "aria-pressed": (y == d[:year]).to_s %><% end %>
     </nav>
-  </div>
+  </div><% end %>
   <% if @tab == "projects" %>
     <section class="planniq-finance" data-test-selector="planniq-finance-lines">
       <% if d[:lines].empty? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
