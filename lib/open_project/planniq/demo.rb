@@ -89,6 +89,7 @@ module OpenProject
             seed_boards(report)
             seed_wiki_starts(report)
             seed_review_agenda(report)
+            seed_review_people(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1069,6 +1070,25 @@ module OpenProject
            "Realm export received, client settings go to Lyon this week.\n\n**Outcome:** Lyon sends the redirect URIs by Friday."],
           [nil, 10, "Olivia Brandt", "Move kick-off to the afternoon", "The department head asked for an afternoon slot."]
         ].freeze
+
+        # OpMeetings' participants and their replies.
+        REVIEW_PEOPLE = { "Olivia Brandt" => :accepted, "Tom Achterberg" => :accepted, "Priya Raman" => :accepted, "Marc Dubois" => :needs_action }.freeze
+
+        def seed_review_people(report)
+          project = ::Project.find_by(name: "Northwind rollout Lyon") || (return report)
+          meeting = ::Meeting.where(project:, title: "Rollout review Lyon, phase 2").order(:start_time).last || (return report)
+          people = ::User.active.select { |user| REVIEW_PEOPLE.key?(user.name) }
+          return report if people.empty?
+
+          meeting.participants.where.not(user_id: people.map(&:id)).delete_all
+          people.each do |user|
+            row = meeting.participants.find_or_initialize_by(user_id: user.id)
+            row.invited = true
+            row.participation_status = REVIEW_PEOPLE[user.name]
+            row.save!(validate: false)
+          end
+          report << "The Lyon review has its participants"
+        end
 
         def seed_review_agenda(report)
           project = ::Project.find_by(name: "Northwind rollout Lyon") || (return report)
