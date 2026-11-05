@@ -57,7 +57,7 @@
       <% if thematiq %>
         <details class="planniq-menu planniq-projects__save" data-test-selector="planniq-save-view">
           <summary class="button"><%= t("planniq.projects.save_view") %></summary>
-          <%= form_with url: planniq_project_views_path, method: :post, class: "planniq-menu__list planniq-add__panel", data: { "thematiq-save-view": "planniq-projects-filter-panel" } do %>
+          <%= form_with url: planniq_project_views_path, method: :post, class: "planniq-menu__list planniq-add__panel", data: { "thematiq-save-view": "planniq-projects-filter-panel", turbo: false } do %>
             <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="60" class="form--text-field"></label>
             <input type="hidden" name="state" value="">
             <%= submit_tag t("planniq.projects.save_view"), class: "button -primary -small", name: nil %>
@@ -65,7 +65,7 @@
         </details>
         <% if saved %>
           <span hidden data-thematiq-filter-state="<%= saved["state"] %>" data-filter-panel="planniq-projects-filter-panel"></span>
-          <%= button_to t("planniq.projects.remove_view"), planniq_project_view_path(params[:view].to_i), method: :delete, class: "button -small", form_class: "planniq-inline" %>
+          <%= button_to t("planniq.projects.remove_view"), planniq_project_view_path(params[:view].to_i), method: :delete, class: "button -small", form_class: "planniq-inline", form: { data: { turbo: false } } %>
         <% end %>
       <% end %>
       <%# Saved project lists of OpenProject as pills; they open OpenProject's own list for now. Your own views filter this page. %>
