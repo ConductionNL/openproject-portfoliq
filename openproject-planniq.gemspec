@@ -7,7 +7,7 @@ Gem::Specification.new do |s|
   s.version     = OpenProject::Planniq::VERSION
   s.authors     = ["Conduction"]
   s.email       = ["info@conduction.nl"]
-  s.homepage    = "https://github.com/Giplat/planniq"
+  s.homepage    = "https://design-system.conduction.nl"
   s.summary     = "Scaled agile, goals and delivery for OpenProject: the business logic of the OpenProject twin"
   s.description = "Adds what the OpenProject twin designs and OpenProject Enterprise does not have: release and solution trains, " \
                   "Scrum and Kanban teams, value streams, lean budgets, goals, PI planning, intake, workflows, a service desk and delivery from Forgejo, " \

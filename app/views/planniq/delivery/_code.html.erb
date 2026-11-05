@@ -17,7 +17,7 @@
     <ul class="planniq-list">
       <% d[:commits].each do |c| %>
         <li class="planniq-delivery__row"><code><%= c["sha"].to_s[0, 7] %></code> <%= c.dig("commit", "message").to_s.lines.first %>
-          <span class="planniq-list__meta"><%= c.dig("commit", "author", "name") %></span></li>
+          <span class="planniq-list__meta"><%= c.dig("author", "login") || c.dig("commit", "author", "name") %></span></li>
       <% end %>
     </ul>
   </section>
