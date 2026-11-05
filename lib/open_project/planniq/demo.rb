@@ -412,19 +412,19 @@ module OpenProject
         end
 
         # OpDelivery's rows: project, repository, open pull requests, next release with days ahead, version in production
-        # with the days between deploys, tests passed of tests run.
+        # with the days between deploys, tests passed, failed and run; what neither passed nor failed is blocked.
         SHIPPING = [
-          ["Team Core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 6],
-          ["OpenProject core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 6],
-          ["Team Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 17],
-          ["Northwind rollout Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 17],
-          ["Citizen ART", "citizen-portal", 3, "Citizen portal 4.2", 7, "4.1.3", 7, 5, 7]
+          ["Team Core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 1, 6],
+          ["OpenProject core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 1, 6],
+          ["Team Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 0, 17],
+          ["Northwind rollout Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 0, 17],
+          ["Citizen ART", "citizen-portal", 3, "Citizen portal 4.2", 7, "4.1.3", 7, 5, 1, 7]
         ].freeze
 
         def seed_shipping(report)
           return report << "Delivery: Forgejo is not linked" unless DeliveryPages::Forge.new.linked?
 
-          SHIPPING.each do |name, repository, pulls, release, ahead, version, every, passed, ran|
+          SHIPPING.each do |name, repository, pulls, release, ahead, version, every, passed, failed, ran|
             project = ::Project.find_by(name:) || next
             full = DeliveryPages.seed_repo(repository, name, pulls) || next
             DeliveryPages.link_repo!(project, full)
@@ -439,7 +439,7 @@ module OpenProject
             run = ::Planniq::TestRun.create!(project:, name: "#{version}, pipeline", source: "pipeline")
             ran.times do |i|
               test_case = ::Planniq::TestCase.find_or_create_by!(project:, suite: "Pipeline", title: "Check #{i + 1}")
-              ::Planniq::TestResult.create!(run:, test_case:, state: i < passed ? "passed" : "failed")
+              ::Planniq::TestResult.create!(run:, test_case:, state: i < passed ? "passed" : (i < passed + failed ? "failed" : "blocked"))
             end
           end
           report << "Delivery: #{SHIPPING.length} shipping"
