@@ -21,6 +21,25 @@ module OpenProject
 
         def counts = { projects: ::Project.active.count, users: ::User.active.not_builtin.count }
 
+        # What administrators changed last on projects: [{ at:, who:, project: }].
+        def recent(limit = 5)
+          admins = ::User.where(admin: true).select(:id)
+          journals = ::Journal.where(journable_type: "Project", user_id: admins).order(created_at: :desc).limit(limit).includes(:user).to_a
+          names = ::Project.where(id: journals.map(&:journable_id)).pluck(:id, :name).to_h
+          journals.filter_map { |j| names[j.journable_id] && { at: j.created_at, who: j.user&.name, project: names[j.journable_id], id: j.journable_id } }
+        end
+
+        # Two-factor as OpenProject has it set: enforced, offered or off; nil when the module is not there.
+        def two_factor
+          manager = "OpenProject::TwoFactorAuthentication::TokenStrategyManager".safe_constantize
+          return nil unless manager
+          return "enforced" if manager.enforced?
+
+          manager.enabled? ? "offered" : "off"
+        rescue StandardError
+          nil
+        end
+
         private
 
         def card(key, lines) = { key:, lines: }

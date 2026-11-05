@@ -23,4 +23,16 @@
       </section>
     <% end %>
   </div>
+  <% factor = OpenProject::Planniq::AdminOverview.two_factor %>
+  <% if factor %><p class="planniq-list__meta" data-test-selector="planniq-admin-two-factor"><%= t("planniq.admin.overview.two_factor.#{factor}") %></p><% end %>
+  <% recent = OpenProject::Planniq::AdminOverview.recent %>
+  <% if recent.any? %>
+    <section class="planniq-card" data-test-selector="planniq-admin-recent">
+      <h2 class="planniq-card__title"><%= t("planniq.admin.overview.recent") %></h2>
+      <table class="planniq-reports__table">
+        <thead><tr><th><%= t("planniq.admin.overview.when") %></th><th><%= t("planniq.admin.overview.who") %></th><th><%= t("planniq.work_items.columns.project") %></th></tr></thead>
+        <tbody><% recent.each do |row| %><tr><td><%= format_time(row[:at]) %></td><td><%= row[:who] %></td><td><%= link_to row[:project], project_path(row[:id]) %></td></tr><% end %></tbody>
+      </table>
+    </section>
+  <% end %>
 </div>

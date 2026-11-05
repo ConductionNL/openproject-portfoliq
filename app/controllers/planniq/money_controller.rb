@@ -7,8 +7,8 @@ module Planniq
   # lean budget. Costs only for who may see budgets; the lean budget is set by the portfolio's lead or an admin.
   class MoneyController < ::ApplicationController
     before_action :require_login
-    before_action :find_project, except: %i[finances add_invoice invoice_paid add_commitment commitment_invoiced]
-    no_authorization_required! :finances, :show, :lean, :update_lean, :log, :submit_week, :decide_week, :add_invoice, :invoice_paid, :add_commitment, :commitment_invoiced
+    before_action :find_project, except: %i[finances add_contract add_invoice invoice_paid add_commitment commitment_invoiced]
+    no_authorization_required! :finances, :show, :lean, :update_lean, :log, :submit_week, :decide_week, :add_contract, :add_invoice, :invoice_paid, :add_commitment, :commitment_invoiced
     menu_item :planniq_finances, only: :finances
     menu_item :planniq_money, only: %i[show lean]
     helper ::Planniq::ProjectsHelper
@@ -28,6 +28,15 @@ module Planniq
       return send_data(finances_csv(@finances[:lines]), filename: "finances-#{year}.csv", type: "text/csv") if params[:export].present?
 
       render "planniq/money/finances", layout: "base"
+    end
+
+    def add_contract
+      project = ::Project.find(params[:project_id])
+      deny_access and return unless may_bill?(project)
+
+      contract = ::Planniq::Contract.new(project:, customer: params[:customer], kind: params[:kind], milestones: params[:milestones].to_i,
+                                         value: params[:value], next_invoice: params[:next_invoice].presence)
+      billing_answer(contract.save, contract.customer)
     end
 
     def add_invoice

@@ -20,6 +20,19 @@
         </tbody>
       </table>
     <% end %>
+    <% if projects.any? %>
+      <details class="planniq-fin__add"><summary class="button"><%= t("#{s}.add_contract") %></summary>
+        <%= form_with url: planniq_contracts_path, method: :post, class: "planniq-stages__form", data: { turbo: false, test_selector: "planniq-contract-form" } do %>
+          <label class="planniq-stages__field"><span><%= t("#{s}.project") %></span><%= select_tag :project_id, options_for_select(projects.map { |project| [project.name, project.id] }), id: "contract_project" %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.customer") %></span><%= text_field_tag :customer, nil, required: true %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.contract") %></span><%= select_tag :kind, options_for_select([[t("#{s}.kinds.fixed"), "fixed"], [t("#{s}.time"), "time"]]) %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.value") %></span><%= number_field_tag :value, nil, min: 0, step: "0.01", required: true %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.milestones") %></span><%= number_field_tag :milestones, 0, min: 0 %></label>
+          <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{s}.next") %></span><%= text_field_tag :next_invoice %></label>
+          <div class="planniq-stages__submit"><%= submit_tag t("#{s}.add_contract"), class: "button -primary", name: nil %></div>
+        <% end %>
+      </details>
+    <% end %>
   </section>
 
   <section class="planniq-card" data-test-selector="planniq-billing-invoices">

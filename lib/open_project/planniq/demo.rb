@@ -96,6 +96,7 @@ module OpenProject
             seed_sprint_partly(report)
             seed_spread_hours(report)
             seed_billing(report)
+            seed_report_extras(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1248,6 +1249,24 @@ module OpenProject
             ::Planniq::Commitment.find_or_create_by!(project:, number:) { |row| row.assign_attributes(supplier:, amount:, expected:) }
           end
           report << "Billing: contracts, invoices and commitments"
+        end
+
+        # OpReports: the two widgets on the dashboards of the demo, and milestones that have moved since they were planned.
+        def seed_report_extras(report)
+          { "Portfolio money" => "team_cost", "Work across projects" => "milestone_trend" }.each do |name, key|
+            dashboard = ::Planniq::Dashboard.find_by(name:) || next
+            layout = Reports.normalise(dashboard.layout)
+            next if layout.any? { |widget| widget["key"] == key }
+
+            dashboard.update!(layout: Reports.normalise(layout + [{ "key" => key }]))
+          end
+          { "Go-live Lyon phase 2" => 7, "Phase 1 report to the board" => 14 }.each do |subject, days|
+            wp = ::WorkPackage.find_by(subject:) || next
+            first = ::Journal.where(journable: wp).order(:version).first
+            data = first&.data
+            data.update_columns(due_date: wp.due_date - days) if data && wp.due_date && data.due_date == wp.due_date
+          end
+          report
         end
 
         def seed_review_people(report)

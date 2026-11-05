@@ -16,12 +16,13 @@ module OpenProject
         "cumulative_flow" => %w[agile full], "velocity" => %w[agile half], "pi_predictability" => %w[agile half],
         "burn_up" => %w[agile half], "earned_value" => %w[classic full], "budget_burn" => %w[money half],
         "cost_by_type" => %w[money half], "dora" => %w[delivery full], "created_resolved" => %w[work half],
-        "cycle_time" => %w[work half], "status" => %w[work half], "overdue" => %w[work full]
+        "cycle_time" => %w[work half], "status" => %w[work half], "overdue" => %w[work full],
+        "milestone_trend" => %w[classic full], "team_cost" => %w[money half]
       }.freeze
       # Dashboards to start from: name => widgets. A person makes their own from one.
       TEMPLATES = {
         "scrum_team" => %w[velocity burn_up cumulative_flow], "release_train" => %w[pi_predictability cumulative_flow velocity],
-        "classic_project" => %w[earned_value overdue status], "money" => %w[budget_burn cost_by_type earned_value],
+        "classic_project" => %w[earned_value milestone_trend overdue status], "money" => %w[budget_burn cost_by_type team_cost earned_value],
         "work" => %w[created_resolved cycle_time overdue status]
       }.freeze
       WEEKS = 8
@@ -58,6 +59,14 @@ module OpenProject
             size = (w["size"] || w[:size]).to_s
             { "key" => key, "size" => SIZES.include?(size) ? size : WIDGETS[key][1] }
           end
+        end
+
+        # Each milestone's date in the baseline against its date now, the furthest slip first. rows are { name:, project:,
+        # baseline:, now:, moves: }; a milestone without a date is left out.
+        def milestone_trend(rows)
+          rows.select { |row| row[:now] }.map do |row|
+            row.merge(slip: row[:baseline] ? (row[:now] - row[:baseline]).to_i : 0)
+          end.sort_by { |row| -row[:slip] }
         end
 
         # The Mondays of the last count weeks up to today.

@@ -1,0 +1,12 @@
+<%# Each milestone's date in the baseline against its date now (OpReports). Local: d. %>
+<% rows = d[:rows] || [] %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.reports.no_milestones") %></p><% else %>
+  <table class="planniq-reports__table">
+    <thead><tr><th><%= t("planniq.reports.milestone") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.reports.baseline") %></th><th><%= t("planniq.reports.now") %></th><th><%= t("planniq.reports.slip") %></th><th><%= t("planniq.reports.moved") %></th></tr></thead>
+    <tbody><% rows.each do |row| %>
+      <tr><td><%= link_to row[:name], work_package_path(row[:wp]) %></td><td><%= row[:project] %></td><td><%= row[:baseline] ? format_date(row[:baseline]) : "–" %></td><td><%= format_date(row[:now]) %></td>
+        <td class="<%= "planniq-agifall__warn" if row[:slip].positive? %>"><%= row[:slip].zero? ? t("planniq.reports.on_time") : t("planniq.reports.days", count: row[:slip]) %></td>
+        <td><%= t("planniq.reports.moves", count: row[:moves]) %></td></tr>
+    <% end %></tbody>
+  </table>
+<% end %>

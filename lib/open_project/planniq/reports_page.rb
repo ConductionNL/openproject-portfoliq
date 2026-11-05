@@ -9,6 +9,8 @@ module OpenProject
     # shows that project and what is under it; any other shows every project the person can see. The rules
     # are in Reports. Needs Rails.
     module ReportsPage
+      MILESTONES = 8
+
       class << self
         def list(user, query:)
           starred = Preferences.read(user, :planniq_starred)
@@ -72,10 +74,24 @@ module OpenProject
           when "cost_by_type"
             entries = ::TimeEntry.where(project_id: ids).includes(:activity).map { |e| { type: e.activity&.name, hours: e.hours, cost: e.costs&.to_f&.positive? ? e.costs.to_f : nil } }
             { rows: Reports.cost_by_type(entries, MoneyPages.rate) }
+          when "team_cost" then { rows: FinanceDashboard.teams(money_lines(ids, user)) }
+          when "milestone_trend" then { rows: Reports.milestone_trend(milestones(ids, user)).first(MILESTONES) }
           when "created_resolved" then { weeks: Reports.created_resolved(work_items(ids, user), weeks) }
           when "cycle_time" then { rows: cycle_times(ids, user, weeks.first) }
           when "overdue" then overdue(ids, user)
           when "dora" then {}
+          end
+        end
+
+        # A milestone's first date comes from its journals, so the baseline is what was really planned first.
+        def milestones(ids, user)
+          items = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { is_milestone: true }).includes(:project).to_a
+          dates = ::Journal.where(journable_type: "WorkPackage", journable_id: items.map(&:id), data_type: "Journal::WorkPackageJournal")
+                           .joins("JOIN work_package_journals wpj ON wpj.id = journals.data_id")
+                           .order(:version).pluck(:journable_id, "wpj.due_date").group_by(&:first)
+          items.map do |wp|
+            history = dates.fetch(wp.id, []).map(&:last).compact
+            { wp:, name: wp.subject, project: wp.project&.name, baseline: history.first, now: wp.due_date, moves: history.each_cons(2).count { |a, b| a != b } }
           end
         end
 
