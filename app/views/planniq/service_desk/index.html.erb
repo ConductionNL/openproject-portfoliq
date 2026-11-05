@@ -51,7 +51,7 @@
         <span class="planniq-list__meta"><%= t("planniq.desk.sla_hint") %></span>
       </div>
       <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.desk.empty") %></p><% end %>
-      <table class="planniq-subprojects planniq-desk__table">
+      <table class="planniq-subprojects planniq-desk__table" data-thematiq-sortable>
         <thead><tr><th><%= t("planniq.desk.id") %></th><th><%= t("planniq.desk.request") %></th><th><%= t("planniq.desk.kind") %></th><th><%= t("planniq.desk.priority") %></th>
           <th><%= t("planniq.desk.sla") %></th><th><%= t("planniq.desk.assignee") %></th><th><%= t("planniq.desk.status") %></th><th><%= t("planniq.desk.solved_in") %></th></tr></thead>
         <tbody>

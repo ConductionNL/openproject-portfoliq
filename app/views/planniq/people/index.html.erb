@@ -27,7 +27,7 @@
   <section class="planniq-card planniq-card--table" data-test-selector="planniq-people-list">
     <h2 class="sr-only"><%= t("planniq.people.count", count: d[:people].length) %></h2>
     <% if d[:people].empty? %><p class="planniq-card__empty"><%= t("planniq.people.none") %></p><% end %>
-    <table class="planniq-subprojects planniq-people">
+    <table class="planniq-subprojects planniq-people" data-thematiq-sortable>
       <thead><tr><th><%= t("planniq.people.columns.id") %></th><th><%= t("planniq.people.person") %></th><th><%= t("planniq.people.home") %></th>
         <th><%= t("planniq.people.roles") %></th><th><%= t("planniq.people.allocated") %></th>
         <% if d[:rates] %><th class="planniq-people__num"><%= t("planniq.people.rate") %></th><th class="planniq-people__num"><%= t("planniq.people.cost", quarter: d[:quarter]) %></th><% end %></tr></thead>
