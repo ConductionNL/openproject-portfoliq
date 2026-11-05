@@ -80,6 +80,8 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_olivia(report)
     OpenProject::Planniq::Demo.seed_work_item_details(report)
     OpenProject::Planniq::Demo.seed_boards(report)
+    OpenProject::Planniq::Demo.seed_wiki_starts(report)
+    OpenProject::Planniq::Demo.seed_review_agenda(report)
     OpenProject::Planniq::Demo.seed_notifications(report)
     OpenProject::Planniq::Demo.seed_dashboards(report)
     OpenProject::Planniq::Demo.seed_history(report)

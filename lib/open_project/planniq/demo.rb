@@ -87,6 +87,8 @@ module OpenProject
             seed_authors(report)
             seed_work_item_details(report)
             seed_boards(report)
+            seed_wiki_starts(report)
+            seed_review_agenda(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -925,6 +927,70 @@ module OpenProject
             journal.update_columns(user_id: ids[journal.journable_id] || olivia.id)
           end
           report << "History has its authors"
+        end
+
+        # A wiki opens on a page it has, not on the form for a new one.
+        ROLLOUT_PLAN = <<~TEXT
+          Phase 2 brings all departments of Ville de Lyon onto OpenProject and Nextcloud on Monday 2 November 2026. Sign-in goes through the Lyon Keycloak realm, and every project gets a linked folder in Nextcloud so files stay in one place. This page is the plan of record; the agenda for the weekly review lives in Meetings.
+
+          ## Scope
+
+          - Single sign-on for 1,200 users.
+          - Project folders linked from Nextcloud.
+          - Mail archive stays on the Lyon server; the link stores a reference only.
+
+          ## Go-live by site
+
+          | Site | Users | Go-live | Owner |
+          |---|---|---|---|
+          | Hôtel de Ville | 420 | 2 Nov 2026 | Marc Dubois |
+          | Urbanisme | 310 | 2 Nov 2026 | Marc Dubois |
+          | Services techniques | 290 | 9 Nov 2026 | Tom Achterberg |
+          | Bibliothèques | 180 | 16 Nov 2026 | Olivia Brandt |
+        TEXT
+
+        def seed_wiki_starts(report)
+          wiki = ::Project.find_by(name: "Northwind rollout Lyon")&.wiki
+          if wiki
+            title = "Phase 2 rollout plan"
+            ::WikiPage.new(wiki:, title:, author: ::User.find_by(login: "olivia.brandt"), text: ROLLOUT_PLAN).save! unless wiki.pages.exists?(title:)
+            wiki.update_columns(start_page: title)
+          end
+          ::Wiki.includes(:pages).find_each do |wiki|
+            titles = wiki.pages.map(&:title)
+            next if titles.empty? || titles.include?(wiki.start_page)
+
+            wiki.update_columns(start_page: titles.min)
+          end
+          report << "Wikis open on a page"
+        end
+
+        # OpMeetings: [title, minutes, presenter, subject of the work item, notes].
+        REVIEW_AGENDA = [
+          ["Welcome and goals of phase 2", 5, "Olivia Brandt", nil, "Confirm the scope for 2 November and who signs off."],
+          [nil, 15, "Tom Achterberg", "Link Nextcloud project folders on rollout",
+           "Demo of the folder link on the Lyon test instance.\n\n**Outcome:** not a blocker. The link stores a reference; the mail stays in the Lyon mailbox."],
+          [nil, 10, "Priya Raman", "Gantt PDF export drops trailing columns", "Fix is in review, Kassel waits for it in 16.5."],
+          [nil, 15, "Tom Achterberg", "Single sign-on through Keycloak",
+           "Realm export received, client settings go to Lyon this week.\n\n**Outcome:** Lyon sends the redirect URIs by Friday."],
+          [nil, 10, "Olivia Brandt", "Move kick-off to the afternoon", "The department head asked for an afternoon slot."]
+        ].freeze
+
+        def seed_review_agenda(report)
+          project = ::Project.find_by(name: "Northwind rollout Lyon") || (return report)
+          meeting = ::Meeting.where(project:, title: "Rollout review Lyon, phase 2").order(:start_time).last || (return report)
+          return report if meeting.agenda_items.where.not(work_package_id: nil).exists?
+
+          section = meeting.sections.first
+          meeting.agenda_items.destroy_all
+          people = ::User.active.to_a.index_by(&:name)
+          REVIEW_AGENDA.each_with_index do |(title, minutes, presenter, subject, notes), index|
+            item = ::WorkPackage.find_by(project:, subject:) if subject
+            ::MeetingAgendaItem.new(meeting:, meeting_section: section, title: item ? nil : (title || subject), notes:, position: index + 1, author: people["Olivia Brandt"],
+                                    duration_in_minutes: minutes, presenter: people[presenter], work_package: item,
+                                    item_type: item ? :work_package : :simple).save!(validate: false)
+          end
+          report << "The Lyon review has its agenda"
         end
 
         # OpAllBoards' list: [project, board].
