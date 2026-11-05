@@ -78,6 +78,25 @@ module OpenProject
         # The Goals page (change goals).
         menu :global_menu, :planniq_goals, { controller: "/planniq/goals", action: :index },
              caption: :"planniq.goals.title", after: :projects, icon: "goal"
+        # The same pages in the list under the nine-dot button, which reads the top menu, not the global one.
+        {
+          planniq_timelines: ["/planniq/timelines", :index, :"planniq.timelines.title"],
+          planniq_portfolios: ["/planniq/portfolios", :index, :"planniq.portfolios.title"],
+          planniq_decisions: ["/planniq/decisions", :index, :"planniq.decisions.title"],
+          planniq_people: ["/planniq/people", :index, :"planniq.people.title"],
+          planniq_delivery: ["/planniq/delivery", :index, :"planniq.delivery.title"],
+          planniq_service_desk: ["/planniq/service_desk", :index, :"planniq.desk.title"],
+          planniq_workflows: ["/planniq/workflows", :index, :"planniq.workflows.title"],
+          planniq_reports: ["/planniq/reports", :index, :"planniq.reports.title"],
+          planniq_wiki: ["/planniq/collaborate", :wiki, :"planniq.wiki.title"],
+          planniq_resources: ["/planniq/resources", :index, :"planniq.resources.title"],
+          planniq_finances: ["/planniq/money", :finances, :"planniq.money.finances"],
+          planniq_goals: ["/planniq/goals", :index, :"planniq.goals.title"]
+        }.each do |name, (controller, action, caption)|
+          menu :top_menu, name, { controller:, action: }, context: :modules, caption:, after: :projects,
+                                                          skip_permissions_check: true,
+                                                          if: name == :planniq_workflows ? ->(*) { User.current.admin? } : ->(*) { User.current.logged? }
+        end
         # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
         menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
              caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline", skip_permissions_check: true,
