@@ -66,4 +66,13 @@ class DeliveryTest < Minitest::Test
     assert_equal({ state: :healthy }, OpenProject::Planniq::Delivery.pipeline({ "failed" => 0 }))
     assert_equal({ state: :failing, count: 2 }, OpenProject::Planniq::Delivery.pipeline({ "failed" => 2 }))
   end
+  def test_a_pipeline_reads_forgejo_runs_newest_first
+    delivery = OpenProject::Planniq::Delivery
+    assert_nil delivery.pipeline_from_runs([])
+    old = { "name" => "checks", "status" => "failure", "created_at" => "2026-11-01" }
+    new = { "name" => "checks", "status" => "success", "created_at" => "2026-11-02" }
+    assert_equal({ state: :healthy }, delivery.pipeline_from_runs([old, new]))
+    assert_equal({ state: :failing, count: 1 }, delivery.pipeline_from_runs([old]))
+    assert_equal({ state: :running }, delivery.pipeline_from_runs([new.merge("status" => "running")]))
+  end
 end

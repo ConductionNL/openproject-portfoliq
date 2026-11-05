@@ -599,7 +599,9 @@ en:
       open_pulls: "Open pull requests"
       pipelines_head: "Pipelines"
       alerts: "Alerts"
-      overview_foot: "Portfolios, solution trains and programs have no Delivery of their own: their release trains, teams and projects deliver. Pipelines and alerts show the last test run of each."
+      overview_foot: "Portfolios, solution trains and programs have no Delivery of their own: their release trains, teams and projects deliver. Pipelines come from Forgejo; alerts are the failed tests of the last run."
+      runs: "Pipeline runs"
+      run_name: "Run"
       nothing_yet: "Nothing here yet."
       release: "Release"
       target_date: "Target date"
@@ -617,6 +619,7 @@ en:
           one: "1 failing"
           other: "%{count} failing"
         healthy: "Healthy"
+        running: "Running"
         none: "No pipeline"
       cadence:
         twice_a_week: "Twice a week"

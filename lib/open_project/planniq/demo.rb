@@ -427,7 +427,7 @@ module OpenProject
 
           SHIPPING.each do |name, repository, pulls, release, ahead, version, every, passed, failed, ran|
             project = ::Project.find_by(name:) || next
-            full = DeliveryPages.seed_repo(repository, name, pulls) || next
+            full = DeliveryPages.seed_repo(repository, name, pulls, failing: failed.positive?) || next
             DeliveryPages.link_repo!(project, full)
             ::Version.find_or_create_by!(project:, name: release) { |v| v.effective_date = Date.today + ahead }
             next if ::Planniq::Deploy.exists?(project:, version:)
@@ -940,7 +940,7 @@ module OpenProject
         def seed_profiles(report)
           section = ::UserCustomFieldSection.order(:position).first&.id
           fields = ["Location", "Working time", "Skills"].map do |name|
-            ::UserCustomField.find_by(name:) || ::UserCustomField.create!(name:, field_format: "string", custom_field_section_id: section, editable: true, visible: true)
+            ::UserCustomField.find_by(name:) || ::UserCustomField.create!(name:, field_format: "string", custom_field_section_id: section, editable: true)
           end
           ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
             values = PROFILES[user.name] || next

@@ -86,8 +86,22 @@ services:
     volumes:
       - forgejo:/data
 
+  # Runs the demo repositories' pipelines on the host label, without Docker inside it. It waits until
+  # docker/forgejo-runner-setup.sh has registered it.
+  forgejo-runner:
+    image: code.forgejo.org/forgejo/runner:6.4.0
+    restart: unless-stopped
+    profiles: [both]
+    depends_on: [forgejo]
+    user: "0:0"
+    working_dir: /data
+    command: ["sh", "-c", "until [ -f /data/.runner ]; do sleep 3; done; exec forgejo-runner daemon"]
+    volumes:
+      - forgejo-runner:/data
+
 volumes:
   forgejo:
+  forgejo-runner:
   pgdata:
   assets:
   secret:

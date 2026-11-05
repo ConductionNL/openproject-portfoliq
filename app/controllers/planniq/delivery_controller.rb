@@ -21,6 +21,7 @@ module Planniq
       @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
       @counts = OpenProject::Planniq::DeliveryPages.global_counts(@overview[:rows])
       @global = OpenProject::Planniq::DeliveryPages.global(@tab, @overview[:rows])
+      @runs = @tab == "pipelines" ? OpenProject::Planniq::DeliveryPages.global_runs(@overview[:rows]) : []
       render layout: "base"
     end
 

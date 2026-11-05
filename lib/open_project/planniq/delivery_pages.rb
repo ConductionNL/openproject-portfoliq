@@ -43,6 +43,8 @@ module OpenProject
 
         def put(path, body) = call(Net::HTTP::Put, path, body)
 
+        def patch(path, body) = call(Net::HTTP::Patch, path, body)
+
         private
 
         def key(path) = "planniq/forgejo/#{Digest::SHA256.hexdigest(@url + path)}"
@@ -209,6 +211,18 @@ module OpenProject
           result
         end
 
+        def runs_of(name)
+          data, = Forge.new.get("/repos/#{name}/actions/tasks?limit=20")
+          Array(data.is_a?(Hash) ? data["workflow_runs"] : data)
+        end
+
+        # The runs of every repository for global Pipelines, newest first.
+        def global_runs(rows)
+          rows.filter_map { |r| r[:repo] && [r[:repo], r[:project]] }.uniq(&:first).flat_map do |name, project|
+            runs_of(name).map { |run| run.merge("repo" => name, "project" => project) }
+          end.sort_by { |run| run["created_at"].to_s }.reverse.first(30)
+        end
+
         def open_pulls(name)
           list, = Forge.new.get("/repos/#{name}/pulls?state=open&limit=50")
           Array(list).length
@@ -261,8 +275,21 @@ module OpenProject
             commit: data[:commits].first, web: web_url(row[:repo]) }
         end
 
+        # A pipeline of the demo: a commit to main starts it on the runner, which has the label host.
+        def seed_pipeline(forge, name, failing)
+          path = ".forgejo/workflows/checks.yml"
+          have, = forge.get("/repos/#{name}/contents/#{path}", cache: false)
+          return if have
+
+          forge.patch("/repos/#{name}", { has_actions: true })
+          steps = ["      - run: echo Checks passed"]
+          steps << "      - run: exit 1" if failing
+          body = (["on: [push]", "jobs:", "  checks:", "    runs-on: host", "    steps:"] + steps).join("\n")
+          forge.post("/repos/#{name}/contents/#{path}", { content: Base64.strict_encode64("#{body}\n"), message: "Add the checks", branch: "main" })
+        end
+
         # A demo repository with its open pull requests. Safe to run again.
-        def seed_repo(repository, description, pulls)
+        def seed_repo(repository, description, pulls, failing: false)
           forge = Forge.new
           owner = forge_user(forge) || (return nil)
           name = "#{owner}/#{repository}"
@@ -278,6 +305,7 @@ module OpenProject
             forge.post("/repos/#{name}/pulls", { title: "Change #{i + 1} for #{description}", head: branch, base: "main" })
           end
           forge.forget("/repos/#{name}/pulls?state=open&limit=50")
+          seed_pipeline(forge, name, failing)
           name
         end
 
@@ -301,7 +329,8 @@ module OpenProject
             name = repo(p)
             summary = last && Delivery.summary(last.results.map { |x| { state: x.state } }, cases)
             days = (deploys[p.id] || []).select { |d| d.environment == "production" && d.state == "done" }.map { |d| d.created_at.to_date }
-            { project: p, repo: name, row: levels[p.id], pulls: name ? open_pulls(name) : nil, pipeline: Delivery.pipeline(summary),
+            { project: p, repo: name, row: levels[p.id], pulls: name ? open_pulls(name) : nil,
+              pipeline: (name && Delivery.pipeline_from_runs(runs_of(name))) || Delivery.pipeline(summary),
               alerts: summary ? summary["failed"].to_i : 0, cadence: Delivery.cadence(days),
               next_release: p.versions.select { |v| v.effective_date && v.effective_date >= Date.today }.min_by(&:effective_date),
               deploys: (deploys[p.id] || []).length, environments: Delivery.environments((deploys[p.id] || []).map(&:to_rule)),

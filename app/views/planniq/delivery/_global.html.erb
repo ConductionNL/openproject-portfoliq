@@ -1,5 +1,16 @@
 <%# A tab of global Delivery (OpDelivery): one table across the projects, each row leading to that project's Delivery.
     Packages are the versions that went out, because this Forgejo holds no package registry yet. Locals: tab, list. %>
+<% if tab == "pipelines" && @runs.any? %>
+  <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-runs">
+    <h2 class="planniq-card__title"><%= t("planniq.delivery.runs") %></h2>
+    <table class="planniq-reports__table">
+      <thead><tr><th><%= t("planniq.delivery.code.repository") %></th><th><%= t("planniq.delivery.run_name") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
+      <tbody><% @runs.each do |run| %><tr><td><%= link_to run["repo"], planniq_project_delivery_path(run["project"], tab: "pipelines") %></td><td><%= run["display_title"] || run["name"] %></td>
+        <td><span class="planniq-delivery-all__pipe planniq-delivery-all__pipe--<%= run["status"] == "failure" ? "failing" : (run["status"] == "success" ? "healthy" : "none") %>"><%= run["status"] %></span></td>
+        <td><%= run["created_at"].to_s[0, 10] %></td></tr><% end %></tbody>
+    </table>
+  </section>
+<% end %>
 <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-<%= tab %>">
   <h2 class="planniq-card__title"><%= t("planniq.delivery.tabs.#{tab}") %></h2>
   <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.nothing_yet") %></p><% else %>

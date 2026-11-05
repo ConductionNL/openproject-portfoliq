@@ -82,6 +82,18 @@ module OpenProject
           summary["failed"].to_i.positive? ? { state: :failing, count: summary["failed"] } : { state: :healthy }
         end
 
+        # What Forgejo's runs say, newest per workflow: a run in progress, failures, or healthy; nil without runs.
+        def pipeline_from_runs(runs)
+          return nil if runs.empty?
+
+          latest = runs.group_by { |r| r["name"] || r["workflow_id"] }.values.map { |list| list.max_by { |r| r["created_at"].to_s } }
+          failed = latest.count { |r| r["status"] == "failure" }
+          return { state: :failing, count: failed } if failed.positive?
+          return { state: :running } if latest.any? { |r| %w[running waiting].include?(r["status"]) }
+
+          { state: :healthy }
+        end
+
         def summary(results, cases)
           counts = RESULTS.to_h { |r| [r, results.count { |x| x[:state] == r }] }
           ran = counts.values.sum

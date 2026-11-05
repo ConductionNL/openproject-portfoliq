@@ -27,8 +27,7 @@ module OpenProject
         end
 
         def notifications(user)
-          setting = user.notification_settings.find_by(project_id: nil)
-          return [] unless setting
+          setting = user.notification_settings.find_by(project_id: nil) || ::NotificationSetting.new(user:)
 
           [[:mentioned, setting.mentioned], [:assigned, setting.assignee], [:dates, setting.due_date.present?], [:news, setting.news_added], [:all, setting.work_package_commented]]
         end
