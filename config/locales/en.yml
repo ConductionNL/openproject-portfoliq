@@ -439,6 +439,9 @@ en:
       in_decisions: "In Decisions"
       scored: "%{subject} is scored."
     logs:
+      impact: "Impact"
+      response: "Response"
+      review: "Review"
       export_board: "Export for the board"
       new_entry: "New entry"
       likelihood: "Likelihood"

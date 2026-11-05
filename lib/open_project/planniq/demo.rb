@@ -91,6 +91,7 @@ module OpenProject
             seed_review_agenda(report)
             seed_review_people(report)
             seed_train_items(report)
+            seed_risk_details(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1099,6 +1100,19 @@ module OpenProject
           end
           ::WorkPackage.where(project:, subject: "One sign-on").update_all(parent_id: ::WorkPackage.find_by(project:, subject: "Release 16.5")&.id)
           report << "Solution train: its work items"
+        end
+
+        # OpLogs' risk columns: a ROAM state and a response on the risks of the demo.
+        def seed_risk_details(report)
+          field = ::WorkPackageCustomField.find_by(name: "ROAM") || (return report)
+          owned = ::CustomOption.find_by(custom_field_id: field.id, value: "Owned") || (return report)
+          ::WorkPackage.joins(:type).where(types: { name: "Risk" }).includes(:status).find_each do |risk|
+            unless ::CustomValue.exists?(customized_type: "WorkPackage", customized_id: risk.id, custom_field_id: field.id)
+              ::CustomValue.create!(customized_type: "WorkPackage", customized_id: risk.id, custom_field_id: field.id, value: owned.id.to_s)
+            end
+            risk.update_columns(description: "Reduce: the owner reports on it at the next board.") if risk.description.blank?
+          end
+          report << "Risks: ROAM and response"
         end
 
         def seed_review_people(report)

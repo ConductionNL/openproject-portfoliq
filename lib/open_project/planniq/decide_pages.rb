@@ -126,8 +126,11 @@ module OpenProject
           wps = ::WorkPackage.visible(user).where(project:).joins(:type).where(types: { name: Decide::LOGS.values })
                              .includes(:type, :status, :assigned_to).order(:id).to_a
           ratings = risk_values(wps.map(&:id), settings)
+          roam = roam_values(wps.map(&:id))
           lists = Decide::LOGS.to_h do |key, type|
-            [key, wps.select { |wp| wp.type&.name == type }.map { |wp| { wp:, rating: Decide.rating(ratings.dig(wp.id, :probability), ratings.dig(wp.id, :impact)) } }]
+            [key, wps.select { |wp| wp.type&.name == type }.map { |wp| { wp:, rating: Decide.rating(ratings.dig(wp.id, :probability), ratings.dig(wp.id, :impact)),
+                                                                        likelihood: ratings.dig(wp.id, :probability) && Decide.band(ratings.dig(wp.id, :probability)),
+                                                                        impact: ratings.dig(wp.id, :impact) && Decide.band(ratings.dig(wp.id, :impact)), roam: roam[wp.id] } }]
           end
           risks = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }.map { |wp| ratings[wp.id] || {} }
           open = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }
@@ -179,6 +182,16 @@ module OpenProject
 
         def wsjf_values(ids, settings)
           ints(ids, settings, { "wsjf_value_field" => :value, "wsjf_time_field" => :time, "wsjf_risk_field" => :risk, "wsjf_size_field" => :size })
+        end
+
+        # { work item => its ROAM state } from the list field of that name; empty without the field.
+        def roam_values(ids)
+          field = ::WorkPackageCustomField.find_by(name: "ROAM")
+          return {} if field.nil? || ids.empty?
+
+          options = ::CustomOption.where(custom_field_id: field.id).pluck(:id, :value).to_h
+          ::CustomValue.where(customized_type: "WorkPackage", customized_id: ids, custom_field_id: field.id).where.not(value: [nil, ""])
+                       .pluck(:customized_id, :value).to_h { |id, value| [id, options[value.to_i]] }
         end
 
         def risk_values(ids, settings)
