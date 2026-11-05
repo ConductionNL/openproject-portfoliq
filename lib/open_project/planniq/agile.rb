@@ -15,6 +15,8 @@ module OpenProject
 
       LANES = %w[none project portfolio team assignee type train].freeze
       # The lanes the global page offers and the ones a project's board offers (OpAllBoards, OpBoards).
+      # What the global boards show: work that is delivered. Goals, objectives and risks have their own pages.
+      BOARD_TYPES = ["Epic", "Feature", "User story", "Task", "Bug"].freeze
       GLOBAL_LANES = %w[project portfolio team assignee none].freeze
       PROJECT_LANES = %w[assignee type none].freeze
       FILTERS = %w[on_hold overdue].freeze

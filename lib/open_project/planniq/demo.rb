@@ -86,6 +86,7 @@ module OpenProject
             seed_profiles(report)
             seed_authors(report)
             seed_work_item_details(report)
+            seed_boards(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -924,6 +925,24 @@ module OpenProject
             journal.update_columns(user_id: ids[journal.journable_id] || olivia.id)
           end
           report << "History has its authors"
+        end
+
+        # OpAllBoards' list: [project, board].
+        BOARDS = [
+          ["Northwind rollout Lyon", "Status board"], ["Northwind rollout Lyon", "Team board"], ["OpenProject core", "Release 16.5"],
+          ["OpenProject core", "Bug triage"], ["Netzausbau Nord", "Field work"], ["Project lead training Kassel", "Training preparation"],
+          ["Web presence renewal", "Launch board"], ["Grants portal", "Portal sprint 4"], ["Workplace ART", "Program board, PI 26.4"],
+          ["Server migration Kiel", "Stage 3 work packages"], ["Records archive migration", "PM² work plan"]
+        ].freeze
+
+        def seed_boards(report)
+          BOARDS.each do |project_name, name|
+            project = ::Project.find_by(name: project_name) || next
+            next if ::Boards::Grid.exists?(project:, name:)
+
+            ::Boards::Grid.new(project:, name:, row_count: 1, column_count: 4, options: { "type" => "free" }).save!(validate: false)
+          end
+          report << "Boards: #{::Boards::Grid.where(name: BOARDS.map(&:last)).count}"
         end
 
         WORK_BY_TYPE = { "Epic" => 120, "Feature" => 40, "User story" => 16, "Task" => 8, "Bug" => 6 }.freeze

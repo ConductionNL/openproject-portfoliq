@@ -9,6 +9,8 @@
     <%= avatar(user, size: "medium", hide_name: true, hover_card: { active: false }) %>
     <div class="planniq-profile__who">
       <h1 class="planniq-head__title planniq-overview__title"><%= user.name %></h1>
+      <% line = [p[:about]["Job title"], p[:about]["Home team"], p[:about]["Location"]].compact %>
+      <% if line.any? %><span class="planniq-profile__line"><%= line.join(" · ") %></span><% end %>
       <span class="planniq-list__meta"><%= user.mail %></span>
     </div>
     <div class="planniq-head__actions">
@@ -66,6 +68,15 @@
     </div>
 
     <aside class="planniq-profile__side">
+      <section class="planniq-card" data-test-selector="planniq-profile-about">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.home.about_me") %></h2>
+          <%= link_to t("planniq.home.edit"), my_account_path %></div>
+        <dl class="planniq-profile__about">
+          <% ["Home team", "Working time", "Skills"].each do |name| %>
+            <% if p[:about][name] %><dt><%= t("planniq.home.about.#{name.parameterize(separator: "_")}") %></dt><dd><%= p[:about][name] %></dd><% end %>
+          <% end %>
+        </dl>
+      </section>
       <section class="planniq-card" data-test-selector="planniq-profile-week">
         <h2 class="planniq-card__title"><%= t("planniq.home.my_week") %></h2>
         <%= render "planniq/home/widgets/time_week", d: p[:week] %>

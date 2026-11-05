@@ -1551,6 +1551,12 @@ en:
       allocated_note: "of the next two weeks"
       logged_tile: "Logged this week"
       logged_note: "Monday to Friday so far"
+      about_me: "About me"
+      edit: "Edit"
+      about:
+        home_team: "Home team"
+        working_time: "Working time"
+        skills: "Skills"
       on_people: "On People"
       roles_source: "From the members of each project"
       all_activity: "All activity"
@@ -1679,6 +1685,7 @@ en:
         one: "1 card"
         other: "%{count} cards"
       program_later: "The program board of a train comes with PI planning: which team delivers which feature in which iteration, the milestones and the dependencies."
+      program_intro: "Open a train's PI planning to see which team delivers which feature in which iteration, the milestones and the dependencies."
       points:
         one: "1 point"
         other: "%{count} points"

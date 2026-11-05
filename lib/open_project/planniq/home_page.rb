@@ -52,6 +52,8 @@ module OpenProject
         # The profile: roles per project, counts, activity and the person's week.
         def profile(user, today: Date.today)
           members = ::Member.where(user_id: user.id, entity_id: nil).includes(:project, :roles).to_a.select { |m| m.project&.active? }
+          # A role that says something: being a plain member of a project is not one.
+          members = members.reject { |m| m.roles.map(&:name) == ["Member"] }.presence || members
           settings = Attributes.read
           mine = open_work(user).where(assigned_to: user)
           week = Home.week(today)
@@ -64,12 +66,19 @@ module OpenProject
             open: mine.count,
             projects: members.length,
             week: time_week(user, today),
+            about: about(user),
             activity: ::Journal.where(user_id: user.id, journable_type: "WorkPackage").order(created_at: :desc).limit(10)
                                .includes(:journable).to_a.select { |j| j.journable&.visible?(user) }
           }
         end
 
         private
+
+        # What the person says about themselves, from Account settings, with the team they belong to.
+        def about(user)
+          fields = AccountPage.fields(user).to_h { |f| [f[:name], f[:value].presence] }
+          fields.merge("Home team" => PeoplePage.homes([user])[user.id]).compact
+        end
 
         # The person's allocation over the next two weeks, as People shows it; nil when not planned.
         def allocated(user)

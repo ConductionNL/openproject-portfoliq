@@ -57,7 +57,7 @@
           <% b[:boards].each do |grid| %>
             <% counts = (by_project[grid.project_id] || []).group_by(&:status).transform_values(&:length) %>
             <% total = counts.values.sum %>
-            <tr><td><%= link_to grid.name, project_work_package_board_path(grid.project, grid) %></td><td><%= grid.project&.name %></td>
+            <tr><td><%= link_to grid.name, project_work_package_boards_path(grid.project) %></td><td><%= grid.project&.name %></td>
               <td><span class="planniq-stack" role="img" aria-label="<%= counts.map { |s, n| "#{n} #{s}" }.join(", ") %>">
                 <% counts.each do |status, n| %><span class="planniq-stack__part planniq-status--<%= status.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
               </span> <span class="planniq-list__meta"><%= t("planniq.agile.cards", count: total) %></span></td></tr>
@@ -68,7 +68,12 @@
   <% when "program" %>
     <section class="planniq-card" data-test-selector="planniq-program-board">
       <h2 class="planniq-card__title"><%= t("planniq.agile.tabs.program") %></h2>
-      <p class="planniq-card__empty"><%= t("planniq.agile.program_later") %></p>
+      <p class="planniq-list__meta"><%= t("planniq.agile.program_intro") %></p>
+      <ul class="planniq-home__items">
+        <% b[:trains].each do |train| %>
+          <li class="planniq-home__item"><%= link_to train.name, planniq_pi_path(train), class: "planniq-home__subject" %></li>
+        <% end %>
+      </ul>
     </section>
   <% end %>
 </div>

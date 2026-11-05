@@ -40,7 +40,7 @@ module OpenProject
         # The open work items a person can see, of one project or of all, as Agile::Card.
         def cards(user:, project: nil)
           scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
-          scope = scope.where(project:) if project
+          scope = project ? scope.where(project:) : scope.joins(:type).where(types: { name: Agile::BOARD_TYPES })
           records = scope.includes(:type, :status, :assigned_to, :project).order(updated_at: :desc).limit(CARD_LIMIT).to_a
           info = project_info(records.map(&:project_id).uniq)
           teams = teams_of_people(records.filter_map(&:assigned_to_id).uniq)
@@ -222,8 +222,15 @@ module OpenProject
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
-                             limits: AgilePages.wip_limits, boards: board_grids }
+                             limits: AgilePages.wip_limits, boards: board_grids, trains: board_trains }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
+        end
+
+        def board_trains
+          return [] if @project
+
+          settings = Attributes.read
+          ::Project.visible.active.select { |p| Attributes.kind_of(p, settings).to_s == "release_train" }.sort_by(&:name)
         end
 
         def board_grids
