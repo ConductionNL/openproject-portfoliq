@@ -111,4 +111,12 @@ class AgileTest < Minitest::Test
     assert_equal %i[daily review retrospective planning], events.map { |e| e[:title] }
     assert_empty A.events(sprint_finish: Date.new(2026, 10, 1), today: TODAY)
   end
+
+  def test_a_sprint_goal_can_be_partly_met
+    agile = OpenProject::Planniq::Agile
+    assert_nil agile.goal_state(nil, false)
+    assert_equal :met, agile.goal_state(true, false)
+    assert_equal :not_met, agile.goal_state(false, false)
+    assert_equal :partly, agile.goal_state(false, true)
+  end
 end

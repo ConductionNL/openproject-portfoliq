@@ -93,6 +93,7 @@ module OpenProject
             seed_train_items(report)
             seed_risk_details(report)
             seed_waterfall(report)
+            seed_sprint_partly(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1181,6 +1182,14 @@ module OpenProject
             risk.update_columns(description: "Reduce: the owner reports on it at the next board.") if risk.description.blank?
           end
           report << "Risks: ROAM and response"
+        end
+
+        # OpSprints: a goal that was partly met.
+        def seed_sprint_partly(report)
+          goal = ::SprintGoal.find_by(text: "Mail and calendar move for 400 users.")
+          note = goal && ::Planniq::SprintNote.find_by(sprint_id: goal.sprint_id)
+          note&.update_columns(goal_partly: true)
+          report
         end
 
         def seed_review_people(report)

@@ -130,6 +130,14 @@ module OpenProject
           (values.sum.to_f / values.length).round
         end
 
+        # How a sprint's goal went: met, partly or not_met; nil before anyone said so.
+        def goal_state(met, partly)
+          return :partly if partly
+          return nil if met.nil?
+
+          met ? :met : :not_met
+        end
+
         # Points of a sprint: { planned:, done:, carry: } from items { points:, closed: }.
         def sprint_points(items)
           planned = items.sum { |item| item[:points].to_i }

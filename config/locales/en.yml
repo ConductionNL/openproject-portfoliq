@@ -1920,6 +1920,10 @@ en:
       left: "Left"
       dates: "Dates"
       goal_met: "Goal met"
+      goal_states:
+        met: "Met"
+        partly: "Partly"
+        not_met: "Not met"
       met: "Met"
       not_met: "Not met"
       carry_over: "Carry-over"

@@ -90,7 +90,7 @@ module OpenProject
           rows = list.map do |sprint|
             points = Agile.sprint_points((items[sprint.id] || []).map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } })
             note = notes[sprint.id]
-            { sprint:, goal: sprint.goal_text_for(project), note:, capacity: note&.capacity, goal_met: note&.goal_met,
+            { sprint:, goal: sprint.goal_text_for(project), note:, capacity: note&.capacity, goal_met: note&.goal_met, goal_state: Agile.goal_state(note&.goal_met, note&.goal_partly),
               retro_action: note&.retro_action, count: (items[sprint.id] || []).length, **points }
           end
           done = rows.select { |row| row[:sprint].completed? }.reverse.map { |row| row[:done] }
