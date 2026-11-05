@@ -1105,6 +1105,8 @@ module OpenProject
           report << "Boards: #{::Boards::Grid.where(name: BOARDS.map(&:last)).count}"
         end
 
+        # How far an item in this status is, for the full view's progress bar.
+        PROGRESS = { "In development" => 30, "In review" => 60, "On hold" => 20 }.freeze
         WORK_BY_TYPE = { "Epic" => 120, "Feature" => 40, "User story" => 16, "Task" => 8, "Bug" => 6 }.freeze
 
         # The full view of a work item: a description with its checklist, someone accountable, the work planned and left.
@@ -1119,6 +1121,8 @@ module OpenProject
             changes[:description] = work_item_text(item, done) if item.description.blank?
             changes[:responsible_id] = olivia.id if item.responsible_id.nil?
             changes.merge!(estimated_hours: work, remaining_hours: done ? 0 : work) if item.estimated_hours.nil?
+            share = PROGRESS[item.status.name]
+            changes.merge!(done_ratio: share, remaining_hours: (work * (100 - share) / 100.0).round(1)) if share && item.done_ratio.to_i.zero?
             item.update_columns(changes) if changes.any?
           end
           report << "Work items have their details"
