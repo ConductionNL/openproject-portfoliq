@@ -1183,6 +1183,12 @@ en:
       watched: "Pages you watch"
       none_watched: "You watch no wiki pages yet."
     resources:
+      home_team: "Home team"
+      load_title: "Load"
+      load:
+        over: "Over capacity"
+        full: "Full"
+        room: "Room left"
       working_days: "%{range} %{year}, working days, the week's hours spread evenly"
       title: "Resource management"
       tabs:

@@ -7,6 +7,13 @@
 <% capacity = weeks.sum { |w| w[:capacity] } %>
 <% share = capacity.positive? ? (allocated / capacity * 100).round : 0 %>
 <% room = [capacity - allocated, 0].max %>
+<% homes = OpenProject::Planniq::PeoplePage.homes(d[:people].map { |p| p[:user] }) %>
+<% load_of = lambda do |person|
+     used = person[:weeks].sum { |w| w[:allocated] }
+     room_of = person[:weeks].sum { |w| w[:capacity] }
+     key = if person[:weeks].any? { |w| w[:allocated] > w[:capacity] } then "over" elsif used >= room_of then "full" else "room" end
+     t("planniq.resources.load.#{key}")
+   end %>
 <% ring = lambda do |percent, value, label, note, colour| %>
   <div class="planniq-ring-tile">
     <span class="planniq-ring planniq-ring--<%= colour %>" style="--planniq-ring: <%= percent %>"><span><%= value %></span></span>
@@ -18,6 +25,7 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.resources.title") %></h1>
     <div class="planniq-agile__actions">
+      <% if tab == "people" %><%= planniq_filter_button("planniq-capacity-filter", "[data-test-selector=planniq-capacity]", { t("planniq.resources.home_team") => homes.values, t("planniq.resources.load_title") => d[:people].map(&load_of) }) %><% end %>
       <%= link_to t("planniq.resources.my_availability"), planniq_availability_path, class: "button" %>
       <% if @projects.any? %><%= link_to planniq_resources_path(tab: "allocate"), class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.resources.allocate") %><% end %><% end %>
     </div>
@@ -59,7 +67,7 @@
             <% two = p[:weeks][start, 2].to_a %>
             <% hours = two.sum { |w| w[:allocated] } %>
             <% cap = two.sum { |w| w[:capacity] } %>
-            <tr data-test-selector="planniq-capacity-row" data-person="<%= p[:user].name %>">
+            <tr data-test-selector="planniq-capacity-row" data-person="<%= p[:user].name %>" <%= planniq_filter_attrs(t("planniq.resources.home_team") => homes[p[:user].id], t("planniq.resources.load_title") => load_of.call(p)) %>>
               <td class="planniq-capacity__person" title="<%= p[:projects].map { |x| "#{x[:project].name} #{x[:hours].round} h" }.join(" · ") %>"><%= avatar(p[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
                 <span class="planniq-capacity__who"><span><%= p[:user].name %></span>
                   <% if load %><span class="planniq-capacity__sum"><span class="planniq-capacity__bar"><span style="width: <%= cap.positive? ? [hours / cap * 100, 100].min.round : 100 %>%"></span></span><span class="planniq-list__meta"><%= hours.round %> / <%= cap.round %> h</span></span><% end %></span></td>
