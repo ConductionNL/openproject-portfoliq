@@ -7,7 +7,7 @@ test.describe("Value streams", () => {
   test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
   test("Open Digital workplace: only the trains, epics and features labelled Digital workplace show", async ({ page }) => {
-    await page.goto("/planniq/value_streams");
+    await page.goto("/value_streams");
     await page.getByRole("link", { name: "Digital workplace", exact: true }).click();
     await expect(page.locator('[data-test-selector="planniq-stream-badge"]')).toHaveText("Value stream · Digital workplace");
     const trains = page.locator('[data-test-selector="planniq-stream-trains"]');
@@ -19,7 +19,7 @@ test.describe("Value streams", () => {
   test("Its label views are the portfolio's pages filtered on the label and say so", async ({ page }) => {
     for (const [tab, selector, text] of [["work_items", "planniq-stream-work", "Mail archive"], ["boards", "planniq-stream-board", "Mail archive"],
                                          ["backlogs", "planniq-stream-backlog", "Mail archive"], ["roadmaps", "planniq-stream-roadmap", "PI 26.4"]]) {
-      await page.goto(`/planniq/value_streams/digital-workplace?tab=${tab}`);
+      await page.goto(`/value_streams/digital-workplace?tab=${tab}`);
       await expect(page.locator('[data-test-selector="planniq-stream-intro"]')).toContainText("Digital workplace");
       await expect(page.locator(`[data-test-selector="${selector}"]`).first()).toContainText(text);
       await expect(page.locator(`[data-test-selector="${selector}"]`).first()).not.toContainText("Statistics database on the data platform");
@@ -27,9 +27,9 @@ test.describe("Value streams", () => {
   });
 
   test("A value stream is a label: it opens in its portfolio, whose menu leads to the label's views", async ({ page }) => {
-    await page.goto("/planniq/value_streams/digital-workplace");
+    await page.goto("/value_streams/digital-workplace");
     const boards = page.locator("#main-menu a", { hasText: /^\s*Boards/ }).first();
-    await expect(boards).toHaveAttribute("href", "/planniq/value_streams/digital-workplace?tab=boards");
+    await expect(boards).toHaveAttribute("href", "/value_streams/digital-workplace?tab=boards");
     await boards.click();
     await expect(page.locator('[data-test-selector="planniq-stream-board"]').first()).toContainText("Mail archive");
     await page.goto("/projects/digital-schleswig-holstein");
@@ -37,17 +37,17 @@ test.describe("Value streams", () => {
   });
 
   test("The label's views as the boards draw them: sections, a lane per train, the backlogs the SAFe way, a roadmap by PI", async ({ page }) => {
-    await page.goto("/planniq/value_streams/digital-workplace");
+    await page.goto("/value_streams/digital-workplace");
     await expect(page.locator('[data-test-selector="planniq-stream-flow"]')).toBeVisible();
     await expect(page.locator('[data-test-selector="planniq-stream-attributes"]')).toContainText("Digital Schleswig-Holstein");
-    await page.goto("/planniq/value_streams/digital-workplace?tab=work_items&kind=risks");
+    await page.goto("/value_streams/digital-workplace?tab=work_items&kind=risks");
     await expect(page.locator('[data-test-selector="planniq-stream-kinds"] [aria-current="page"]')).toContainText("Risks");
     await expect(page.locator(".planniq-stream__section")).toHaveCount(1);
-    await page.goto("/planniq/value_streams/digital-workplace?tab=boards");
+    await page.goto("/value_streams/digital-workplace?tab=boards");
     await expect(page.locator('[data-test-selector="planniq-lane"] .planniq-lane__title').first()).toHaveText("Workplace ART");
-    await page.goto("/planniq/value_streams/digital-workplace?tab=backlogs");
+    await page.goto("/value_streams/digital-workplace?tab=backlogs");
     await expect(page.locator('[data-test-selector="planniq-stream-epic-backlog"]')).toContainText("Release 16.5");
-    await page.goto("/planniq/value_streams/digital-workplace?tab=roadmaps");
+    await page.goto("/value_streams/digital-workplace?tab=roadmaps");
     await expect(page.locator(".planniq-stream__road-head")).toContainText("PI 26.4");
   });
 

@@ -8,30 +8,30 @@ test.describe.serial("Decisions and intake", () => {
   test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
   test("Approve a gate: the decision moves to the log as Approved and the project enters its next phase", async ({ page }) => {
-    await page.goto("/planniq/decisions");
+    await page.goto("/decisions");
     const row = page.locator('[data-test-selector="planniq-decision-row"]', { hasText: "Gate: Ready for closing, Customs data model 2027" });
     await row.getByRole("link", { name: "Gate: Ready for closing, Customs data model 2027" }).click();
     const form = page.locator('[data-test-selector="planniq-decide-form"]');
     await form.locator("#decision-comment").fill("Routes and prices are right.");
     await form.getByRole("button", { name: "Approve" }).click();
     await expect(page.locator('[data-test-selector="planniq-decision-state"]')).toHaveText("Approved");
-    await page.goto("/planniq/decisions?tab=log");
+    await page.goto("/decisions?tab=log");
     await expect(page.locator('[data-test-selector="planniq-decision-list"]')).toContainText("Gate: Ready for closing, Customs data model 2027");
     await page.goto("/projects/customs-data-model-2027");
     await expect(page.locator('.planniq-phase[aria-current="step"] .planniq-phase__name')).toHaveText("Closing");
   });
 
   test("Ask for changes sends a decision back; it waits for others", async ({ page }) => {
-    await page.goto("/planniq/decisions");
+    await page.goto("/decisions");
     await page.getByRole("link", { name: "Move the Lyon phase 3 sites to January" }).click();
     await page.locator('[data-test-selector="planniq-decide-form"]').getByRole("button", { name: "Ask for changes" }).click();
     await expect(page.locator('[data-test-selector="planniq-decision-state"]')).toHaveText("Changes asked");
-    await page.goto("/planniq/decisions?tab=others");
+    await page.goto("/decisions?tab=others");
     await expect(page.locator('[data-test-selector="planniq-decision-list"]')).toContainText("Move the Lyon phase 3 sites to January");
   });
 
   test("Score a request: the four fields give its WSJF", async ({ page }) => {
-    await page.goto("/planniq/intake");
+    await page.goto("/intake");
     const card = page.locator('[data-test-selector="planniq-request-card"]', { hasText: "Appointment booking for citizens" });
     await expect(card.locator('[data-test-selector="planniq-wsjf"]')).toHaveText("Not scored yet");
     await card.locator("summary").click();
@@ -42,9 +42,9 @@ test.describe.serial("Decisions and intake", () => {
   });
 
   test("Requested projects are decided in Decisions, and a project keeps its logs", async ({ page }) => {
-    await page.goto("/planniq/decisions?tab=requests");
+    await page.goto("/decisions?tab=requests");
     await expect(page.locator('[data-test-selector="planniq-request"]', { hasText: "Malmo Energi pilot" })).toBeVisible();
-    await page.goto("/projects/northwind-rollout-lyon/planniq/logs");
+    await page.goto("/projects/northwind-rollout-lyon/logs");
     const risk = page.locator('[data-test-selector="planniq-log-row"]', { hasText: "Folder links break on rename" });
     await expect(risk.locator(".planniq-rating--high")).toHaveText("16");
     await expect(page.locator('[data-test-selector="planniq-heat-map"] .planniq-heat__cell', { hasText: "1" }).first()).toBeVisible();

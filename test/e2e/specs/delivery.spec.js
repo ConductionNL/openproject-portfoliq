@@ -19,13 +19,13 @@ test.describe.serial("Delivery", () => {
     expect(made.status()).toBe(201);
     const wp = await made.json();
 
-    await page.goto(`/work_packages/${wp.id}/planniq/development`);
+    await page.goto(`/development/${wp.id}`);
     await expect(page.locator('[data-test-selector="planniq-dev-branch"]')).toContainText(`op-${wp.id}-show-the-folder-owner-e2e`);
     await page.locator('[data-test-selector="planniq-start-work"]').click();
     await expect(page.locator('[data-test-selector="planniq-dev-branch"] code')).toHaveText(new RegExp(`^op-${wp.id}-show-the-folder-owner-e2e`));
     await expect(page.locator('[data-test-selector="planniq-start-work"]')).toHaveCount(0);
 
-    await page.goto("/projects/northwind-rollout-lyon/planniq/delivery");
+    await page.goto("/projects/northwind-rollout-lyon/delivery");
     await expect(page.locator('[data-test-selector="planniq-delivery-branches"]')).toContainText(`op-${wp.id}-`);
     await expect(page.locator('[data-test-selector="planniq-pull"]', { hasText: "Keep folder links on rename" })).toBeVisible();
   });
@@ -34,26 +34,26 @@ test.describe.serial("Delivery", () => {
     test.skip(!process.env.PLANNIQ_E2E_DELIVERY_TOKEN, "set PLANNIQ_E2E_DELIVERY_TOKEN to the pipeline token");
     const pipeline = { Authorization: `Bearer ${process.env.PLANNIQ_E2E_DELIVERY_TOKEN}`, "Content-Type": "application/json" };
     const version = `9.9.${parseInt(STAMP.slice(-4), 36)}`;
-    const made = await page.request.post("/planniq/api/deploys", { headers: pipeline,
+    const made = await page.request.post("/delivery_api/deploys", { headers: pipeline,
       data: JSON.stringify({ project: "northwind-rollout-lyon", version, environment: "production" }) });
     expect(made.status()).toBe(201);
     const deploy = await made.json();
-    const answer = async () => (await (await page.request.get(`/planniq/api/deploys/${deploy.id}`, { headers: pipeline })).json()).answer;
+    const answer = async () => (await (await page.request.get(`/delivery_api/deploys/${deploy.id}`, { headers: pipeline })).json()).answer;
     expect(await answer()).toBe("waiting");
-    expect((await page.request.get(`/planniq/api/deploys/${deploy.id}`)).status()).toBe(401);
+    expect((await page.request.get(`/delivery_api/deploys/${deploy.id}`)).status()).toBe(401);
 
-    await page.goto("/projects/northwind-rollout-lyon/planniq/delivery?tab=pipelines");
+    await page.goto("/projects/northwind-rollout-lyon/delivery?tab=pipelines");
     await page.locator('[data-test-selector="planniq-deploy-approvals"]').getByRole("link", { name: `Deploy ${version} to production` }).click();
     await page.locator('[data-test-selector="planniq-decide-form"]').getByRole("button", { name: "Approve" }).click();
     await expect(page.locator('[data-test-selector="planniq-decision-state"]')).toHaveText("Approved");
 
     expect(await answer()).toBe("approved");
-    await page.goto("/projects/northwind-rollout-lyon/planniq/delivery?tab=pipelines");
+    await page.goto("/projects/northwind-rollout-lyon/delivery?tab=pipelines");
     await expect(page.locator('[data-test-selector="planniq-environments"]')).toContainText(version);
   });
 
   test("A failed case in a manual run opens a bug", async ({ page }) => {
-    await page.goto("/projects/northwind-rollout-lyon/planniq/delivery?tab=tests");
+    await page.goto("/projects/northwind-rollout-lyon/delivery?tab=tests");
     await page.locator('[data-test-selector="planniq-test-runs"] input[name="name"]').fill(`Smoke (e2e ${STAMP})`);
     await page.getByRole("button", { name: "Start a manual run" }).click();
     await expect(page.locator('[data-test-selector="planniq-test-run"] h2')).toContainText(`Smoke (e2e ${STAMP})`);

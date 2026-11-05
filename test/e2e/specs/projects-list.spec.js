@@ -96,7 +96,7 @@ test.describe.serial("Projects", () => {
   });
 
   test("Export still works: a CSV with the list's columns", async ({ page }) => {
-    const response = await page.request.get("/planniq/projects/export.csv");
+    const response = await page.request.get("/projects/export.csv");
     expect(response.status()).toBe(200);
     const text = await response.text();
     expect(text.split("\n")[0]).toContain("Way of working");

@@ -29,11 +29,11 @@ module OpenProject
           invited = ::User.invited.count
           [["users", I18n.t("planniq.admin.overview.users_value", active: ::User.active.not_builtin.count, invited:), "/users", false],
            ["groups", ::Group.count.to_s, "/groups", false],
-           ["roles", ::Role.givable.count.to_s, "/planniq/admin/roles", false]]
+           ["roles", ::Role.givable.count.to_s, "/admin/role_overview", false]]
         end
 
         def work
-          [["types", ::Type.count.to_s, "/planniq/admin/types", false], ["statuses", ::Status.count.to_s, "/statuses", false],
+          [["types", ::Type.count.to_s, "/admin/type_overview", false], ["statuses", ::Status.count.to_s, "/statuses", false],
            ["workflows", I18n.t("planniq.admin.overview.per_type"), "/workflows", false]]
         end
 
@@ -52,8 +52,8 @@ module OpenProject
         def forges
           settings = Attributes.read
           url = settings["forgejo_web"].presence || settings["forgejo_url"].presence
-          [["forgejo", url ? url.sub(%r{\Ahttps?://}, "") : I18n.t("planniq.admin.overview.not_connected"), "/planniq/delivery", url.present?],
-           ["repositories", (settings["forgejo_repos"] || {}).length.to_s, "/planniq/delivery", false]]
+          [["forgejo", url ? url.sub(%r{\Ahttps?://}, "") : I18n.t("planniq.admin.overview.not_connected"), "/delivery", url.present?],
+           ["repositories", (settings["forgejo_repos"] || {}).length.to_s, "/delivery", false]]
         end
 
         def design

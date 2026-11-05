@@ -2,18 +2,18 @@
 
 Rails.application.routes.draw do
   # The first page of New project (change portfolio-levels-and-hierarchy).
-  get "planniq/projects/new", to: "planniq/new_projects#new", as: :planniq_new_project
-  post "planniq/projects/new", to: "planniq/new_projects#create"
+  get "projects/start", to: "planniq/new_projects#new", as: :planniq_new_project
+  post "projects/start", to: "planniq/new_projects#create"
   # The Projects list as CSV, with the columns planniq's list shows (change projects-list).
   # The global Work items list as CSV (change work-items).
-  get "planniq/work_items/export", to: "planniq/work_item_exports#show", as: :planniq_work_items_export, defaults: { format: :csv }
+  get "exports/work_items", to: "planniq/work_item_exports#show", as: :planniq_work_items_export, defaults: { format: :csv }
   # The actions of the product backlog and the notes of a sprint (change boards-backlogs-teams).
-  scope "projects/:project_id/planniq", as: :planniq do
-    post "backlog/move", to: "planniq/backlog_items#move", as: :backlog_items_move
-    post "backlog/:id/top", to: "planniq/backlog_items#top", as: :backlog_item_top
-    post "backlog/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
-    post "backlog/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
-    patch "sprints/:sprint_id/note", to: "planniq/sprint_notes#update", as: :sprint_note
+  scope "projects/:project_id", as: :planniq do
+    post "backlog_items/move", to: "planniq/backlog_items#move", as: :backlog_items_move
+    post "backlog_items/:id/top", to: "planniq/backlog_items#top", as: :backlog_item_top
+    post "backlog_items/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
+    post "backlog_items/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
+    patch "sprint_notes/:sprint_id", to: "planniq/sprint_notes#update", as: :sprint_note
     # The stages of an Agifall project and their tolerances (ADR 0025).
     get "stages", to: "planniq/stages#index", as: :stages
     post "stages", to: "planniq/stages#create"
@@ -29,106 +29,112 @@ Rails.application.routes.draw do
     post "pi/changes/:id/decline", to: "planniq/pi#decline", as: :pi_change_decline
   end
   # A person's Home (change home).
-  put "planniq/home/layout", to: "planniq/home#layout", as: :planniq_home_layout
-  post "planniq/home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
-  post "planniq/home/simple", to: "planniq/home#simple", as: :planniq_home_simple
-  post "planniq/home/reset", to: "planniq/home#reset", as: :planniq_home_reset
+  put "home/layout", to: "planniq/home#layout", as: :planniq_home_layout
+  post "home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
+  post "home/simple", to: "planniq/home#simple", as: :planniq_home_simple
+  post "home/reset", to: "planniq/home#reset", as: :planniq_home_reset
   # The global Timelines page and its what-if scenarios (change timelines).
   get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
   post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios
   delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
   # Planniq's Portfolios page (change portfolios); OpenProject's own list stays at /portfolios.
-  get "planniq/portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
+  get "portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
   # Decisions, Intake and a project's logs (change decisions-intake).
-  get "planniq/decisions", to: "planniq/decisions#index", as: :planniq_decisions
-  get "planniq/decisions/:id", to: "planniq/decisions#show", as: :planniq_decision
-  post "planniq/decisions/:id/decide", to: "planniq/decisions#decide", as: :planniq_decide
-  post "planniq/requests/:project_id/decide", to: "planniq/decisions#decide_request", as: :planniq_decide_request
-  get "planniq/intake", to: "planniq/decisions#intake", as: :planniq_intake
-  post "planniq/intake/:id/score", to: "planniq/decisions#score", as: :planniq_intake_score
-  post "planniq/intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
-  get "projects/:project_id/planniq/logs", to: "planniq/decisions#logs", as: :planniq_logs
-  get "projects/:project_id/planniq/roadmaps", to: "planniq/roadmaps#show", as: :planniq_roadmaps
-  post "planniq/reports/:id/save_as", to: "planniq/reports#save_as", as: :planniq_dashboard_save_as
-  post "planniq/reports/:id/share", to: "planniq/reports#share", as: :planniq_dashboard_share
-  post "planniq/reports/:id/star", to: "planniq/reports#star", as: :planniq_dashboard_star
-  post "planniq/project_views", to: "planniq/project_views#create", as: :planniq_project_views
-  delete "planniq/project_views/:index", to: "planniq/project_views#destroy", as: :planniq_project_view
+  get "decisions", to: "planniq/decisions#index", as: :planniq_decisions
+  get "decisions/:id", to: "planniq/decisions#show", as: :planniq_decision
+  post "decisions/:id/decide", to: "planniq/decisions#decide", as: :planniq_decide
+  post "requests/:project_id/decide", to: "planniq/decisions#decide_request", as: :planniq_decide_request
+  get "intake", to: "planniq/decisions#intake", as: :planniq_intake
+  post "intake/:id/score", to: "planniq/decisions#score", as: :planniq_intake_score
+  post "intake/:id/move", to: "planniq/decisions#move", as: :planniq_intake_move
+  get "projects/:project_id/logs", to: "planniq/decisions#logs", as: :planniq_logs
+  get "projects/:project_id/roadmaps", to: "planniq/roadmaps#show", as: :planniq_roadmaps
+  post "reports/:id/save_as", to: "planniq/reports#save_as", as: :planniq_dashboard_save_as
+  post "reports/:id/share", to: "planniq/reports#share", as: :planniq_dashboard_share
+  post "reports/:id/star", to: "planniq/reports#star", as: :planniq_dashboard_star
+  post "project_views", to: "planniq/project_views#create", as: :planniq_project_views
+  delete "project_views/:index", to: "planniq/project_views#destroy", as: :planniq_project_view
   # Reports and their dashboards (change reports).
   # Onboarding: the tour's moves and the checklist's Ways of working (change onboarding).
-  post "planniq/onboarding/tour", to: "planniq/onboarding#tour", as: :planniq_onboarding_tour
-  get "planniq/onboarding/ways", to: "planniq/onboarding#ways", as: :planniq_onboarding_ways
+  post "onboarding/tour", to: "planniq/onboarding#tour", as: :planniq_onboarding_tour
+  get "onboarding/ways", to: "planniq/onboarding#ways", as: :planniq_onboarding_ways
 
   # Administration: standard roles and work item types (change administration).
-  get "planniq/admin/roles", to: "planniq/admin#roles", as: :planniq_admin_roles
-  post "planniq/admin/roles/:id/copy", to: "planniq/admin#copy_role", as: :planniq_admin_copy_role
-  get "planniq/admin/types", to: "planniq/admin#types", as: :planniq_admin_types
+  get "admin/role_overview", to: "planniq/admin#roles", as: :planniq_admin_roles
+  post "admin/role_overview/:id/copy", to: "planniq/admin#copy_role", as: :planniq_admin_copy_role
+  get "admin/type_overview", to: "planniq/admin#types", as: :planniq_admin_types
 
   # People (change people-and-account).
-  get "planniq/people", to: "planniq/people#index", as: :planniq_people
-  get "planniq/people/export", to: "planniq/people_exports#show", as: :planniq_people_export, defaults: { format: :csv }
+  get "people", to: "planniq/people#index", as: :planniq_people
+  get "people/export", to: "planniq/people_exports#show", as: :planniq_people_export, defaults: { format: :csv }
 
   # Delivery (change delivery): pages, and the API a Forgejo pipeline calls with the delivery token.
-  get "planniq/delivery", to: "planniq/delivery#index", as: :planniq_delivery
-  get "projects/:project_id/planniq/delivery", to: "planniq/delivery#show", as: :planniq_project_delivery
-  patch "projects/:project_id/planniq/delivery/repo", to: "planniq/delivery#link_repo", as: :planniq_delivery_repo
-  post "projects/:project_id/planniq/delivery/cases", to: "planniq/delivery#add_case", as: :planniq_test_cases
-  post "projects/:project_id/planniq/delivery/runs", to: "planniq/delivery#start_run", as: :planniq_test_runs
-  post "projects/:project_id/planniq/delivery/runs/:run_id/cases/:case_id", to: "planniq/delivery#record", as: :planniq_test_result
-  get "work_packages/:id/planniq/development", to: "planniq/delivery#development", as: :planniq_development
-  post "work_packages/:id/planniq/start_work", to: "planniq/delivery#start_work", as: :planniq_start_work
-  post "planniq/api/deploys", to: "planniq/pipeline#create_deploy"
-  get "planniq/api/deploys/:id", to: "planniq/pipeline#show_deploy"
-  post "planniq/api/test_results", to: "planniq/pipeline#create_results"
+  get "delivery", to: "planniq/delivery#index", as: :planniq_delivery
+  get "projects/:project_id/delivery", to: "planniq/delivery#show", as: :planniq_project_delivery
+  patch "projects/:project_id/delivery/repo", to: "planniq/delivery#link_repo", as: :planniq_delivery_repo
+  post "projects/:project_id/delivery/cases", to: "planniq/delivery#add_case", as: :planniq_test_cases
+  post "projects/:project_id/delivery/runs", to: "planniq/delivery#start_run", as: :planniq_test_runs
+  post "projects/:project_id/delivery/runs/:run_id/cases/:case_id", to: "planniq/delivery#record", as: :planniq_test_result
+  get "development/:id", to: "planniq/delivery#development", as: :planniq_development
+  post "development/:id/start_work", to: "planniq/delivery#start_work", as: :planniq_start_work
+  post "delivery_api/deploys", to: "planniq/pipeline#create_deploy"
+  get "delivery_api/deploys/:id", to: "planniq/pipeline#show_deploy"
+  post "delivery_api/test_results", to: "planniq/pipeline#create_results"
 
   # The service desk and its portal (change service-desk).
-  get "planniq/service_desk", to: "planniq/service_desk#index", as: :planniq_service_desk
-  post "planniq/service_desk/:id/assign", to: "planniq/service_desk#assign", as: :planniq_desk_assign
-  post "planniq/service_desk/:id/link", to: "planniq/service_desk#link", as: :planniq_desk_link
-  post "planniq/service_desk/:id/intake", to: "planniq/service_desk#intake", as: :planniq_desk_intake
-  get "planniq/portal", to: "planniq/service_desk#portal", as: :planniq_portal
-  post "planniq/portal", to: "planniq/service_desk#file"
+  get "service_desk", to: "planniq/service_desk#index", as: :planniq_service_desk
+  post "service_desk/:id/assign", to: "planniq/service_desk#assign", as: :planniq_desk_assign
+  post "service_desk/:id/link", to: "planniq/service_desk#link", as: :planniq_desk_link
+  post "service_desk/:id/intake", to: "planniq/service_desk#intake", as: :planniq_desk_intake
+  get "portal", to: "planniq/service_desk#portal", as: :planniq_portal
+  post "portal", to: "planniq/service_desk#file"
 
   # Workflows (change workflows).
-  get "planniq/workflows", to: "planniq/workflows#index", as: :planniq_workflows
-  post "planniq/workflows", to: "planniq/workflows#create"
-  patch "planniq/workflows/connectors", to: "planniq/workflows#connectors", as: :planniq_workflow_connectors
-  patch "planniq/workflows/:id", to: "planniq/workflows#update", as: :planniq_workflow
-  delete "planniq/workflows/:id", to: "planniq/workflows#destroy"
-  post "planniq/workflows/:id/steps", to: "planniq/workflows#add_step", as: :planniq_workflow_steps
-  delete "planniq/workflows/:id/steps", to: "planniq/workflows#remove_step"
-  get "planniq/workflows/:id/runs", to: "planniq/workflows#runs", as: :planniq_workflow_runs
+  get "flows", to: "planniq/workflows#index", as: :planniq_workflows
+  post "flows", to: "planniq/workflows#create"
+  patch "flows/connectors", to: "planniq/workflows#connectors", as: :planniq_workflow_connectors
+  patch "flows/:id", to: "planniq/workflows#update", as: :planniq_workflow
+  delete "flows/:id", to: "planniq/workflows#destroy"
+  post "flows/:id/steps", to: "planniq/workflows#add_step", as: :planniq_workflow_steps
+  delete "flows/:id/steps", to: "planniq/workflows#remove_step"
+  get "flows/:id/runs", to: "planniq/workflows#runs", as: :planniq_workflow_runs
 
-  get "planniq/reports", to: "planniq/reports#index", as: :planniq_reports
-  post "planniq/reports", to: "planniq/reports#create"
-  put "planniq/reports/:id/layout", to: "planniq/reports#layout", as: :planniq_dashboard_layout
-  post "planniq/reports/:id/widgets", to: "planniq/reports#add", as: :planniq_dashboard_widgets
-  delete "planniq/reports/:id", to: "planniq/reports#destroy", as: :planniq_dashboard
+  get "reports", to: "planniq/reports#index", as: :planniq_reports
+  post "reports", to: "planniq/reports#create"
+  put "reports/:id/layout", to: "planniq/reports#layout", as: :planniq_dashboard_layout
+  post "reports/:id/widgets", to: "planniq/reports#add", as: :planniq_dashboard_widgets
+  delete "reports/:id", to: "planniq/reports#destroy", as: :planniq_dashboard
   # The global Wiki page and Share minutes (change meetings-wiki-news).
-  get "planniq/wiki", to: "planniq/collaborate#wiki", as: :planniq_wiki
-  post "planniq/meetings/:id/share_minutes", to: "planniq/collaborate#share_minutes", as: :planniq_share_minutes
+  get "wiki", to: "planniq/collaborate#wiki", as: :planniq_wiki
+  post "meetings/:id/share_minutes", to: "planniq/collaborate#share_minutes", as: :planniq_share_minutes
   # Resource management (change resources).
-  get "planniq/resources", to: "planniq/resources#index", as: :planniq_resources
-  post "planniq/resources/allocate", to: "planniq/resources#allocate", as: :planniq_resources_allocate
-  get "planniq/availability", to: "planniq/resources#availability", as: :planniq_availability
-  patch "planniq/availability", to: "planniq/resources#update_availability"
-  post "planniq/availability/time_off", to: "planniq/resources#add_time_off", as: :planniq_time_offs
-  delete "planniq/availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off
+  get "resources", to: "planniq/resources#index", as: :planniq_resources
+  post "resources/allocate", to: "planniq/resources#allocate", as: :planniq_resources_allocate
+  get "availability", to: "planniq/resources#availability", as: :planniq_availability
+  patch "availability", to: "planniq/resources#update_availability"
+  post "availability/time_off", to: "planniq/resources#add_time_off", as: :planniq_time_offs
+  delete "availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off
   # Money and time (change money-and-time).
-  get "planniq/finances", to: "planniq/money#finances", as: :planniq_finances
-  get "projects/:project_id/planniq/money", to: "planniq/money#show", as: :planniq_money
-  post "projects/:project_id/planniq/money/log", to: "planniq/money#log", as: :planniq_money_log
-  post "projects/:project_id/planniq/money/submit", to: "planniq/money#submit_week", as: :planniq_money_submit
-  post "projects/:project_id/planniq/money/decide/:id", to: "planniq/money#decide_week", as: :planniq_money_decide
-  get "projects/:project_id/planniq/lean_budget", to: "planniq/money#lean", as: :planniq_lean_budget
-  patch "projects/:project_id/planniq/lean_budget", to: "planniq/money#update_lean"
+  get "finances", to: "planniq/money#finances", as: :planniq_finances
+  get "projects/:project_id/money", to: "planniq/money#show", as: :planniq_money
+  post "projects/:project_id/money/log", to: "planniq/money#log", as: :planniq_money_log
+  post "projects/:project_id/money/submit", to: "planniq/money#submit_week", as: :planniq_money_submit
+  post "projects/:project_id/money/decide/:id", to: "planniq/money#decide_week", as: :planniq_money_decide
+  get "projects/:project_id/lean_budget", to: "planniq/money#lean", as: :planniq_lean_budget
+  patch "projects/:project_id/lean_budget", to: "planniq/money#update_lean"
   # Strategic goals (change goals).
-  get "planniq/goals", to: "planniq/goals#index", as: :planniq_goals
-  get "planniq/goals/:id", to: "planniq/goals#show", as: :planniq_goal
-  post "planniq/goals/:id/check_ins", to: "planniq/goals#check_in", as: :planniq_goal_check_ins
-  post "planniq/key_results/:id/measure", to: "planniq/goals#measure", as: :planniq_key_result_measure
+  get "goals", to: "planniq/goals#index", as: :planniq_goals
+  get "goals/:id", to: "planniq/goals#show", as: :planniq_goal
+  post "goals/:id/check_ins", to: "planniq/goals#check_in", as: :planniq_goal_check_ins
+  post "key_results/:id/measure", to: "planniq/goals#measure", as: :planniq_key_result_measure
   # Value streams as label views (change value-streams).
-  get "planniq/value_streams", to: "planniq/value_streams#index", as: :planniq_value_streams
-  get "planniq/value_streams/:key", to: "planniq/value_streams#show", as: :planniq_value_stream
-  get "planniq/projects/export", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
+  get "value_streams", to: "planniq/value_streams#index", as: :planniq_value_streams
+  get "value_streams/:key", to: "planniq/value_streams#show", as: :planniq_value_stream
+  get "exports/projects", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
+
+  # Addresses from before the name left them: old links and bookmarks still arrive.
+  old = ->(rest) { { "workflows" => "flows", "admin/roles" => "admin/role_overview", "admin/types" => "admin/type_overview", "projects/new" => "projects/start" }.fetch(rest, rest) }
+  get "planniq/*rest", format: false, to: redirect { |params, request| ["/#{old.call(params[:rest])}", request.query_string.presence].compact.join("?") }
+  get "projects/:project_id/planniq/*rest", format: false, to: redirect { |params, request| ["/projects/#{params[:project_id]}/#{params[:rest]}", request.query_string.presence].compact.join("?") }
+  get "work_packages/:id/planniq/development", to: redirect("/development/%{id}")
 end

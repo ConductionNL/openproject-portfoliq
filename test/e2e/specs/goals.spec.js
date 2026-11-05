@@ -11,7 +11,7 @@ test.describe.serial("Goals", () => {
   const card = (page, subject) => page.locator('[data-test-selector="planniq-goal-card"]').filter({ has: page.getByRole("link", { name: subject, exact: true }) });
 
   test("Goals show every goal as a card with a ring from its key results", async ({ page }) => {
-    await page.goto("/planniq/goals");
+    await page.goto("/goals");
     await expect(page.locator('[data-test-selector="planniq-goal-card"]')).toHaveCount(6);
     const goal = card(page, "Digital sovereignty");
     await expect(goal.locator(".planniq-ring__text")).toHaveText("81 %");
@@ -19,13 +19,13 @@ test.describe.serial("Goals", () => {
     await expect(goal).toContainText("On track");
     await expect(goal.locator('[data-test-selector="planniq-latest-check-in"]')).toBeVisible();
     for (const tab of ["key_results", "leads", "check_ins"]) {
-      await page.goto(`/planniq/goals?tab=${tab}`);
+      await page.goto(`/goals?tab=${tab}`);
       await expect(page.locator('[data-test-selector="planniq-goals"]')).toContainText("Digital sovereignty");
     }
   });
 
   test("Update a key result: at its target it shows 100 % and the goal's ring rises", async ({ page }) => {
-    await page.goto("/planniq/goals");
+    await page.goto("/goals");
     await card(page, "Digital sovereignty").getByRole("link", { name: "Digital sovereignty", exact: true }).click();
     const kr = page.locator('[data-test-selector="planniq-key-result"]', { hasText: "2,000 civil servants" });
     await kr.locator('input[name="current"]').fill("2000");
@@ -41,14 +41,14 @@ test.describe.serial("Goals", () => {
   });
 
   test("Owners check in: the latest check-in shows on the card", async ({ page }) => {
-    await page.goto("/planniq/goals");
+    await page.goto("/goals");
     await card(page, "Every project lead trained").getByRole("link", { name: "Every project lead trained", exact: true }).click();
     const form = page.locator('[data-test-selector="planniq-goal-check-in"]');
     await form.getByLabel("Off track").check();
     await form.locator("#check-in-text").fill(`Two more leads dropped out (e2e ${run})`);
     await form.getByRole("button", { name: "Check in" }).click();
     await expect(page.getByText("Your check-in shows on the goal's card.").first()).toBeVisible();
-    await page.goto("/planniq/goals");
+    await page.goto("/goals");
     const goal = card(page, "Every project lead trained");
     await expect(goal.locator('[data-test-selector="planniq-latest-check-in"]')).toContainText(`e2e ${run}`);
     await expect(goal).toContainText("Off track");

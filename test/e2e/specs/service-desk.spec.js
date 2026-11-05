@@ -11,7 +11,7 @@ test.describe.serial("Service desk", () => {
   test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
   test("SLA runs out: an hour left is amber, a passed time is red", async ({ page }) => {
-    await page.goto("/planniq/service_desk");
+    await page.goto("/service_desk");
     const soon = row(page, "Sign in with the state account for Nextcloud").locator('[data-test-selector="planniq-sla"]');
     await expect(soon).toHaveText("1 h left");
     await expect(soon).toHaveClass(/planniq-sla--at_risk/);
@@ -28,7 +28,7 @@ test.describe.serial("Service desk", () => {
   });
 
   test("File a request in the portal; the desk takes it, links it and sends an idea to Intake", async ({ page }) => {
-    await page.goto("/planniq/portal");
+    await page.goto("/portal");
     const form = page.locator('[data-test-selector="planniq-portal-incident"]');
     await form.locator("summary").click();
     await form.locator('input[name="subject"]').fill(SUBJECT);
@@ -37,10 +37,10 @@ test.describe.serial("Service desk", () => {
     await expect(page.locator(".op-toast, .flash, [role=alert]").first()).toContainText("Your request is SD-");
     await expect(page.locator('[data-test-selector="planniq-portal-mine"]')).toContainText(SUBJECT);
 
-    await page.goto("/planniq/service_desk");
+    await page.goto("/service_desk");
     const solver = await row(page, "Gantt PDF misses the last weeks").locator('[data-test-selector="planniq-solved-in"] a').first().textContent();
     const number = solver.match(/#(\d+)/)[1];
-    await page.goto("/planniq/service_desk?queue=unassigned");
+    await page.goto("/service_desk?queue=unassigned");
     const filed = row(page, SUBJECT);
     await expect(filed.locator('[data-test-selector="planniq-sla"]')).toHaveText(/h left/);
     await filed.locator("summary", { hasText: "Link" }).click();
@@ -48,13 +48,13 @@ test.describe.serial("Service desk", () => {
     await filed.getByRole("button", { name: "Link" }).click();
     await expect(row(page, SUBJECT).locator('[data-test-selector="planniq-solved-in"]')).toContainText("Gantt PDF export");
     await row(page, SUBJECT).getByRole("button", { name: "Take it" }).click();
-    await page.goto("/planniq/service_desk?queue=mine");
+    await page.goto("/service_desk?queue=mine");
     await expect(row(page, SUBJECT)).toBeVisible();
 
-    await page.goto("/planniq/service_desk?queue=ideas");
+    await page.goto("/service_desk?queue=ideas");
     await row(page, "Dark mode for OpenProject").getByRole("button", { name: "To Intake" }).click();
     await expect(row(page, "Dark mode for OpenProject").locator('[data-test-selector="planniq-solved-in"]')).toContainText("Intake");
-    await page.goto("/planniq/intake");
+    await page.goto("/intake");
     await expect(page.locator('[data-test-selector="planniq-request-card"]', { hasText: "Dark mode for OpenProject" })).toBeVisible();
   });
 });

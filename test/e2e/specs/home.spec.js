@@ -14,14 +14,14 @@ async function reset(page) {
   await page.goto("/");
   await openAdd(page);
   await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith("/planniq/home/reset")),
+    page.waitForResponse((r) => r.url().endsWith("/home/reset")),
     page.getByRole("button", { name: "Back to the start of my role" }).click(),
   ]);
   await page.goto("/");
 }
 
 // The layout reaches the server after a change; wait for that save before reloading.
-const saved = (page) => page.waitForResponse((r) => r.url().endsWith("/planniq/home/layout") && r.request().method() === "PUT");
+const saved = (page) => page.waitForResponse((r) => r.url().endsWith("/home/layout") && r.request().method() === "PUT");
 
 test.describe.serial("Home", () => {
   test.beforeEach(async ({ page }) => reset(page));

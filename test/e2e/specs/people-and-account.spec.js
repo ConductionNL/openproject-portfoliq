@@ -7,7 +7,7 @@ test.describe("People and account", () => {
   test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
   test("Find a colleague: searching People for Jana shows Jana Köhler with her roles", async ({ page }) => {
-    await page.goto("/planniq/people");
+    await page.goto("/people");
     const search = page.locator('[data-test-selector="planniq-people-search"] input[name="q"]');
     await search.fill("Jana");
     await search.press("Enter");
@@ -16,12 +16,12 @@ test.describe("People and account", () => {
     await expect(jana).toContainText("Netzausbau Nord");
     await expect(page.locator('[data-test-selector="planniq-person"]').filter({ hasNotText: "Jana" })).toHaveCount(0);
 
-    await page.goto("/planniq/people?q=kohler");
+    await page.goto("/people?q=kohler");
     await expect(page.locator('[data-test-selector="planniq-person"]', { hasText: "Jana Köhler" })).toBeVisible();
   });
 
   test("People: filters with counts, and rates for the administrator", async ({ page }) => {
-    await page.goto("/planniq/people");
+    await page.goto("/people");
     const filters = page.locator('[data-test-selector="planniq-people-filters"]');
     await expect(filters.getByRole("link", { name: /All/ })).toBeVisible();
     await filters.getByRole("link", { name: /Leads a project/ }).click();
@@ -30,11 +30,11 @@ test.describe("People and account", () => {
   });
 
   test("People as the board draws it: ID first, role chips, and an export of what is shown", async ({ page }) => {
-    await page.goto("/planniq/people?q=kohler");
+    await page.goto("/people?q=kohler");
     const jana = page.locator('[data-test-selector="planniq-person"]', { hasText: "Jana Köhler" });
     await expect(jana.locator("td").first()).toHaveText(/^U-\d+$/);
     await expect(jana.locator(".planniq-role").first()).toBeVisible();
-    const csv = await page.request.get("/planniq/people/export?q=kohler");
+    const csv = await page.request.get("/people/export?q=kohler");
     expect(csv.headers()["content-type"]).toContain("text/csv");
     expect(await csv.text()).toContain("Jana Köhler");
   });

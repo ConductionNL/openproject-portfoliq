@@ -1,6 +1,6 @@
 en:
   plugin_openproject_planniq:
-    name: "Planniq"
+    name: "Planning and delivery"
     description: "Scaled agile, goals and delivery for OpenProject."
   planniq:
     head:
@@ -735,7 +735,7 @@ en:
       project: "Project"
       no_projects: "No project has a repository, deploys or test runs yet."
       open_in_forgejo: "Open in Forgejo"
-      not_linked: "Forgejo is not linked to OpenProject yet; an administrator links it in the planniq settings."
+      not_linked: "Forgejo is not linked to OpenProject yet; an administrator links it in the settings."
       started: "Branch %{branch} is ready in Forgejo."
       waiting:
         one: "1 deploy waits"
@@ -1853,7 +1853,7 @@ en:
       split_done: "Split into %{count} stories."
       moved_to_top: "%{subject} is now first."
       ready_changed: "Ready changed."
-      no_ready_field: "The Ready attribute is missing: run rake planniq:seed."
+      no_ready_field: "The Ready attribute is missing, so an administrator needs to set it up."
       sprints: "Sprints"
       sprint: "Sprint"
       plan_in_backlogs: "Plan in Backlogs"

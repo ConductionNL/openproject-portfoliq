@@ -5,7 +5,7 @@
 # Safe to run again: it keeps what exists and makes a new token.
 set -e
 compose="docker compose -f docker/compose.yml --profile both"
-user=planniq
+user=schleswig-holstein
 $compose exec -T -u git forgejo forgejo admin user list | grep -q " $user " ||
   $compose exec -T -u git forgejo forgejo admin user create --admin --username "$user" --email "$user@example.org" \
     --password "$(openssl rand -hex 24)" --must-change-password=false >/dev/null

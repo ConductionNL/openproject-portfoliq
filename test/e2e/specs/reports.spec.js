@@ -11,21 +11,21 @@ test.describe.serial("Reports", () => {
   const names = (page) => page.locator('[data-test-selector="planniq-dashboards"] li a');
 
   test("Find a dashboard: typing velocity shows the dashboards with velocity in their name", async ({ page }) => {
-    await page.goto("/planniq/reports");
+    await page.goto("/reports");
     await expect(names(page)).toHaveCount(5);
-    await page.goto("/planniq/reports?q=velocity");
+    await page.goto("/reports?q=velocity");
     await expect(names(page).filter({ hasText: "velocity" })).toHaveCount(2);
     await expect(names(page)).toHaveCount(2);
   });
 
   test("Tabs per kind, and a dashboard's reports in them", async ({ page }) => {
-    await page.goto("/planniq/reports");
+    await page.goto("/reports");
     await expect(page.locator('[data-test-selector="planniq-dashboard-name"]')).toHaveText("Workplace ART, PI 26.4");
     const grid = page.locator('[data-test-selector="planniq-report-widgets"]');
     await expect(grid.locator('[data-widget-key="velocity"]')).toBeVisible();
     await expect(grid.locator('[data-test-selector="planniq-flow"]')).toBeVisible();
     await page.getByRole("link", { name: /Work items/ }).first().click();
-    await page.goto("/planniq/reports?tab=money");
+    await page.goto("/reports?tab=money");
     await page.locator(".planniq-reports__picker summary").click();
     await page.getByRole("link", { name: /Portfolio money/ }).click();
     await page.goto(`${page.url()}&tab=classic`);
@@ -33,7 +33,7 @@ test.describe.serial("Reports", () => {
   });
 
   test("A personal dashboard of one's own", async ({ page }) => {
-    await page.goto("/planniq/reports");
+    await page.goto("/reports");
     await page.locator(".planniq-reports__new > summary").click();
     await page.locator('.planniq-reports__new input[name="name"]').fill(`Mine e2e ${run}`);
     await page.locator('.planniq-reports__new input[value="status"]').check();

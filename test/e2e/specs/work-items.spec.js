@@ -97,7 +97,7 @@ test.describe.serial("Work items", () => {
   });
 
   test("Export gives the list's columns as CSV", async ({ page }) => {
-    const response = await page.request.get("/planniq/work_items/export.csv?view=overdue");
+    const response = await page.request.get("/work_items/export.csv?view=overdue");
     expect(response.status()).toBe(200);
     const text = await response.text();
     expect(text.split("\n")[0]).toContain("Due date");

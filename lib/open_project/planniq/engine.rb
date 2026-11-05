@@ -11,7 +11,6 @@ module OpenProject
 
       # Menus, permissions and project modules are added here as their OpenSpec changes are built.
       register "openproject-planniq",
-               author_url: "https://github.com/Giplat/planniq",
                bundled: false,
                settings: { default: {} } do
         # The global Timelines page (change timelines).

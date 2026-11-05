@@ -76,9 +76,9 @@ test.describe.serial("Meetings, wiki and news", () => {
   });
 
   test("Wiki shows a card per project, News every item with a project filter", async ({ page }) => {
-    await page.goto("/planniq/wiki");
+    await page.goto("/wiki");
     await expect(page.locator('[data-test-selector="planniq-wiki-card"]').first()).toBeVisible();
-    await page.goto("/planniq/wiki?tab=recent");
+    await page.goto("/wiki?tab=recent");
     await expect(page.locator('[data-test-selector="planniq-wiki-recent"] li').first()).toBeVisible();
     await page.goto("/news");
     const items = page.locator('[data-test-selector="planniq-news-item"]');

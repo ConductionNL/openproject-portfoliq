@@ -18,7 +18,7 @@ test.describe.serial("Trains and PI", () => {
   });
 
   test("PI planning: load against capacity, a late dependency and the ROAM board", async ({ page }) => {
-    await page.goto("/projects/workplace-art/planniq/pi");
+    await page.goto("/projects/workplace-art/pi");
     const grid = page.locator('[data-test-selector="planniq-pi-grid"]');
     await expect(grid.locator(".planniq-pi__load").first()).toHaveText(/\d+ of \d+/);
     await expect(grid.locator(".planniq-pi__load.planniq-load--over").first()).toBeVisible();
@@ -30,7 +30,7 @@ test.describe.serial("Trains and PI", () => {
   });
 
   test("Vote confidence: a vote of 4 counts in the train's confidence", async ({ page }) => {
-    await page.goto("/projects/workplace-art/planniq/pi");
+    await page.goto("/projects/workplace-art/pi");
     const vote = page.locator('[data-test-selector="planniq-pi-vote"]');
     await vote.getByLabel("4").check();
     await vote.getByRole("button", { name: "Vote" }).click();
@@ -40,13 +40,13 @@ test.describe.serial("Trains and PI", () => {
   });
 
   test("The PI planner shows every team's sprints at their own dates", async ({ page }) => {
-    await page.goto("/projects/workplace-art/planniq/pi?tab=planner");
+    await page.goto("/projects/workplace-art/pi?tab=planner");
     const lyon = page.locator('[data-test-selector="planniq-planner-row"]', { hasText: "Team Lyon" });
     await expect(lyon.locator(".planniq-timeline__frame--sprint", { hasText: "Sprint 21" })).toBeVisible();
   });
 
   test("A sprint change shows its impact and changes the sprint only when the RTE approves", async ({ page }) => {
-    await page.goto("/projects/corporate-services-art/planniq/pi?tab=changes");
+    await page.goto("/projects/corporate-services-art/pi?tab=changes");
     const sc5 = page.locator('[data-test-selector="planniq-sprint-change"]', { hasText: "Extend Sprint 3 of Data platform" });
     await expect(sc5).toContainText("Late for Grant statistics from the data platform");
     await expect(sc5).toContainText("Waits for the RTE");
@@ -83,7 +83,7 @@ test.describe.serial("Trains and PI", () => {
   });
 
   test("The portfolio kanban shows the epics across trains in a lane per portfolio", async ({ page }) => {
-    await page.goto("/planniq/portfolios?tab=kanban");
+    await page.goto("/portfolios?tab=kanban");
     const board = page.locator('[data-test-selector="planniq-portfolio-kanban"]');
     await expect(board.locator('[data-test-selector="planniq-lane"]').first()).toBeVisible();
     await expect(board.locator('[data-test-selector="planniq-column"]').first()).toBeVisible();

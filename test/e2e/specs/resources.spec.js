@@ -10,11 +10,11 @@ test.describe.serial("Resource management", () => {
   const row = (page, name) => page.locator(`[data-test-selector="planniq-capacity-row"][data-person="${name}"]`);
 
   test("Over capacity: a person allocated more than their capacity shows red, and Allocate warns", async ({ page }) => {
-    await page.goto("/planniq/resources");
+    await page.goto("/resources");
     await expect(row(page, "Tom Achterberg").locator(".planniq-capacity__cell--over").first()).toBeVisible();
     await expect(row(page, "Henrik Vogel").locator(".planniq-capacity__cell--over")).toHaveCount(0);
 
-    await page.goto("/planniq/resources?tab=allocate");
+    await page.goto("/resources?tab=allocate");
     const form = page.locator('[data-test-selector="planniq-allocate"]');
     await form.locator('select[name="principal_id"]').selectOption({ label: "Priya Raman" });
     await form.locator('select[name="project_id"]').selectOption({ label: "Team Lyon" });
@@ -25,7 +25,7 @@ test.describe.serial("Resource management", () => {
   });
 
   test("Allocate a person who fits", async ({ page }) => {
-    await page.goto("/planniq/resources?tab=allocate");
+    await page.goto("/resources?tab=allocate");
     const form = page.locator('[data-test-selector="planniq-allocate"]');
     await form.locator('select[name="principal_id"]').selectOption({ label: "Henrik Vogel" });
     await form.locator('select[name="project_id"]').selectOption({ label: "Team Core" });
@@ -38,7 +38,7 @@ test.describe.serial("Resource management", () => {
   });
 
   test("People set their own availability and time off", async ({ page }) => {
-    await page.goto("/planniq/availability");
+    await page.goto("/availability");
     const form = page.locator('[data-test-selector="planniq-availability"]');
     await form.locator('input[name="note"]').first().fill("Mornings for meetings");
     await form.getByRole("button", { name: "Save" }).first().click();

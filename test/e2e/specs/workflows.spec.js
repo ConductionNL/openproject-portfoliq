@@ -8,7 +8,7 @@ const NAME = `Ask the admin (e2e ${Date.now().toString(36)})`;
 const SUBJECT = `Workflow request (e2e ${Date.now().toString(36)})`;
 // Opens the runs of a workflow from the list, waiting for its canvas first.
 async function runsOf(page, name) {
-  await page.goto("/planniq/workflows");
+  await page.goto("/flows");
   await page.getByRole("link", { name }).click();
   await page.locator('[data-test-selector="planniq-workflow"]', { hasText: name }).getByRole("link", { name: "Runs" }).click();
   await expect(page.getByRole("heading", { name: `Runs of ${name}` })).toBeVisible();
@@ -21,7 +21,7 @@ test.describe.serial("Workflows", () => {
 
   test.afterAll(async ({ browser }) => {
     const page = await browser.newPage({ storageState: ".auth/admin.json" });
-    await page.goto("/planniq/workflows");
+    await page.goto("/flows");
     const link = page.getByRole("link", { name: NAME });
     if (await link.count()) {
       await page.goto(await link.getAttribute("href"));
@@ -34,7 +34,7 @@ test.describe.serial("Workflows", () => {
   });
 
   test("Build a workflow on the canvas: a trigger, an approval and its branches", async ({ page }) => {
-    await page.goto("/planniq/workflows");
+    await page.goto("/flows");
     await page.locator(".planniq-workflows__new > summary").click();
     const form = page.locator(".planniq-workflows__new form");
     await form.locator('input[name="name"]').fill(NAME);
@@ -72,14 +72,14 @@ test.describe.serial("Workflows", () => {
     expect(made.status()).toBe(201);
 
     // Intake: Scoring, then Ready for decision; the workflow asks the admin to approve.
-    await page.goto("/planniq/intake");
+    await page.goto("/intake");
     const card = () => page.locator('[data-test-selector="planniq-request-card"]', { hasText: SUBJECT });
     await card().getByRole("button", { name: /Scoring/ }).click();
     await expect(card().getByRole("button", { name: /Scoring/ })).toHaveCount(0);
     await card().getByRole("button", { name: /Ready for decision/ }).click();
     await expect(card().getByRole("button", { name: /Ready for decision/ })).toHaveCount(0);
 
-    await page.goto("/planniq/decisions");
+    await page.goto("/decisions");
     await page.getByRole("link", { name: SUBJECT }).click();
     await page.locator('[data-test-selector="planniq-decide-form"]').getByRole("button", { name: "Approve" }).click();
     await expect(page.locator('[data-test-selector="planniq-decision-state"]')).toHaveText("Approved");

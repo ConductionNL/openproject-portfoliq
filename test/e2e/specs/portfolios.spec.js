@@ -10,7 +10,7 @@ test.describe("Portfolios", () => {
   test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
   test("Open Portfolios: five tabs and the backlog of Digital Schleswig-Holstein with owner, ways of working and budget", async ({ page }) => {
-    await page.goto("/planniq/portfolios");
+    await page.goto("/portfolios");
     await expect(page.locator('[data-test-selector="planniq-portfolio-tabs"] a')).toHaveCount(5);
     await expect(page.locator('[data-test-selector="planniq-portfolio-tabs"] a').first()).toContainText("All");
     const list = page.locator("#planniq-portfolio-backlog");
@@ -23,7 +23,7 @@ test.describe("Portfolios", () => {
   });
 
   test("Items start folded and open their trains and projects one step in", async ({ page }) => {
-    await page.goto("/planniq/portfolios");
+    await page.goto("/portfolios");
     const child = row(page, "Server migration Kiel");
     await expect(child).toBeHidden();
     const art = row(page, "Data centre move Kiel");
@@ -33,18 +33,18 @@ test.describe("Portfolios", () => {
   });
 
   test("The other tabs: goals, trains, programs and the kanban", async ({ page }) => {
-    await page.goto("/planniq/portfolios?tab=goals");
+    await page.goto("/portfolios?tab=goals");
     await expect(page.locator('[data-test-selector="planniq-goal"]', { hasText: "Digital sovereignty" })).toBeVisible();
-    await page.goto("/planniq/portfolios?tab=trains");
+    await page.goto("/portfolios?tab=trains");
     await expect(page.locator('[data-test-selector="planniq-portfolio-trains"]')).toContainText("Workplace ART");
-    await page.goto("/planniq/portfolios?tab=programs");
+    await page.goto("/portfolios?tab=programs");
     await expect(page.locator('[data-test-selector="planniq-portfolio-programs"]')).toContainText("Data centre move Kiel");
-    await page.goto("/planniq/portfolios?tab=kanban");
+    await page.goto("/portfolios?tab=kanban");
     await expect(page.locator('[data-test-selector="planniq-portfolio-kanban"]')).toBeVisible();
   });
 
   test("Open a portfolio: its page shows its purpose and its items", async ({ page }) => {
-    await page.goto("/planniq/portfolios");
+    await page.goto("/portfolios");
     await page.locator("#planniq-portfolio-backlog").getByRole("link", { name: "Digital Schleswig-Holstein", exact: true }).click();
     await expect(page.locator('[data-test-selector="planniq-portfolio"]')).toBeVisible();
     await expect(page.locator('[data-test-selector="planniq-portfolio-purpose"]')).toContainText("digital strategy of the state");
