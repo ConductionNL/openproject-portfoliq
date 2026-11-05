@@ -88,6 +88,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_customers(report)
     OpenProject::Planniq::Demo.seed_authors(report)
     OpenProject::Planniq::Demo.seed_decision_dates(report)
+    OpenProject::Planniq::Demo.seed_release_scope(report)
     OpenProject::Planniq::Demo.seed_homes(report)
     OpenProject::Planniq::Demo.seed_fresh_dates(report)
     OpenProject::Planniq::Demo.seed_sprint_rows(report)

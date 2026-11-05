@@ -85,6 +85,7 @@ module OpenProject
             seed_customers(report)
             seed_authors(report)
             seed_decision_dates(report)
+            seed_release_scope(report)
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
@@ -824,6 +825,20 @@ module OpenProject
 
         # Lyon's own people on Northwind (OpMembers), and who wrote the demo's history: no work item came from the system.
         CUSTOMERS = [["Marc", "Dubois", "Customer"], ["Claire", "Martin", "Reader"]].freeze
+
+        # OpAllWorkItems' Release 16.5 scope: the work under the epic, in its own project.
+        SCOPE = ["Single sign-on through Keycloak", "Link Nextcloud project folders on rollout", "Gantt PDF export drops trailing columns",
+                 "Send OIDC client settings to Lyon", "Folder link breaks on rename", "Keycloak realm for Lyon"].freeze
+
+        def seed_release_scope(report)
+          epic = ::WorkPackage.joins(:type).where(types: { name: "Epic" }, subject: "Release 16.5 scope").first || (return report)
+          under = ::WorkPackage.where(project_id: epic.project_id, subject: SCOPE, parent_id: nil).to_a
+          under.each do |wp|
+            wp.parent = epic
+            wp.save!(validate: false)
+          end
+          report << "Release scope: #{under.length} under the epic" if under.any?
+        end
 
         # What waits for a decision has a date (OpDecisions), and the board's dashboard is Olivia's to change.
         def seed_decision_dates(report, today: Date.today)
