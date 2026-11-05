@@ -4,18 +4,42 @@ module Planniq
   # The stages of an Agifall project: their dates, tolerances and cost, kept by whoever may edit the project. Closing
   # a stage is the project board's decision at the end stage review; the next one then runs.
   class StagesController < ::ApplicationController
+    TOLERANCE_STATES = %w[ok watch out].freeze
     FIELDS = %i[name delivers starts_on ends_on tolerance_days tolerance_percent budget actual_cost forecast_cost progress gate].freeze
 
     before_action :require_login
     before_action :find_stage_project
     before_action :require_edit
     before_action :find_stage, only: %i[update destroy close reopen]
-    no_authorization_required! :index, :create, :update, :destroy, :close, :reopen
+    no_authorization_required! :index, :create, :update, :destroy, :close, :reopen, :update_tolerance, :add_checkpoint
 
     def index
       @stages = ::Planniq::Stage.of(@project).to_a
       @current = OpenProject::Planniq::Agifall.current(@stages)
+      @waterfall = OpenProject::Planniq::Attributes.value_key(@project, :way).to_s == "waterfall"
+      @tolerances = @waterfall ? ::Planniq::RegisterItem.where(project: @project, kind: "tolerance").order(:position, :id).to_a : []
+      @checkpoints = @waterfall ? ::Planniq::Checkpoint.of(@project).limit(6).to_a : []
       render layout: "base"
+    end
+
+    def update_tolerance
+      row = ::Planniq::RegisterItem.where(project: @project, kind: "tolerance").find(params[:id])
+      values = params.require(:tolerance).permit(:detail, :note, :state)
+      values[:state] = row.state unless TOLERANCE_STATES.include?(values[:state])
+      row.update!(values)
+      flash[:notice] = t("planniq.overview.agifall.saved", name: row.name)
+      redirect_to planniq_stages_path(@project), status: :see_other
+    end
+
+    def add_checkpoint
+      values = params.require(:checkpoint).permit(:package, :reported_on, :done, :next_work, :issues, :tolerance, :warning)
+      report = ::Planniq::Checkpoint.new(values.merge(project: @project, author: User.current.name))
+      if report.save
+        flash[:notice] = t("planniq.overview.agifall.saved", name: report.package)
+      else
+        flash[:error] = t("planniq.overview.agifall.errors.checkpoint")
+      end
+      redirect_to planniq_stages_path(@project), status: :see_other
     end
 
     def create

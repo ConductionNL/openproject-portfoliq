@@ -28,6 +28,37 @@
     </section>
   <% end %>
 
+  <% if @tolerances.any? %>
+    <section class="planniq-card" data-test-selector="planniq-tolerance-forms">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.waterfall.tolerances", name: @current&.name) %></h2></div>
+      <% @tolerances.each do |row| %>
+        <%= form_with scope: :tolerance, url: planniq_stage_tolerance_path(@project, row.id), method: :patch, class: "planniq-stages__tolerance", data: { turbo: false } do |f| %>
+          <strong><%= row.name %></strong>
+          <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.limit") %></span><%= f.text_field :detail, value: row.detail %></label>
+          <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.now") %></span><%= f.text_field :note, value: row.note %></label>
+          <label class="planniq-stages__field"><span><%= t("planniq.work_items.columns.status") %></span><%= f.select :state, %w[ok watch out].map { |state| [t("planniq.overview.waterfall.states.#{state}"), state] }, selected: row.state %></label>
+          <%= f.submit t("#{scope}.save_short"), class: "button" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @waterfall %>
+    <section class="planniq-card" data-test-selector="planniq-checkpoint-form">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.waterfall.new_checkpoint") %></h2></div>
+      <%= form_with scope: :checkpoint, url: planniq_stage_checkpoints_path(@project), method: :post, class: "planniq-stages__form", data: { turbo: false } do |f| %>
+        <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.package") %></span><%= f.text_field :package, required: true %></label>
+        <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.reported_on") %></span><%= f.date_field :reported_on, value: Date.today, required: true %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.tolerance") %></span><%= f.text_field :tolerance %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.done") %></span><%= f.text_field :done %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.next") %></span><%= f.text_field :next_work %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.issues") %></span><%= f.text_field :issues %></label>
+        <label class="planniq-stages__check"><%= f.check_box :warning %> <%= t("planniq.overview.waterfall.warning") %></label>
+        <div class="planniq-stages__submit"><%= f.submit t("planniq.overview.waterfall.add_checkpoint"), class: "button -primary" %></div>
+      <% end %>
+    </section>
+  <% end %>
+
   <section class="planniq-card" data-test-selector="planniq-stage-new">
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.new_stage") %></h2></div>
     <%= render "planniq/stages/form", stage: Planniq::Stage.new, url: planniq_stages_path(@project), method: :post, submit: t("#{scope}.add") %>

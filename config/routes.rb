@@ -16,6 +16,8 @@ Rails.application.routes.draw do
     patch "sprint_notes/:sprint_id", to: "planniq/sprint_notes#update", as: :sprint_note
     # The stages of an Agifall project and their tolerances (ADR 0025).
     get "stages", to: "planniq/stages#index", as: :stages
+    patch "stages/tolerances/:id", to: "planniq/stages#update_tolerance", as: :stage_tolerance
+    post "stages/checkpoints", to: "planniq/stages#add_checkpoint", as: :stage_checkpoints
     post "stages", to: "planniq/stages#create"
     patch "stages/:id", to: "planniq/stages#update", as: :stage
     delete "stages/:id", to: "planniq/stages#destroy"
