@@ -72,6 +72,7 @@ services:
   # its token; no password is written anywhere.
   forgejo:
     image: codeberg.org/forgejo/forgejo:11
+    restart: unless-stopped
     profiles: [both]
     ports:
       - "127.0.0.1:${PLANNIQ_FORGEJO_PORT:-8084}:3000"

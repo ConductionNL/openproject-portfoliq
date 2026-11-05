@@ -6,13 +6,21 @@
   <header class="planniq-agile__head planniq-delivery-all__head">
     <div class="planniq-reports__title"><h1 class="planniq-overview__title"><%= t("planniq.delivery.title") %></h1>
       <%= render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent) %></div>
-    <%= form_with url: planniq_delivery_path, method: :get, class: "planniq-desk__filters" do %>
-      <label><%= t("planniq.delivery.filter") %>
-        <select name="parent" class="form--select" onchange="this.form.requestSubmit()"><option value=""><%= t("planniq.desk.all") %></option>
-          <% @parents.each do |p| %><option value="<%= p.id %>" <%= "selected" if p == @parent %>><%= p.name %></option><% end %></select></label>
-    <% end %>
+    <div class="planniq-agile__actions">
+      <%= planniq_filter_button("planniq-delivery-filter", "[data-test-selector=planniq-delivery-projects]", { t("planniq.projects.columns.label") => o[:rows].map { |r| r[:row][:label] }, t("planniq.delivery.pipelines_head") => o[:rows].map { |r| t("planniq.delivery.pipeline_states.#{r[:pipeline][:state]}", count: r[:pipeline][:count].to_i) } }) if @tab == "overview" %>
+      <% if OpenProject::Planniq::DeliveryPages::Forge.new.linked? %><%= link_to t("planniq.delivery.open_forgejo"), OpenProject::Planniq::DeliveryPages.web_url, class: "button", target: "_blank", rel: "noopener" %><% end %>
+      <% releasing = o[:rows].map { |r| r[:project] }.find { |p| User.current.allowed_in_project?(:manage_versions, p) } %>
+      <% if releasing %><%= planniq_icon_button(:plus, t("planniq.delivery.new_release"), new_project_version_path(releasing), class: "button -primary") %><% end %>
+    </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.delivery.intro") %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.delivery.title") %>" data-test-selector="planniq-delivery-global-tabs">
+    <% OpenProject::Planniq::Delivery::GLOBAL_TABS.each do |tab| %>
+      <%= link_to planniq_delivery_path(tab: (tab unless tab == "overview"), parent: @parent&.id), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
+        <%= t("planniq.delivery.tabs.#{tab}") %><% if @counts[tab] %> <span class="planniq-tabs__count"><%= @counts[tab] %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
   <% if defined?(Thematiq::Components::InsightsComponent) %>
     <%= render(Thematiq::Components::InsightsComponent.new) do %>
       <% o[:insights].each do |key, value| %><%= render(Thematiq::Components::InsightTileComponent.new(value:, label: t("planniq.delivery.insights.#{key}"))) %><% end %>
@@ -26,31 +34,38 @@
       <% end %></ul>
     </section>
   <% end %>
+  <% if @tab != "overview" %>
+    <%= render "planniq/delivery/global", tab: @tab, list: @global %>
+  <% else %>
   <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-projects">
     <h2 class="planniq-card__title"><%= t("planniq.delivery.overview_title") %></h2>
     <p class="planniq-list__meta"><%= t("planniq.delivery.overview_note") %></p>
     <% if o[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.no_projects") %></p><% else %>
       <table class="planniq-reports__table">
-        <thead><tr><th>ID</th><th><%= t("planniq.delivery.train_team_project") %></th><th><%= t("planniq.delivery.next_release") %></th><th><%= t("planniq.delivery.code.repository") %></th>
-          <th><%= t("planniq.delivery.tests_passed") %></th><th><%= t("planniq.delivery.deploys") %></th><th><%= t("planniq.delivery.in_production") %></th></tr></thead>
+        <thead><tr><th>ID</th><th><%= t("planniq.delivery.train_team_project") %></th><th><%= t("planniq.delivery.next_release") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.open_pulls") %></th><th><%= t("planniq.delivery.pipelines_head") %></th>
+          <th class="planniq-finance__n"><%= t("planniq.delivery.tests_passed") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.alerts") %></th><th><%= t("planniq.delivery.deploys") %></th><th><%= t("planniq.delivery.in_production") %></th></tr></thead>
         <tbody>
           <% o[:rows].each do |r| %>
             <% row = r[:row] %>
-            <% production = r[:environments]["production"] || r[:environments][:production] %>
-            <tr data-test-selector="planniq-delivery-row"><td class="planniq-finance__id">#<%= r[:project].id %></td>
+            <% production = (r[:environments] || {})["production"] || (r[:environments] || {})[:production] %>
+            <tr data-test-selector="planniq-delivery-row" <%= planniq_filter_attrs(t("planniq.projects.columns.label") => row[:label], t("planniq.delivery.pipelines_head") => t("planniq.delivery.pipeline_states.#{r[:pipeline][:state]}", count: r[:pipeline][:count].to_i)) %>><td class="planniq-finance__id">#<%= r[:project].id %></td>
               <td><span class="planniq-finance__name" style="--planniq-level: <%= [row[:level].to_i - 1, 0].max %>">
                 <span class="planniq-finance__badge planniq-month__meeting--<%= (r[:project].id % 8) + 1 %>" aria-hidden="true"><%= r[:project].name.split.first(2).map { |w| w[0] }.join.upcase %></span>
                 <span class="planniq-finance__text"><%= link_to r[:project].name, planniq_project_delivery_path(r[:project]) %>
                   <span class="planniq-list__meta"><%= [row[:label], row[:way]].compact_blank.join(" · ") %></span></span></span>
                 <% if r[:waiting].positive? %><span class="planniq-chip planniq-chip--waiting"><%= t("planniq.delivery.waiting", count: r[:waiting]) %></span><% end %></td>
               <td><%= r[:next_release] ? "#{r[:next_release].name} · #{l(r[:next_release].effective_date, format: "%a %-d %b")}" : "–" %></td>
-              <td><% if r[:repo] %><code><%= r[:repo] %></code><% else %><span class="planniq-list__meta"><%= t("planniq.delivery.no_pipeline") %></span><% end %></td>
-              <td class="<%= "planniq-delivery-all__passed" if r[:tests] && r[:tests]["rate"] %>"><%= r[:tests] && r[:tests]["rate"] ? "#{r[:tests]["rate"]} %" : t("planniq.delivery.not_started") %></td>
-              <td><%= r[:deploys].positive? ? r[:deploys] : "–" %></td>
+              <td class="planniq-finance__n"><%= r[:pulls] || "–" %></td>
+              <td><span class="planniq-delivery-all__pipe planniq-delivery-all__pipe--<%= r[:pipeline][:state] %>"><%= t("planniq.delivery.pipeline_states.#{r[:pipeline][:state]}", count: r[:pipeline][:count].to_i) %></span></td>
+              <td class="planniq-finance__n <%= "planniq-delivery-all__passed" if r[:tests] && r[:tests]["rate"] %>"><%= r[:tests] && r[:tests]["rate"] ? "#{r[:tests]["rate"]} %" : t("planniq.delivery.not_started") %></td>
+              <td class="planniq-finance__n"><%= r[:alerts].to_i.positive? ? r[:alerts] : "–" %></td>
+              <td><%= r[:cadence] ? t("planniq.delivery.cadence.#{r[:cadence]}") : "–" %></td>
               <td><span class="planniq-delivery-all__version"><%= production ? production[:version] : t("planniq.delivery.none_yet") %></span></td></tr>
           <% end %>
         </tbody>
       </table>
     <% end %>
+    <p class="planniq-list__meta"><%= t("planniq.delivery.overview_foot") %></p>
   </section>
+  <% end %>
 </div>

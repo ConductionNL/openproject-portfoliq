@@ -52,4 +52,18 @@ class DeliveryTest < Minitest::Test
     assert_equal 50, s["rate"]
     assert_nil D.summary([], 3)["rate"]
   end
+  def test_how_often_a_project_goes_to_production
+    d = Date.new(2026, 11, 1)
+    assert_nil OpenProject::Planniq::Delivery.cadence([d])
+    assert_equal :twice_a_week, OpenProject::Planniq::Delivery.cadence([d, d + 3, d + 6])
+    assert_equal :weekly, OpenProject::Planniq::Delivery.cadence([d, d + 7])
+    assert_equal :every_two_weeks, OpenProject::Planniq::Delivery.cadence([d, d + 14])
+    assert_equal :monthly, OpenProject::Planniq::Delivery.cadence([d, d + 30])
+  end
+
+  def test_a_pipeline_reads_the_last_test_run
+    assert_equal({ state: :none }, OpenProject::Planniq::Delivery.pipeline(nil))
+    assert_equal({ state: :healthy }, OpenProject::Planniq::Delivery.pipeline({ "failed" => 0 }))
+    assert_equal({ state: :failing, count: 2 }, OpenProject::Planniq::Delivery.pipeline({ "failed" => 2 }))
+  end
 end

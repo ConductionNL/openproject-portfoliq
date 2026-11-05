@@ -9,6 +9,8 @@ module OpenProject
       ENVIRONMENTS = %w[development test production].freeze
       RESULTS = %w[passed failed blocked].freeze
       TABS = %w[code pipelines packages tests releases].freeze
+      # Global Delivery (OpDelivery).
+      GLOBAL_TABS = %w[overview releases code pipelines packages tests].freeze
 
       class << self
         # "op-123-cannot-open-the-folder": the work item's number and the first words of its subject.
@@ -60,6 +62,26 @@ module OpenProject
         end
 
         # A test run's results: counts per result, not run, and the pass rate of the cases that ran.
+        # How often a project goes to production, from the days of its deploys, newest or oldest first.
+        def cadence(days)
+          return nil if days.length < 2
+
+          sorted = days.sort
+          gap = (sorted.last - sorted.first).to_f / (sorted.length - 1)
+          if gap <= 4 then :twice_a_week
+          elsif gap <= 9 then :weekly
+          elsif gap <= 18 then :every_two_weeks
+          else :monthly
+          end
+        end
+
+        # What the last test run of a pipeline says: { state: :failing, count: } or { state: :healthy }, none without a run.
+        def pipeline(summary)
+          return { state: :none } unless summary
+
+          summary["failed"].to_i.positive? ? { state: :failing, count: summary["failed"] } : { state: :healthy }
+        end
+
         def summary(results, cases)
           counts = RESULTS.to_h { |r| [r, results.count { |x| x[:state] == r }] }
           ran = counts.values.sum

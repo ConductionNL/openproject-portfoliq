@@ -17,8 +17,10 @@ module Planniq
     def index
       @parents = ::Project.visible.where(workspace_type: %w[program portfolio]).order(:name).to_a
       @parent = @parents.find { |p| p.id == params[:parent].to_i }
-      @tab = %w[overview releases].include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
+      @tab = OpenProject::Planniq::Delivery::GLOBAL_TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
       @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
+      @counts = OpenProject::Planniq::DeliveryPages.global_counts(@overview[:rows])
+      @global = OpenProject::Planniq::DeliveryPages.global(@tab, @overview[:rows])
       render layout: "base"
     end
 

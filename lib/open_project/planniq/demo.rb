@@ -86,6 +86,7 @@ module OpenProject
             seed_authors(report)
             seed_decision_dates(report)
             seed_release_scope(report)
+            seed_shipping(report)
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
@@ -408,6 +409,40 @@ module OpenProject
           run = ::Planniq::TestRun.create!(project:, name: data["run"]["name"], source: "manual", user: ::User.find_by(login: "admin"))
           data["run"]["results"].each { |title, state| ::Planniq::TestResult.create!(run:, test_case: cases.fetch(title), state:) }
           report << "Delivery: #{data['deploys'].length} deploys, #{cases.length} test cases"
+        end
+
+        # OpDelivery's rows: project, repository, open pull requests, next release with days ahead, version in production
+        # with the days between deploys, tests passed of tests run.
+        SHIPPING = [
+          ["Team Core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 6],
+          ["OpenProject core", "openproject-core", 5, "Release 16.6", 14, "16.4.2", 14, 5, 6],
+          ["Team Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 17],
+          ["Northwind rollout Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 17],
+          ["Citizen ART", "citizen-portal", 3, "Citizen portal 4.2", 7, "4.1.3", 7, 5, 7]
+        ].freeze
+
+        def seed_shipping(report)
+          return report << "Delivery: Forgejo is not linked" unless DeliveryPages::Forge.new.linked?
+
+          SHIPPING.each do |name, repository, pulls, release, ahead, version, every, passed, ran|
+            project = ::Project.find_by(name:) || next
+            full = DeliveryPages.seed_repo(repository, name, pulls) || next
+            DeliveryPages.link_repo!(project, full)
+            ::Version.find_or_create_by!(project:, name: release) { |v| v.effective_date = Date.today + ahead }
+            next if ::Planniq::Deploy.exists?(project:, version:)
+
+            4.times do |i|
+              deploy = ::Planniq::Deploy.create!(project:, version: i.zero? ? version : "#{version}-#{i}", environment: "production", state: "done")
+              at = (Date.today - (i * every) - 1).to_time
+              deploy.update_columns(created_at: at, updated_at: at)
+            end
+            run = ::Planniq::TestRun.create!(project:, name: "#{version}, pipeline", source: "pipeline")
+            ran.times do |i|
+              test_case = ::Planniq::TestCase.find_or_create_by!(project:, suite: "Pipeline", title: "Check #{i + 1}")
+              ::Planniq::TestResult.create!(run:, test_case:, state: i < passed ? "passed" : "failed")
+            end
+          end
+          report << "Delivery: #{SHIPPING.length} shipping"
         end
 
         # The twin's people have worked here for a while: only a person the twin draws as new (OpOnboarding) gets the

@@ -209,6 +209,78 @@ module OpenProject
           result
         end
 
+        def open_pulls(name)
+          list, = Forge.new.get("/repos/#{name}/pulls?state=open&limit=50")
+          Array(list).length
+        end
+
+        # A train adds up its teams (OpDelivery): open pull requests and alerts, the worst pipeline and test rate.
+        def add_up(rows)
+          rows.each do |r|
+            next unless r[:row][:kind] == :release_train && r[:repo].nil?
+
+            under = rows.select { |x| x[:project].ancestors.include?(r[:project]) && (x[:repo] || x[:tests]) }
+            next if under.empty?
+
+            failing = under.sum { |x| x[:pipeline][:count].to_i }
+            r[:pulls] = under.sum { |x| x[:pulls].to_i }
+            r[:pipeline] = failing.positive? ? { state: :failing, count: failing } : { state: :healthy }
+            r[:alerts] = under.sum { |x| x[:alerts].to_i }
+            r[:tests] ||= under.filter_map { |x| x[:tests] }.min_by { |t| t["rate"].to_i }
+            r[:cadence] ||= under.filter_map { |x| x[:cadence] }.first
+            r[:environments] = under.find { |x| x[:environments].present? }&.dig(:environments) || r[:environments]
+            r[:next_release] ||= under.filter_map { |x| x[:next_release] }.min_by(&:effective_date)
+          end
+        end
+
+        # What a tab of global Delivery lists, from the rows of the overview.
+        def global(tab, rows)
+          projects = rows.map { |r| r[:project] }
+          case tab
+          when "releases" then ::Version.where(project: projects).includes(:project).order(Arel.sql("effective_date DESC NULLS LAST")).limit(60).to_a
+          when "code" then rows.select { |r| r[:repo] }.uniq { |r| r[:repo] }.map { |r| code_row(r) }
+          when "pipelines" then ::Planniq::Deploy.where(project: projects).includes(:project).order(created_at: :desc).limit(40).to_a
+          when "packages" then ::Planniq::Deploy.where(project: projects, state: "done").includes(:project).order(created_at: :desc).to_a
+                                                .group_by { |d| [d.project, d.version] }.first(40)
+          when "tests" then ::Planniq::TestRun.where(project: projects).includes(:project, :results).order(created_at: :desc).limit(40).to_a
+          else []
+          end
+        end
+
+        def global_counts(rows)
+          projects = rows.map { |r| r[:project] }
+          { "releases" => ::Version.where(project: projects).count, "code" => rows.filter_map { |r| r[:repo] }.uniq.length,
+            "pipelines" => ::Planniq::Deploy.where(project: projects).count,
+            "packages" => ::Planniq::Deploy.where(project: projects, state: "done").distinct.count(:version),
+            "tests" => ::Planniq::TestRun.where(project: projects).count }
+        end
+
+        def code_row(row)
+          data = code(row[:repo])
+          { project: row[:project], repo: row[:repo], pulls: data[:pulls].count { |x| x["state"] == "open" }, branches: data[:branches].length,
+            commit: data[:commits].first, web: web_url(row[:repo]) }
+        end
+
+        # A demo repository with its open pull requests. Safe to run again.
+        def seed_repo(repository, description, pulls)
+          forge = Forge.new
+          owner = forge_user(forge) || (return nil)
+          name = "#{owner}/#{repository}"
+          info, = forge.get("/repos/#{name}", cache: false)
+          unless info
+            forge.post("/user/repos", { name: repository, auto_init: true, default_branch: "main", description: })
+            10.times { forge.get("/repos/#{name}/branches/main", cache: false).first ? break : sleep(0.5) }
+          end
+          have, = forge.get("/repos/#{name}/pulls?state=open&limit=50", cache: false)
+          (Array(have).length...pulls).each do |i|
+            branch = "op-demo-#{i + 1}"
+            forge.post("/repos/#{name}/contents/notes-#{i + 1}.md", { content: Base64.strict_encode64("# Notes #{i + 1}\n"), message: "Notes #{i + 1}", new_branch: branch, branch: "main" })
+            forge.post("/repos/#{name}/pulls", { title: "Change #{i + 1} for #{description}", head: branch, base: "main" })
+          end
+          forge.forget("/repos/#{name}/pulls?state=open&limit=50")
+          name
+        end
+
         # Global Delivery: per project with a repository its production version, waiting deploys and last test run;
         # filtered to one train or program and what is under it.
         # What delivers, as OpDelivery lists it: release trains, teams and projects, in the order of Projects. Portfolios,
@@ -226,11 +298,19 @@ module OpenProject
           rows = projects.sort_by { |p| places[p.id] }.map do |p|
             last = runs[p.id]&.first
             cases = ::Planniq::TestCase.where(project: p).count
-            { project: p, repo: repo(p), row: levels[p.id], next_release: p.versions.select { |v| v.effective_date && v.effective_date >= Date.today }.min_by(&:effective_date),
+            name = repo(p)
+            summary = last && Delivery.summary(last.results.map { |x| { state: x.state } }, cases)
+            days = (deploys[p.id] || []).select { |d| d.environment == "production" && d.state == "done" }.map { |d| d.created_at.to_date }
+            { project: p, repo: name, row: levels[p.id], pulls: name ? open_pulls(name) : nil, pipeline: Delivery.pipeline(summary),
+              alerts: summary ? summary["failed"].to_i : 0, cadence: Delivery.cadence(days),
+              next_release: p.versions.select { |v| v.effective_date && v.effective_date >= Date.today }.min_by(&:effective_date),
               deploys: (deploys[p.id] || []).length, environments: Delivery.environments((deploys[p.id] || []).map(&:to_rule)),
               waiting: (deploys[p.id] || []).count { |d| d.state == "waiting" },
               tests: last && Delivery.summary(last.results.map { |x| { state: x.state } }, cases) }
           end
+          add_up(rows)
+          # What ships comes first, as OpDelivery lists it; the rest keeps the order of Projects under it.
+          rows = rows.each_with_index.sort_by { |r, i| [r[:repo] || r[:pulls] ? 0 : 1, i] }.map(&:first)
           { rows:, waiting: ::Planniq::Deploy.where(project: projects, state: "waiting").includes(:project, :work_package).to_a,
             insights: { waiting: rows.sum { |r| r[:waiting] }, failing: rows.count { |r| r[:tests] && r[:tests]["failed"].positive? },
                         deploys: ::Planniq::Deploy.where(project: projects, state: "done").where(updated_at: 7.days.ago..).count } }
