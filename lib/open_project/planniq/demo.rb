@@ -92,6 +92,7 @@ module OpenProject
             seed_review_people(report)
             seed_train_items(report)
             seed_risk_details(report)
+            seed_waterfall(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1100,6 +1101,55 @@ module OpenProject
           end
           ::WorkPackage.where(project:, subject: "One sign-on").update_all(parent_id: ::WorkPackage.find_by(project:, subject: "Release 16.5")&.id)
           report << "Solution train: its work items"
+        end
+
+        # OpProjectWaterfall: [stage, delivers, start, end, closed, budget, actual, progress, gate].
+        WATERFALL_STAGES = [
+          ["Initiation", "Business case and project initiation documentation", "2026-02-02", "2026-05-18", true, 40_000, 38_000, 100, "Authorised 18 May"],
+          ["Design", "Target architecture, rack and network design", "2026-05-19", "2026-09-02", true, 150_000, 146_000, 100, "End stage assessment passed 2 Sep"],
+          ["Build", "Racks, power, network core and storage in the new hall", "2026-09-03", "2026-11-12", false, 310_000, 184_000, 62, "End stage assessment 12 Nov"],
+          ["Test and migration", "Tests, then migration weekends per service group", "2026-11-13", "2027-03-26", false, 280_000, nil, 0, "Stage boundary planned 26 Mar"],
+          ["Closure", "Old rooms emptied, handover to operations, lessons", "2027-03-27", "2027-06-30", false, 120_000, nil, 0, "Project closure planned 30 Jun"]
+        ].freeze
+        WATERFALL_TOLERANCES = [
+          ["Time", "Stage ends 12 Nov, plus or minus 2 weeks", "Forecast 30 Nov, 18 days late", "out"], ["Cost", "Stage budget € 310k, plus or minus 5 %", "Forecast € 302k", "ok"],
+          ["Scope", "All must-have products of the stage plan", "1 should-have moved to stage 4", "watch"], ["Quality", "Each product passes its quality review", "7 of 7 reviews passed", "ok"],
+          ["Risk", "No unowned risk above medium", "1 high risk, owned", "watch"], ["Benefits", "Old rooms closed by June 2027", "On track", "ok"]
+        ].freeze
+        WATERFALL_PACKAGES = [
+          ["WP3.1 Racks and power in hall B", "Sven Möller", 100, "2026-10-01", "Closed"], ["WP3.2 Network core and uplinks", "Sven Möller", 55, "2026-11-30", "In development"],
+          ["WP3.3 Storage arrays installed and tested", "Petra Lange", 40, "2026-11-06", "In development"], ["WP3.4 Security accreditation of the hall", "Bernd Krüger", 0, "2026-11-12", "New"]
+        ].freeze
+        WATERFALL_BOARD = [["Anke Petersen", "Executive, owns the business case"], ["Jens Hansen", "Senior user, for the state services"], ["Sven Möller", "Senior supplier, data centre operator"],
+                           ["Bernd Krüger", "Project manager"], ["Maren Clausen", "Project assurance"]].freeze
+        # [package, days before today's Friday, done, next, issues, author, tolerance, warning]
+        WATERFALL_CHECKPOINTS = [
+          ["WP3.2", "Uplinks to both providers patched", "Install the core once the switches arrive", "Four switches delayed by the supplier", "Sven Möller", "Time tolerance out", true],
+          ["WP3.3", "Two of five storage arrays installed", "Arrays 3 to 5, burn-in tests", nil, "Petra Lange", "Within tolerance", false],
+          ["WP3.4", "Accreditation scope agreed with the auditor", "Start the audit, one week late", "Auditor available a week later than planned", "Bernd Krüger", "Time tolerance at risk", true]
+        ].freeze
+
+        def seed_waterfall(report, today: Date.today)
+          project = ::Project.find_by(identifier: "server-migration-kiel") || (return report)
+          return report if ::Planniq::Stage.of(project).exists?
+
+          WATERFALL_STAGES.each_with_index do |(name, delivers, from, to, closed, budget, actual, progress, gate), position|
+            ::Planniq::Stage.create!(project:, position:, name:, delivers:, starts_on: Date.parse(from), ends_on: Date.parse(to), closed_on: closed ? Date.parse(to) : nil,
+                                     budget:, actual_cost: actual, forecast_cost: actual, progress:, gate:, tolerance_days: 14, tolerance_percent: 5)
+          end
+          WATERFALL_TOLERANCES.each_with_index do |(name, detail, note, state), position|
+            ::Planniq::RegisterItem.create!(project:, kind: "tolerance", name:, detail:, note:, state:, position:)
+          end
+          WATERFALL_BOARD.each_with_index { |(name, detail), position| ::Planniq::RegisterItem.create!(project:, kind: "board", name:, detail:, position:) }
+          WATERFALL_PACKAGES.each do |subject, assignee, done, due, status|
+            wp = make_work_item(project, { "subject" => subject, "type" => "Work package", "status" => status, "assignee" => assignee, "due" => due }, {})
+            wp.update_columns(done_ratio: done)
+          end
+          friday = today - ((today.cwday + 2) % 7)
+          WATERFALL_CHECKPOINTS.each do |package, done, next_work, issues, author, tolerance, warning|
+            ::Planniq::Checkpoint.create!(project:, package:, reported_on: friday, done:, next_work:, issues:, author:, tolerance:, warning:)
+          end
+          report << "Server migration: stages, tolerances and checkpoints"
         end
 
         # OpLogs' risk columns: a ROAM state and a response on the risks of the demo.

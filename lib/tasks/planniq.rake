@@ -89,6 +89,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_review_people(report)
     OpenProject::Planniq::Demo.seed_train_items(report)
     OpenProject::Planniq::Demo.seed_risk_details(report)
+    OpenProject::Planniq::Demo.seed_waterfall(report)
     OpenProject::Planniq::Demo.seed_notifications(report)
     OpenProject::Planniq::Demo.seed_dashboards(report)
     OpenProject::Planniq::Demo.seed_history(report)

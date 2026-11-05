@@ -4,7 +4,7 @@ module Planniq
   # The stages of an Agifall project: their dates, tolerances and cost, kept by whoever may edit the project. Closing
   # a stage is the project board's decision at the end stage review; the next one then runs.
   class StagesController < ::ApplicationController
-    FIELDS = %i[name delivers starts_on ends_on tolerance_days tolerance_percent budget actual_cost forecast_cost].freeze
+    FIELDS = %i[name delivers starts_on ends_on tolerance_days tolerance_percent budget actual_cost forecast_cost progress gate].freeze
 
     before_action :require_login
     before_action :find_stage_project

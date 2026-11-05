@@ -55,7 +55,8 @@ module OpenProject
         children = children.map { |row| row.merge(line: money[row[:id]], stage: stage(row[:id])) }
         logs = DecidePages.logs(project, user)[:lists].transform_values { |rows| rows.count { |r| !r[:wp].status&.is_closed } }
         {
-          agifall: AgifallPages.load(project, user), line: money[project.id], logs:, registers: ::Planniq::RegisterItem.of(project), log_rows: log_rows(project, user), stage: current && phases.index(current).to_i + 1,
+          agifall: (AgifallPages.load(project, user) if way.to_s == "hybrid"), waterfall: (WaterfallPages.load(project, user) if way.to_s == "waterfall"),
+          line: money[project.id], logs:, registers: ::Planniq::RegisterItem.of(project), log_rows: log_rows(project, user), stage: current && phases.index(current).to_i + 1,
           way: way && WaysOfWorking.way(way), kind: Attributes.kind_of(project, settings), phases:,
           current: LifeCycle.current(phases), status: project.status_code, explanation: project.status_explanation,
           by_status: by_status(work.map { |wp| { status: wp.status&.name, closed: wp.status&.is_closed } }),

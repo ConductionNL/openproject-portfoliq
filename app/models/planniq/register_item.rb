@@ -5,7 +5,7 @@ module Planniq
   # artefact, a dependency or a member of its board.
   class RegisterItem < ::ApplicationRecord
     self.table_name = "planniq_register_items"
-    KINDS = %w[benefit check artefact dependency board].freeze
+    KINDS = %w[benefit check artefact dependency board tolerance].freeze
 
     belongs_to :project, class_name: "::Project"
 
