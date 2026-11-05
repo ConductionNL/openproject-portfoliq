@@ -85,6 +85,7 @@ module OpenProject
             seed_customers(report)
             seed_profiles(report)
             seed_authors(report)
+            seed_work_item_details(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -923,6 +924,31 @@ module OpenProject
             journal.update_columns(user_id: ids[journal.journable_id] || olivia.id)
           end
           report << "History has its authors"
+        end
+
+        WORK_BY_TYPE = { "Epic" => 120, "Feature" => 40, "User story" => 16, "Task" => 8, "Bug" => 6 }.freeze
+
+        # The full view of a work item: a description with its checklist, someone accountable, the work planned and left.
+        def seed_work_item_details(report)
+          olivia = ::User.find_by(login: "olivia.brandt") || (return report)
+          ::WorkPackage.includes(:type, :status, :project).find_each do |item|
+            work = WORK_BY_TYPE[item.type.name]
+            next if work.nil?
+
+            done = item.status.is_closed
+            changes = {}
+            changes[:description] = work_item_text(item, done) if item.description.blank?
+            changes[:responsible_id] = olivia.id if item.responsible_id.nil?
+            changes.merge!(estimated_hours: work, remaining_hours: done ? 0 : work) if item.estimated_hours.nil?
+            item.update_columns(changes) if changes.any?
+          end
+          report << "Work items have their details"
+        end
+
+        def work_item_text(item, done)
+          box = done ? "x" : " "
+          "#{item.subject}, for #{item.project.name}.\n\n**Done when**\n\n- [x] Agreed with the project lead\n" \
+            "- [#{box}] Tested on the staging instance\n- [#{box}] Described in the release notes\n"
         end
 
         # OpPeople's profile fields, which Account settings shows: [location, working time, skills].
