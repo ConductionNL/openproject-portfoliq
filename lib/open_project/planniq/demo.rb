@@ -95,6 +95,7 @@ module OpenProject
             seed_waterfall(report)
             seed_sprint_partly(report)
             seed_spread_hours(report)
+            seed_billing(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1216,6 +1217,37 @@ module OpenProject
             entry.destroy
           end
           report << "Hours spread over the months"
+        end
+
+        # OpFinances, Billing: [project, customer, kind, milestones, value, unbilled, next invoice, [[number, amount, days since it was issued, paid]]].
+        DEMO_CONTRACTS = [
+          ["Northwind rollout Lyon", "Ville de Lyon", "fixed", 3, 186_000, 0, "Go-live phase 2: € 56k", [["2026-041", 62_000, 90, true], ["2026-058", 50_000, 20, false]]],
+          ["Netzausbau Nord", "Netzausbau Nord GmbH", "time", 0, 120_000, 9_600, "October hours", [["2026-044", 22_600, 80, true], ["2026-052", 10_000, 50, true], ["2026-055", 8_400, 45, false]]],
+          ["Web presence renewal", "Stadt Kiel", "fixed", 2, 140_000, 0, "Launch, Jan 2027", [["2026-049", 70_000, 60, true]]],
+          ["Project lead training Kassel", "Kassel training fund", "fixed", 1, 5_000, 0, nil, [["2026-051", 5_000, 55, true]]]
+        ].freeze
+        DEMO_COMMITMENTS = [
+          ["Server migration Kiel", "PO-2026-118", "Kieler Rechenzentrum, switches", 38_000, "On delivery, early Nov"],
+          ["Records archive migration", "PO-2026-121", "Scan service Nord, scanning shift", 14_000, "Monthly from Dec, if CR-6 is approved"],
+          ["Workplace ART", "PO-2026-104", "Nextcloud GmbH, support", 22_500, "Quarterly, 1 Jan"]
+        ].freeze
+
+        def seed_billing(report, today: Date.today)
+          DEMO_CONTRACTS.each do |name, customer, kind, milestones, value, unbilled, next_invoice, invoices|
+            project = ::Project.find_by(name:) || next
+            next if ::Planniq::Contract.exists?(project:)
+
+            contract = ::Planniq::Contract.create!(project:, customer:, kind:, milestones:, value:, unbilled:, next_invoice:)
+            invoices.each do |number, amount, days, paid|
+              issued = today - days
+              contract.invoices.create!(number:, amount:, issued_on: issued, due_on: issued + 30, paid_on: paid ? issued + 25 : nil)
+            end
+          end
+          DEMO_COMMITMENTS.each do |name, number, supplier, amount, expected|
+            project = ::Project.find_by(name:) || next
+            ::Planniq::Commitment.find_or_create_by!(project:, number:) { |row| row.assign_attributes(supplier:, amount:, expected:) }
+          end
+          report << "Billing: contracts, invoices and commitments"
         end
 
         def seed_review_people(report)

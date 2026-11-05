@@ -1,5 +1,4 @@
-<%# The Dashboards tab of Finances, as OpFinances: widgets over the same budgets, hours and costs. Invoicing is left out
-    while there are no invoices. What if and Budget alerts answer in the browser (thematiq's finance.js). Local: f. %>
+<%# The Dashboards tab of Finances, as OpFinances: widgets over the same budgets, hours and costs. What if and Budget alerts answer in the browser (thematiq's finance.js). Local: f. %>
 <% s = "planniq.money.dashboard" %>
 <% burn = f[:burn] %>
 <% budget = f[:totals][:budget] %>
@@ -67,6 +66,21 @@
         <% end %>
       </ul>
     </div>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-fin-invoicing">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.invoicing") %></h2></div>
+    <% if f[:invoicing].empty? %><p class="planniq-card__empty"><%= t("planniq.money.billing.no_contracts") %></p><% else %>
+      <ul class="planniq-fin__health">
+        <% f[:invoicing].each do |row| %>
+          <% whole = [row[:invoiced] + row[:to_invoice], 1].max %>
+          <li><span class="planniq-fin__row"><span><%= row[:contract].customer %> <span class="planniq-list__meta"><%= row[:contract].project.name %></span></span>
+              <% if row[:overdue].positive? %><strong class="planniq-agifall__warn"><%= t("#{s}.overdue", amount: planniq_euro(row[:overdue])) %></strong><% end %></span>
+            <span class="planniq-fin__meter"><span class="planniq-fin__forecast" style="width: <%= (row[:invoiced] / whole * 100).round %>%"></span><span class="planniq-fin__spent" style="width: <%= (row[:paid] / whole * 100).round %>%"></span></span>
+            <span class="planniq-list__meta"><%= t("#{s}.invoicing_line", invoiced: planniq_euro(row[:invoiced]), left: planniq_euro(row[:to_invoice])) %></span></li>
+        <% end %>
+      </ul>
+    <% end %>
   </section>
 
   <section class="planniq-card" data-test-selector="planniq-fin-items">

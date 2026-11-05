@@ -109,6 +109,7 @@ module OpenProject
         require "open_project/planniq/agifall"
         require "open_project/planniq/agifall_pages"
         require "open_project/planniq/earned_value"
+        require "open_project/planniq/billing"
         require "open_project/planniq/finance_dashboard"
         require "open_project/planniq/finance_dashboard_page"
         require "open_project/planniq/waterfall_pages"

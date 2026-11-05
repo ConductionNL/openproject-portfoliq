@@ -7,8 +7,8 @@ module Planniq
   # lean budget. Costs only for who may see budgets; the lean budget is set by the portfolio's lead or an admin.
   class MoneyController < ::ApplicationController
     before_action :require_login
-    before_action :find_project, except: :finances
-    no_authorization_required! :finances, :show, :lean, :update_lean, :log, :submit_week, :decide_week
+    before_action :find_project, except: %i[finances add_invoice invoice_paid add_commitment commitment_invoiced]
+    no_authorization_required! :finances, :show, :lean, :update_lean, :log, :submit_week, :decide_week, :add_invoice, :invoice_paid, :add_commitment, :commitment_invoiced
     menu_item :planniq_finances, only: :finances
     menu_item :planniq_money, only: %i[show lean]
     helper ::Planniq::ProjectsHelper
@@ -17,12 +17,49 @@ module Planniq
     helper ::Planniq::MoneyHelper
 
     def finances
-      @tab = %w[projects lean dashboards].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
+      @tab = %w[projects lean dashboards billing].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
       @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
-      @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances) if @tab == "dashboards"
+      @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances, User.current) if @tab == "dashboards"
+      if @tab == "billing"
+        @billing = OpenProject::Planniq::FinanceDashboardPage.billing(User.current)
+        known = ::Project.where(id: @finances[:lines].map { |line| line[:id] }).to_a + OpenProject::Planniq::FinanceDashboardPage.billed_projects(User.current)
+        @billing_projects = known.uniq.select { |project| may_bill?(project) }.sort_by(&:name)
+      end
       return send_data(finances_csv(@finances[:lines]), filename: "finances-#{year}.csv", type: "text/csv") if params[:export].present?
 
       render "planniq/money/finances", layout: "base"
+    end
+
+    def add_invoice
+      contract = ::Planniq::Contract.find(params[:contract_id])
+      deny_access and return unless may_bill?(contract.project)
+
+      invoice = contract.invoices.new(number: params[:number].presence, issued_on: params[:issued_on], due_on: params[:due_on].presence, amount: params[:amount])
+      billing_answer(invoice.save, invoice.number || t("planniq.money.billing.invoice"))
+    end
+
+    def invoice_paid
+      invoice = ::Planniq::Invoice.find(params[:id])
+      deny_access and return unless may_bill?(invoice.contract.project)
+
+      invoice.update!(paid_on: Date.today)
+      billing_answer(true, invoice.number || t("planniq.money.billing.invoice"))
+    end
+
+    def add_commitment
+      project = ::Project.find(params[:project_id])
+      deny_access and return unless may_bill?(project)
+
+      order = ::Planniq::Commitment.new(project:, number: params[:number], supplier: params[:supplier], amount: params[:amount], expected: params[:expected].presence)
+      billing_answer(order.save, order.number)
+    end
+
+    def commitment_invoiced
+      order = ::Planniq::Commitment.find(params[:id])
+      deny_access and return unless may_bill?(order.project)
+
+      order.update!(invoiced_on: Date.today)
+      billing_answer(true, order.number)
     end
 
     def show
@@ -44,6 +81,17 @@ module Planniq
           csv << [entry.spent_on, entry.user&.name, entry.hours, entry.comments]
         end
       end
+    end
+
+    def may_bill?(project) = User.current.admin? || User.current.allowed_in_project?(:edit_budgets, project)
+
+    def billing_answer(saved, name)
+      if saved
+        flash[:notice] = t("planniq.money.billing.saved", name:)
+      else
+        flash[:error] = t("planniq.money.billing.not_saved")
+      end
+      redirect_to planniq_finances_path(tab: "billing"), status: :see_other
     end
 
     def finances_csv(lines)

@@ -6,7 +6,7 @@ module OpenProject
     module FinanceDashboardPage
       TOP = 6
 
-      def self.load(finances, today: Date.today)
+      def self.load(finances, user, today: Date.today)
         lines = finances[:lines]
         ids = lines.map { |line| line[:id] }
         entries = hours(ids)
@@ -15,7 +15,26 @@ module OpenProject
         { lines:, health:, months: FinanceDashboard.per_month(entries, months), burn: FinanceDashboard.burn_up(entries, months),
           totals: FinanceDashboard.totals(lines), split: FinanceDashboard.split(lines), teams: FinanceDashboard.teams(lines),
           by_type: FinanceDashboard.top(entries.map { |e| e.merge(label: e[:type]) }, TOP),
-          items: items(entries), people: FinanceDashboard.top(entries.map { |e| e.merge(label: e[:person]) }, TOP) }
+          items: items(entries), people: FinanceDashboard.top(entries.map { |e| e.merge(label: e[:person]) }, TOP),
+          invoicing: billing(user, today:)[:contracts] }
+      end
+
+      # Contracts with what is invoiced, paid, overdue and left to invoice, and the open commitments of these projects.
+      def self.billing(user, today: Date.today)
+        ids = billed_projects(user).map(&:id)
+        contracts = ::Planniq::Contract.where(project_id: ids).includes(:project, :invoices).order(:id).map do |contract|
+          list = contract.invoices.to_a
+          invoiced = Billing.invoiced(list)
+          { contract:, invoices: list, invoiced:, paid: Billing.paid(list), overdue: Billing.overdue(list, today:),
+            to_invoice: Billing.to_invoice(contract, invoiced) }
+        end
+        { contracts:, commitments: ::Planniq::Commitment.open.where(project_id: ids).includes(:project).order(:id).to_a }
+      end
+
+      # A contract or order shows to whoever may see that project's budget, whether or not it has a budget line.
+      def self.billed_projects(user)
+        ids = ::Planniq::Contract.pluck(:project_id) + ::Planniq::Commitment.open.pluck(:project_id)
+        ::Project.visible(user).where(id: ids.uniq).to_a.select { |project| MoneyPages.allowed?(user, project) }
       end
 
       def self.hours(ids)

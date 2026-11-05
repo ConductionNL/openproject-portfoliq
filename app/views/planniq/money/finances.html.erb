@@ -14,9 +14,11 @@
     <%= link_to planniq_finances_path(tab: "lean", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "lean" ? "page" : nil) do %><%= t("planniq.money.tabs.lean") %> <span class="planniq-tabs__count"><%= d[:lean].length %></span><% end %>
     <%= link_to t("planniq.money.tabs.reports"), planniq_reports_path, class: "planniq-tabs__tab" %>
     <%= link_to t("planniq.money.tabs.dashboards"), planniq_finances_path(tab: "dashboards", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "dashboards" ? "page" : nil) %>
+    <%= link_to t("planniq.money.tabs.billing"), planniq_finances_path(tab: "billing", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "billing" ? "page" : nil) %>
   </nav>
   <% if @tab == "dashboards" %><%= render "planniq/money/dashboard", f: @dashboard %><% end %>
-  <% unless @tab == "dashboards" %><div class="planniq-finance__bar">
+  <% if @tab == "billing" %><%= render "planniq/money/billing", b: @billing, projects: @billing_projects %><% end %>
+  <% unless %w[dashboards billing].include?(@tab) %><div class="planniq-finance__bar">
     <% if @tab == "projects" %>
       <ul class="planniq-finance__legend">
         <li><span class="planniq-finance__key planniq-finance__key--spent"></span><%= t("planniq.money.spent") %></li>

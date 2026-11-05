@@ -92,6 +92,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_waterfall(report)
     OpenProject::Planniq::Demo.seed_sprint_partly(report)
     OpenProject::Planniq::Demo.seed_spread_hours(report)
+    OpenProject::Planniq::Demo.seed_billing(report)
     OpenProject::Planniq::Demo.seed_notifications(report)
     OpenProject::Planniq::Demo.seed_dashboards(report)
     OpenProject::Planniq::Demo.seed_history(report)

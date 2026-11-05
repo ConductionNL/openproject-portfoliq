@@ -38,11 +38,12 @@ module OpenProject
           f = figures(rows.map { |r| r[:id] })
           starts = ::WorkPackage.where(project_id: rows.map { |r| r[:id] }).group(:project_id).minimum(:start_date)
           dgs = dg_values(rows.map { |r| r[:id] })
+          committed = Billing.committed(::Planniq::Commitment.open.where(project_id: rows.map { |r| r[:id] }))
           lines = rows.filter_map do |row|
             n = f[row[:id]]
             next unless n[:budget].positive? || n[:spent].positive?
 
-            forecast = Money.forecast(n[:spent], n[:remaining], rate)
+            forecast = Money.forecast(n[:spent], n[:remaining], rate) + committed[row[:id]].to_f
             finish = row[:finish_sort].present? ? Date.parse(row[:finish_sort].to_s) : nil
             row.merge(n).merge(forecast:, left: n[:budget] - forecast, state: Money.state(forecast, n[:budget]), dg: dgs[row[:id]],
                                funding: funding(row[:kind], n[:budget]), parent_name: visible[row[:id]].parent&.name,
