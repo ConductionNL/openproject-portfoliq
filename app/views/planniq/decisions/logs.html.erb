@@ -5,7 +5,11 @@
 <% word = d[:registers] ? "registers" : "logs" %>
 <% html_title t("planniq.logs.#{word}"), @project.name %>
 <div class="planniq-agile" data-test-selector="planniq-logs">
-  <header class="planniq-agile__head"><div><span class="planniq-overview__kind"><%= @project.name %></span><h1 class="planniq-overview__title"><%= t("planniq.logs.#{word}") %></h1></div></header>
+  <header class="planniq-agile__head"><div><h1 class="planniq-overview__title"><%= t("planniq.logs.#{word}") %></h1></div>
+    <div class="planniq-agile__actions">
+      <button type="button" class="button" data-thematiq-print><%= t("planniq.logs.export_board") %></button>
+      <% if User.current.allowed_in_project?(:add_work_packages, @project) %><%= planniq_icon_button(:plus, t("planniq.logs.new_entry"), new_project_work_packages_path(@project), class: "button -primary") %><% end %>
+    </div></header>
   <div class="planniq-tiles">
     <% OpenProject::Planniq::Decide::LOGS.each_key do |key| %>
       <% open = d[:lists][key].reject { |r| r[:wp].status&.is_closed } %>
@@ -20,18 +24,25 @@
   </nav>
   <% if @tab == "risks" %>
     <section class="planniq-card planniq-logs__heat" data-test-selector="planniq-heat-map">
-        <h2 class="planniq-card__title"><%= t("planniq.logs.heat_map") %></h2>
-        <table class="planniq-heat">
-          <tbody>
-            <% 5.downto(1).each do |p| %>
-              <tr><th scope="row"><%= p %></th><% (1..5).each do |i| %><% n = d[:heat][[p, i]].to_i %><% level = OpenProject::Planniq::Decide.rating(p, i)[:level] %>
-                <td class="planniq-heat__cell planniq-rating--<%= level %>"><%= n.positive? ? n : "" %></td><% end %></tr>
-            <% end %>
-            <tr><th></th><% (1..5).each do |i| %><th><%= i %></th><% end %></tr>
-          </tbody>
-        </table>
-        <p class="planniq-list__meta"><%= t("planniq.logs.axes") %></p>
-    </section>
+        <div class="planniq-logs__map">
+          <table class="planniq-heat planniq-heat--bands">
+            <thead><tr><th></th><% %i[low medium high].each do |b| %><th><%= t("planniq.logs.bands.#{b}") %></th><% end %></tr></thead>
+            <tbody>
+              <% { high: 5, medium: 3, low: 1 }.each do |impact, i_score| %>
+                <tr><th scope="row"><%= t("planniq.logs.bands_impact.#{impact}") %></th>
+                  <% { low: 1, medium: 3, high: 5 }.each do |likely, p_score| %>
+                    <td class="planniq-heat__cell planniq-rating--<%= OpenProject::Planniq::Decide.rating(p_score, i_score)[:level] %>"><%= safe_join((d[:cells][[impact, likely]] || []).map { |wp| link_to("##{wp.id}", work_package_path(wp)) }, " ") %></td>
+                  <% end %></tr>
+              <% end %>
+              <tr><th></th><td colspan="3" class="planniq-heat__axis"><%= t("planniq.logs.likelihood") %></td></tr>
+            </tbody>
+          </table>
+          <div class="planniq-logs__legend">
+            <h2 class="planniq-card__title"><%= t("planniq.logs.likelihood_impact") %></h2>
+            <p><%= t("planniq.logs.heat_note") %></p>
+          </div>
+        </div>
+      </section>
   <% end %>
   <section class="planniq-card" data-test-selector="planniq-log-list">
       <% rows = d[:lists][@tab] %>

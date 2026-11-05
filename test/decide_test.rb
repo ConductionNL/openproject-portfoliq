@@ -51,4 +51,8 @@ class DecideTest < Minitest::Test
     assert_equal Date.new(2026, 11, 2), out[:next_start]
     assert_nil D.through_gate(phases, 1)
   end
+  def test_a_score_falls_in_one_of_three_bands
+    decide = OpenProject::Planniq::Decide
+    assert_equal %i[low low low medium high high], [nil, 1, 2, 3, 4, 5].map { |n| decide.band(n) }
+  end
 end

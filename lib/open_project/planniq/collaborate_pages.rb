@@ -34,7 +34,9 @@ module OpenProject
         # A card per project with a wiki, its recently edited pages and the pages the person watches.
         def wikis(user)
           projects = ::Project.visible(user).active.select { |p| p.module_enabled?(:wiki) && p.wiki }
-          pages = ::WikiPage.where(wiki_id: projects.map { |p| p.wiki.id }).order(updated_at: :desc).to_a.group_by(&:wiki_id)
+          # The object guide is in every wiki: it says nothing about what a project wrote, so it stays out of these lists.
+          pages = ::WikiPage.where(wiki_id: projects.map { |p| p.wiki.id }).where.not("title LIKE ?", "OpenProject object guide%")
+                            .order(updated_at: :desc).to_a.group_by(&:wiki_id)
           watched = ::Watcher.where(user:, watchable_type: "WikiPage").pluck(:watchable_id)
           cards = projects.map { |p| { project: p, pages: pages[p.wiki.id] || [] } }.reject { |c| c[:pages].empty? }
                           .sort_by { |c| -c[:pages].first.updated_at.to_i }

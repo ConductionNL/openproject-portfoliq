@@ -13,6 +13,9 @@
         <%= hidden_field_tag :wiki_pages, 1, id: nil %>
         <%= search_field_tag :q, nil, id: nil, placeholder: t("planniq.wiki.search"), "aria-label": t("planniq.wiki.search") %>
       <% end %>
+      <% if (home = d[:cards].first&.dig(:project)) && User.current.allowed_in_project?(:edit_wiki_pages, home) %>
+        <%= planniq_icon_button(:plus, t("planniq.wiki.new_page"), new_project_wiki_path(home), class: "button -primary") %>
+      <% end %>
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.wiki.intro", pages:, projects: d[:cards].length) %></p>

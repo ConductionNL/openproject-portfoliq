@@ -7,8 +7,8 @@
 <div class="planniq-agile planniq-news-page" data-test-selector="planniq-news">
   <%= planniq_page_head(t("planniq.news.title"), crumbs: false, description: t("planniq.news.intro")) do %>
     <%= planniq_filter_button("planniq-news-page-filter", "[data-test-selector=planniq-news]", { t("planniq.work_items.columns.project") => d[:items].map { |row| row[:news].project&.name } }) %>
-    <%= link_to t("planniq.news.subscribe"), my_notifications_path, class: "button" %>
-    <% if d[:writable] %><%= link_to t("planniq.news.write"), new_project_news_path(d[:writable]), class: "button -primary" %><% end %>
+    <%= planniq_icon_button(:rss, t("planniq.news.subscribe"), my_notifications_path, class: "button") %>
+    <% if d[:writable] %><%= planniq_icon_button(:plus, t("planniq.news.write"), new_project_news_path(d[:writable]), class: "button -primary") %><% end %>
   <% end %>
 
   <div class="planniq-news-page__bar">

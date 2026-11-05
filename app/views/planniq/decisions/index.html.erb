@@ -55,11 +55,14 @@
             <span class="planniq-decisions__type"><%= wp.type&.name %> · #<%= wp.id %></span>
             <h2 class="planniq-decisions__title"><%= wp.subject %></h2>
             <p class="planniq-list__meta"><%= [wp.project&.name, t("planniq.decisions.asked_by", name: wp.author&.name), (t("planniq.decisions.decide_on", date: l(wp.due_date, format: "%a %-d %b")) if wp.due_date)].compact.join(" · ") %></p>
-            <% if wp.description.present? %><div class="planniq-decisions__text"><%= format_text(wp.description) %></div><% end %>
+            <% about = OpenProject::Planniq::DecidePages.impact(wp) %>
+            <% if about[:text].present? %><div class="planniq-decisions__text"><%= format_text(about[:text]) %></div><% end %>
+            <% if about[:impact].any? %><dl class="planniq-decisions__impact"><% about[:impact].each do |key, value| %><dt><%= t("planniq.decisions.impact.#{key.downcase}") %></dt><dd><%= value %></dd><% end %></dl><% end %>
             <% if wp.attachments.any? %>
               <h3 class="planniq-decisions__label"><%= t("planniq.decisions.documents") %></h3>
               <ul class="planniq-decisions__steps"><% wp.attachments.each do |file| %><li><%= link_to file.filename, planniq_decision_path(wp) %></li><% end %></ul>
             <% end %>
+            <% if about[:recommendation] %><p class="planniq-decisions__advice"><%= t("planniq.decisions.recommendation", text: about[:recommendation]) %></p><% end %>
             <h3 class="planniq-decisions__label"><%= t("planniq.decisions.chain") %></h3>
             <ul class="planniq-decisions__steps">
               <% open_row[:steps].each do |step| %>

@@ -100,6 +100,7 @@ module OpenProject
         require "open_project/planniq/roadmap"
         require "open_project/planniq/roadmap_page"
         require "open_project/planniq/preferences"
+        require "open_project/planniq/account_page"
         require "open_project/planniq/members_page"
         require "open_project/planniq/activity_page"
         require "open_project/planniq/admin_overview"
@@ -149,6 +150,7 @@ module OpenProject
         OpenProject::Planniq::CollaboratePages.install!
         OpenProject::Planniq::MembersPage.install!
         OpenProject::Planniq::ActivityPage.install!
+        OpenProject::Planniq::AccountPage.install!
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::OnboardingPages.install!

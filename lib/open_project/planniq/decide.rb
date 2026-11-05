@@ -17,6 +17,15 @@ module OpenProject
       RISK_FIELDS = { "probability_field" => "Probability", "impact_field" => "Impact" }.freeze
 
       class << self
+        # A score of one to five as OpLogs' three bands.
+        def band(score)
+          case score.to_i
+          when 0..2 then :low
+          when 3 then :medium
+          else :high
+          end
+        end
+
         # The step whose turn it is: the first pending one in order, or nil when the chain is done.
         def current(steps) = steps.sort_by { |s| s[:position] }.find { |s| s[:state] == "pending" }
 

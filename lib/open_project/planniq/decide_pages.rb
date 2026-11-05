@@ -9,6 +9,8 @@ module OpenProject
     # gate's project into its next phase, or decides a requested project. Intake is the board of Request work items
     # with WSJF; logs are a project's risks, issues, decisions and changes. The rules are in Decide. Needs Rails.
     module DecidePages
+      IMPACT = %w[Scope Time Cost Baseline Recommendation].freeze
+
       class << self
         # The work item fields of WSJF and of a risk's rating, made when missing. Safe to run again.
         def seed!
@@ -73,6 +75,19 @@ module OpenProject
         end
 
         # Decides a requested project: approved keeps it with its request closed, rejected archives it.
+        # What a decision changes, from lines in its description ("Scope: ...", "Time: ...", "Recommendation: ...").
+        # { text:, impact: { "Scope" => "..." }, recommendation: }; the text is what is left.
+        def impact(wp)
+          found = {}
+          rest = wp.description.to_s.lines.reject do |line|
+            key, value = line.strip.split(": ", 2)
+            next false unless IMPACT.include?(key) && value.present?
+
+            found[key] = value
+          end
+          { text: rest.join.strip, recommendation: found.delete("Recommendation"), impact: found }
+        end
+
         # Who decides a request: an administrator, or the owner of the portfolio it is requested in.
         def decides_request?(project_id, user)
           return true if user.admin?
@@ -115,7 +130,9 @@ module OpenProject
             [key, wps.select { |wp| wp.type&.name == type }.map { |wp| { wp:, rating: Decide.rating(ratings.dig(wp.id, :probability), ratings.dig(wp.id, :impact)) } }]
           end
           risks = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }.map { |wp| ratings[wp.id] || {} }
-          { lists:, heat: Decide.heat_map(risks), registers: %i[waterfall hybrid].include?(Attributes.value_key(project, :way)) }
+          open = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }
+          cells = open.group_by { |wp| [Decide.band(ratings.dig(wp.id, :impact)), Decide.band(ratings.dig(wp.id, :probability))] }
+          { lists:, heat: Decide.heat_map(risks), cells:, registers: %i[waterfall hybrid].include?(Attributes.value_key(project, :way)) }
         end
 
         # Makes a chain of approvers for a work item, in order; a gate's chain names its phase.

@@ -83,6 +83,7 @@ module OpenProject
             seed_colours(report)
             archive_samples(report)
             seed_customers(report)
+            seed_profiles(report)
             seed_authors(report)
             seed_decision_dates(report)
             seed_release_scope(report)
@@ -875,11 +876,25 @@ module OpenProject
           report << "Release scope: #{under.length} under the epic" if under.any?
         end
 
+        # What the decisions of OpDecisions change, as lines in their description.
+        IMPACTS = {
+          "Keep the Lyon mail archive on their own server" => ["Scope: The folder feature loses one of five criteria", "Time: No change to the go-live of 2 November",
+                                                               "Cost: € 0, saves 2 days", "Baseline: No change",
+                                                               "Recommendation: Approve: the link stores a reference, so nothing in the rollout depends on where the mail lives."],
+          "Malmo Energi pilot, project brief" => ["Scope: A pilot for 40 users in two departments", "Time: Starts 1 February 2027, three months", "Cost: € 60k from the customer rollouts budget",
+                                                  "Recommendation: Approve as a pilot: it tests the rollout approach for a second customer."]
+        }.freeze
+
         # What waits for a decision has a date (OpDecisions), and the board's dashboard is Olivia's to change.
         def seed_decision_dates(report, today: Date.today)
           olivia = ::User.find_by(login: "olivia.brandt") || (return report)
           waiting = ::WorkPackage.where(id: ::Planniq::Approval.where(state: "pending").select(:work_package_id), due_date: nil).order(:id).to_a
           waiting.each_with_index { |wp, i| wp.update_columns(due_date: today + 2 + (i * 7)) }
+          IMPACTS.each do |subject, lines|
+            ::WorkPackage.where(subject:).reject { |wp| wp.description.to_s.include?("Scope:") }.each do |wp|
+              wp.update_columns(description: [wp.description.to_s.strip.presence, *lines].compact.join("\n\n"))
+            end
+          end
           ::Planniq::Dashboard.where(name: "Workplace ART, PI 26.4").update_all(user_id: olivia.id) if defined?(::Planniq::Dashboard)
           report << "Decisions: #{waiting.length} dated" if waiting.any?
         end
@@ -908,6 +923,33 @@ module OpenProject
             journal.update_columns(user_id: ids[journal.journable_id] || olivia.id)
           end
           report << "History has its authors"
+        end
+
+        # OpPeople's profile fields, which Account settings shows: [location, working time, skills].
+        PROFILES = {
+          "Olivia Brandt" => ["Kiel", "36 h, Monday to Friday", "PM², SAFe, customer rollouts"], "Tom Achterberg" => ["Kiel", "40 h", "Ruby, Keycloak, OpenID Connect"],
+          "Priya Raman" => ["Hamburg, remote", "40 h", "Ruby, PDF export, testing"], "Lars Jensen" => ["Kiel", "40 h", "Architecture, Keycloak, Rails"],
+          "Jana Köhler" => ["Husum", "40 h", "QGIS, cable data, surveying"], "Henrik Vogel" => ["Flensburg", "32 h, Monday to Thursday", "Figma, accessibility, page templates"],
+          "Bernd Krüger" => ["Kiel", "40 h", "PRINCE2, MSP, data centres"], "Petra Lange" => ["Schleswig", "36 h", "PM², records management, tenders"],
+          "Anke Petersen" => ["Kiel", "40 h", "Strategy, budgets"], "Jens Hansen" => ["Kiel", "40 h", "Service design, procurement"],
+          "Maren Clausen" => ["Kiel", "40 h", "Infrastructure, SAFe, assurance"], "Sven Möller" => ["Kiel", "By contract", "Racks, power, networks"],
+          "Marc Dubois" => ["Lyon", "Not planned", "Customer side"], "Hauke Jessen" => ["Kiel", "40 h", "Product management, WSJF, OpenProject"],
+          "Jonas Weber" => ["Kiel", "40 h", "SAFe, facilitation, flow metrics"], "Nina Vogt" => ["Kiel", "32 h, Monday to Thursday", "Scrum, Kanban, team coaching"]
+        }.freeze
+
+        def seed_profiles(report)
+          section = ::UserCustomFieldSection.order(:position).first&.id
+          fields = ["Location", "Working time", "Skills"].map do |name|
+            ::UserCustomField.find_by(name:) || ::UserCustomField.create!(name:, field_format: "string", custom_field_section_id: section, editable: true, visible: true)
+          end
+          ::User.where("mail LIKE ?", "%@example.org").find_each do |user|
+            values = PROFILES[user.name] || next
+            fields.zip(values).each do |field, value|
+              record = ::CustomValue.find_or_initialize_by(customized_type: "Principal", customized_id: user.id, custom_field_id: field.id)
+              record.update!(value:) if record.value.blank?
+            end
+          end
+          report << "Profiles: #{PROFILES.length}"
         end
 
         def seed_homes(report)
