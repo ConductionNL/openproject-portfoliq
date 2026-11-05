@@ -90,6 +90,7 @@ module OpenProject
             seed_wiki_starts(report)
             seed_review_agenda(report)
             seed_review_people(report)
+            seed_train_items(report)
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -1073,6 +1074,32 @@ module OpenProject
 
         # OpMeetings' participants and their replies.
         REVIEW_PEOPLE = { "Olivia Brandt" => :accepted, "Tom Achterberg" => :accepted, "Priya Raman" => :accepted, "Marc Dubois" => :needs_action }.freeze
+
+        # OpSolutionTrainWorkItems: [subject, type, status, assignee, parent]; C-4 and the two epics are in the fixture.
+        TRAIN_ITEMS = [
+          ["Federated sign-on for all 11 districts", "Epic", "In development", "Lars Jensen", nil],
+          ["Project folders that follow the project", "Capability", "In review", "Tom Achterberg", "Release 16.5"],
+          ["Federated sign-on, by group of districts", "Capability", "In development", "Lars Jensen", "Federated sign-on for all 11 districts"],
+          ["Shared audit log for both products", "Capability", "New", "Lars Jensen", "Federated sign-on for all 11 districts"],
+          ["Mail archive linked to work items", "Capability", "New", "Olivia Brandt", "Nextcloud folders for every project"],
+          ["Audit log format is not agreed in time", "Risk", "New", "Lars Jensen", nil]
+        ].freeze
+
+        def seed_train_items(report)
+          project = ::Project.find_by(identifier: "workplace-solution-train") || (return report)
+          TRAIN_ITEMS.each do |subject, type, status, assignee, parent|
+            next if ::WorkPackage.exists?(project:, subject:)
+
+            make_work_item(project, { "subject" => subject, "type" => type, "status" => status, "assignee" => assignee }, {})
+          end
+          TRAIN_ITEMS.each do |subject, _type, _status, _assignee, parent|
+            next unless parent
+
+            ::WorkPackage.where(project:, subject:).update_all(parent_id: ::WorkPackage.find_by(project:, subject: parent)&.id)
+          end
+          ::WorkPackage.where(project:, subject: "One sign-on").update_all(parent_id: ::WorkPackage.find_by(project:, subject: "Release 16.5")&.id)
+          report << "Solution train: its work items"
+        end
 
         def seed_review_people(report)
           project = ::Project.find_by(name: "Northwind rollout Lyon") || (return report)

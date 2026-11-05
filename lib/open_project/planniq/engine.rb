@@ -109,6 +109,7 @@ module OpenProject
         require "open_project/planniq/moment_dates"
         require "open_project/planniq/agifall"
         require "open_project/planniq/agifall_pages"
+        require "open_project/planniq/project_items"
         ::API::V3::Configuration::ConfigurationRepresenter.prepend(OpenProject::Planniq::MomentDates)
         require "open_project/planniq/attributes"
         require "open_project/planniq/project_rules"
@@ -118,6 +119,7 @@ module OpenProject
         require "open_project/planniq/demo"
         require "open_project/planniq/work_item_rows"
         require "open_project/planniq/work_items_page"
+        require "open_project/planniq/project_items_page"
         require "open_project/planniq/life_cycle"
         require "open_project/planniq/project_overview"
         require "open_project/planniq/agile"
@@ -168,6 +170,7 @@ module OpenProject
         OpenProject::Planniq::NewProjectFlow.install!
         OpenProject::Planniq::ProjectsPage.install!
         OpenProject::Planniq::WorkItemsPage.install!
+        OpenProject::Planniq::ProjectItemsPage.install!
         OpenProject::Planniq::ProjectOverview.install!
         OpenProject::Planniq::AgilePages.install!
         OpenProject::Planniq::HomePage.install!

@@ -1182,6 +1182,22 @@ en:
       recent: "Edited last"
       watched: "Pages you watch"
       none_watched: "You watch no wiki pages yet."
+    project_items:
+      lead:
+        one: "1 work item, grouped by status."
+        other: "%{count} work items, grouped by status."
+      train_lead: "The solution train's own work: the epics it takes on, each with the capabilities release trains deliver together, and the risks between the trains. Features live in the release trains; stories and tasks in the Scrum teams."
+      empty: "Nothing in this view."
+      all_filters: "All filters"
+      new: "Work item"
+      assignee: "Assignee"
+      due: "Due"
+      epics: "Epics and capabilities"
+      risks: "Risks between the trains"
+      views:
+        open: "All open"
+        mine: "Mine"
+        due_this_week: "Due this week"
     resources:
       home_team: "Home team"
       load_title: "Load"
