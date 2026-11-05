@@ -96,6 +96,7 @@ module OpenProject
             seed_fresh_dates(report)
             seed_sprint_rows(report)
             seed_northwind_phases(report)
+            seed_netzausbau_phases(report)
             seed_meetings(report)
             seed_more_trains(report)
             seed_olivia(report)
@@ -802,6 +803,21 @@ module OpenProject
             phase.update_columns(start_date: Date.parse(first), finish_date: Date.parse(last)) if first
           end
           report << "Northwind: executing"
+        end
+
+        NETZAUSBAU_PHASES = [%w[2026-08-31 2026-09-11], %w[2026-09-14 2026-09-25], %w[2026-09-28 2026-11-06], %w[2026-11-09 2026-11-27], %w[2026-11-30 2026-12-18]].freeze
+        NETZAUSBAU_TEXT = "Survey the power and fibre grid of four districts in the north and report what has to be rebuilt. The project board "                           "decides at the end of every stage; inside a stage the survey team works from a backlog in two-week sprints."
+
+        # A project under way, as OpProjectAgifall: the work of this stage is running, not everything done.
+        def seed_netzausbau_phases(report)
+          project = ::Project.find_by(identifier: "netzausbau-nord") || (return report)
+          phases = ::Project::Phase.where(project:, active: true).includes(:definition).sort_by { |p| LifeCycle.order_key(p) }
+          phases.each_with_index do |phase, index|
+            first, last = NETZAUSBAU_PHASES[index]
+            phase.update_columns(start_date: Date.parse(first), finish_date: Date.parse(last)) if first
+          end
+          project.update_columns(description: NETZAUSBAU_TEXT) if project.description.blank?
+          report << "Netzausbau: in its stage"
         end
 
         # The other trains of OpPortfolios, under Digital Schleswig-Holstein, with Olivia in them as on the board.
