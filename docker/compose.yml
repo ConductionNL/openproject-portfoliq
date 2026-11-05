@@ -48,6 +48,7 @@ services:
 
   # Planniq with thematiq, on a port and volumes of its own. Only started with --profile both.
   openproject-both:
+    restart: unless-stopped
     <<: *openproject
     profiles: [both]
     build:
