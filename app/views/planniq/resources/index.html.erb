@@ -53,6 +53,7 @@
     <div class="planniq-capacity__paging">
       <%= link_to "‹", planniq_resources_path(from: start - 1), class: "button", "aria-label": t("planniq.meetings.previous"), "aria-disabled": start.zero? %>
       <%= link_to "›", planniq_resources_path(from: start + 1), class: "button", "aria-label": t("planniq.meetings.next") %>
+      <%= link_to t("planniq.resources.today"), planniq_resources_path, class: "button" %>
       <span><%= t("planniq.resources.working_days", range: planniq_sprint_range(shown.first, shown.last && (shown.last + 4)), year: shown.first&.year) %></span>
     </div>
     <section class="planniq-capacity-grid" data-test-selector="planniq-capacity">
