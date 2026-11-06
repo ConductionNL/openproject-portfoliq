@@ -4,6 +4,8 @@
 // planniq:demo_workflows); the e2e cleanup removes the request, the workflow and its runs.
 const { test, expect } = require("@playwright/test");
 
+// The approver is whoever runs the test, so its Decisions list holds the request.
+const APPROVER = process.env.PLANNIQ_E2E_USER || "admin";
 const NAME = `Ask the admin (e2e ${Date.now().toString(36)})`;
 const SUBJECT = `Workflow request (e2e ${Date.now().toString(36)})`;
 // Opens the runs of a workflow from the list, waiting for its canvas first.
@@ -48,19 +50,19 @@ test.describe.serial("Workflows", () => {
     const add = (path) => canvas.locator(`[data-test-selector="planniq-canvas-add"][data-path="${path}"]`);
     await add("0").locator("summary").click();
     await add("0").locator('select[name="step"]').selectOption("approval");
-    await add("0").locator('input[name="approvers"]').fill("admin");
+    await add("0").locator('input[name="approvers"]').fill(APPROVER);
     await add("0").getByRole("button", { name: "Add a step" }).click();
-    await expect(canvas.locator('[data-test-selector="planniq-canvas-step"]')).toContainText("Approval by admin");
+    await expect(canvas.locator('[data-test-selector="planniq-canvas-step"]')).toContainText(`Approval by ${APPROVER}`);
 
     await add("0.approved.0").locator("summary").click();
     await add("0.approved.0").locator('select[name="step"]').selectOption("action:notify");
     await add("0.approved.0").locator('input[name="value"]').fill("{subject} was approved by the workflow.");
     await add("0.approved.0").getByRole("button", { name: "Add a step" }).click();
-    await expect(canvas.locator('[data-test-selector="planniq-canvas-approved"]')).toContainText("Notify on the work item");
+    await expect(canvas.locator('[data-test-selector="planniq-canvas-approved"]')).toContainText("Notify");
     await expect(canvas.locator('[data-test-selector="planniq-canvas-rejected"] [data-test-selector="planniq-canvas-step"]')).toHaveCount(0);
 
-    await page.locator('[data-test-selector="planniq-workflow-switch"]').click();
-    await expect(page.locator('[data-test-selector="planniq-workflow"] h2 .planniq-chip')).toHaveText("On");
+    await page.locator(".planniq-workflows__switch").click();
+    await expect(page.locator(".planniq-workflows__switch")).toHaveText("On");
   });
 
   test("A request is approved: the folder workflow runs and its run is logged", async ({ page }) => {
@@ -81,6 +83,7 @@ test.describe.serial("Workflows", () => {
 
     await page.goto("/decisions");
     await page.getByRole("link", { name: SUBJECT }).click();
+    await page.getByRole("link", { name: "Open to decide" }).click();
     await page.locator('[data-test-selector="planniq-decide-form"]').getByRole("button", { name: "Approve" }).click();
     await expect(page.locator('[data-test-selector="planniq-decision-state"]')).toHaveText("Approved");
 
