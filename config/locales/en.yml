@@ -67,6 +67,18 @@ en:
         details: "PROJECT"
         document: "DOCUMENT"
     overview:
+      tranches:
+        title: "Tranches and milestones"
+        at: "Tranche %{at} of %{of}"
+        of: "%{at} of %{of}"
+        tile: "Tranche"
+        review: "program review on %{date}"
+        manage: "Manage tranches"
+        none: "No tranches yet."
+        states:
+          done: "Done"
+          now: "Now"
+          next: "Next"
       program_report: "Program report"
       status_report: "Project status report"
       new_project: "Project"
@@ -1852,6 +1864,12 @@ en:
       new_request: "Request"
       manager: "Portfolio manager"
       owner_note: "chairs the portfolio board"
+      manager: "Portfolio manager"
+      manager_note: "intake, reporting, capacity"
+      next_board: "Next board"
+      waiting_count:
+        one: "1 item waits for the board"
+        other: "%{count} items wait for the board"
       ways_note:
         one: "1 way of working"
         other: "%{count} ways of working"

@@ -1,5 +1,5 @@
 <%# A portfolio's own page as OpPortfolioPage draws it (change portfolios, ADR 0039): Portfolios over the number and
-    name with its kind and status, Ways of working and a new request on the right, the purpose; five tiles; the
+    name with its kind and status, Ways of working and a new request on the right, the purpose; five tiles (owner, manager, ways of working, budget, next board); the
     strategic goals as cards with their progress and who moves them; the portfolio items with their way of working,
     lead, status, budget and next milestone; and what waits for the portfolio board. %>
 <% p = @planniq_portfolio %>
@@ -18,15 +18,15 @@
   <div class="planniq-tiles planniq-portfolio__tiles">
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.owner") %></span><strong class="planniq-tile__value"><%= p[:lead]&.name || "–" %></strong>
       <span class="planniq-tile__note"><%= t("planniq.portfolios.owner_note") %></span></div>
+    <div class="planniq-tile" data-test-selector="planniq-portfolio-manager"><span class="planniq-tile__label"><%= t("planniq.portfolios.manager") %></span><strong class="planniq-tile__value"><%= p[:manager]&.name || "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.portfolios.manager_note") %></span></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.projects.columns.way") %></span><span class="planniq-portfolio__ways"><%= planniq_ways_cell(p[:ways].map(&:first)) %></span>
       <span class="planniq-tile__note"><%= t("planniq.portfolios.ways_note", count: p[:ways].length) %></span></div>
     <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.budget") %></span>
       <strong class="planniq-tile__value"><%= p[:money] ? t("planniq.portfolios.spent_of", spent: planniq_amount(p[:money][:spent]), budget: planniq_amount(p[:money][:budget])) : "–" %></strong>
       <%= link_to t("planniq.money.lean"), planniq_lean_budget_path(@project), class: "planniq-tile__note", data: { test_selector: "planniq-lean-link" } %></div>
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.items") %></span><strong class="planniq-tile__value"><%= p[:items].length %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.items_note", top: p[:items].length, all: p[:item_count]) %></span></div>
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.waiting") %></span><strong class="planniq-tile__value"><%= waiting %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.waiting_note") %></span></div>
+    <div class="planniq-tile" data-test-selector="planniq-portfolio-board"><span class="planniq-tile__label"><%= t("planniq.portfolios.next_board") %></span><strong class="planniq-tile__value"><%= p[:next_board] ? l(p[:next_board], format: "%-d %B") : "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.portfolios.waiting_count", count: waiting) %></span></div>
   </div>
 
   <section class="planniq-card" data-test-selector="planniq-portfolio-goals">

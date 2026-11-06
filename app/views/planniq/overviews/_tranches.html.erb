@@ -1,0 +1,27 @@
+<%# A program's tranches as OpProgramme draws them: a tranche is a stage of the program, closed at its program review, with
+    how far it is and the milestones that fall in it. They are kept under Stages. Locals: project. %>
+<% stages = ::Planniq::Stage.of(project).to_a %>
+<% current = OpenProject::Planniq::Agifall.current(stages) %>
+<% milestones = ::WorkPackage.where(project:).joins(:type).where(types: { name: "Milestone" }).where.not(due_date: nil).order(:due_date).to_a %>
+<% today = Date.current %>
+<section class="planniq-card" data-test-selector="planniq-tranches">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.tranches.title") %></h2>
+    <% if current %><span class="planniq-list__meta"><%= t("planniq.overview.tranches.at", at: stages.index(current) + 1, of: stages.length) %><%= ", #{t("planniq.overview.tranches.review", date: l(current.ends_on, format: "%-d %B"))}" if current.ends_on %></span><% end %>
+    <% if User.current.allowed_in_project?(:edit_project, project) %><%= link_to t("planniq.overview.tranches.manage"), planniq_stages_path(project) %><% end %></div>
+  <% if stages.empty? %><p class="planniq-card__empty"><%= t("planniq.overview.tranches.none") %></p><% end %>
+  <div class="planniq-tranches">
+    <% stages.each do |stage| %>
+      <% state = OpenProject::Planniq::Agifall.state(stage, current) %>
+      <% span = stage.starts_on && stage.ends_on ? [(stage.ends_on - stage.starts_on).to_i, 1].max : 1 %>
+      <% pct = state == :done ? 100 : (state == :now && stage.starts_on ? ((today - stage.starts_on).to_i * 100 / span).clamp(0, 100) : 0) %>
+      <div class="planniq-tranche planniq-tranche--<%= state %>" data-test-selector="planniq-tranche">
+        <span class="planniq-tranche__bar"><span style="width: <%= pct %>%"></span></span>
+        <span class="planniq-tranche__head"><strong><%= stage.name %></strong><span class="planniq-chip"><%= t("planniq.overview.tranches.states.#{state}") %></span></span>
+        <% if stage.delivers.present? %><span class="planniq-tranche__what"><%= stage.delivers %></span><% end %>
+        <% milestones.select { |m| stage.starts_on && stage.ends_on && m.due_date.between?(stage.starts_on, stage.ends_on) }.each do |m| %>
+          <span class="planniq-tranche__gate"><%= m.subject %>, <%= l(m.due_date, format: "%-d %b") %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

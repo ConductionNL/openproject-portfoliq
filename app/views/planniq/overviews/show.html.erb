@@ -4,6 +4,8 @@
 <% o = @planniq_overview %>
 <% day = ->(date) { l(date, format: "%-d %b %Y") } %>
 <% program = o[:kind].to_s == "program" %>
+<%# A program with tranches shows those in place of OpenProject's phases, as OpProgramme. %>
+<% tranches = program ? ::Planniq::Stage.of(@project).to_a : [] %>
 <% html_title @project.name %>
 <div class="planniq-overview" data-test-selector="planniq-overview">
   <%= planniq_page_head(@project.name, kind: o[:kind],
@@ -33,7 +35,7 @@
     <%= render "planniq/overviews/waterfall", w: o[:waterfall], project: @project %>
   <% end %>
 
-  <% if o[:phases].any? && !o[:agifall] && !o[:waterfall] %>
+  <% if o[:phases].any? && !o[:agifall] && !o[:waterfall] && tranches.empty? %>
     <section class="planniq-card" aria-label="<%= t("planniq.overview.phases") %>" data-test-selector="planniq-phases">
       <div class="planniq-card__head"><h2 class="planniq-card__title"><%= o[:way] && %i[waterfall hybrid].include?(o[:way].key) ? t("planniq.overview.stages") : t("planniq.overview.phases") %>
         <% if o[:way] %><span class="planniq-chip"><%= o[:way].label %></span><% end %></h2>
@@ -57,13 +59,18 @@
   <% end %>
 
   <% unless delivered || o[:agifall] || o[:waterfall] %>
+  <% if program %><%= render "planniq/overviews/tranches", project: @project %><% end %>
   <div class="planniq-tiles planniq-overview__tiles" data-test-selector="planniq-overview-tiles">
     <% if program %>
       <% risky = o[:children].count { |c| %i[at_risk off_track].include?(c[:status_key]) } %>
       <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tiles.projects") %></span><strong class="planniq-tile__value"><%= o[:children].length %></strong>
         <span class="planniq-tile__note"><%= t("planniq.overview.tiles.projects_note", risky:, fine: o[:children].length - risky) %></span></div>
     <% end %>
-    <% if o[:current] %>
+    <% if tranches.any? && (now = OpenProject::Planniq::Agifall.current(tranches)) %>
+      <div class="planniq-tile" data-test-selector="planniq-tranche-tile"><span class="planniq-tile__label"><%= t("planniq.overview.tranches.tile") %></span><strong class="planniq-tile__value"><%= t("planniq.overview.tranches.of", at: tranches.index(now) + 1, of: tranches.length) %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.overview.tranches.review", date: l(now.ends_on, format: "%-d %B")) if now.ends_on %></span></div>
+    <% end %>
+    <% if o[:current] && tranches.empty? %>
       <div class="planniq-tile"><span class="planniq-tile__label"><%= t(program ? "planniq.overview.tiles.tranche" : "planniq.overview.tiles.phase") %></span><strong class="planniq-tile__value"><%= o[:current][:name] %></strong>
         <span class="planniq-tile__note"><%= t("planniq.overview.tiles.phase_note", at: o[:stage], of: o[:phases].length) %><%= ", #{day.call(o[:current][:finish])}" if o[:current][:finish] %></span></div>
     <% end %>

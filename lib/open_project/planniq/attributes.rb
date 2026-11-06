@@ -15,6 +15,8 @@ module OpenProject
         way: { name: "Way of working", values: WaysOfWorking::WAYS.to_h { |way| [way.key, way.label] } }
       }.freeze
       LEAD = "Lead"
+      MANAGER = "Portfolio manager"
+      NEXT_BOARD = "Next board"
       SECTION = "Way of working and level"
 
       class << self
@@ -30,6 +32,8 @@ module OpenProject
             settings["#{key}_options"] = options_for(field, settings["#{key}_options"] || {}, spec[:values])
           end
           settings["lead_field"] = (field_for(settings, :lead) || create_field(LEAD, section, format: "user")).id
+          settings["manager_field"] = (field_for(settings, :manager) || create_field(MANAGER, section, format: "user")).id
+          settings["next_board_field"] = (field_for(settings, :next_board) || create_field(NEXT_BOARD, section, format: "date")).id
           write(settings)
           settings
         end
@@ -54,6 +58,20 @@ module OpenProject
           return project.workspace_type.to_sym if %w[portfolio program].include?(project.workspace_type.to_s)
 
           value_key(project, :level, settings)
+        end
+
+        # A project attribute as it is stored, whoever asks: nil when empty.
+        def stored(project, key, settings = read)
+          id = settings["#{key}_field"]
+          id.present? ? ::CustomValue.find_by(customized_type: "Project", customized_id: project.id, custom_field_id: id)&.value.presence : nil
+        end
+
+        # Stores a project attribute without saving the project.
+        def store!(project, key, value, settings = read)
+          # Not validated: a person field only allows the project's members, and a portfolio's manager need not be one.
+          record = ::CustomValue.find_or_initialize_by(customized_type: "Project", customized_id: project.id, custom_field_id: settings["#{key}_field"])
+          record.value = value.to_s
+          record.save!(validate: false)
         end
 
         # The id of the lead of a workspace, or nil.

@@ -100,6 +100,8 @@ module OpenProject
           lead = Attributes.lead_id(project, settings)
           {
             project:, lead: lead && ::User.find_by(id: lead), status: project.status_code,
+            manager: ::User.find_by(id: Attributes.stored(project, :manager, settings)),
+            next_board: Attributes.stored(project, :next_board, settings)&.to_date,
             ways: rows.filter_map { |r| r[:way] }.tally.sort_by { |_, n| -n },
             money: money([project.id] + ids, budgets), items:, item_count: rows.length,
             goals: goal_tree(user, { project.name => { id: project.id } })[project.name] || [],

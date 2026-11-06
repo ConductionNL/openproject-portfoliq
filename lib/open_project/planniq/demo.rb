@@ -94,6 +94,8 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_portfolio_fields(report)
+            seed_tranches(report)
             seed_project_admin(report)
             seed_portfolio_pis(report)
             seed_spread_hours(report)
@@ -1277,6 +1279,39 @@ module OpenProject
           project = ::Project.find_by(name: "Northwind rollout Lyon")
           member = project && olivia && ::Member.find_by(project:, principal: olivia, entity_id: nil)
           member.roles << role if member && !member.roles.include?(role)
+          report
+        end
+
+        # OpProgramme: the tranches of the data centre move, each with its milestones.
+        TRANCHES = [["Tranche 1, prepare", "Business case, new hall leased, program office in place", -240, -130, [["Business case approved", -230], ["Hall B handed over", -180]]],
+                    ["Tranche 2, build", "Hall B built, network designed, first service group ready", -129, 27, [["Hall B ready", 6], ["Program review", 27]]],
+                    ["Tranche 3, move and close", "Migration weekends, old rooms emptied and returned", 28, 236, [["Last service moved", 175], ["Old rooms closed", 236]]]].freeze
+
+        # OpPortfolioPage: who manages each portfolio, and when its board meets next.
+        def seed_portfolio_fields(report)
+          Attributes.seed!
+          ::Project.where(workspace_type: "portfolio").active.find_each do |portfolio|
+            manager = ::User.find_by(login: "jens.hansen") if portfolio.identifier == "digital-schleswig-holstein"
+            manager ||= ::User.find_by(id: Attributes.lead_id(portfolio))
+            Attributes.store!(portfolio, :manager, manager.id) if manager && !Attributes.stored(portfolio, :manager)
+            Attributes.store!(portfolio, :next_board, Date.current + 13) unless Attributes.stored(portfolio, :next_board)
+          end
+          report
+        end
+
+        def seed_tranches(report, today: Date.current)
+          program = ::Project.find_by(identifier: "data-centre-move-kiel") or return report
+          return report if ::Planniq::Stage.where(project: program).exists?
+
+          type = ::Type.find_by(name: "Milestone")
+          TRANCHES.each_with_index do |(name, delivers, from, to, gates), i|
+            ::Planniq::Stage.create!(project: program, position: i, name:, delivers:, starts_on: today + from, ends_on: today + to, closed_on: (today + to if to.negative?))
+            gates.each do |subject, day|
+              wp = ::WorkPackage.new(project: program, type:, subject:, author: ::User.find_by(login: "admin") || ::User.system, priority: ::IssuePriority.default,
+                                     status: ::Status.default, start_date: today + day, due_date: today + day)
+              wp.save!(validate: false)
+            end
+          end
           report
         end
 
