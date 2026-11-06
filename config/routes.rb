@@ -92,6 +92,10 @@ Rails.application.routes.draw do
   get "portal", to: "planniq/service_desk#portal", as: :planniq_portal
   post "portal", to: "planniq/service_desk#file"
 
+  # A work item by its key (ADR 0035).
+  get "item_keys/:id", to: "planniq/item_keys#show"
+  get "items/:key", to: "planniq/item_keys#open"
+
   # One notification read; the list is core's address (OpNotifications).
   post "notifications/:id/read", to: "planniq/notifications#read", as: :planniq_notification_read
 

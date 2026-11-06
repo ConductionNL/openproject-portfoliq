@@ -15,7 +15,7 @@
         <h2 class="planniq-board__head"><span class="planniq-board__title"><%= col[:status] %></span><span class="planniq-wip"><%= col[:cards].length %></span></h2>
         <% col[:cards].each do |c| %>
           <article class="planniq-bcard planniq-intake__card" data-test-selector="planniq-request-card" <%= planniq_filter_attrs(t("planniq.timelines.portfolio") => c[:wp].project&.name) %>>
-            <span class="planniq-bcard__meta">#<%= c[:wp].id %> <span class="planniq-bcard__project"><%= c[:wp].project&.name %></span></span>
+            <span class="planniq-bcard__meta"><%= OpenProject::Planniq::ItemKeys.of(c[:wp]) %> <span class="planniq-bcard__project"><%= c[:wp].project&.name %></span></span>
             <%= link_to c[:wp].subject, work_package_path(c[:wp]), class: "planniq-bcard__subject" %>
             <span class="planniq-intake__wsjf" data-test-selector="planniq-wsjf"><%= c[:wsjf] ? t("planniq.intake.wsjf", value: c[:wsjf]) : t("planniq.intake.not_scored") %></span>
             <% if %w[New Scoring].include?(col[:status]) %>

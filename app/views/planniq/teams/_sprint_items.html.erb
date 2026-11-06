@@ -10,7 +10,7 @@
     <tbody>
       <% items.each do |row| %>
         <tr data-test-selector="planniq-backlog-row" data-wp-id="<%= row[:id] %>">
-          <td class="planniq-backlog__id"><%= link_to "##{row[:id]}", work_package_path(row[:id]) %></td>
+          <td class="planniq-backlog__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", work_package_path(row[:id]) %></td>
           <td><%= planniq_type_label(row[:type]) %></td>
           <td class="planniq-team__item"><%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-team__subject", title: row[:subject] %>
             <% if row[:parent] %><span class="planniq-list__meta"><%= row[:parent] %></span><% end %></td>

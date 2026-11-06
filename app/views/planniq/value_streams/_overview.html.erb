@@ -13,7 +13,7 @@
           <% d[:goals].each do |g| %>
             <% goal = g[:goal]; kr = g[:results].first %>
             <li class="planniq-home__item planniq-stream__goal" data-test-selector="planniq-goal">
-              <span class="planniq-home__what"><span class="planniq-stream__code">#<%= goal.id %></span>
+              <span class="planniq-home__what"><span class="planniq-stream__code"><%= OpenProject::Planniq::ItemKeys.of(goal) %></span>
                 <%= link_to goal.subject, planniq_goal_path(goal), class: "planniq-home__subject" %>
                 <span class="planniq-list__meta"><%= [goal.project&.name, ([goal.start_date&.year, goal.due_date&.year].compact.uniq.join(" to ") if goal.due_date)].compact.join(" · ") %></span></span>
               <span class="planniq-stream__measure">
@@ -83,7 +83,7 @@
       <% if d[:epics].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
         <ul class="planniq-home__items">
           <% d[:epics].sort_by { |wp| -(d[:wsjf][wp.id] || 0) }.each do |wp| %>
-            <li class="planniq-home__item planniq-stream__epic"><span class="planniq-stream__code">#<%= wp.id %></span>
+            <li class="planniq-home__item planniq-stream__epic"><span class="planniq-stream__code"><%= OpenProject::Planniq::ItemKeys.of(wp) %></span>
               <span class="planniq-home__what"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= wp.project&.name %></span></span>
               <%= planniq_status_pill(wp.status&.name) %>
               <span class="planniq-stream__wsjf"><%= d[:wsjf][wp.id] ? t("planniq.streams.wsjf", value: d[:wsjf][wp.id]) : "–" %></span></li>

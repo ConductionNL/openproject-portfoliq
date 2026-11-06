@@ -91,7 +91,7 @@
             <% d[:backlog].each do |row| %>
               <tr>
                 <td class="planniq-backlog__rank"><%= row[:rank] %></td>
-                <td><%= link_to "##{row[:id]}", work_package_path(row[:id]) %></td>
+                <td><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", work_package_path(row[:id]) %></td>
                 <td><%= planniq_type_label(row[:type]) %></td>
                 <td><%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-team__subject" %><% if row[:parent] %><span class="planniq-list__meta"><%= row[:parent] %></span><% end %></td>
                 <td class="planniq-team__ready planniq-team__ready--<%= row[:ready] ? "yes" : "no" %>"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %></td>

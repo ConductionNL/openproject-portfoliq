@@ -10,7 +10,7 @@
       <% end %>
       <% work.each do |wp| %>
         <li><span class="planniq-home__time"><%= t("planniq.home.due") %></span>
-          <span class="planniq-home__slot"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= wp.type&.name %> #<%= wp.id %> · <%= wp.project&.name %></span></span></li>
+          <span class="planniq-home__slot"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= wp.type&.name %> <%= OpenProject::Planniq::ItemKeys.of(wp) %> · <%= wp.project&.name %></span></span></li>
       <% end %>
     </ul>
   <% end %>

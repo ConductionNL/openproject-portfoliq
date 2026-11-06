@@ -49,7 +49,7 @@
                 <span class="planniq-notes__head"><strong><%= r[:title] %></strong><span class="planniq-notes__source">OpenProject</span></span>
                 <span class="planniq-notes__text"><%= r[:text] %></span>
                 <span class="planniq-notes__meta">
-                  <span class="planniq-notes__item"><span class="planniq-type--<%= r[:wp].type&.name.to_s.parameterize %>"><%= r[:wp].type&.name.to_s.upcase %></span> <%= link_to "##{r[:wp].id}", work_package_path(r[:wp]) %> · <%= r[:wp].status&.name.to_s.downcase %></span>
+                  <span class="planniq-notes__item"><span class="planniq-type--<%= r[:wp].type&.name.to_s.parameterize %>"><%= r[:wp].type&.name.to_s.upcase %></span> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(r[:wp].id)}", work_package_path(r[:wp]) %> · <%= r[:wp].status&.name.to_s.downcase %></span>
                   <span><%= r[:where] %></span>
                 </span>
               </span>

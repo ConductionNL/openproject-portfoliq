@@ -108,7 +108,7 @@
           <table class="planniq-subprojects">
             <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.pi.epic") %></th><th><%= t("planniq.pi.team") %></th><th><%= t("planniq.pi.when") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
             <tbody><% d[:features].each do |f| %>
-              <tr><td class="planniq-portfolio__id"><%= link_to "##{f[:wp].id}", work_package_path(f[:wp]) %></td><td><%= link_to f[:wp].subject, work_package_path(f[:wp]), class: "planniq-home__subject" %></td>
+              <tr><td class="planniq-portfolio__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(f[:wp].id)}", work_package_path(f[:wp]) %></td><td><%= link_to f[:wp].subject, work_package_path(f[:wp]), class: "planniq-home__subject" %></td>
                 <td><%= f[:wp].parent ? link_to(f[:wp].parent.subject, work_package_path(f[:wp].parent)) : "–" %></td>
                 <td><%= f[:wp].project&.name %></td><td><%= f[:iteration] || format_date(f[:wp].due_date) %></td><td><%= planniq_status_pill(f[:wp].status&.name) %></td></tr>
             <% end %></tbody>

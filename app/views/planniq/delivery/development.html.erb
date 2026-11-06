@@ -5,7 +5,7 @@
 <% html_title t("planniq.delivery.development.title"), @wp.subject %>
 <div class="planniq-agile" data-test-selector="planniq-development">
   <header class="planniq-agile__head">
-    <div><p class="planniq-list__meta"><%= link_to @project.name, project_path(@project) %> · <%= link_to "##{@wp.id}", work_package_path(@wp) %></p>
+    <div><p class="planniq-list__meta"><%= link_to @project.name, project_path(@project) %> · <%= link_to "#{OpenProject::Planniq::ItemKeys.of(@wp.id)}", work_package_path(@wp) %></p>
       <h1 class="planniq-overview__title"><%= @wp.subject %></h1></div>
     <div class="planniq-agile__actions">
       <%= link_to t("planniq.delivery.title"), planniq_project_delivery_path(@project), class: "button" %>

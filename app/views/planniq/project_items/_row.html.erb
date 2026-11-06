@@ -1,5 +1,5 @@
 <tr <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => row[:type], t("planniq.work_items.columns.status") => row[:status]) %> data-test-selector="planniq-items-row">
-  <td><%= link_to "##{row[:id]}", project_work_packages_path(@project) + "/details/#{row[:id]}/overview" %></td>
+  <td><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", project_work_packages_path(@project) + "/details/#{row[:id]}/overview" %></td>
   <td><%= planniq_type_label(row[:type]) %></td>
   <td style="<%= "padding-left: 40px" if local_assigns[:depth].to_i.positive? %>"><%= link_to row[:subject], project_work_packages_path(@project) + "/details/#{row[:id]}/overview" %></td>
   <td><%= planniq_status_pill(row[:status]) %></td>

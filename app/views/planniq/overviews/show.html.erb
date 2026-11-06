@@ -136,7 +136,7 @@
         <% if o[:log_rows].any? %>
           <section class="planniq-card planniq-register" data-test-selector="planniq-log-card">
             <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.logs.logs") %></h2><%= link_to t("planniq.overview.all_logs"), planniq_logs_path(@project) %></div>
-            <table class="planniq-reports__table"><tbody><% o[:log_rows].each do |row| %><tr><td>#<%= row[:wp].id %></td><td><span class="planniq-register__state planniq-register__state--<%= row[:key] %>"><%= row[:wp].type&.name %></span></td><td><%= link_to row[:wp].subject, work_package_path(row[:wp]) %></td><td><%= row[:wp].assigned_to&.name %></td></tr><% end %></tbody></table>
+            <table class="planniq-reports__table"><tbody><% o[:log_rows].each do |row| %><tr><td><%= OpenProject::Planniq::ItemKeys.of(row[:wp]) %></td><td><span class="planniq-register__state planniq-register__state--<%= row[:key] %>"><%= row[:wp].type&.name %></span></td><td><%= link_to row[:wp].subject, work_package_path(row[:wp]) %></td><td><%= row[:wp].assigned_to&.name %></td></tr><% end %></tbody></table>
           </section>
         <% end %>
       </div>

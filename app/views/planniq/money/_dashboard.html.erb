@@ -85,7 +85,7 @@
 
   <section class="planniq-card" data-test-selector="planniq-fin-items">
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.items") %></h2><span class="planniq-list__meta"><%= t("#{s}.items_note") %></span></div>
-    <%= render "planniq/money/dashboard_bars", rows: f[:items].map { |wp, cost| [link_to("##{wp.id} #{wp.subject.truncate(40)}", work_package_path(wp)), cost] } %>
+    <%= render "planniq/money/dashboard_bars", rows: f[:items].map { |wp, cost| [link_to("#{OpenProject::Planniq::ItemKeys.of(wp.id)} #{wp.subject.truncate(40)}", work_package_path(wp)), cost] } %>
   </section>
 
   <section class="planniq-card" data-test-selector="planniq-fin-split">

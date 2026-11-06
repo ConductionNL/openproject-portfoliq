@@ -162,6 +162,7 @@ module OpenProject
         require "open_project/planniq/flow"
         require "open_project/planniq/workflows_page"
         require "open_project/planniq/notifications_page"
+        require "open_project/planniq/item_keys"
         require "open_project/planniq/packages"
         require "open_project/planniq/package_seed"
         require "open_project/planniq/desk"
@@ -192,6 +193,7 @@ module OpenProject
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::NotificationsPage.install!
+        ::WorkPackage.include(OpenProject::Planniq::ItemKeys::Hooks) unless ::WorkPackage.include?(OpenProject::Planniq::ItemKeys::Hooks)
         OpenProject::Planniq::OnboardingPages.install!
         # Who may build workflows without being an administrator; the role Workflow builder holds it.
         unless OpenProject::AccessControl.permission(:manage_planniq_workflows)

@@ -39,7 +39,7 @@
                   <span class="planniq-pi__load planniq-load--<%= cell[:load][:state] %>"><%= cell[:load][:capacity].positive? ? t("planniq.timelines.of", planned: cell[:load][:planned], capacity: cell[:load][:capacity]) : cell[:load][:planned] %></span>
                 <% end %>
                 <% cell[:items].each do |wp| %>
-                  <%= link_to work_package_path(wp), class: "planniq-pi__item planniq-type--#{wp.type&.name.to_s.parameterize}" do %><span class="planniq-list__meta">#<%= wp.id %></span> <%= wp.subject %><% end %>
+                  <%= link_to work_package_path(wp), class: "planniq-pi__item planniq-type--#{wp.type&.name.to_s.parameterize}" do %><span class="planniq-list__meta"><%= OpenProject::Planniq::ItemKeys.of(wp) %></span> <%= wp.subject %><% end %>
                 <% end %>
               </div>
             <% end %>

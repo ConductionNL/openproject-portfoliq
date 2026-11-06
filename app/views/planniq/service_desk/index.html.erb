@@ -71,7 +71,7 @@
               <td><%= wp.status&.name %></td>
               <td data-test-selector="planniq-solved-in">
                 <% if req.solved_by %>
-                  <%= link_to "##{req.solved_by.id} #{req.solved_by.subject}", work_package_path(req.solved_by) %>
+                  <%= link_to "#{OpenProject::Planniq::ItemKeys.of(req.solved_by.id)} #{req.solved_by.subject}", work_package_path(req.solved_by) %>
                   <br><span class="planniq-list__meta"><%= req.solved_by.type&.name == "Request" ? t("planniq.desk.in_intake") : req.solved_by.project&.name %></span>
                 <% elsif r[:approval] %>
                   <%= link_to t("planniq.desk.approval"), planniq_decision_path(wp) %>

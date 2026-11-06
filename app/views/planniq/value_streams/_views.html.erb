@@ -26,7 +26,7 @@
           <tbody>
             <tr class="planniq-stream__section"><th colspan="7" scope="rowgroup"><span class="planniq-stream__mark planniq-stream__mark--<%= key %>"></span><%= t("planniq.streams.sections.#{key}") %> <span class="planniq-tabs__count"><%= items.length %></span></th></tr>
             <% items.each do |wp| %>
-              <tr><td class="planniq-portfolio__id"><%= link_to "##{wp.id}", work_package_path(wp) %></td>
+              <tr><td class="planniq-portfolio__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></td>
                 <td><%= planniq_type_label(wp.type&.name) %></td>
                 <td><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><% if wp.parent %><span class="planniq-list__meta"><%= wp.parent.subject %></span><% end %></td>
                 <td><%= planniq_status_pill(wp.status&.name) %></td>
@@ -69,7 +69,7 @@
         <tbody>
           <% d[:epic_backlog].each_with_index do |wp, i| %>
             <% parts = d[:wsjf_parts][wp.id] || {} %>
-            <tr><td class="planniq-backlog__rank"><%= i + 1 %></td><td class="planniq-portfolio__id"><%= link_to "##{wp.id}", work_package_path(wp) %></td>
+            <tr><td class="planniq-backlog__rank"><%= i + 1 %></td><td class="planniq-portfolio__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></td>
               <td><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><% if wp.parent %><span class="planniq-list__meta"><%= wp.parent.subject %></span><% end %></td>
               <td><%= planniq_status_pill(wp.status&.name) %></td>
               <% %i[value time risk size].each do |part| %><td class="planniq-people__num"><%= parts[part] || "–" %></td><% end %>
@@ -94,7 +94,7 @@
           <ol class="planniq-home__items">
             <% items.each_with_index do |wp, i| %>
               <li class="planniq-home__item"><span class="planniq-backlog__rank"><%= i + 1 %></span>
-                <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %></span>
+                <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></span>
                   <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= wp.project&.name %></span></span>
                 <span class="planniq-backlog__point"><%= wp.story_points || "?" %></span></li>
             <% end %>
@@ -120,7 +120,7 @@
       <% d[:epics].each do |wp| %>
         <% from = col_of.call(wp.start_date || wp.due_date); to = col_of.call(wp.due_date) %>
         <div class="planniq-stream__road-row">
-          <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> #<%= wp.id %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
+          <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
           <% if from && to %>
             <span class="planniq-stream__bar planniq-stream__bar--<%= wp.status&.is_closed ? "done" : "on" %>" style="grid-column: <%= from + 2 %> / <%= [to, from].max + 3 %>"><%= wp.subject %></span>
           <% end %>
@@ -131,8 +131,8 @@
         <% rows.flat_map { |r| r[:iterations].flat_map { |it| it[:items].map { |wp| [wp, r[:pi], it] } } }.uniq { |wp, _, _| wp.id }.each do |wp, pi, it| %>
           <% col = columns.index { |c| c.name == pi.name } %>
           <div class="planniq-stream__road-row">
-            <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> #<%= wp.id %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
-            <span class="planniq-stream__bar planniq-stream__bar--feature" style="grid-column: <%= col + 2 %> / <%= col + 3 %>">#<%= wp.id %> · <%= it[:name] %></span>
+            <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
+            <span class="planniq-stream__bar planniq-stream__bar--feature" style="grid-column: <%= col + 2 %> / <%= col + 3 %>"><%= OpenProject::Planniq::ItemKeys.of(wp) %> · <%= it[:name] %></span>
           </div>
         <% end %>
       <% end %>

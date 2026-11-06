@@ -31,7 +31,7 @@
               <% { high: 5, medium: 3, low: 1 }.each do |impact, i_score| %>
                 <tr><th scope="row"><%= t("planniq.logs.bands_impact.#{impact}") %></th>
                   <% { low: 1, medium: 3, high: 5 }.each do |likely, p_score| %>
-                    <td class="planniq-heat__cell planniq-rating--<%= OpenProject::Planniq::Decide.rating(p_score, i_score)[:level] %>"><%= safe_join((d[:cells][[impact, likely]] || []).map { |wp| link_to("##{wp.id}", work_package_path(wp)) }, " ") %></td>
+                    <td class="planniq-heat__cell planniq-rating--<%= OpenProject::Planniq::Decide.rating(p_score, i_score)[:level] %>"><%= safe_join((d[:cells][[impact, likely]] || []).map { |wp| link_to("#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp)) }, " ") %></td>
                   <% end %></tr>
               <% end %>
               <tr><th></th><td colspan="3" class="planniq-heat__axis"><%= t("planniq.logs.likelihood") %></td></tr>
@@ -50,7 +50,7 @@
         <table class="planniq-subprojects">
           <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.goals.owner") %></th><% if @tab == "risks" %><th><%= t("planniq.logs.likelihood") %></th><th><%= t("planniq.logs.impact") %></th><th><%= t("planniq.logs.rating") %></th><th>ROAM</th><th><%= t("planniq.logs.response") %></th><th><%= t("planniq.logs.review") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
           <tbody><% rows.each do |r| %>
-            <tr data-test-selector="planniq-log-row"><td>#<%= r[:wp].id %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].assigned_to&.name || "–" %></td>
+            <tr data-test-selector="planniq-log-row"><td><%= OpenProject::Planniq::ItemKeys.of(r[:wp]) %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].assigned_to&.name || "–" %></td>
               <% if @tab == "risks" %><td><%= r[:likelihood] ? t("planniq.logs.bands.#{r[:likelihood]}") : "–" %></td><td><%= r[:impact] ? t("planniq.logs.bands.#{r[:impact]}") : "–" %></td><td><% if r[:rating] %><span class="planniq-rating planniq-rating--<%= r[:rating][:level] %>"><%= r[:rating][:score] %></span><% else %>–<% end %></td>
                 <td><%= r[:roam] || "–" %></td><td><%= strip_tags(r[:wp].description.to_s).truncate(70).presence || "–" %></td><td><%= r[:wp].due_date ? l(r[:wp].due_date, format: "%-d %b") : "–" %></td><% end %>
               <td><%= planniq_status_pill(r[:wp].status&.name) %></td></tr>

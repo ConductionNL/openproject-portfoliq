@@ -7,7 +7,7 @@
     <li class="planniq-home__item <%= "planniq-home__item--today" if day == Date.today %>">
       <span class="planniq-home__day-block"><span><%= l(day, format: "%a").upcase %></span><strong><%= day.day %></strong></span>
       <span class="planniq-home__what">
-        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %></span>
+        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></span>
         <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
         <span class="planniq-list__meta"><%= wp.assigned_to&.name || wp.project&.name %></span>
       </span>

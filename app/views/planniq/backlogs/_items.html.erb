@@ -20,7 +20,7 @@
         <tr data-test-selector="planniq-backlog-row" data-wp-id="<%= row[:id] %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.status") => row[:status], t("planniq.work_items.columns.assignee") => row[:assignee]&.name, t("planniq.work_items.columns.type") => row[:type]) %>>
           <% if pick %><td class="planniq-backlog__pick"><input type="checkbox" name="ids[]" value="<%= row[:id] %>" form="planniq-backlog-move" aria-label="<%= t("planniq.agile.tick_row", subject: row[:subject]) %>"></td><% end %>
           <% if ranked %><td class="planniq-backlog__rank"><%= row[:rank] %></td><% end %>
-          <td class="planniq-backlog__id"><%= link_to "##{row[:id]}", work_package_path(row[:id]) %></td>
+          <td class="planniq-backlog__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", work_package_path(row[:id]) %></td>
           <td class="planniq-backlog__item"><%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-backlog__subject" %>
             <% if row[:parent] %><span class="planniq-list__meta"><%= t("planniq.agile.in_parent", parent: row[:parent]) %></span><% end %></td>
           <td class="planniq-backlog__who"><% if row[:assignee] %><%= avatar(row[:assignee], size: "default", hide_name: true, hover_card: { active: false }) %><% end %></td>

@@ -9,7 +9,7 @@
     <div class="planniq-goal__head">
       <%= planniq_ring(g[:percent], t("planniq.goals.progress", percent: g[:percent] || 0)) %>
       <div>
-        <span class="planniq-overview__kind"><%= link_to t("planniq.goals.title"), planniq_goals_path %> · #<%= g[:goal].id %> · <%= g[:portfolio]&.name %><%= " · #{g[:horizon]}" if g[:horizon] %></span>
+        <span class="planniq-overview__kind"><%= link_to t("planniq.goals.title"), planniq_goals_path %> · <%= OpenProject::Planniq::ItemKeys.of(g[:goal]) %> · <%= g[:portfolio]&.name %><%= " · #{g[:horizon]}" if g[:horizon] %></span>
         <h1 class="planniq-overview__title"><%= g[:goal].subject %></h1>
         <span class="planniq-goal__meta"><%= planniq_goal_status(g[:status]) %> <%= planniq_person(g[:goal].assigned_to) if g[:goal].assigned_to %></span>
       </div>

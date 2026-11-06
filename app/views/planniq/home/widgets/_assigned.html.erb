@@ -6,7 +6,7 @@
     <li class="planniq-home__item">
       <span class="planniq-home__dot planniq-status--<%= wp.status&.name.to_s.parameterize %>" aria-hidden="true" style="<%= planniq_colour_style("status", planniq_status_colours[wp.status&.name.to_s]) %>"></span>
       <span class="planniq-home__what">
-        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %></span>
+        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></span>
         <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
         <span class="planniq-list__meta"><%= [wp.project&.name, wp.status&.name&.downcase].compact.join(" · ") %></span>
       </span>

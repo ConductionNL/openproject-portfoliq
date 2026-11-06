@@ -40,7 +40,7 @@
             <% rows.each do |r| %>
               <% who = r[:steps].find { |s| s.state == "pending" } || r[:steps].last %>
               <tr data-test-selector="planniq-decision-row" class="<%= "planniq-decisions__row--open" if r == open_row %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.project") => r[:wp].project&.name) %>>
-                <td><%= link_to "##{r[:wp].id}", planniq_decisions_path(tab: @tab, open: r[:wp].id) %></td>
+                <td><%= link_to "#{OpenProject::Planniq::ItemKeys.of(r[:wp].id)}", planniq_decisions_path(tab: @tab, open: r[:wp].id) %></td>
                 <td><span class="planniq-decisions__type"><%= r[:wp].type&.name %></span><%= link_to r[:wp].subject, planniq_decisions_path(tab: @tab, open: r[:wp].id), class: "planniq-decisions__subject" %></td>
                 <td><%= r[:wp].project&.name %></td><td><%= who&.user&.name %></td>
                 <td><%= r[:wp].due_date ? l(r[:wp].due_date, format: "%a %-d %b") : "–" %></td>
@@ -52,7 +52,7 @@
         <% if open_row %>
           <% wp = open_row[:wp] %>
           <aside class="planniq-decisions__panel" data-test-selector="planniq-decision-panel">
-            <span class="planniq-decisions__type"><%= wp.type&.name %> · #<%= wp.id %></span>
+            <span class="planniq-decisions__type"><%= wp.type&.name %> · <%= OpenProject::Planniq::ItemKeys.of(wp) %></span>
             <h2 class="planniq-decisions__title"><%= wp.subject %></h2>
             <p class="planniq-list__meta"><%= [wp.project&.name, t("planniq.decisions.asked_by", name: wp.author&.name), (t("planniq.decisions.decide_on", date: l(wp.due_date, format: "%a %-d %b")) if wp.due_date)].compact.join(" · ") %></p>
             <% about = OpenProject::Planniq::DecidePages.impact(wp) %>

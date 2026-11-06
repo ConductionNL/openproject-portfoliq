@@ -40,7 +40,7 @@
               <% d[:entries].each do |e| %>
                 <% wp = e.entity %>
                 <div class="planniq-hours__entry" style="<%= planniq_colour_style("type", planniq_type_colours[wp.try(:type)&.name]) %>">
-                  <span class="planniq-hours__meta"><% if wp.respond_to?(:type) %><span class="planniq-type"><%= wp.type&.name %></span> <%= link_to "##{wp.id}", work_package_path(wp) %><% end %><strong><%= planniq_hours(e.hours) %></strong></span>
+                  <span class="planniq-hours__meta"><% if wp.respond_to?(:type) %><span class="planniq-type"><%= wp.type&.name %></span> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %><% end %><strong><%= planniq_hours(e.hours) %></strong></span>
                   <span><%= e.comments.presence || wp.try(:subject) %></span>
                 </div>
               <% end %>
@@ -53,7 +53,7 @@
                   <%= form_with url: planniq_money_log_path(@project), method: :post, class: "planniq-goal__form", data: { turbo: false } do %>
                     <input type="hidden" name="day" value="<%= d[:day] %>">
                     <label><%= t("planniq.money.work_item") %>
-                      <select name="work_package_id" class="form--select" required><% w[:items].each do |item| %><option value="<%= item.id %>">#<%= item.id %> <%= item.subject.truncate(44) %></option><% end %></select></label>
+                      <select name="work_package_id" class="form--select" required><% w[:items].each do |item| %><option value="<%= item.id %>"><%= OpenProject::Planniq::ItemKeys.of(item) %> <%= item.subject.truncate(44) %></option><% end %></select></label>
                     <label><%= t("planniq.money.hours") %> <input type="number" name="hours" min="0.25" max="24" step="0.25" value="1" class="form--text-field" required></label>
                     <label><%= t("planniq.money.comment") %> <input type="text" name="comment" maxlength="250" class="form--text-field"></label>
                     <%= submit_tag t("planniq.money.log_time"), class: "button -primary -small", name: nil %>
@@ -122,7 +122,7 @@
           <thead><tr><th><%= t("planniq.money.date") %></th><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.activity") %></th><th><%= t("planniq.money.comment") %></th><th class="planniq-backlog__points"><%= t("planniq.money.hours") %></th></tr></thead>
           <% log.each do |wp, rows| %>
             <tbody>
-              <tr class="planniq-budget-log__group"><th colspan="4"><%= planniq_type_label(wp.type&.name) %> <%= link_to "##{wp.id}", work_package_path(wp) %> <%= wp.subject %></th>
+              <tr class="planniq-budget-log__group"><th colspan="4"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %> <%= wp.subject %></th>
                 <th class="planniq-backlog__points"><% spent = format("%g", rows.sum { |e| e.hours.to_f }.round(1)) %><%= wp.estimated_hours.to_f.positive? ? t("planniq.money.of_estimated", hours: spent, estimated: format("%g", wp.estimated_hours.to_f.round(1))) : t("planniq.money.logged_hours", hours: spent) %></th></tr>
               <% rows.each do |e| %>
                 <tr><td><%= l(e.spent_on, format: "%-d %b") %></td><td><%= e.user&.name %></td><td><%= e.activity&.name %></td><td><%= e.comments %></td><td class="planniq-backlog__points"><%= planniq_hours(e.hours) %></td></tr>

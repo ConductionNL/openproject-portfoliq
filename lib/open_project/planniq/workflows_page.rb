@@ -71,7 +71,7 @@ module OpenProject
             [wp, project, Flow.run(workflow.steps, DryAdapter.new(run))]
           end
           wp, project, out = tries.find { |(_, _, o)| o[:state] != :stopped } || tries.first
-          { target: wp ? "##{wp.id} #{wp.subject}" : project&.name, state: out[:state], log: out[:log] }
+          { target: wp ? "#{OpenProject::Planniq::ItemKeys.of(wp.id)} #{wp.subject}" : project&.name, state: out[:state], log: out[:log] }
         end
 
         # Goes on with the runs that wait for a decision on this work item.
