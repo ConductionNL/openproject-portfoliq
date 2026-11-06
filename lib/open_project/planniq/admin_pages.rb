@@ -53,6 +53,15 @@ module OpenProject
           end
         end
 
+        # Takes a type out of its projects, which OpenProject asks first, and deletes it: true when it is gone.
+        def delete_type!(type)
+          ::Type.transaction do
+            ::Project.reflect_on_association(:project_types).klass.where(type_id: type.id).delete_all
+            ::Type.find(type.id).destroy.present? || raise(ActiveRecord::Rollback)
+          end
+          !::Type.exists?(type.id)
+        end
+
         # Makes a type through OpenProject's own service, with the workflow of the type it starts from, in the projects
         # that have that type: { type: } or { error: }.
         def create_type!(user, name:, color_id:, source:, details:)

@@ -51,9 +51,10 @@ module Planniq
       type = custom.type
       if ::WorkPackage.exists?(type_id: type.id)
         flash[:error] = t("planniq.admin.types.in_use", name: type.name)
-      else
-        type.destroy
+      elsif OpenProject::Planniq::AdminPages.delete_type!(type)
         flash[:notice] = t("planniq.admin.types.deleted", name: type.name)
+      else
+        flash[:error] = t("planniq.admin.types.not_deleted", name: type.name)
       end
       redirect_to planniq_admin_types_path
     end
