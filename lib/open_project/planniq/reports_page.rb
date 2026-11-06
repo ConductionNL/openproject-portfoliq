@@ -14,7 +14,7 @@ module OpenProject
       class << self
         def list(user, query:)
           starred = Preferences.read(user, :planniq_starred)
-          all = ::Planniq::Dashboard.visible_to(user).includes(:project, :user).order(:name).to_a.map do |d|
+          all = ::Planniq::Dashboard.where(area: "reports").visible_to(user).includes(:project, :user).order(:name).to_a.map do |d|
             { record: d, name: d.name, mine: d.user_id == user.id, starred: starred.include?(d.id) }
           end
           { all:, shown: Reports.search(all, query), query: }

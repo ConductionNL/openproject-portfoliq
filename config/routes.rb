@@ -128,6 +128,9 @@ Rails.application.routes.draw do
   delete "availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off
   # Money and time (change money-and-time).
   get "finances", to: "planniq/money#finances", as: :planniq_finances
+  post "finance_dashboards", to: "planniq/finance_dashboards#create", as: :planniq_finance_dashboards
+  patch "finance_dashboards/:id", to: "planniq/finance_dashboards#update", as: :planniq_finance_dashboard
+  delete "finance_dashboards/:id", to: "planniq/finance_dashboards#destroy"
   post "finances/contracts", to: "planniq/money#add_contract", as: :planniq_contracts
   post "finances/invoices", to: "planniq/money#add_invoice", as: :planniq_invoices
   post "finances/invoices/:id/paid", to: "planniq/money#invoice_paid", as: :planniq_invoice_paid

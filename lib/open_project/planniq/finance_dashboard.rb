@@ -8,6 +8,9 @@ module OpenProject
     # There are no invoices on the instance, so the board's Invoicing widget has no place here yet. The sums are plain
     # Ruby; a line is { name:, budget:, spent:, forecast:, kind:, funding: }, an entry { on:, cost:, label: }.
     module FinanceDashboard
+      # The widgets of the Dashboards tab, in the order of the board.
+      WIDGETS = %w[burn types months what_if health alerts invoicing items split teams people].freeze
+
       TEAMS = %i[scrum_team kanban_team].freeze
       MONTHS = 6
 

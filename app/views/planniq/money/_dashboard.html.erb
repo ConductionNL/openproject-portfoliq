@@ -6,8 +6,10 @@
 <% x = ->(i) { 50 + (i * 620.0 / [burn.length - 1, 1].max).round } %>
 <% y = ->(v) { (170 - (v.to_f / top * 150)).round(1) } %>
 <% month = ->(date) { l(date, format: "%b") } %>
+<% shows = @chosen ? Array(@chosen.layout) : OpenProject::Planniq::FinanceDashboard::WIDGETS %>
+<%= render "planniq/money/dashboard_bar", chosen: @chosen, saved: @saved, shows: %>
 <div class="planniq-fin" data-test-selector="planniq-finance-dashboard">
-  <section class="planniq-card planniq-fin__wide" data-test-selector="planniq-fin-burn">
+  <section class="planniq-card planniq-fin__wide" data-test-selector="planniq-fin-burn" <%= "hidden" unless shows.include?("burn") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.burn") %></h2>
       <span class="planniq-list__meta"><%= t("#{s}.burn_note", forecast: planniq_euro(f[:totals][:forecast]), budget: planniq_euro(budget)) %></span></div>
     <svg class="planniq-burndown" viewBox="0 0 700 200" width="100%" height="200" role="img" aria-label="<%= t("#{s}.burn") %>">
@@ -18,12 +20,12 @@
     </svg>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-types">
+  <section class="planniq-card" data-test-selector="planniq-fin-types" <%= "hidden" unless shows.include?("types") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.types") %></h2></div>
     <%= render "planniq/money/dashboard_bars", rows: f[:by_type].map { |name, cost| [name, cost] } %>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-months">
+  <section class="planniq-card" data-test-selector="planniq-fin-months" <%= "hidden" unless shows.include?("months") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.months") %></h2></div>
     <% high = [f[:months].map(&:last).max.to_f, 1].max %>
     <ol class="planniq-fin__months">
@@ -33,7 +35,7 @@
     </ol>
   </section>
 
-  <section class="planniq-card" data-thematiq-what-if data-rate="<%= OpenProject::Planniq::MoneyPages.rate %>" data-test-selector="planniq-fin-what-if">
+  <section class="planniq-card" <%= "hidden" unless shows.include?("what_if") %> data-thematiq-what-if data-rate="<%= OpenProject::Planniq::MoneyPages.rate %>" data-test-selector="planniq-fin-what-if">
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.what_if") %></h2><span class="planniq-list__meta"><%= t("#{s}.what_if_note") %></span></div>
     <div class="planniq-fin__form">
       <label><span><%= t("#{s}.budget") %></span>
@@ -45,7 +47,7 @@
     </div>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-health">
+  <section class="planniq-card" data-test-selector="planniq-fin-health" <%= "hidden" unless shows.include?("health") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.health") %></h2></div>
     <ul class="planniq-fin__health">
       <% f[:health].first(10).each do |line| %>
@@ -56,7 +58,7 @@
     </ul>
   </section>
 
-  <section class="planniq-card" data-thematiq-alerts data-test-selector="planniq-fin-alerts">
+  <section class="planniq-card" data-thematiq-alerts data-test-selector="planniq-fin-alerts" <%= "hidden" unless shows.include?("alerts") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.alerts") %></h2><span class="planniq-tabs__count" data-alert-count></span></div>
     <div class="planniq-fin__form">
       <label><span><%= t("#{s}.alert_from") %> <strong data-alert-value></strong></span><input type="range" min="50" max="130" step="5" value="100" data-alert-range></label>
@@ -68,7 +70,7 @@
     </div>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-invoicing">
+  <section class="planniq-card" data-test-selector="planniq-fin-invoicing" <%= "hidden" unless shows.include?("invoicing") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.invoicing") %></h2></div>
     <% if f[:invoicing].empty? %><p class="planniq-card__empty"><%= t("planniq.money.billing.no_contracts") %></p><% else %>
       <ul class="planniq-fin__health">
@@ -83,12 +85,12 @@
     <% end %>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-items">
+  <section class="planniq-card" data-test-selector="planniq-fin-items" <%= "hidden" unless shows.include?("items") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.items") %></h2><span class="planniq-list__meta"><%= t("#{s}.items_note") %></span></div>
     <%= render "planniq/money/dashboard_bars", rows: f[:items].map { |wp, cost| [link_to("#{OpenProject::Planniq::ItemKeys.of(wp.id)} #{wp.subject.truncate(40)}", work_package_path(wp)), cost] } %>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-split">
+  <section class="planniq-card" data-test-selector="planniq-fin-split" <%= "hidden" unless shows.include?("split") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.split") %></h2><span class="planniq-list__meta"><%= t("#{s}.split_note") %></span></div>
     <ul class="planniq-fin__health">
       <% { lean: f[:split][:lean], fixed: f[:split][:fixed] }.each do |key, row| %>
@@ -98,12 +100,12 @@
     </ul>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-teams">
+  <section class="planniq-card" data-test-selector="planniq-fin-teams" <%= "hidden" unless shows.include?("teams") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.teams") %></h2><span class="planniq-list__meta"><%= t("#{s}.teams_note") %></span></div>
     <%= render "planniq/money/dashboard_bars", rows: f[:teams].map { |line| [line[:name], line[:spent]] } %>
   </section>
 
-  <section class="planniq-card" data-test-selector="planniq-fin-people">
+  <section class="planniq-card" data-test-selector="planniq-fin-people" <%= "hidden" unless shows.include?("people") %>>
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.people") %></h2></div>
     <%= render "planniq/money/dashboard_bars", rows: f[:people] %>
   </section>

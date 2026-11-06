@@ -19,7 +19,11 @@ module Planniq
     def finances
       @tab = %w[projects lean dashboards billing].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
       @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
-      @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances, User.current) if @tab == "dashboards"
+      if @tab == "dashboards"
+        @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances, User.current)
+        @saved = Dashboard.where(area: "finances").visible_to(User.current).includes(:user).order(:name).to_a
+        @chosen = @saved.find { |d| d.id == params[:dashboard].to_i }
+      end
       if @tab == "billing"
         @billing = OpenProject::Planniq::FinanceDashboardPage.billing(User.current)
         known = ::Project.where(id: @finances[:lines].map { |line| line[:id] }).to_a + OpenProject::Planniq::FinanceDashboardPage.billed_projects(User.current)
