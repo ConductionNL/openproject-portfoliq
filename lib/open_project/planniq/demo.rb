@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_test_plans(report)
             seed_request_briefs(report)
             seed_invited_member(report)
             seed_art_teams(report)
@@ -1439,6 +1440,16 @@ module OpenProject
             lines = ["Becomes: #{kind}", "Problem: #{problem}", "Why: #{why}", "Budget asked: #{budget}", "Wanted from: #{wanted}", "Next: #{following}"]
             wp.update_columns(description: [wp.description.presence, *lines].compact.join("\n"))
           end
+          report
+        end
+
+        # OpTests: the plan of the release, with its suites and who signs it off.
+        def seed_test_plans(report, today: Date.current)
+          project = ::Project.find_by(name: "Northwind rollout Lyon") or return report
+          return report if ::Planniq::TestPlan.exists?(project:)
+
+          ::Planniq::TestPlan.create!(project:, name: "1.4 acceptance", release: "Release 1.4.0", sign_off: "Priya Raman", sign_off_on: today + 10, suites: %w[Folders Sign-on])
+          ::Planniq::TestPlan.create!(project:, name: "Pipeline checks", release: "Every build", suites: %w[Pipeline])
           report
         end
 

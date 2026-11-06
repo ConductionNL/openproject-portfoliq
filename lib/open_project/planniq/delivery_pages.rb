@@ -134,8 +134,22 @@ module OpenProject
         def tests(project)
           cases = ::Planniq::TestCase.where(project:).order(:suite, :id).to_a
           runs = ::Planniq::TestRun.where(project:).includes(results: :bug).order(created_at: :desc).limit(10).to_a
-          { suites: cases.group_by(&:suite), cases:, runs:,
+          { suites: cases.group_by(&:suite), cases:, runs:, **test_plans(project, cases),
             summaries: runs.to_h { |r| [r.id, Delivery.summary(r.results.map { |x| { state: x.state } }, cases.length)] } }
+        end
+
+        # The plans of a project with their suites, and the four figures above them.
+        def test_plans(project, cases)
+          last = ::Planniq::TestResult.joins(:run).where(test_case_id: cases.map(&:id)).includes(:run).order("planniq_test_runs.created_at").to_a.index_by(&:test_case_id)
+          states = ->(list) { list.map { |c| last[c.id]&.state } }
+          by_suite = cases.group_by(&:suite)
+          plans = ::Planniq::TestPlan.where(project:).order(:id).map do |plan|
+            own = plan.suites.flat_map { |s| by_suite[s] || [] }
+            { plan:, row: Delivery.plan_row(states.call(own)), suites: plan.suites.map { |s| { name: s, row: Delivery.plan_row(states.call(by_suite[s] || [])) } } }
+          end
+          piped = cases.count { |c| last[c.id]&.run&.source == "pipeline" }
+          bugs = last.values.count { |r| r.state == "failed" && r.bug && !r.bug.status&.is_closed }
+          { plans:, lead: plans.first, automated: cases.empty? ? 0 : (100.0 * piped / cases.length).round, open_bugs: bugs }
         end
 
         def releases(project, _user)

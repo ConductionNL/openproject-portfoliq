@@ -94,6 +94,18 @@ module OpenProject
           { state: :healthy }
         end
 
+        # A plan or suite from the last result of each of its cases, nil for a case that never ran.
+        def plan_row(states)
+          counts = RESULTS.to_h { |r| [r, states.count(r)] }
+          not_run = states.count(&:nil?)
+          state = if counts["failed"].positive? then :failing
+                  elsif not_run.positive? || counts["blocked"].positive? then :in_progress
+                  else :passed
+                  end
+          counts.merge("cases" => states.length, "not_run" => not_run, "state" => state,
+                       "rate" => states.empty? ? 0 : (100.0 * counts["passed"] / states.length).round)
+        end
+
         def summary(results, cases)
           counts = RESULTS.to_h { |r| [r, results.count { |x| x[:state] == r }] }
           ran = counts.values.sum

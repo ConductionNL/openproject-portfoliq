@@ -53,7 +53,7 @@ test.describe.serial("Delivery", () => {
   });
 
   test("A failed case in a manual run opens a bug", async ({ page }) => {
-    await page.goto("/projects/northwind-rollout-lyon/delivery?tab=tests");
+    await page.goto("/projects/northwind-rollout-lyon/delivery?tab=tests&view=cases");
     await page.locator('[data-test-selector="planniq-test-runs"] input[name="name"]').fill(`Smoke (e2e ${STAMP})`);
     await page.getByRole("button", { name: "Start a manual run" }).click();
     await expect(page.locator('[data-test-selector="planniq-test-run"] h2')).toContainText(`Smoke (e2e ${STAMP})`);

@@ -75,4 +75,17 @@ class DeliveryTest < Minitest::Test
     assert_equal({ state: :failing, count: 1 }, delivery.pipeline_from_runs([old]))
     assert_equal({ state: :running }, delivery.pipeline_from_runs([new.merge("status" => "running")]))
   end
+
+  def test_a_plan_row_says_how_a_plan_stands
+    delivery = OpenProject::Planniq::Delivery
+    row = delivery.plan_row(["passed", "passed", "failed", nil])
+    assert_equal 4, row["cases"]
+    assert_equal 1, row["not_run"]
+    assert_equal :failing, row["state"]
+    assert_equal 50, row["rate"]
+    assert_equal :in_progress, delivery.plan_row(["passed", nil])["state"]
+    assert_equal :in_progress, delivery.plan_row(%w[passed blocked])["state"]
+    assert_equal :passed, delivery.plan_row(%w[passed])["state"]
+    assert_equal 0, delivery.plan_row([])["rate"]
+  end
 end

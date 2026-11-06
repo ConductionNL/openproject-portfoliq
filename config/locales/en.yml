@@ -914,6 +914,33 @@ en:
       releases:
         none: "No versions or deploys yet."
       tests:
+        plans: "Test plans"
+        no_plans: "No test plans yet."
+        plan_of: "Plan %{name}"
+        passed_of: "%{passed} of %{cases} cases passed"
+        bugs_open:
+          one: "1 bug open"
+          other: "%{count} bugs open"
+        sign_off_due: "sign-off due %{date}"
+        sign_off_by: "sign-off by %{name}, %{date}"
+        automated: "Automated"
+        automated_note: "of the cases run in the pipeline"
+        plan_suite: "Plan and suite"
+        progress: "Progress"
+        views:
+          plans: "Test plans"
+          cases: "Test cases"
+          runs: "Runs"
+        columns:
+          cases: "Cases"
+          passed: "Passed"
+          failed: "Failed"
+          blocked: "Blocked"
+          not_run: "Not run"
+        plan_states:
+          failing: "Failing"
+          in_progress: "In progress"
+          passed: "Passed"
         cases: "Test cases"
         no_cases: "No test cases yet."
         runs: "Runs"
