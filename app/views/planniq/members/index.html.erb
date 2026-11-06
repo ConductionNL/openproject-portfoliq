@@ -41,7 +41,7 @@
             <td><span class="planniq-members__roles"><% r[:roles].each do |role| %><span class="planniq-members__role"><%= role %></span><% end %></span></td>
             <td><span class="planniq-members__state planniq-members__state--<%= r[:invited] ? "invited" : "active" %>"><%= t(r[:invited] ? "planniq.members.state_invited" : "planniq.members.state_active") %></span></td>
             <td><%= l(r[:since], format: "%-d %b %Y") %></td>
-            <td class="planniq-members__actions"><% if d[:editable] %><%= link_to t("planniq.members.edit_roles"), project_members_path(@project, classic: 1), class: "button planniq-members__edit" %><% end %></td>
+            <td class="planniq-members__actions"><% if d[:editable] && r[:invited] %><%= button_to t("planniq.members.resend"), planniq_member_resend_path(@project, r[:user].id), method: :post, class: "button planniq-members__edit", form_class: "planniq-inline", data: { turbo: false } %><% elsif d[:editable] %><%= link_to t("planniq.members.edit_roles"), project_members_path(@project, classic: 1), class: "button planniq-members__edit" %><% end %></td>
           </tr>
         <% end %>
       </tbody>

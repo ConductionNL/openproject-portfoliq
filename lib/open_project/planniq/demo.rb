@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_project_admin(report)
             seed_portfolio_pis(report)
             seed_spread_hours(report)
             seed_billing(report)
@@ -1265,6 +1266,17 @@ module OpenProject
 
             source.dup.tap { |pi| pi.project = art }.save!
           end
+          report
+        end
+
+        # OpMembers: a Project admin changes settings, modules and members; Olivia is one in her project.
+        def seed_project_admin(report)
+          manager = ::Role.find_by(name: "Project manager") or return report
+          role = ::ProjectRole.find_or_create_by!(name: "Project admin") { |r| r.permissions = manager.permissions }
+          olivia = ::User.find_by(login: "olivia.brandt")
+          project = ::Project.find_by(name: "Northwind rollout Lyon")
+          member = project && olivia && ::Member.find_by(project:, principal: olivia, entity_id: nil)
+          member.roles << role if member && !member.roles.include?(role)
           report
         end
 

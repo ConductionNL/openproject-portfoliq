@@ -1857,6 +1857,9 @@ en:
       state_active: "active"
       state_invited: "invited"
       edit_roles: "Edit roles"
+      resend: "Resend"
+      resent: "A new invitation went to %{name}."
+      not_resent: "No invitation could go to %{name}."
       none: "Nobody matches that."
       foot: "%{shown} of %{total}, sorted by name"
       foot_note: "Roles come from the project, the account from Keycloak"
@@ -2172,6 +2175,11 @@ en:
       items: "Work items"
       left: "Left"
       dates: "Dates"
+      value: "Value"
+      everyone_in: "Everyone in"
+      away_days:
+        one: "%{name} away 1 day"
+        other: "%{name} away %{count} days"
       goal_met: "Goal met"
       goal_states:
         met: "Met"

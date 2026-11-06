@@ -119,4 +119,13 @@ class AgileTest < Minitest::Test
     assert_equal :not_met, agile.goal_state(false, false)
     assert_equal :partly, agile.goal_state(false, true)
   end
+
+  def test_days_away_count_working_days_inside_the_sprint
+    agile = OpenProject::Planniq::Agile
+    start = Date.new(2026, 11, 9)
+    finish = Date.new(2026, 11, 20)
+    assert_equal 5, agile.days_away(Date.new(2026, 11, 2), Date.new(2026, 11, 13), start, finish)
+    assert_equal 0, agile.days_away(Date.new(2026, 11, 14), Date.new(2026, 11, 15), start, finish)
+    assert_equal 0, agile.days_away(Date.new(2026, 12, 1), Date.new(2026, 12, 4), start, finish)
+  end
 end

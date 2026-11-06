@@ -1,5 +1,5 @@
 <%# The rows of a sprint or of the product backlog (OpBacklogs): the type in caps over the subject and its parent
-    under it, the assignee, the label (OpenProject's category) when a row has one, the status, Ready and the points in
+    under it, the assignee, the label (OpenProject's category) when a row has one, the status, Ready, in a ranked list the value (OpenProject's priority), and the points in
     a box. Ranked rows get Move to top, Ready and Split. Locals: items, ranked, manage. %>
 <% labels = items.any? { |row| row[:label].present? } %>
 <% pick = local_assigns.fetch(:pick, false) %>
@@ -12,7 +12,7 @@
       <% if ranked %><th><%= t("planniq.agile.rank") %></th><% end %>
       <th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th>
       <th><%= t("planniq.work_items.columns.assignee") %></th><% if labels %><th><%= t("planniq.agile.label") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th>
-      <th><%= t("planniq.agile.ready") %></th><th><%= t("planniq.agile.points_head") %></th>
+      <th><%= t("planniq.agile.ready") %></th><% if ranked %><th><%= t("planniq.agile.value") %></th><% end %><th><%= t("planniq.agile.points_head") %></th>
       <% if ranked && manage %><th><span class="sr-only"><%= t("planniq.agile.actions") %></span></th><% end %>
     </tr></thead>
     <tbody>
@@ -28,6 +28,7 @@
           <td><%= planniq_status_pill(row[:status]) %></td>
           <td><span class="planniq-ready planniq-ready--<%= row[:ready] ? "yes" : "no" %>"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %></span>
             <% if row[:criteria].to_i.positive? %><span class="planniq-list__meta planniq-backlog__criteria"><%= t("planniq.agile.criteria", count: row[:criteria]) %></span><% end %></td>
+          <% if ranked %><td><%= row[:value] %></td><% end %>
           <td class="planniq-backlog__points"><span class="planniq-backlog__point"><%= row[:points] || "?" %></span></td>
           <% if ranked && manage %>
             <td class="planniq-backlog__actions">

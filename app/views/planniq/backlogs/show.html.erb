@@ -53,6 +53,7 @@
         <span class="planniq-sprint__load planniq-load--<%= s[:load] %>" data-test-selector="planniq-sprint-load">
           <span><%= s[:capacity] ? t("planniq.agile.points_of_capacity", points: s[:planned], capacity: s[:capacity]) : planniq_points(s[:planned]) %></span>
           <% if s[:capacity].to_i.positive? %><span class="planniq-sprint__bar"><span class="planniq-sprint__fill" style="width: <%= [s[:planned].to_i * 100 / s[:capacity], 100].min %>%"></span></span><% end %>
+          <% if s[:away] %><span class="planniq-sprint__away" data-test-selector="planniq-sprint-away"><%= s[:away].empty? ? t("planniq.agile.everyone_in") : s[:away].map { |name, days| t("planniq.agile.away_days", name:, count: days) }.join(", ") %></span><% end %>
         </span>
         <span class="planniq-sprint__count"><%= t("planniq.agile.items_points", count: s[:items].length, points: s[:planned]) %></span>
       </summary>

@@ -137,17 +137,29 @@ module OpenProject
           callbacks.attach(controller, action)
         end
 
+        # Who of the project is away in a sprint: [[name, working days]]; nil for a sprint that is over.
+        def away(project, sprint)
+          return if sprint.completed?
+
+          users = ::Member.where(project:, entity_id: nil).pluck(:user_id)
+          ::Planniq::TimeOff.where(user_id: users).where(from_date: ..sprint.finish_date, to_date: sprint.start_date..).includes(:user).to_a
+                            .group_by(&:user).filter_map do |user, off|
+            days = off.sum { |o| Agile.days_away(o.from_date, o.to_date, sprint.start_date, sprint.finish_date) }
+            [user.firstname, days] if days.positive?
+          end
+        end
+
         def sprint_view(sprint, project, ready)
           wps = sprint.work_packages_for(project).includes(:type, :status, :assigned_to, :parent, :category).to_a
           note = ::Planniq::SprintNote.find_by(sprint_id: sprint.id)
           points = Agile.sprint_points(wps.map { |wp| { points: wp.story_points, closed: wp.status&.is_closed } })
           day, of = Agile.sprint_day(sprint.start_date, sprint.finish_date)
           { sprint:, goal: sprint.goal_text_for(project), capacity: note&.capacity, note:, day:, of:,
-            load: Agile.load_state(points[:planned], note&.capacity), items: wps.map { |wp| item(wp, ready) }, **points }
+            load: Agile.load_state(points[:planned], note&.capacity), items: wps.map { |wp| item(wp, ready) }, away: away(project, sprint), **points }
         end
 
         def item(wp, ready, rank: nil)
-          { wp:, id: wp.id, rank:, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
+          { wp:, id: wp.id, rank:, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed, value: wp.priority&.name,
             assignee: wp.assigned_to, parent: wp.parent&.subject, points: wp.story_points, ready: ready[wp.id], label: wp.category&.name,
             criteria: wp.description.to_s.scan(/^\s*[-*] /).length }
         end

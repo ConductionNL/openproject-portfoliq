@@ -130,6 +130,15 @@ module OpenProject
           (values.sum.to_f / values.length).round
         end
 
+        # Working days of a stretch that fall in another: how long someone is away in a sprint.
+        def days_away(from, to, start, finish)
+          return 0 unless start && finish
+
+          first = [from, start].max
+          last = [to, finish].min
+          first > last ? 0 : (first..last).count { |day| day.cwday <= 5 }
+        end
+
         # How a sprint's goal went: met, partly or not_met; nil before anyone said so.
         def goal_state(met, partly)
           return :partly if partly
