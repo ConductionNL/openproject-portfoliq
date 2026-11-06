@@ -42,7 +42,7 @@ module OpenProject
           { budget:, spent:, share: budget.positive? ? (spent / budget * 100).round : 0 }
         end
 
-        def load(user:, tab:)
+        def load(user:, tab:, view: nil)
           built = ProjectRows.build(ProjectRows.load(user:, archived: false))
           groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
           rows = built[:rows].select { |row| groups.key?(row[:group]) }
@@ -65,20 +65,38 @@ module OpenProject
             trains: rows.select { |row| TRAINS.include?(row[:kind]) },
             programs: rows.select { |row| row[:kind] == :program },
             by_dg: dg_groups(rows, groups),
-            kanban: tab == "kanban" ? kanban(user, groups, rows) : nil
+            kanban: tab == "kanban" ? kanban(user, groups, rows, view:) : nil
           }
         end
 
         # The portfolio kanban across trains (change trains-and-pi, OpEcBoards): the epics of every portfolio and what
         # is under it, as cards with their portfolio, on a status board with WIP limits.
-        def kanban(user, groups, rows)
+        # The saved views of the portfolio kanban (OpPortfolios). Classic work is everything in a way that is not agile.
+        BLOCKED = ["At risk", "On hold"].freeze
+
+        def kanban(user, groups, rows, view: nil)
           ids = groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] }
           group_of = rows.to_h { |r| [r[:id], r[:group]] }.merge(groups.to_h { |name, g| [g[:id], name] })
-          ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: "Epic" }).includes(:status, :type, :project, :assigned_to)
-                       .to_a.map do |wp|
+          epics = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: "Epic" }).includes(:status, :type, :project, :assigned_to)
+                       .to_a
+          kanban_view(epics, user, rows, view).map do |wp|
             Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,
                             project_id: wp.project_id, project_name: wp.project&.name, portfolio: group_of[wp.project_id],
                             assignee_id: wp.assigned_to_id, assignee_name: wp.assigned_to&.name, due: wp.due_date)
+          end
+        end
+
+        def kanban_view(epics, user, rows, view)
+          case view
+          when "mine" then epics.select { |wp| wp.assigned_to_id == user.id }
+          when "high"
+            values = DecidePages.send(:wsjf_values, epics.map(&:id), Attributes.read)
+            epics.select { |wp| (v = values[wp.id]) && Decide.wsjf(v[:value], v[:time], v[:risk], v[:size]).to_f >= 10 }
+          when "blocked" then epics.select { |wp| BLOCKED.include?(wp.status&.name) }
+          when "classic"
+            ways = rows.to_h { |r| [r[:id], r[:way]] }
+            epics.select { |wp| ways[wp.project_id].present? && !WaysOfWorking.agile?(ways[wp.project_id]) }
+          else epics
           end
         end
 

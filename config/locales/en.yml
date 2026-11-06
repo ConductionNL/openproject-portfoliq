@@ -1981,6 +1981,11 @@ en:
       owner_note: "chairs the portfolio board"
       manager: "Portfolio manager"
       manager_note: "intake, reporting, capacity"
+      kanban_views:
+        mine: "My epics"
+        high: "WSJF 10 or more"
+        blocked: "Blocked or at risk"
+        classic: "Classic work"
       next_board: "Next board"
       waiting_count:
         one: "1 item waits for the board"
