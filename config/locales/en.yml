@@ -935,6 +935,14 @@ en:
       tests:
         plans: "Test plans"
         no_plans: "No test plans yet."
+        new_plan: "New test plan"
+        create_plan: "Create plan"
+        plan_name: "Name"
+        release: "Release"
+        sign_off: "Sign-off by"
+        sign_off_on: "Sign-off date"
+        delete_plan: "Delete this plan"
+        delete_plan_confirm: "Delete this test plan? Its cases stay."
         plan_of: "Plan %{name}"
         passed_of: "%{passed} of %{cases} cases passed"
         bugs_open:

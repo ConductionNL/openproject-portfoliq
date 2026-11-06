@@ -194,6 +194,7 @@ module OpenProject
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::NotificationsPage.install!
+        OpenProject::Planniq::ItemKeys.install!
         OpenProject::Planniq::RoadmapPage.install!
         ::WorkPackage.include(OpenProject::Planniq::ItemKeys::Hooks) unless ::WorkPackage.include?(OpenProject::Planniq::ItemKeys::Hooks)
         OpenProject::Planniq::OnboardingPages.install!
@@ -220,7 +221,7 @@ module OpenProject
         # A project's Delivery (change delivery); the controller checks who may see work items.
         unless OpenProject::AccessControl.permission(:view_planniq_delivery)
           OpenProject::AccessControl.map do |map|
-            map.permission :view_planniq_delivery, { "planniq/delivery": %i[show link_repo add_case start_run record run_pipeline] }, permissible_on: :project, public: true
+            map.permission :view_planniq_delivery, { "planniq/delivery": %i[show link_repo add_case start_run record run_pipeline create_plan destroy_plan] }, permissible_on: :project, public: true
           end
         end
         # A project's hours and budget, and a portfolio's lean budget (change money-and-time); the controller checks

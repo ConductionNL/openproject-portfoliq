@@ -6,9 +6,9 @@ module Planniq
   # cases and records results; a project administrator links the repository.
   class DeliveryController < ::ApplicationController
     before_action :require_login
-    before_action :find_project, only: %i[show link_repo add_case start_run record run_pipeline]
+    before_action :find_project, only: %i[show link_repo add_case start_run record run_pipeline create_plan destroy_plan]
     before_action :find_work_package, only: %i[development start_work]
-    no_authorization_required! :index, :show, :link_repo, :add_case, :start_run, :record, :run_pipeline, :development, :start_work
+    no_authorization_required! :index, :show, :link_repo, :add_case, :start_run, :record, :run_pipeline, :create_plan, :destroy_plan, :development, :start_work
     menu_item :planniq_delivery, only: :index
     menu_item :planniq_project_delivery, only: :show
     helper ::Planniq::ProjectsHelper
@@ -45,6 +45,22 @@ module Planniq
       deny_access and return unless can_edit?
 
       TestCase.create!(project: @project, suite: params[:suite].to_s.strip.presence || "General", title: params[:title].to_s.strip, steps: params[:steps].to_s)
+      redirect_to planniq_project_delivery_path(@project, tab: "tests")
+    end
+
+    def create_plan
+      deny_access and return unless can_edit?
+
+      plan = TestPlan.new(project: @project, name: params[:name].to_s.strip, release: params[:release].presence, sign_off: params[:sign_off].presence,
+                          sign_off_on: params[:sign_off_on].presence, suites: Array(params[:suites]).compact_blank)
+      flash[:error] = plan.errors.full_messages.to_sentence unless plan.save
+      redirect_to planniq_project_delivery_path(@project, tab: "tests")
+    end
+
+    def destroy_plan
+      deny_access and return unless can_edit?
+
+      TestPlan.where(project: @project).find(params[:id]).destroy
       redirect_to planniq_project_delivery_path(@project, tab: "tests")
     end
 

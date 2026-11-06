@@ -11,6 +11,7 @@ module OpenProject
                    "Change request" => "CR" }.freeze
       STORE = :planniq_item_keys
       PREFIX_FORMAT = /\A[A-Z]{1,4}\z/
+      KEY_FORMAT = /\A[A-Za-z]{1,4}-?\d+(\.\d+)?\z/
 
       class << self
         # The prefix of a type: the board's, or the one given under Administration.
@@ -27,10 +28,22 @@ module OpenProject
         # The next free number after the ones in a scope.
         def following(numbers) = numbers.compact.max.to_i + 1
 
+        # Whether a search looks like a key; WP1.1 has no dash, so one is not needed.
+        def key?(text) = text.to_s.strip.match?(KEY_FORMAT)
+
         # The ID of a work item, or of an id: G-1, or #123 for a type without a prefix.
         def of(item)
           id = item.respond_to?(:id) ? item.id : item
           keys.fetch(id.to_i) { "##{id}" }
+        end
+
+        # A search for a key opens that work item. Goes on OpenProject's search page; the top bar's list has it from
+        # item_keys/lookup.
+        def install!
+          return unless defined?(::SearchController) && !::SearchController.include?(SearchCallbacks)
+
+          ::SearchController.include(SearchCallbacks)
+          ::SearchController.before_action(:planniq_key_search, only: :index)
         end
 
         # Gives a work item its key, or a new one when its type changed.
@@ -83,6 +96,19 @@ module OpenProject
             [same || following(::Planniq::ItemKey.where(prefix: "WP").where("scope LIKE ?", "project-#{wp.project_id}-%").pluck(:head)), scope]
           else [nil, ""]
           end
+        end
+      end
+
+      # A search that is a key goes straight to the work item.
+      module SearchCallbacks
+        private
+
+        def planniq_key_search
+          question = params[:q].to_s.strip
+          return unless ItemKeys.key?(question)
+
+          wp = ItemKeys.find(question.upcase)
+          redirect_to work_package_path(wp) if wp
         end
       end
 

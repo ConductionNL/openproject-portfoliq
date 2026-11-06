@@ -20,6 +20,20 @@
   <% end %>
 </nav>
 <% if view == "plans" %>
+  <% if @can_edit %>
+    <details class="planniq-menu planniq-test-new" data-test-selector="planniq-new-plan"><summary class="button"><%= t("planniq.delivery.tests.new_plan") %></summary>
+      <div class="planniq-menu__list planniq-add__panel">
+        <%= form_with url: planniq_test_plans_path(project), method: :post, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.delivery.tests.plan_name") %> <input type="text" name="name" required class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.release") %> <input type="text" name="release" class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.sign_off") %> <input type="text" name="sign_off" class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.sign_off_on") %> <input type="date" name="sign_off_on" class="form--text-field"></label>
+          <% d[:suites].each_key do |suite| %><label class="planniq-add__option"><input type="checkbox" name="suites[]" value="<%= suite %>"> <%= suite %></label><% end %>
+          <button type="submit" class="button -small -primary"><%= t("planniq.delivery.tests.create_plan") %></button>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
   <section class="planniq-card planniq-card--table" data-test-selector="planniq-test-plans">
     <% if d[:plans].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.tests.no_plans") %></p><% else %>
       <table class="planniq-subprojects planniq-test-plans">
@@ -34,7 +48,8 @@
                 <td><strong><%= suite || entry[:plan].name %></strong><% unless suite %><br><span class="planniq-list__meta"><%= [entry[:plan].release, (t("planniq.delivery.tests.sign_off_by", name: entry[:plan].sign_off, date: l(entry[:plan].sign_off_on, format: "%a %-d %b")) if entry[:plan].sign_off && entry[:plan].sign_off_on)].compact.join(" · ") %></span><% end %></td>
                 <% %w[cases passed failed blocked not_run].each do |k| %><td class="planniq-finance__n"><%= row[k] %></td><% end %>
                 <td><span class="planniq-test-plans__bar"><i class="is-passed" style="width: <%= row["cases"].zero? ? 0 : row["passed"] * 100 / row["cases"] %>%"></i><i class="is-failed" style="width: <%= row["cases"].zero? ? 0 : row["failed"] * 100 / row["cases"] %>%"></i><i class="is-blocked" style="width: <%= row["cases"].zero? ? 0 : row["blocked"] * 100 / row["cases"] %>%"></i></span></td>
-                <td><span class="planniq-test-plans__state planniq-test-plans__state--<%= row["state"] %>"><%= t("planniq.delivery.tests.plan_states.#{row["state"]}") %></span></td>
+                <td><span class="planniq-test-plans__state planniq-test-plans__state--<%= row["state"] %>"><%= t("planniq.delivery.tests.plan_states.#{row["state"]}") %></span>
+                  <% if !suite && @can_edit %><%= button_to "×", planniq_test_plan_path(project, entry[:plan].id), method: :delete, class: "planniq-canvas__remove", form_class: "planniq-inline", title: t("planniq.delivery.tests.delete_plan"), "aria-label": t("planniq.delivery.tests.delete_plan"), form: { data: { turbo_confirm: t("planniq.delivery.tests.delete_plan_confirm"), turbo: true } } %><% end %></td>
               </tr>
             <% end %>
           <% end %>

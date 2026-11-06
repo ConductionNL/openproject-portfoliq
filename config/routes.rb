@@ -81,6 +81,8 @@ Rails.application.routes.draw do
   post "projects/:project_id/delivery/cases", to: "planniq/delivery#add_case", as: :planniq_test_cases
   post "projects/:project_id/delivery/runs", to: "planniq/delivery#start_run", as: :planniq_test_runs
   post "projects/:project_id/delivery/pipeline", to: "planniq/delivery#run_pipeline", as: :planniq_run_pipeline
+  post "projects/:project_id/delivery/plans", to: "planniq/delivery#create_plan", as: :planniq_test_plans
+  delete "projects/:project_id/delivery/plans/:id", to: "planniq/delivery#destroy_plan", as: :planniq_test_plan
   post "projects/:project_id/delivery/runs/:run_id/cases/:case_id", to: "planniq/delivery#record", as: :planniq_test_result
   get "development/:id", to: "planniq/delivery#development", as: :planniq_development
   post "development/:id/start_work", to: "planniq/delivery#start_work", as: :planniq_start_work
@@ -98,6 +100,7 @@ Rails.application.routes.draw do
   post "portal", to: "planniq/service_desk#file"
 
   # A work item by its key (ADR 0035).
+  get "item_keys/lookup", to: "planniq/item_keys#lookup"
   get "item_keys/:id", to: "planniq/item_keys#show"
   get "items/:key", to: "planniq/item_keys#open"
 

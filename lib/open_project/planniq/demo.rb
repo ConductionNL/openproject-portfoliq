@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_kanban_views(report)
             seed_test_plans(report)
             seed_request_briefs(report)
             seed_invited_member(report)
@@ -1450,6 +1451,30 @@ module OpenProject
 
           ::Planniq::TestPlan.create!(project:, name: "1.4 acceptance", release: "Release 1.4.0", sign_off: "Priya Raman", sign_off_on: today + 10, suites: %w[Folders Sign-on])
           ::Planniq::TestPlan.create!(project:, name: "Pipeline checks", release: "Every build", suites: %w[Pipeline])
+          report
+        end
+
+        # OpPortfolios: an epic for each saved view: a high WSJF, one at risk, and one in classic work.
+        def seed_kanban_views(report)
+          settings = Attributes.read
+          keys = %w[wsjf_value_field wsjf_time_field wsjf_risk_field wsjf_size_field]
+          { "Nextcloud folders for every project" => [8, 7, 5, 2], "Federated sign-on for all 11 districts" => [8, 8, 4, 2] }.each do |subject, scores|
+            wp = ::WorkPackage.where("subject LIKE ?", "#{subject}%").first or next
+            keys.zip(scores).each do |key, value|
+              record = ::CustomValue.find_or_initialize_by(customized_type: "WorkPackage", customized_id: wp.id, custom_field_id: settings[key])
+              record.value = value.to_s
+              record.save!(validate: false)
+            end
+          end
+          risky = ::WorkPackage.where("subject LIKE ?", "Federated sign-on%").first
+          risky&.update_columns(status_id: ::Status.find_by(name: "At risk")&.id || risky.status_id)
+          project = ::Project.find_by(identifier: "server-migration-kiel")
+          type = ::Type.find_by(name: "Epic")
+          if project && type && !::WorkPackage.exists?(project:, type:)
+            ::Project.reflect_on_association(:project_types).klass.find_or_create_by!(project_id: project.id, type_id: type.id)
+            ::WorkPackage.new(project:, type:, subject: "Move the state services to hall B", author: ::User.find_by(login: "admin") || ::User.system,
+                              priority: ::IssuePriority.default, status: ::Status.find_by(name: "In development") || ::Status.default).save!(validate: false)
+          end
           report
         end
 

@@ -34,4 +34,12 @@ class ItemKeysTest < Minitest::Test
     refute_match K::PREFIX_FORMAT, "toolong"
     refute_match K::PREFIX_FORMAT, "A1"
   end
+
+  def test_what_looks_like_a_key
+    assert K.key?("F-9")
+    assert K.key?("kr-1.1")
+    assert K.key?("WP1.1")
+    refute K.key?("Keycloak")
+    refute K.key?("release 16.5")
+  end
 end
