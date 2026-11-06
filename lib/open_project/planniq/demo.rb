@@ -102,6 +102,7 @@ module OpenProject
             seed_project_admin(report)
             seed_portfolio_pis(report)
             seed_spread_hours(report)
+            seed_stage_costs(report)
             seed_billing(report)
             seed_report_extras(report)
             seed_decision_dates(report)
@@ -1385,6 +1386,30 @@ module OpenProject
               wp.save!(validate: false)
             end
             report << "Team of #{train.name}: #{project.name}"
+          end
+          report
+        end
+
+        # The demo's stage costs add up to what Finances says is spent. Stage cost stays entered, not worked out from
+        # hours (ADR 0031); this only makes the two seeded sets agree. Budgets follow when they do not already make up
+        # the project's budget. Safe to run again.
+        def seed_stage_costs(report)
+          ::Planniq::Stage.distinct.pluck(:project_id).each do |id|
+            stages = ::Planniq::Stage.where(project_id: id).where.not(actual_cost: nil).order(:position, :id).to_a
+            figures = MoneyPages.figures([id])[id]
+            sum = stages.sum { |s| s.actual_cost.to_f }
+            next if sum.zero? || figures[:spent].zero?
+
+            factor = figures[:spent] / sum
+            whole = ::Planniq::Stage.where(project_id: id).sum(:budget).to_f.round == figures[:budget].round
+            left = figures[:spent].round
+            stages.each_with_index do |stage, i|
+              actual = i == stages.length - 1 ? left : (stage.actual_cost.to_f * factor).round(-2)
+              left -= actual
+              changes = { actual_cost: actual, forecast_cost: stage.forecast_cost && [(stage.forecast_cost.to_f * factor).round(-2), actual].max }
+              changes[:budget] = (stage.budget.to_f * factor).round(-3) unless whole || stage.budget.nil?
+              stage.update_columns(changes)
+            end
           end
           report
         end
