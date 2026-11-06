@@ -589,6 +589,7 @@ en:
       overview:
         title: "Administration"
         intro: "%{name} · OpenProject %{version} · %{projects} projects, %{users} users"
+        search: "Search settings"
         all_settings: "All settings"
         recent: "Recent changes by administrators"
         when: "When"

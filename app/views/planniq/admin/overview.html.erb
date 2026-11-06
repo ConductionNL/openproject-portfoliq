@@ -5,6 +5,7 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.admin.overview.title") %></h1>
     <div class="planniq-agile__actions">
+      <input type="search" class="form--text-field planniq-admin__search" aria-label="<%= t("planniq.admin.overview.search") %>" placeholder="<%= t("planniq.admin.overview.search") %>" data-card-search="[data-test-selector=planniq-admin-card]">
       <%= link_to t("planniq.admin.overview.all_settings"), admin_index_path(classic: 1), class: "button" %>
       <%= link_to "/users/new", class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.admin.overview.add_user") %><% end %>
     </div>

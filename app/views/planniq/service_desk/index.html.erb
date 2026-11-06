@@ -14,13 +14,13 @@
       <%= form_with url: planniq_service_desk_path, method: :get, class: "planniq-desk__filters", data: { test_selector: "planniq-desk-filters" } do %>
         <input type="hidden" name="queue" value="<%= @queue %>">
         <label><%= t("planniq.desk.kind") %>
-          <select name="kind" class="form--select" onchange="this.form.requestSubmit()"><option value=""><%= t("planniq.desk.all") %></option>
+          <select name="kind" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
             <% desk::KINDS.each do |key, k| %><option value="<%= key %>" <%= "selected" if @filters[:kind] == key %>><%= k[:type] %></option><% end %></select></label>
         <label><%= t("planniq.desk.priority") %>
-          <select name="priority" class="form--select" onchange="this.form.requestSubmit()"><option value=""><%= t("planniq.desk.all") %></option>
+          <select name="priority" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
             <% %w[High Normal Low].each do |p| %><option <%= "selected" if @filters[:priority] == p %>><%= p %></option><% end %></select></label>
         <label><%= t("planniq.desk.sla") %>
-          <select name="sla" class="form--select" onchange="this.form.requestSubmit()"><option value=""><%= t("planniq.desk.all") %></option>
+          <select name="sla" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
             <% %w[breached at_risk on_time].each do |st| %><option value="<%= st %>" <%= "selected" if @filters[:sla] == st %>><%= t("planniq.desk.states.#{st}") %></option><% end %></select></label>
         <% if @filters.any? %><%= link_to t("planniq.desk.clear"), planniq_service_desk_path(queue: @queue) %><% end %>
       <% end %>

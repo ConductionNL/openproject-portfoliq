@@ -26,7 +26,7 @@
     <%= form_with url: notifications_center_path, method: :get, class: "planniq-notes__group", data: { turbo: false } do %>
       <% if params[:group].present? %><input type="hidden" name="group" value="<%= params[:group] %>"><% end %>
       <label><%= t("planniq.notifications.group_by") %>
-        <select name="group_by" class="form--select" onchange="this.form.requestSubmit()">
+        <select name="group_by" class="form--select" data-submit-on-change>
           <% OpenProject::Planniq::NotificationsPage::GROUP_BY.each do |key| %><option value="<%= key %>" <%= "selected" if d[:group_by] == key %>><%= t("planniq.notifications.groups.#{key}") %></option><% end %>
         </select></label>
     <% end %>
