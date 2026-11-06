@@ -28,4 +28,10 @@ class ItemKeysTest < Minitest::Test
     assert_equal 1, K.following([])
     assert_equal 13, K.following([12, nil, 3])
   end
+
+  def test_a_prefix_is_a_few_capitals
+    assert_match K::PREFIX_FORMAT, "AB"
+    refute_match K::PREFIX_FORMAT, "toolong"
+    refute_match K::PREFIX_FORMAT, "A1"
+  end
 end

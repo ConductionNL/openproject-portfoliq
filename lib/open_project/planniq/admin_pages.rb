@@ -45,9 +45,34 @@ module OpenProject
         end
 
         # The Types page: per group its types, and the OpenProject type of each name (colour, id), when it exists.
+        # The types made under Administration, with the statuses of their workflow.
+        def custom_types
+          ::Planniq::CustomType.includes(type: :color).order(:id).map do |custom|
+            ids = custom.type.default_variant.own_workflows.pluck(:new_status_id).uniq
+            { custom:, type: custom.type, statuses: ::Status.where(id: ids).order(:position).pluck(:name), used: ::WorkPackage.where(type_id: custom.type_id).count }
+          end
+        end
+
+        # Makes a type through OpenProject's own service, with the workflow of the type it starts from, in the projects
+        # that have that type: { type: } or { error: }.
+        def create_type!(user, name:, color_id:, source:, details:)
+          call = ::WorkPackageTypes::CreateService.new(user:).call(name:, color_id: color_id.presence, copy_workflow_from: source&.id.to_s, enabled_in_new_projects: true)
+          return { error: call.errors.full_messages.to_sentence } unless call.success?
+
+          type = call.result
+          custom = ::Planniq::CustomType.new(details.merge(type:))
+          unless custom.save
+            type.destroy
+            return { error: custom.errors.full_messages.to_sentence }
+          end
+          link = ::Project.reflect_on_association(:project_types).klass
+          source&.projects&.pluck(:id)&.each { |project_id| link.find_or_create_by!(project_id:, type_id: type.id) }
+          { type: }
+        end
+
         def types
           known = ::Type.includes(:color).index_by(&:name)
-          { groups: Admin::TYPES.map { |group, rows| [group, rows.map { |row| { row:, type: known[row.first] } }] }, count: Admin.type_count }
+          { custom: custom_types, groups: Admin::TYPES.map { |group, rows| [group, rows.map { |row| { row:, type: known[row.first] } }] }, count: Admin.type_count }
         end
       end
     end

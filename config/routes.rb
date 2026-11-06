@@ -66,6 +66,9 @@ Rails.application.routes.draw do
   get "admin/role_overview", to: "planniq/admin#roles", as: :planniq_admin_roles
   post "admin/role_overview/:id/copy", to: "planniq/admin#copy_role", as: :planniq_admin_copy_role
   get "admin/type_overview", to: "planniq/admin#types", as: :planniq_admin_types
+  post "admin/type_overview", to: "planniq/admin#create_type"
+  patch "admin/type_overview/:id", to: "planniq/admin#update_type", as: :planniq_admin_type
+  delete "admin/type_overview/:id", to: "planniq/admin#destroy_type"
 
   # People (change people-and-account).
   get "people", to: "planniq/people#index", as: :planniq_people

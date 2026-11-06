@@ -5,9 +5,58 @@
 <div class="planniq-agile" data-test-selector="planniq-admin-types">
   <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.admin.types.title") %>
     <span class="planniq-list__meta"><%= t("planniq.admin.types.count", count: d[:count], groups: d[:groups].length) %></span></h1>
-    <div class="planniq-agile__actions"><%= link_to t("planniq.admin.types.new"), new_type_path, class: "button -primary" %>
+    <div class="planniq-agile__actions"><%= link_to t("planniq.admin.types.new"), planniq_admin_types_path(edit: "new"), class: "button -primary", data: { test_selector: "planniq-type-new" } %>
       <%= link_to t("planniq.admin.roles.classic"), types_path, class: "button" %></div></header>
   <p class="planniq-overview__explanation"><%= t("planniq.admin.types.intro") %></p>
+  <% if @editing %>
+    <% saved = @editing.persisted? %>
+    <section class="planniq-card" data-test-selector="planniq-type-editor">
+      <h2 class="planniq-card__title"><%= saved ? @editing.type.name : t("planniq.admin.types.new") %></h2>
+      <%= form_with url: saved ? planniq_admin_type_path(@editing) : planniq_admin_types_path, method: saved ? :patch : :post, class: "planniq-type-form", data: { turbo: false } do %>
+        <label><%= t("planniq.admin.types.fields.name") %> <input type="text" name="name" required maxlength="60" class="form--text-field" value="<%= @editing.type&.name %>"></label>
+        <label><%= t("planniq.admin.types.fields.prefix") %> <input type="text" name="prefix" required maxlength="4" pattern="[A-Za-z]{1,4}" class="form--text-field" value="<%= @editing.prefix %>"></label>
+        <label><%= t("planniq.admin.types.fields.color") %>
+          <select name="color_id" class="form--select"><option value=""></option><% ::Color.order(:name).each do |color| %><option value="<%= color.id %>" <%= "selected" if @editing.type&.color_id == color.id %>><%= color.name %></option><% end %></select></label>
+        <label><%= t("planniq.admin.types.fields.group") %>
+          <select name="group" class="form--select"><% OpenProject::Planniq::Admin::TYPES.each_key do |group| %><option value="<%= group %>" <%= "selected" if @editing.group == group %>><%= t("planniq.admin.types.groups.#{group}") %></option><% end %></select></label>
+        <label class="planniq-type-form__wide"><%= t("planniq.admin.types.fields.what") %> <input type="text" name="what" class="form--text-field" value="<%= @editing.what %>"></label>
+        <label><%= t("planniq.admin.types.under") %> <input type="text" name="under" class="form--text-field" value="<%= @editing.under %>"></label>
+        <label><%= t("planniq.admin.types.holds") %> <input type="text" name="holds" class="form--text-field" value="<%= @editing.holds %>"></label>
+        <% unless saved %>
+          <label class="planniq-type-form__wide"><%= t("planniq.admin.types.fields.source") %>
+            <select name="source" class="form--select" required><% ::Type.order(:position).each do |type| %><option value="<%= type.id %>" <%= "selected" if type.name == "Task" %>><%= type.name %></option><% end %></select></label>
+        <% end %>
+        <div class="planniq-type-form__wide planniq-agile__actions">
+          <button type="submit" class="button -primary"><%= t("planniq.admin.types.save") %></button>
+          <%= link_to t("planniq.reports.cancel", default: "Cancel"), planniq_admin_types_path, class: "button" %>
+        </div>
+      <% end %>
+      <% if saved %>
+        <%= button_to t("planniq.admin.types.delete"), planniq_admin_type_path(@editing), method: :delete, class: "button planniq-type-form__delete", form_class: "planniq-inline", form: { data: { turbo_confirm: t("planniq.admin.types.delete_confirm"), turbo: true } } %>
+      <% end %>
+    </section>
+  <% end %>
+  <section class="planniq-card" data-test-selector="planniq-custom-types">
+    <h2 class="planniq-card__title"><%= t("planniq.admin.types.custom") %> <span class="planniq-tabs__count"><%= d[:custom].length %></span></h2>
+    <% if d[:custom].empty? %><p class="planniq-card__empty"><%= t("planniq.admin.types.no_custom") %></p><% else %>
+      <table class="planniq-subprojects planniq-admin__types">
+        <thead><tr><th><%= t("planniq.admin.types.type") %></th><th><%= t("planniq.admin.types.id") %></th><th><%= t("planniq.admin.types.what") %></th>
+          <th><%= t("planniq.admin.types.place") %></th><th><%= t("planniq.admin.types.workflow") %></th></tr></thead>
+        <tbody>
+          <% d[:custom].each do |x| %>
+            <tr data-test-selector="planniq-custom-type">
+              <td><span class="planniq-admin__swatch" style="--planniq-type-color: <%= x[:type].color&.hexcode || "transparent" %>"></span> <%= link_to x[:type].name, planniq_admin_types_path(edit: x[:custom].id) %>
+                <br><span class="planniq-list__meta"><%= t("planniq.admin.types.items", count: x[:used]) %></span></td>
+              <td><code><%= x[:custom].prefix %>-n</code></td>
+              <td><%= x[:custom].what %></td>
+              <td><span class="planniq-list__meta"><%= t("planniq.admin.types.under") %></span> <%= x[:custom].under %><br><span class="planniq-list__meta"><%= t("planniq.admin.types.holds") %></span> <%= x[:custom].holds %></td>
+              <td><%= safe_join(x[:statuses].map { |name| tag.span(name, class: "planniq-chip") }, " ") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
   <% d[:groups].each do |group, rows| %>
     <section class="planniq-card" data-test-selector="planniq-type-group">
       <h2 class="planniq-card__title"><%= t("planniq.admin.types.groups.#{group}") %> <span class="planniq-tabs__count"><%= rows.length %></span></h2>

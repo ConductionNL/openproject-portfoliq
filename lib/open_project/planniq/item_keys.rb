@@ -10,9 +10,11 @@ module OpenProject
                    "Service request" => "SD", "Work package" => "WP", "Risk" => "R", "Issue" => "I", "Decision" => "D",
                    "Change request" => "CR" }.freeze
       STORE = :planniq_item_keys
+      PREFIX_FORMAT = /\A[A-Z]{1,4}\z/
 
       class << self
-        def prefix(type_name) = PREFIXES[type_name.to_s]
+        # The prefix of a type: the board's, or the one given under Administration.
+        def prefix(type_name) = PREFIXES[type_name.to_s] || custom_prefixes[type_name.to_s]
 
         def format(prefix, number, head: nil)
           case prefix
@@ -58,6 +60,12 @@ module OpenProject
         end
 
         private
+
+        def custom_prefixes
+          return {} unless defined?(::Planniq::CustomType)
+
+          ::Planniq::CustomType.joins(:type).pluck("types.name", :prefix).to_h
+        end
 
         def keys = RequestStore.store[STORE] ||= ::Planniq::ItemKey.pluck(:work_package_id, :key).to_h
 
