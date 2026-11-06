@@ -2224,6 +2224,10 @@ en:
         one: "%{name} away 1 day"
         other: "%{name} away %{count} days"
       goal_met: "Goal met"
+      ip_sprint: "IP sprint"
+      ip_goal: "Innovation and planning, the end of %{pi}"
+      every_day_at: "every day, %{time}"
+      delivers_for: "Delivers for"
       goal_states:
         met: "Met"
         partly: "Partly"

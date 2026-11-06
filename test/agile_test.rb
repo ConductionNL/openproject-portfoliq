@@ -128,4 +128,13 @@ class AgileTest < Minitest::Test
     assert_equal 0, agile.days_away(Date.new(2026, 11, 14), Date.new(2026, 11, 15), start, finish)
     assert_equal 0, agile.days_away(Date.new(2026, 12, 1), Date.new(2026, 12, 4), start, finish)
   end
+
+  def test_a_meeting_is_a_sprint_event_by_its_title
+    agile = OpenProject::Planniq::Agile
+    assert_equal :daily, agile.event_of("Daily Scrum")
+    assert_equal :review, agile.event_of("Sprint review")
+    assert_equal :retrospective, agile.event_of("Retrospective")
+    assert_equal :planning, agile.event_of("Sprint planning")
+    assert_nil agile.event_of("Steering committee")
+  end
 end

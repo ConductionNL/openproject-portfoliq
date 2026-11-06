@@ -175,6 +175,11 @@ module OpenProject
         end
 
         # The coming Scrum events of a sprint, derived from its dates: [{ title:, on: }].
+        # Which event of a sprint a meeting's title is, or nil.
+        def event_of(title)
+          { daily: /daily/i, review: /review/i, retrospective: /retro/i, planning: /planning/i }.find { |_, words| title.to_s.match?(words) }&.first
+        end
+
         def events(sprint_finish:, next_start: nil, today: Date.today)
           list = []
           list << { title: :daily, on: nil } if sprint_finish && sprint_finish >= today

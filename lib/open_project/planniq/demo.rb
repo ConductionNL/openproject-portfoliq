@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_team_events(report)
             seed_portfolio_fields(report)
             seed_tranches(report)
             seed_project_admin(report)
@@ -1310,6 +1311,29 @@ module OpenProject
               wp = ::WorkPackage.new(project: program, type:, subject:, author: ::User.find_by(login: "admin") || ::User.system, priority: ::IssuePriority.default,
                                      status: ::Status.default, start_date: today + day, due_date: today + day)
               wp.save!(validate: false)
+            end
+          end
+          report
+        end
+
+        # OpTeam: what a Scrum team delivers for. OpSprints: the review, retrospective and planning of the running sprint.
+        DELIVERS = { "Team Lyon" => "Northwind rollout Lyon", "Team Core" => "OpenProject core" }.freeze
+        SPRINT_EVENTS = [["Sprint review", 14, 0, 1.0], ["Retrospective", 15, 30, 1.0], ["Sprint planning", 10, 0, 2.0]].freeze
+
+        def seed_team_events(report)
+          Attributes.seed!
+          olivia = ::User.find_by(login: "olivia.brandt")
+          DELIVERS.each do |team, target|
+            project = ::Project.find_by(name: team) or next
+            Attributes.store!(project, :delivers_for, target) unless Attributes.stored(project, :delivers_for)
+            sprint = ::Sprint.for_project(project).order_by_date.to_a.find(&:active?) or next
+            following = ::Sprint.for_project(project).in_planning.order_by_date.to_a.find { |s| s.start_date && s.start_date > sprint.finish_date }
+            SPRINT_EVENTS.each do |title, hour, minute, duration|
+              day = title == "Sprint planning" ? following&.start_date : sprint.finish_date
+              next if day.nil? || ::Meeting.where(project:, title:).where(start_time: day.beginning_of_day..day.end_of_day).exists?
+
+              ::Meeting.new(project:, author: olivia, title:, duration:, location: "Nextcloud Talk",
+                            start_time: Time.zone.local(day.year, day.month, day.day, hour, minute)).save!(validate: false)
             end
           end
           report

@@ -72,6 +72,13 @@
             <% if row[:capacity].to_i.positive? %><span class="planniq-sprint__bar"><span class="planniq-sprint__fill" style="width: <%= [row[:planned].to_i * 100 / row[:capacity], 100].min %>%"></span></span><% end %>
           </li>
         <% end %>
+        <% if d[:ip] %>
+          <li class="planniq-sprints__card" data-test-selector="planniq-ip-sprint">
+            <span class="planniq-sprints__card-name"><span><%= t("planniq.agile.ip_sprint") %></span><span class="planniq-sprints__iteration">IP</span></span>
+            <span class="planniq-list__meta"><%= planniq_sprint_range(d[:ip][:start], d[:ip][:finish], month: "%b") %></span>
+            <span class="planniq-sprints__card-goal"><%= t("planniq.agile.ip_goal", pi: d[:ip][:pi]) %></span>
+          </li>
+        <% end %>
       </ol>
     </section>
   <% end %>
@@ -102,7 +109,8 @@
         <h2 class="planniq-card__title"><%= t("planniq.agile.sprint_events") %></h2>
         <ul class="planniq-team__events">
           <% agile.events(sprint_finish: c[:sprint].finish_date, next_start: following&.dig(:sprint)&.start_date).each do |e| %>
-            <li><span><%= t("planniq.agile.events.#{e[:title]}") %></span><span class="planniq-list__meta"><%= e[:on] ? format_date(e[:on]) : t("planniq.agile.every_day") %></span></li>
+            <% meeting = d[:meetings][e[:title]] %>
+            <li><span><%= t("planniq.agile.events.#{e[:title]}") %></span><span class="planniq-list__meta"><% if meeting && e[:title] == :daily %><%= t("planniq.agile.every_day_at", time: l(meeting.start_time, format: "%H:%M")) %><% elsif meeting %><%= link_to l(meeting.start_time, format: "%a %-d %b, %H:%M"), meeting_path(meeting) %><% else %><%= e[:on] ? format_date(e[:on]) : t("planniq.agile.every_day") %><% end %></span></li>
           <% end %>
         </ul>
       </section>

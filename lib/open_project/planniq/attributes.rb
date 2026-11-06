@@ -17,6 +17,7 @@ module OpenProject
       LEAD = "Lead"
       MANAGER = "Portfolio manager"
       NEXT_BOARD = "Next board"
+      DELIVERS_FOR = "Delivers for"
       SECTION = "Way of working and level"
 
       class << self
@@ -34,6 +35,7 @@ module OpenProject
           settings["lead_field"] = (field_for(settings, :lead) || create_field(LEAD, section, format: "user")).id
           settings["manager_field"] = (field_for(settings, :manager) || create_field(MANAGER, section, format: "user")).id
           settings["next_board_field"] = (field_for(settings, :next_board) || create_field(NEXT_BOARD, section, format: "date")).id
+          settings["delivers_for_field"] = (field_for(settings, :delivers_for) || create_field(DELIVERS_FOR, section, format: "string")).id
           write(settings)
           settings
         end

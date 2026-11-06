@@ -104,6 +104,14 @@
     </div>
 
     <aside class="planniq-team__side">
+      <% if d[:delivers_for].any? %>
+        <section class="planniq-card" data-test-selector="planniq-team-delivers-for">
+          <h2 class="planniq-card__title"><%= t("planniq.agile.delivers_for") %></h2>
+          <ul class="planniq-list">
+            <% d[:delivers_for].each do |item| %><li><%= item[:project] ? link_to(item[:name], project_path(item[:project])) : item[:name] %></li><% end %>
+          </ul>
+        </section>
+      <% end %>
       <section class="planniq-card" data-test-selector="planniq-team-members">
         <div class="planniq-card__head">
           <div><h2 class="planniq-card__title"><%= t("planniq.agile.members") %></h2><span class="planniq-list__meta"><%= t("planniq.agile.members_note") %></span></div>

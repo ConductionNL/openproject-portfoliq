@@ -83,6 +83,27 @@ module OpenProject
 
         # Every sprint of a project, newest first, with planned and done points, goal, goal met, carry-over and the
         # retrospective action, and the average velocity of the last four completed.
+        # The next meeting of each sprint event of a team: { review: meeting, ... }.
+        def event_meetings(project)
+          ::Meeting.where(project:).not_templated.where(start_time: Time.current.beginning_of_day..).order(:start_time).to_a
+                   .group_by { |meeting| Agile.event_of(meeting.title) }.except(nil).transform_values(&:first)
+        end
+
+        # The innovation and planning sprint of the team's train, from its PI: { name:, start:, finish: } or nil.
+        def ip_sprint(project)
+          train = project.ancestors.to_a.reverse.find { |a| PiPages.train?(a) } or return
+          pi = ::Planniq::ProgramIncrement.current_for(train) or return
+          ip = pi.iteration_list.find { |it| it[:ip] } or return
+          ip.slice(:start, :finish).merge(pi: pi.name)
+        end
+
+        # The projects a team delivers for, from its attribute: names separated by commas, each a project or plain text.
+        def delivers_for(project)
+          Attributes.stored(project, :delivers_for).to_s.split(",").map(&:strip).compact_blank.map do |name|
+            { name:, project: ::Project.visible.find_by(name:) }
+          end
+        end
+
         def sprints(project)
           list = ::Sprint.for_project(project).order_by_date.to_a.reverse
           notes = ::Planniq::SprintNote.where(sprint_id: list.map(&:id)).index_by(&:sprint_id)
@@ -94,7 +115,7 @@ module OpenProject
               retro_action: note&.retro_action, count: (items[sprint.id] || []).length, **points }
           end
           done = rows.select { |row| row[:sprint].completed? }.reverse.map { |row| row[:done] }
-          { rows:, velocity: Agile.velocity(done), current: rows.find { |row| row[:sprint].active? } }
+          { rows:, velocity: Agile.velocity(done), current: rows.find { |row| row[:sprint].active? }, ip: ip_sprint(project), meetings: event_meetings(project) }
         end
 
         # The team page of a Scrum team: the running sprint with its day, points, burndown and items, the team
@@ -108,7 +129,7 @@ module OpenProject
           following = ::Sprint.for_project(project).in_planning.order_by_date.to_a.find { |s| s.id != current&.id }
           {
             sprint: view, burndown: current && burn(current, project), previous: previous && burn(previous, project),
-            backlog: backlog_items(project, user, ready, limit: 8), members: members(project, current),
+            backlog: backlog_items(project, user, ready, limit: 8), members: members(project, current), delivers_for: delivers_for(project),
             velocity: all[:rows].select { |row| row[:sprint].completed? }.first(4).reverse,
             average: all[:velocity],
             impediments: ::WorkPackage.visible(user).where(project:).joins(:status).where(statuses: { name: Agile::ON_HOLD, is_closed: false }).to_a,
