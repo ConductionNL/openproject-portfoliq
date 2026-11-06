@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_request_briefs(report)
             seed_invited_member(report)
             seed_art_teams(report)
             seed_team_events(report)
@@ -1414,6 +1415,29 @@ module OpenProject
               changes[:budget] = (stage.budget.to_f * factor).round(-3) unless whole || stage.budget.nil?
               stage.update_columns(changes)
             end
+          end
+          report
+        end
+
+        # OpIntake: the brief of each request, in lines of its description.
+        REQUEST_BRIEFS = {
+          "Appointment booking for citizens" => ["Epic", "Citizens call the service desk to book", "Business value for citizens, G-2", "€ 45k of the lean budget", "PI 27.1",
+                                                 "Score it at the next portfolio sync."],
+          "Backup site Flensburg" => ["Project", "One site carries every state service", "Follows the data centre move", "€ 180k, fixed", "Spring 2027",
+                                      "Finish the job size with the program manager."],
+          "Open data portal" => ["Epic", "Open data sits in separate departments", "Fits G-2", "€ 30k of the lean budget", "PI 27.2", "Agree the job size at the portfolio sync."],
+          "Malmo Energi pilot" => ["Project", "Malmo Energi wants OpenProject and Nextcloud for 120 users", "120 users", "€ 86k, fixed", "1 February 2027",
+                                   "Ask for changes: the brief has no business case yet."],
+          "Second data centre network ring" => ["Project", "One network ring between the halls", "Follows the data centre move", "€ 140k, fixed", "2027", "Running as a project."]
+        }.freeze
+
+        def seed_request_briefs(report)
+          REQUEST_BRIEFS.each do |subject, (kind, problem, why, budget, wanted, following)|
+            wp = ::WorkPackage.joins(:type).where(types: { name: "Request" }).find_by(subject:) or next
+            next if wp.description.to_s.include?("Problem: ")
+
+            lines = ["Becomes: #{kind}", "Problem: #{problem}", "Why: #{why}", "Budget asked: #{budget}", "Wanted from: #{wanted}", "Next: #{following}"]
+            wp.update_columns(description: [wp.description.presence, *lines].compact.join("\n"))
           end
           report
         end

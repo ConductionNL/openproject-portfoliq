@@ -114,7 +114,7 @@ module OpenProject
           values = wsjf_values(requests.map(&:id), settings)
           cards = requests.map do |wp|
             v = values[wp.id] || {}
-            { wp:, values: v, wsjf: Decide.wsjf(v[:value], v[:time], v[:risk], v[:size]) }
+            { wp:, values: v, wsjf: Decide.wsjf(v[:value], v[:time], v[:risk], v[:size]), brief: Decide.brief(wp.description) }
           end
           { columns: Decide::INTAKE.map { |name| { status: name, cards: cards.select { |c| c[:wp].status&.name == name }.sort_by { |c| -(c[:wsjf] || -1) } } },
             other: cards.reject { |c| Decide::INTAKE.include?(c[:wp].status&.name) }, settings: }

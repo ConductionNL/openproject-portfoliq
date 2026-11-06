@@ -77,10 +77,12 @@ test.describe.serial("Workflows", () => {
     // Intake: Scoring, then Ready for decision; the workflow asks the admin to approve.
     await page.goto("/intake");
     const card = () => page.locator('[data-test-selector="planniq-request-card"]', { hasText: SUBJECT });
-    await card().getByRole("button", { name: /Scoring/ }).click();
-    await expect(card().getByRole("button", { name: /Scoring/ })).toHaveCount(0);
-    await card().getByRole("button", { name: /Ready for decision/ }).click();
-    await expect(card().getByRole("button", { name: /Ready for decision/ })).toHaveCount(0);
+    const side = page.locator('[data-test-selector="planniq-request"]');
+    await card().getByRole("link", { name: SUBJECT }).click();
+    await side.getByRole("button", { name: "Start scoring" }).click();
+    await card().getByRole("link", { name: SUBJECT }).click();
+    await side.getByRole("button", { name: "Finish scoring" }).click();
+    await expect(card()).toBeVisible();
 
     await page.goto("/decisions");
     await page.getByRole("link", { name: SUBJECT }).click();

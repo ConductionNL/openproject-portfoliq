@@ -48,6 +48,15 @@ module OpenProject
         end
 
         # Weighted shortest job first: cost of delay over job size, one decimal; nil until all four are filled.
+        # A request's brief, from lines "Problem: ..." in its description, as OpIntake shows it: { rows: [[label, text]],
+        # kind: "Project" or "Epic" from Becomes, next: the line Next }. Other lines are left alone.
+        def brief(text)
+          lines = text.to_s.lines.filter_map { |line| line.strip.match(/\A([A-Z][A-Za-z ]{1,20}): (.+)\z/)&.captures }
+          kind = lines.find { |key, _| key == "Becomes" }&.last
+          following = lines.find { |key, _| key == "Next" }&.last
+          { rows: lines.reject { |key, _| %w[Becomes Next].include?(key) }, kind:, next: following }
+        end
+
         def wsjf(value, time, risk, size)
           return nil if [value, time, risk, size].any?(&:nil?) || size.to_f <= 0
 

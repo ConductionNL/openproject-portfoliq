@@ -55,4 +55,12 @@ class DecideTest < Minitest::Test
     decide = OpenProject::Planniq::Decide
     assert_equal %i[low low low medium high high], [nil, 1, 2, 3, 4, 5].map { |n| decide.band(n) }
   end
+
+  def test_a_brief_comes_from_lines_of_the_description
+    brief = OpenProject::Planniq::Decide.brief("Some text first.\nBecomes: Epic\nProblem: Staff search several archives\nNext: Score it")
+    assert_equal "Epic", brief[:kind]
+    assert_equal "Score it", brief[:next]
+    assert_equal [["Problem", "Staff search several archives"]], brief[:rows]
+    assert_empty OpenProject::Planniq::Decide.brief(nil)[:rows]
+  end
 end
