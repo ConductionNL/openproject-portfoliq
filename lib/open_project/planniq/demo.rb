@@ -1492,9 +1492,10 @@ module OpenProject
 
         # Audit: the demo's hours were all entered at once. They count as entered on their day, but for a few late ones.
         def seed_booking_dates(report)
-          entries = ::TimeEntry.where("created_at::date > spent_on + 10").order(:id)
-          late = entries.last(4).map(&:id)
-          entries.where.not(id: late).update_all("created_at = spent_on + interval '17 hours'")
+          ::TimeEntry.where("created_at::date > spent_on + 10").update_all("created_at = spent_on + interval '17 hours'")
+          ::TimeEntry.where(spent_on: ..(Date.current << 2)).order(spent_on: :desc).limit(4).each do |entry|
+            entry.update_columns(created_at: entry.spent_on.end_of_month + 12)
+          end
           report
         end
 
