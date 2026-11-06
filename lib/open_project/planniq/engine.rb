@@ -102,7 +102,8 @@ module OpenProject
         # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
         menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
              caption: :"planniq.pi.planner", after: :overview, icon: "op-view-timeline", skip_permissions_check: true,
-             if: ->(project) { OpenProject::Planniq::PiPages.train?(project) && User.current.allowed_in_project?(:view_work_packages, project) }
+             if: ->(project) { (OpenProject::Planniq::PiPages.train?(project) || OpenProject::Planniq::PiPages.portfolio?(project)) &&
+                               User.current.allowed_in_project?(:view_work_packages, project) }
       end
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails

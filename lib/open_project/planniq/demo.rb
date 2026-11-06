@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_portfolio_pis(report)
             seed_spread_hours(report)
             seed_billing(report)
             seed_report_extras(report)
@@ -1185,6 +1186,19 @@ module OpenProject
             risk.update_columns(description: "Reduce: the owner reports on it at the next board.") if risk.description.blank?
           end
           report << "Risks: ROAM and response"
+        end
+
+        # A portfolio plans a PI across its trains: every train of Digital Schleswig-Holstein is in PI 26.4.
+        def seed_portfolio_pis(report)
+          workplace = ::Project.find_by(name: "Workplace ART")
+          source = workplace && ::Planniq::ProgramIncrement.current_for(workplace) or return report
+          ["Citizen ART", "Grid ART", "Identity ART"].each do |name|
+            art = ::Project.find_by(name:) or next
+            next if ::Planniq::ProgramIncrement.exists?(project: art, name: source.name)
+
+            source.dup.tap { |pi| pi.project = art }.save!
+          end
+          report
         end
 
         # OpSprints: a goal that was partly met.

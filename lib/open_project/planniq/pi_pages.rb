@@ -80,6 +80,24 @@ module OpenProject
           }
         end
 
+        def portfolio?(project) = Attributes.kind_of(project)&.to_sym == :portfolio
+
+        # PI planning across a portfolio: one row per release train beneath it, in the PI of one name, with what each
+        # plans per iteration, and the objectives, dependencies, risks and confidence of them all together.
+        def portfolio_plan(project, user, name: nil)
+          arts = children_of_kind(project, %i[release_train], deep: true)
+          pis = ::Planniq::ProgramIncrement.where(project: arts).order(:start_date).to_a
+          names = pis.map(&:name).uniq
+          current = arts.filter_map { |art| ::Planniq::ProgramIncrement.current_for(art)&.name }.first
+          chosen = names.include?(name) ? name : current || names.first
+          rows = arts.map { |art| portfolio_row(art, user, pis.find { |pi| pi.project_id == art.id && pi.name == chosen }) }
+          plans = rows.filter_map { |row| row[:plan] }
+          { arts:, names:, name: chosen, iterations: plans.first&.dig(:iterations) || [], rows:,
+            objectives: plans.flat_map { |plan| plan[:objectives] }, dependencies: plans.flat_map { |plan| plan[:dependencies] },
+            roam: plans.flat_map { |plan| plan[:roam].to_a }.group_by(&:first).transform_values { |list| list.flat_map(&:last).uniq },
+            confidence: Pi.confidence(plans.flat_map { |plan| plan[:votes].map(&:vote) }) }
+        end
+
         # The PI planner: every team's sprints at their own dates on the PI's scale, and the dependencies.
         def planner(project, user, pi)
           scale = { from: pi.start_date, to: pi.end_date }
@@ -127,6 +145,20 @@ module OpenProject
         end
 
         private
+
+        # A release train in a portfolio's plan; no pi when it has none of that name yet.
+        def portfolio_row(art, user, pi)
+          return { art:, pi: nil, plan: nil, cells: {}, teams: teams(art).length } unless pi
+
+          plan = planning(art, user, pi)
+          cells = plan[:iterations].to_h do |it|
+            parts = plan[:grid].map { |row| row[:cells][it[:name]] }
+            planned = parts.sum { |cell| cell[:load][:planned].to_i }
+            capacity = parts.sum { |cell| cell[:load][:capacity].to_i }
+            [it[:name], { planned:, capacity:, state: capacity.positive? && planned > capacity ? :over : :ok, items: parts.flat_map { |cell| cell[:items] } }]
+          end
+          { art:, pi:, plan:, cells:, teams: plan[:grid].length }
+        end
 
         def children_of_kind(project, kinds, deep: false)
           scope = deep ? project.descendants : project.children

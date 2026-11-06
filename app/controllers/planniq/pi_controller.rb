@@ -13,6 +13,8 @@ module Planniq
     TABS = %w[planning planner changes].freeze
 
     def index
+      return portfolio if OpenProject::Planniq::PiPages.portfolio?(@project)
+
       @tab = TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "planning"
       @pis = ProgramIncrement.where(project: @project).order(:start_date).to_a
       @pi = @pis.find { |pi| pi.id.to_s == params[:pi].to_s } || ProgramIncrement.current_for(@project)
@@ -65,9 +67,17 @@ module Planniq
 
     private
 
+    # PI planning across the release trains of a portfolio; voting and sprint changes stay on each train.
+    def portfolio
+      @plan = OpenProject::Planniq::PiPages.portfolio_plan(@project, User.current, name: params[:pi].presence)
+      render "planniq/pi/portfolio", layout: "base"
+    end
+
     def find_train
       @project = ::Project.visible.find(params[:project_id])
-      deny_access unless OpenProject::Planniq::PiPages.train?(@project) && User.current.allowed_in_project?(:view_work_packages, @project)
+      pages = OpenProject::Planniq::PiPages
+      planned_here = pages.train?(@project) || (action_name == "index" && pages.portfolio?(@project))
+      deny_access unless planned_here && User.current.allowed_in_project?(:view_work_packages, @project)
     end
 
     def decide

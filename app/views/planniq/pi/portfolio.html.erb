@@ -1,0 +1,66 @@
+<%# PI planning across a portfolio: every release train beneath it in one PI, what each plans per iteration, and the
+    objectives, dependencies, risks and confidence of them all together. A train opens its own PI planning, where
+    its people vote and ask for sprint changes. %>
+<% d = @plan %>
+<% html_title t("planniq.pi.planner"), @project.name %>
+<div class="planniq-agile planniq-pi" data-test-selector="planniq-pi-portfolio">
+  <% planned = d[:rows].count { |row| row[:pi] } %>
+  <%= planniq_page_head(d[:name] ? t("planniq.pi.title", pi: d[:name]) : t("planniq.pi.planner"), description: t("planniq.pi.portfolio_intro", planned:, all: d[:arts].length)) do %>
+    <% d[:names].reject { |name| name == d[:name] }.each do |name| %>
+      <%= link_to t("planniq.pi.plan_other", pi: name), planniq_pi_path(@project, pi: name), class: "button" %>
+    <% end %>
+  <% end %>
+  <% if d[:arts].empty? %>
+    <p class="planniq-card__empty"><%= t("planniq.pi.no_trains") %></p>
+  <% else %>
+    <section class="planniq-card" data-test-selector="planniq-pi-portfolio-grid">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.pi.all_trains") %></h2></div>
+      <div class="planniq-pi__grid" style="--planniq-columns: <%= [d[:iterations].length, 1].max %>">
+        <span class="planniq-pi__corner"></span>
+        <% d[:iterations].each do |it| %><span class="planniq-pi__head"><strong><%= it[:name] %></strong><span class="planniq-list__meta"><%= planniq_date_range(it[:start], it[:finish]) %></span></span><% end %>
+        <% d[:rows].each do |row| %>
+          <span class="planniq-pi__team" data-test-selector="planniq-pi-art"><%= row[:pi] ? link_to(row[:art].name, planniq_pi_path(row[:art], pi: row[:pi].id)) : link_to(row[:art].name, project_path(row[:art])) %>
+            <span class="planniq-list__meta"><%= [t("planniq.pi.teams_count", count: row[:teams]), (t("planniq.pi.confidence_of", value: row[:plan][:confidence][:average]) if row[:plan]&.dig(:confidence, :average))].compact.join(" · ") %></span></span>
+          <% if row[:pi] %>
+            <% d[:iterations].each do |it| %>
+              <% cell = row[:cells][it[:name]] || { planned: 0, capacity: 0, state: :ok, items: [] } %>
+              <div class="planniq-pi__cell planniq-pi__cell--<%= cell[:state] %>" data-test-selector="planniq-pi-cell">
+                <% if cell[:capacity].positive? || cell[:planned].positive? %>
+                  <span class="planniq-pi__load planniq-load--<%= cell[:state] %>"><%= cell[:capacity].positive? ? t("planniq.timelines.of", planned: cell[:planned], capacity: cell[:capacity]) : cell[:planned] %></span>
+                <% end %>
+                <% cell[:items].first(4).each do |wp| %>
+                  <%= link_to work_package_path(wp), class: "planniq-pi__item planniq-type--#{wp.type&.name.to_s.parameterize}" do %><span class="planniq-list__meta">#<%= wp.id %></span> <%= wp.subject %><% end %>
+                <% end %>
+                <% if cell[:items].length > 4 %><span class="planniq-list__meta"><%= t("planniq.pi.more", count: cell[:items].length - 4) %></span><% end %>
+              </div>
+            <% end %>
+          <% else %>
+            <div class="planniq-pi__cell" style="grid-column: span <%= [d[:iterations].length, 1].max %>"><span class="planniq-list__meta"><%= t("planniq.pi.not_in_pi", pi: d[:name] || "PI") %></span></div>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+    <div class="planniq-pi__pair">
+      <section class="planniq-card" data-test-selector="planniq-pi-objectives">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.pi.objectives", pi: d[:name]) %></h2></div>
+        <%= render "planniq/pi/objectives", objectives: d[:objectives] %>
+      </section>
+      <section class="planniq-card" data-test-selector="planniq-pi-dependencies">
+        <h2 class="planniq-card__title"><%= t("planniq.pi.dependencies") %></h2>
+        <%= render "planniq/pi/dependencies", dependencies: d[:dependencies] %>
+      </section>
+    </div>
+    <section class="planniq-card" data-test-selector="planniq-pi-roam">
+      <h2 class="planniq-card__title"><%= t("planniq.pi.roam") %></h2>
+      <div class="planniq-pi__roam">
+        <% d[:roam].each do |state, risks| %>
+          <% next if state.nil? && risks.empty? %>
+          <div class="planniq-pi__roam-column planniq-pi__roam-column--<%= (state || "open").downcase %>">
+            <h3 class="planniq-activity__day"><%= state || t("planniq.pi.not_roamed") %> · <%= risks.length %></h3>
+            <ul class="planniq-list"><% risks.each do |r| %><li><%= link_to r.subject, work_package_path(r) %> <span class="planniq-list__meta"><%= r.project&.name %></span></li><% end %></ul>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>
