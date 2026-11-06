@@ -40,6 +40,7 @@ Rails.application.routes.draw do
   get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
   post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios
   delete "timelines/scenarios/:id", to: "planniq/timelines#destroy_scenario", as: :planniq_timeline_scenario
+  post "timelines/scenarios/:id/apply", to: "planniq/timelines#apply_scenario", as: :planniq_timeline_scenario_apply
   # Planniq's Portfolios page (change portfolios); OpenProject's own list stays at /portfolios.
   get "portfolios", to: "planniq/portfolios#index", as: :planniq_portfolios
   # Decisions, Intake and a project's logs (change decisions-intake).

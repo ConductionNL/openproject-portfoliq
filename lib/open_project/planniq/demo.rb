@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_sprint_reviews(report)
             seed_kanban_views(report)
             seed_test_plans(report)
             seed_request_briefs(report)
@@ -1474,6 +1475,16 @@ module OpenProject
             ::Project.reflect_on_association(:project_types).klass.find_or_create_by!(project_id: project.id, type_id: type.id)
             ::WorkPackage.new(project:, type:, subject: "Move the state services to hall B", author: ::User.find_by(login: "admin") || ::User.system,
                               priority: ::IssuePriority.default, status: ::Status.find_by(name: "In development") || ::Status.default).save!(validate: false)
+          end
+          report
+        end
+
+        # OpSprints: what the reviews of Team Lyon brought.
+        def seed_sprint_reviews(report)
+          project = ::Project.find_by(name: "Team Lyon") or return report
+          ::Sprint.for_project(project).order_by_date.to_a.select(&:completed?).last(4).each_with_index do |sprint, i|
+            note = ::Planniq::SprintNote.find_by(sprint_id: sprint.id) or next
+            note.update_columns(feedback_items: note.feedback_items || (3 + i), stakeholders: note.stakeholders || "Ville de Lyon, Olivia Brandt")
           end
           report
         end

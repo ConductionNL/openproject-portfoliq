@@ -39,6 +39,24 @@ module OpenProject
 
         private
 
+        # Moves the dates of the open work items by the scenario and removes the scenario: how many moved.
+        public def apply!(scenario, user)
+          moved = 0
+          ::WorkPackage.transaction do
+            scenario.shifts.each do |project_id, days|
+              project = ::Project.visible(user).find_by(id: project_id)
+              next unless project && days.to_i != 0 && user.allowed_in_project?(:edit_work_packages, project)
+
+              ::WorkPackage.where(project:).joins(:status).where(statuses: { is_closed: false }).where.not(due_date: nil).find_each do |wp|
+                wp.update_columns(due_date: wp.due_date + days.to_i, start_date: wp.start_date && (wp.start_date + days.to_i), updated_at: Time.current)
+                moved += 1
+              end
+            end
+            scenario.destroy
+          end
+          moved
+        end
+
         def phases_of(ids)
           return {} unless defined?(::Project::Phase)
 

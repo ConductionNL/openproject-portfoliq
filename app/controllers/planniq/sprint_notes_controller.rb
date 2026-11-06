@@ -13,6 +13,8 @@ module Planniq
       sprint = ::Sprint.for_project(project).find(params[:sprint_id])
       note = ::Planniq::SprintNote.for(sprint)
       note.assign_attributes(capacity: params[:capacity].presence&.to_i, retro_action: params[:retro_action].presence)
+      note.feedback_items = params[:feedback_items].presence&.to_i if params.key?(:feedback_items)
+      note.stakeholders = params[:stakeholders].presence if params.key?(:stakeholders)
       if params.key?(:goal_state)
         note.goal_met = { "met" => true, "partly" => false, "not_met" => false }[params[:goal_state]]
         note.goal_partly = params[:goal_state] == "partly"

@@ -1578,6 +1578,7 @@ en:
       time_off: "Time off"
       add_time_off: "Add time off"
     money:
+      reallocate: "Reallocate"
       reports:
         back: "All reports"
         empty: "Nothing to show for this report yet."
@@ -1700,6 +1701,9 @@ en:
         not_saved: "That could not be saved: check the amount and the fields."
       dashboard:
         overview: "Finance overview"
+        all: "All"
+        search: "Find a dashboard"
+        visibility: "Who sees it"
         public: "Public"
         private: "Private"
         public_hint: "Public, for everyone who sees Finances"
@@ -1887,6 +1891,7 @@ en:
       checked_in: "Your check-in shows on the goal's card."
       measured: "%{subject} has its new value."
     streams:
+      edit_attributes: "Edit attributes"
       kinds:
         all: "All"
         goals: "Goals and key results"
@@ -2101,6 +2106,11 @@ en:
       target_legend: "Target date of the release"
       today: "Today"
     timelines:
+      apply: "Apply scenario"
+      apply_confirm: "Move the open work items of these projects by these days? The scenario then ends."
+      applied:
+        one: "%{name} is applied: 1 work item moved."
+        other: "%{name} is applied: %{count} work items moved."
       all_mine: "All my projects (%{count})"
       led_by_me: "Led by me"
       row_head: "Project, with its releases, stages or iterations"
@@ -2376,6 +2386,8 @@ en:
         other: "%{name} away %{count} days"
       goal_met: "Goal met"
       ip_sprint: "IP sprint"
+      feedback_items: "Feedback items"
+      stakeholders: "Stakeholders"
       next_review: "Next: review of %{sprint}"
       next_retro: "Next retrospective"
       open_in_meetings: "Open in Meetings"

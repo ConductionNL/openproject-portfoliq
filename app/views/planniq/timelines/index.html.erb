@@ -137,6 +137,7 @@
             <% @scenarios.each do |sc| %>
               <li class="planniq-home__row"><span><%= link_to sc.name, planniq_timelines_path(tab: "gantt", scenario: sc.id) %>
                 <span class="planniq-list__meta"><%= sc.shifts.map { |pid, days| "#{d[:rows].find { |r| r[:id].to_s == pid.to_s }&.dig(:name) || pid} #{days.to_i.positive? ? "+" : ""}#{days} d" }.join(", ") %></span></span>
+                <%= button_to t("planniq.timelines.apply"), planniq_timeline_scenario_apply_path(sc), method: :post, class: "button -small", form_class: "planniq-inline", form: { data: { turbo_confirm: t("planniq.timelines.apply_confirm"), turbo: true } } %>
                 <%= button_to t("planniq.timelines.delete"), planniq_timeline_scenario_path(sc), method: :delete, class: "button -small", form_class: "planniq-inline" %></li>
             <% end %>
           </ul>

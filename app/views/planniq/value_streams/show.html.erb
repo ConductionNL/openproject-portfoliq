@@ -10,6 +10,9 @@
   <% badge = tag.span(t("planniq.streams.badge", label: s[:label]), class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-stream-badge" }) %>
   <%= planniq_page_head(d[:tab] == "overview" ? s[:label] : t("planniq.streams.tabs.#{d[:tab]}"), crumbs: false, trail:,
                         chips: [badge, t("planniq.streams.trains_chip", count: d[:trains].length)]) do %>
+    <% if d[:portfolio] && User.current.allowed_in_project?(:edit_project, d[:portfolio]) %>
+      <%= link_to t("planniq.streams.edit_attributes"), "#{project_path(d[:portfolio])}/settings/project_custom_fields", class: "button" %>
+    <% end %>
     <% if d[:portfolio] && User.current.allowed_in_project?(:add_subprojects, d[:portfolio]) %>
       <%= link_to "+ #{t("planniq.pi.new_train")}", planniq_new_project_path(parent_id: d[:portfolio].id), class: "button -primary" %>
     <% end %>

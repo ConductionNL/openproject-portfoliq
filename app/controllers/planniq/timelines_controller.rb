@@ -2,10 +2,10 @@
 
 module Planniq
   # The global Timelines page (change timelines) and the person's what-if scenarios. Only projects the person can
-  # see; a scenario never changes a project's dates.
+  # see; a scenario changes no dates until it is applied, and then only where the person may edit work items.
   class TimelinesController < ::ApplicationController
     before_action :require_login
-    no_authorization_required! :index, :create_scenario, :destroy_scenario
+    no_authorization_required! :index, :create_scenario, :destroy_scenario, :apply_scenario
     menu_item :planniq_timelines
     helper ::Planniq::ProjectsHelper
     helper ::Planniq::AgileHelper
@@ -28,6 +28,15 @@ module Planniq
         flash[:error] = scenario.errors.full_messages.to_sentence
         redirect_to planniq_timelines_path(tab: "capacity")
       end
+    end
+
+    # Moves the open work of each project by the scenario's days, where this person may edit work items. Until now a
+    # scenario changed nothing.
+    def apply_scenario
+      scenario = TimelineScenario.find_by!(user_id: User.current.id, id: params[:id])
+      moved = OpenProject::Planniq::TimelinesPage.apply!(scenario, User.current)
+      flash[:notice] = t("planniq.timelines.applied", name: scenario.name, count: moved)
+      redirect_to planniq_timelines_path(tab: "gantt"), status: :see_other
     end
 
     def destroy_scenario

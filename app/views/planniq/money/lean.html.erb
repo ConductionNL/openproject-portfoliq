@@ -7,7 +7,7 @@
 <div class="planniq-agile" data-test-selector="planniq-lean">
   <header class="planniq-agile__head">
     <div><span class="planniq-overview__kind"><%= link_to @project.name, project_path(@project) %></span><h1 class="planniq-overview__title"><%= t("planniq.money.lean_of", year: d[:year]) %></h1></div>
-    <nav class="planniq-agile__actions"><% [d[:year] - 1, d[:year], d[:year] + 1].each do |y| %><%= link_to y, planniq_lean_budget_path(@project, year: y), class: "planniq-pill", "aria-pressed": (y == d[:year]).to_s %><% end %></nav>
+    <nav class="planniq-agile__actions"><% if d[:editable] %><a href="#reallocate" class="button -primary" data-test-selector="planniq-reallocate"><%= t("planniq.money.reallocate") %></a><% end %><% [d[:year] - 1, d[:year], d[:year] + 1].each do |y| %><%= link_to y, planniq_lean_budget_path(@project, year: y), class: "planniq-pill", "aria-pressed": (y == d[:year]).to_s %><% end %></nav>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.money.lean_intro") %></p>
   <div class="planniq-tiles">
@@ -36,7 +36,7 @@
   <% end %>
   <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_lean", year: d[:year]) %></p><% end %>
   <% if d[:editable] %>
-    <section class="planniq-card" data-test-selector="planniq-lean-form">
+    <section class="planniq-card" id="reallocate" data-test-selector="planniq-lean-form">
       <h2 class="planniq-card__title"><%= t("planniq.money.set_lean") %></h2>
       <%= form_with url: planniq_lean_budget_path(@project, year: d[:year]), method: :patch, class: "planniq-lean__form" do %>
         <label><%= t("planniq.money.lean") %> <input type="number" name="amount" step="1000" min="0" value="<%= d[:lean]&.amount.to_i %>" class="form--text-field"></label>

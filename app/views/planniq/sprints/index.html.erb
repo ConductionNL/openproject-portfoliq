@@ -42,13 +42,15 @@
         <h2 class="planniq-card__title"><%= t("planniq.agile.all_reviews") %> <span class="planniq-tabs__count"><%= done.length %></span></h2>
       </div>
       <table class="planniq-subprojects planniq-sprints__table">
-        <thead><tr><th><%= t("planniq.agile.sprint") %></th><th><%= t("planniq.agile.review_on") %></th><th><%= t("planniq.agile.goal_head") %></th><th><%= t("planniq.agile.goal_met") %></th><th class="planniq-sprints__num"><%= t("planniq.agile.done") %></th></tr></thead>
+        <thead><tr><th><%= t("planniq.agile.sprint") %></th><th><%= t("planniq.agile.review_on") %></th><th><%= t("planniq.agile.goal_head") %></th><th><%= t("planniq.agile.goal_met") %></th><th class="planniq-sprints__num"><%= t("planniq.agile.done") %></th><th class="planniq-sprints__num"><%= t("planniq.agile.feedback_items") %></th><th><%= t("planniq.agile.stakeholders") %></th></tr></thead>
         <tbody><% done.each do |row| %><tr>
           <td class="planniq-sprints__name"><%= row[:sprint].name.sub("Sprint ", "S") %></td>
           <td><%= l(row[:sprint].finish_date, format: "%a %-d %b") if row[:sprint].finish_date %></td>
           <td class="planniq-sprints__goal"><%= row[:goal] || "–" %></td>
           <td><% if row[:goal_state] %><span class="planniq-ready planniq-ready--<%= { met: "yes", partly: "partly", not_met: "no" }[row[:goal_state]] %>"><%= t("planniq.agile.goal_states.#{row[:goal_state]}") %></span><% end %></td>
           <td class="planniq-sprints__num"><%= planniq_points(row[:done]) %></td>
+          <td class="planniq-sprints__num"><%= row[:feedback_items] || "–" %></td>
+          <td><%= row[:stakeholders].presence || "–" %></td>
         </tr><% end %></tbody>
       </table>
     </section>
@@ -165,6 +167,10 @@
                     <label class="planniq-note-form__check"><%= t("planniq.agile.goal_met") %> <%= select_tag :goal_state, options_for_select(%w[met partly not_met].map { |key| [t("planniq.agile.goal_states.#{key}"), key] }, row[:goal_state]&.to_s), include_blank: true, id: "goal-#{row[:sprint].id}" %></label>
                     <label class="sr-only" for="capacity-<%= row[:sprint].id %>"><%= t("planniq.agile.capacity") %></label>
                     <%= f.number_field :capacity, value: row[:capacity], id: "capacity-#{row[:sprint].id}", min: 1, placeholder: t("planniq.agile.capacity"), class: "form--text-field planniq-note-form__capacity" %>
+                    <label class="sr-only" for="feedback-<%= row[:sprint].id %>"><%= t("planniq.agile.feedback_items") %></label>
+                    <%= f.number_field :feedback_items, value: row[:feedback_items], id: "feedback-#{row[:sprint].id}", min: 0, placeholder: t("planniq.agile.feedback_items"), class: "form--text-field planniq-note-form__capacity" %>
+                    <label class="sr-only" for="stakeholders-<%= row[:sprint].id %>"><%= t("planniq.agile.stakeholders") %></label>
+                    <%= f.text_field :stakeholders, value: row[:stakeholders], id: "stakeholders-#{row[:sprint].id}", maxlength: 200, placeholder: t("planniq.agile.stakeholders"), class: "form--text-field" %>
                     <%= f.submit t("planniq.agile.save"), class: "button -small" %>
                   <% end %>
                 </details>

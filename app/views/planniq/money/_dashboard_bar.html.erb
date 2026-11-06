@@ -6,13 +6,19 @@
   <details class="planniq-menu" data-test-selector="planniq-fin-switcher">
     <summary class="button"><%= chosen&.name || t("#{s}.overview") %></summary>
     <div class="planniq-menu__list planniq-add__panel">
-      <%= link_to t("#{s}.overview"), planniq_finances_path(tab: "dashboards"), class: "planniq-fin__pick" %>
+      <input type="search" class="form--text-field" aria-label="<%= t("#{s}.search") %>" placeholder="<%= t("#{s}.search") %>" data-list-search=".planniq-fin__pick">
+      <span class="planniq-fin__vis" role="group" aria-label="<%= t("#{s}.visibility") %>">
+        <% [["", "all", saved.length], ["public", "public", saved.count(&:shared)], ["private", "private", saved.reject(&:shared).length]].each do |value, key, count| %>
+          <button type="button" class="button -small" aria-pressed="<%= value.empty? %>" data-list-vis="<%= value %>" data-list-target=".planniq-fin__pick"><%= t("#{s}.#{key}") %> <%= count %></button>
+        <% end %>
+      </span>
+      <%= link_to t("#{s}.overview"), planniq_finances_path(tab: "dashboards"), class: "planniq-fin__pick", data: { vis: "public" } %>
       <% [[true, "yours"], [false, "shared_with_you"]].each do |own, group| %>
         <% list = saved.select { |d| (d.user_id == User.current.id) == own } %>
         <% next if list.empty? %>
         <h3 class="planniq-workflows__group"><%= t("planniq.reports.#{group}") %></h3>
         <% list.each do |d| %>
-          <%= link_to planniq_finances_path(tab: "dashboards", dashboard: d.id), class: "planniq-fin__pick" do %><span><%= d.name %></span> <span class="planniq-chip"><%= t(d.shared ? "#{s}.public" : "#{s}.private") %></span><% end %>
+          <%= link_to planniq_finances_path(tab: "dashboards", dashboard: d.id), class: "planniq-fin__pick", data: { vis: d.shared ? "public" : "private" } do %><span><%= d.name %></span> <span class="planniq-chip"><%= t(d.shared ? "#{s}.public" : "#{s}.private") %></span><% end %>
         <% end %>
       <% end %>
     </div>
