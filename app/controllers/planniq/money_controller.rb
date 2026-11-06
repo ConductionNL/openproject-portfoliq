@@ -17,8 +17,9 @@ module Planniq
     helper ::Planniq::MoneyHelper
 
     def finances
-      @tab = %w[projects lean dashboards billing].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
+      @tab = %w[projects lean reports dashboards billing].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
       @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
+      @report = OpenProject::Planniq::FinanceReports.run(params[:report], @finances, User.current) if @tab == "reports"
       if @tab == "dashboards"
         @dashboard = OpenProject::Planniq::FinanceDashboardPage.load(@finances, User.current)
         @saved = Dashboard.where(area: "finances").visible_to(User.current).includes(:user).order(:name).to_a

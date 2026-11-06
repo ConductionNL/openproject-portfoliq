@@ -40,7 +40,7 @@ module OpenProject
       def self.hours(ids)
         ::TimeEntry.where(project_id: ids).includes(:activity, :user).map do |entry|
           { on: entry.spent_on, cost: entry.costs.to_f.positive? ? entry.costs.to_f : entry.hours.to_f * MoneyPages.rate, label: entry.work_package_id,
-            type: entry.activity&.name || "Other", person: entry.user&.name || "–", item: entry.work_package_id }
+            type: entry.activity&.name || "Other", person: entry.user&.name || "–", item: entry.work_package_id, project: entry.project_id, hours: entry.hours.to_f }
         end
       end
 

@@ -1,0 +1,55 @@
+<%# The saved reports of Finances (OpFinances): a list per group, and one report with its figures, bars and table. %>
+<% s = "planniq.money.reports" %>
+<% cell = lambda do |value, format|
+     case format
+     when :eur then planniq_euro(value.to_f)
+     when :pct then "#{value} %"
+     when :hours then "#{value.to_f.round} h"
+     when :ratio then value ? format("%.2f", value) : "–"
+     else value.presence || value.to_s
+     end
+   end %>
+<% label = ->(key) { t("#{s}.columns.#{key}", default: key.to_s) } %>
+<% if report %>
+  <% key = params[:report] %>
+  <div data-test-selector="planniq-fin-report">
+    <%= link_to t("#{s}.back"), planniq_finances_path(tab: "reports"), class: "button -small" %>
+    <div class="planniq-card__head planniq-fin-report__head"><div><h2 class="planniq-card__title"><%= t("#{s}.names.#{key}") %></h2><span class="planniq-list__meta"><%= t("#{s}.notes.#{key}") %></span></div></div>
+    <div class="planniq-test-tiles">
+      <% report[:figures].each do |name, value, format| %>
+        <div class="planniq-tile"><span class="planniq-tile__label"><%= label.call(name) %></span><strong class="planniq-tile__value"><%= cell.call(value, format) %></strong></div>
+      <% end %>
+    </div>
+    <section class="planniq-card">
+      <% if report[:rows].empty? %><p class="planniq-card__empty"><%= t("#{s}.empty") %></p><% else %>
+        <%= render "planniq/money/dashboard_bars", rows: report[:rows].first(10).map { |r| [r[:name], r[:values][report[:bar]].to_f.abs] } %>
+      <% end %>
+    </section>
+    <% if report[:rows].any? %>
+      <section class="planniq-card planniq-card--table planniq-fin-report__table">
+        <table class="planniq-subprojects" data-test-selector="planniq-fin-report-table">
+          <thead><tr><th><%= t("#{s}.columns.name") %></th><% report[:columns].each do |name, _| %><th class="planniq-finance__n"><%= label.call(name) %></th><% end %></tr></thead>
+          <tbody>
+            <% report[:rows].each do |row| %>
+              <tr><td><strong><%= row[:name] %></strong><% if row[:sub].present? %><br><span class="planniq-list__meta"><%= row[:sub] %></span><% end %></td>
+                <% report[:columns].each_with_index do |(_, format), i| %><td class="planniq-finance__n"><%= cell.call(row[:values][i], format) %></td><% end %></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
+  </div>
+<% else %>
+  <div class="planniq-fin-reports" data-test-selector="planniq-fin-reports">
+    <% OpenProject::Planniq::FinanceReports::GROUPS.each do |group, keys| %>
+      <section class="planniq-card">
+        <h2 class="planniq-card__title"><%= t("#{s}.groups.#{group}") %></h2>
+        <ul class="planniq-list">
+          <% keys.each do |key| %>
+            <li data-test-selector="planniq-fin-report-link"><%= link_to t("#{s}.names.#{key}"), planniq_finances_path(tab: "reports", report: key) %><br><span class="planniq-list__meta"><%= t("#{s}.notes.#{key}") %></span></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+<% end %>
