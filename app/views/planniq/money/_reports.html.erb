@@ -22,7 +22,15 @@
     </div>
     <section class="planniq-card">
       <% if report[:rows].empty? %><p class="planniq-card__empty"><%= t("#{s}.empty") %></p><% else %>
-        <%= render "planniq/money/dashboard_bars", rows: report[:rows].first(10).map { |r| [r[:name], r[:values][report[:bar]].to_f.abs] } %>
+        <% format = report[:columns][report[:bar]].last %>
+        <% rows = report[:rows].first(10) %>
+        <% high = [rows.map { |r| r[:values][report[:bar]].to_f.abs }.max, 1].max %>
+        <ul class="planniq-fin__bars" data-test-selector="planniq-fin-report-bars">
+          <% rows.each do |r| %>
+            <% value = r[:values][report[:bar]] %>
+            <li><span class="planniq-fin__label"><%= r[:name] %></span><span class="planniq-fin__track"><span style="width: <%= (value.to_f.abs / high * 100).round %>%"></span></span><strong><%= cell.call(value, format) %></strong></li>
+          <% end %>
+        </ul>
       <% end %>
     </section>
     <% if report[:rows].any? %>
