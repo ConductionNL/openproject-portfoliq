@@ -101,6 +101,7 @@ module OpenProject
             seed_decision_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
+            seed_packages(report)
             seed_homes(report)
             seed_fresh_dates(report)
             seed_sprint_rows(report)
@@ -439,6 +440,40 @@ module OpenProject
           ["Northwind rollout Lyon", "northwind-rollout-lyon", 1, "Phase 3 rollout", 21, "lyon-1.0", 3, 16, 0, 17],
           ["Citizen ART", "citizen-portal", 3, "Citizen portal 4.2", 7, "4.1.3", 7, 5, 1, 7]
         ].freeze
+
+        # OpPackages: real packages in Forgejo's registry, with what the pipelines said about them.
+        CORE = "schleswig-holstein/openproject-core"
+        LYON = "schleswig-holstein/northwind-rollout-lyon"
+        PACKAGES = [
+          [CORE, "container", "openproject-core", "16.4.1", "Run #388", "4be2c71 on release-16.4", "16.4.1", 0],
+          ["schleswig-holstein/northwind-rollout-lyon", "generic", "lyon-config", "lyon-1.0", "Run #352", "c09d4a2 on main", "Phase 1 go-live", 0],
+          [CORE, "container", "openproject-core", "16.4.2", "Run #401", "9a11f02 on release-16.4", "16.4.2", 0],
+          [CORE, "helm", "openproject-helm", "16.4.2", "Run #401", "9a11f02 on release-16.4", "16.4.2", 0],
+          [LYON, "generic", "lyon-config", "lyon-2.0-rc1", "Run #398", "e2f6d58 on lyon-phase-2", "Phase 2 go-live", 0],
+          [CORE, "helm", "openproject-helm", "16.5.0-rc1", "Run #412", "0c7a3d9 on release-16.5", "Release 16.5", 0],
+          [CORE, "container", "openproject-core", "16.5.0-rc1", "Run #412", "0c7a3d9 on release-16.5", "Release 16.5", 1]
+        ].freeze
+        INSIDE = { "components" => 412, "licences" => [["MIT", 58], ["Apache-2.0", 24], ["BSD", 10], ["LGPL", 5], ["Other, approved", 3]],
+                   "findings" => [["High", "Image library in the PDF export, heap overflow on crafted files", "Fix is an update in 16.5.0-rc2"],
+                                  ["Medium", "Outdated base image layer", "Rebuilt on the next release candidate"],
+                                  ["Fixed", "Token logged in debug mode", "Fixed in 16.4.2"]] }.freeze
+        PACKAGE_DEPLOYS = [["OpenProject core", "16.5.0-rc1", "test"], ["OpenProject core", "16.4.2", "acceptance"],
+                           ["Northwind rollout Lyon", "lyon-2.0-rc1", "acceptance"]].freeze
+
+        def seed_packages(report)
+          return report << "Packages: Forgejo is not linked" unless DeliveryPages::Forge.new.linked?
+
+          PACKAGES.each do |repo, type, name, version, run, commit, release, alerts|
+            PackageSeed.new(repo.split("/").first).publish(type, name, version)
+            DeliveryPages.report_package!(repo:, package: name, version:, run:, commit_ref: commit, release:, alerts:,
+                                          inside: version == "16.5.0-rc1" && type == "container" ? INSIDE : nil)
+          end
+          PACKAGE_DEPLOYS.each do |name, version, environment|
+            project = ::Project.find_by(name:) or next
+            ::Planniq::Deploy.find_or_create_by!(project:, version:, environment:) { |d| d.state = "done" }
+          end
+          report << "Packages: #{PACKAGES.length} versions"
+        end
 
         def seed_shipping(report)
           return report << "Delivery: Forgejo is not linked" unless DeliveryPages::Forge.new.linked?

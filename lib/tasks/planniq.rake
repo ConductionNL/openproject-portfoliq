@@ -109,6 +109,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_decision_dates(report)
     OpenProject::Planniq::Demo.seed_release_scope(report)
     OpenProject::Planniq::Demo.seed_shipping(report)
+    OpenProject::Planniq::Demo.seed_packages(report)
     OpenProject::Planniq::Demo.seed_homes(report)
     OpenProject::Planniq::Demo.seed_fresh_dates(report)
     OpenProject::Planniq::Demo.seed_sprint_rows(report)

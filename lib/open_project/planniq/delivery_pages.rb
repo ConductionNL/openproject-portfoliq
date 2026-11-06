@@ -121,8 +121,14 @@ module OpenProject
         def packages(project, name)
           owner = name&.split("/")&.first
           list, error = owner ? Forge.new.get("/packages/#{owner}?limit=50") : [nil, nil]
-          deploys = ::Planniq::Deploy.where(project:, state: "done").to_a
-          { error:, packages: Array(list), running: deploys.group_by(&:version).transform_values { |ds| ds.map(&:environment).uniq } }
+          facts = ::Planniq::PackageVersion.where(repo: name.to_s)
+          known = facts.pluck(:package).uniq
+          # Forgejo lists everything of the owner; a project shows what its own repository publishes.
+          list = Array(list).select { |pkg| known.include?(pkg["name"]) }
+          rows = Packages.versions(list, fact_map(facts), running(project, name))
+          host = URI(settings["forgejo_web"].to_s).then { |uri| [uri.host, uri.port].compact.join(":") }
+          cards = Packages.cards(list).map { |card| card.merge(pull: Packages.pull(card[:type], host:, owner:, name: card[:name], version: card[:latest])) }
+          { error:, cards:, rows:, inside: Packages.inside(rows), registry: owner && web_url("#{owner}/-/packages") }
         end
 
         def tests(project)
@@ -166,6 +172,39 @@ module OpenProject
         end
 
         # A pipeline reports a deploy. Production waits for approval as a Decision in the project.
+        # What a pipeline says about a version it published. The registry itself is Forgejo's.
+        def report_package!(repo:, package:, version:, **facts)
+          record = ::Planniq::PackageVersion.find_or_initialize_by(repo:, package:, version:)
+          record.update!(facts.compact)
+          record
+        end
+
+        def fact_map(facts)
+          facts.to_h do |f|
+            [[f.package, f.version], { id: f.id, run: f.run, commit: f.commit_ref, release: f.release, alerts: f.alerts, inside: f.inside }]
+          end
+        end
+
+        # Where each version runs, over every project that shares the repository.
+        def running(project, repository)
+          ids = (settings["forgejo_repos"] || {}).select { |_, repo| repo == repository }.keys.map(&:to_i) | [project.id]
+          ::Planniq::Deploy.where(project_id: ids, state: "done").group_by(&:version).transform_values { |ds| ds.map(&:environment).uniq }
+        end
+
+        # Every package version of the listed repositories, for global Delivery.
+        def registry(rows)
+          repos = rows.filter_map { |r| r[:repo] }.uniq
+          facts = ::Planniq::PackageVersion.where(repo: repos).to_a
+          by_name = facts.group_by(&:package).transform_values { |list| list.first.repo }
+          repos.map { |repo| repo.split("/").first }.uniq.flat_map do |owner|
+            list, = Forge.new.get("/packages/#{owner}?limit=50")
+            Array(list).filter_map do |pkg|
+              repo = by_name[pkg["name"]] or next
+              { pkg:, project: rows.find { |r| r[:repo] == repo }&.dig(:project), fact: facts.find { |f| f.package == pkg["name"] && f.version == pkg["version"] } }
+            end
+          end.sort_by { |row| row[:pkg]["created_at"].to_s }.reverse
+        end
+
         def report_deploy!(project, version:, environment:, run_url: nil)
           env = Delivery::ENVIRONMENTS.include?(environment) ? environment : "development"
           deploy = ::Planniq::Deploy.create!(project:, version:, environment: env, run_url:, state: env == "production" ? "waiting" : "done")
@@ -254,8 +293,7 @@ module OpenProject
           when "releases" then ::Version.where(project: projects).includes(:project).order(Arel.sql("effective_date DESC NULLS LAST")).limit(60).to_a
           when "code" then rows.select { |r| r[:repo] }.uniq { |r| r[:repo] }.map { |r| code_row(r) }
           when "pipelines" then ::Planniq::Deploy.where(project: projects).includes(:project).order(created_at: :desc).limit(40).to_a
-          when "packages" then ::Planniq::Deploy.where(project: projects, state: "done").includes(:project).order(created_at: :desc).to_a
-                                                .group_by { |d| [d.project, d.version] }.first(40)
+          when "packages" then registry(rows)
           when "tests" then ::Planniq::TestRun.where(project: projects).includes(:project, :results).order(created_at: :desc).limit(40).to_a
           else []
           end

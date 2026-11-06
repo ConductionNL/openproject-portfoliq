@@ -1,5 +1,5 @@
 <%# A tab of global Delivery (OpDelivery): one table across the projects, each row leading to that project's Delivery.
-    Packages are the versions that went out, because this Forgejo holds no package registry yet. Locals: tab, list. %>
+    Packages are what Forgejo's registry holds for these repositories. Locals: tab, list. %>
 <% if tab == "pipelines" && @runs.any? %>
   <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-runs">
     <h2 class="planniq-card__title"><%= t("planniq.delivery.runs") %></h2>
@@ -26,8 +26,8 @@
         <thead><tr><th><%= t("planniq.delivery.version") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.delivery.environment") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
         <tbody><% list.each do |dep| %><tr><td><%= dep.version %></td><td><%= link_to dep.project.name, planniq_project_delivery_path(dep.project, tab: "pipelines") %></td><td><%= dep.environment %></td><td><%= dep.state %></td><td><%= l(dep.created_at.to_date, format: "%-d %b") %></td></tr><% end %></tbody>
       <% when "packages" %>
-        <thead><tr><th><%= t("planniq.delivery.version") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.delivery.running_in") %></th></tr></thead>
-        <tbody><% list.each do |(project, version), deploys| %><tr><td><%= version %></td><td><%= link_to project.name, planniq_project_delivery_path(project, tab: "packages") %></td><td><%= deploys.map(&:environment).uniq.join(", ") %></td></tr><% end %></tbody>
+        <thead><tr><th><%= t("planniq.delivery.tabs.packages") %></th><th><%= t("planniq.delivery.version") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.delivery.packages.columns.release") %></th><th><%= t("planniq.delivery.packages.columns.published") %></th></tr></thead>
+        <tbody><% list.each do |row| %><tr><td><strong><%= row[:pkg]["name"] %></strong> <span class="planniq-list__meta"><%= t("planniq.delivery.packages.types.#{row[:pkg]["type"]}", default: row[:pkg]["type"].to_s) %></span></td><td><%= row[:pkg]["version"] %></td><td><%= row[:project] ? link_to(row[:project].name, planniq_project_delivery_path(row[:project], tab: "packages")) : "–" %></td><td><%= row[:fact]&.release || "–" %></td><td class="planniq-list__meta"><%= format_date(row[:pkg]["created_at"].to_s[0, 10].to_date) %></td></tr><% end %></tbody>
       <% when "tests" %>
         <thead><tr><th><%= t("planniq.delivery.run") %></th><th><%= t("planniq.work_items.columns.project") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.passed") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.failed") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
         <tbody><% list.each do |run| %><tr><td><%= run.name %></td><td><%= link_to run.project.name, planniq_project_delivery_path(run.project, tab: "tests") %></td><td class="planniq-finance__n"><%= run.results.count { |x| x.state == "passed" } %></td><td class="planniq-finance__n"><%= run.results.count { |x| x.state == "failed" } %></td><td><%= l(run.created_at.to_date, format: "%-d %b") %></td></tr><% end %></tbody>

@@ -6,7 +6,7 @@ module Planniq
   class PipelineController < ::ApplicationController
     skip_before_action :verify_authenticity_token
     skip_before_action :check_if_login_required
-    no_authorization_required! :create_deploy, :show_deploy, :create_results
+    no_authorization_required! :create_deploy, :show_deploy, :create_results, :create_package
     before_action :check_pipeline_token
 
     def create_deploy
@@ -26,6 +26,17 @@ module Planniq
       results = params.permit(results: %i[suite title state note])[:results].to_a.map(&:to_h)
       run = OpenProject::Planniq::DeliveryPages.report_results!(project, name: params[:name].to_s.presence || "Pipeline", results:)
       render json: { id: run.id, bugs: run.results.filter_map(&:bug_id) }, status: :created
+    end
+
+    # What a pipeline says about a version it published to Forgejo's registry: the run, commit, release and alerts,
+    # and inside: { components:, licences: [[name, percent]], findings: [[severity, what, note]] }.
+    def create_package
+      record = OpenProject::Planniq::DeliveryPages.report_package!(
+        repo: params[:repo].to_s, package: params[:package].to_s, version: params[:version].to_s, run: params[:run].presence,
+        commit_ref: params[:commit].presence, release: params[:release].presence, alerts: params[:alerts]&.to_i,
+        inside: params[:inside].present? ? params[:inside].to_unsafe_h : nil
+      )
+      render json: { id: record.id }, status: :created
     end
 
     private

@@ -833,6 +833,7 @@ en:
       environments:
         development: "Development"
         test: "Test"
+        acceptance: "Acceptance"
         production: "Production"
       deploy_states:
         waiting: "Waiting for approval"
@@ -860,6 +861,30 @@ en:
         nothing_yet: "Nothing deployed yet"
       packages:
         none: "No packages in the registry."
+        intro: "What the pipelines publish to the Forgejo package and container registry: each version with the run that built it, the release it belongs to, where it runs, and what is inside it."
+        open_registry: "Open registry"
+        versions: "Versions"
+        not_deployed: "Not deployed"
+        no_alerts: "None"
+        alerts: "%{count} high"
+        latest:
+          one: "latest · 1 version"
+          other: "latest · %{count} versions"
+        inside: "Inside %{version}"
+        components: "%{count} components, software bill of materials (CycloneDX)"
+        findings: "Security findings"
+        types:
+          container: "Container image"
+          helm: "Helm chart"
+          generic: "Generic package"
+        columns:
+          id: "ID"
+          version: "Version"
+          built: "Built by"
+          release: "Release"
+          runs_on: "Runs on"
+          alerts: "Alerts"
+          published: "Published"
       releases:
         none: "No versions or deploys yet."
       tests:

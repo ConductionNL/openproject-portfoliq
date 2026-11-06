@@ -43,7 +43,7 @@ module OpenProject
                 help: "The EU method: Initiating, Planning, Executing and Closing, with gates and a steering committee.",
                 summary: ["Phases and gates", "Steering committee", "Project charter and handbook", "Work plan (Gantt)", "Risk, issue and decision logs", "Budgets"],
                 modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
-        Way.new(key: :hybrid, family: "Hybrid", label: "Waterfall with sprints", choices: %i[project subproject],
+        Way.new(key: :hybrid, family: "Hybrid", label: "Agifall", choices: %i[project subproject],
                 help: "A plan with stages and milestones, delivered by an agile team in sprints.",
                 summary: ["Roadmaps (Gantt)", "Milestones", "Delivered by a team", "Backlogs and sprints", "Budgets"],
                 modules: %w[work_package_tracking gantt backlogs board_view budgets costs meetings]),

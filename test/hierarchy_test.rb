@@ -51,9 +51,9 @@ class HierarchyTest < Minitest::Test
 
   def test_the_ways_follow_the_choice_as_the_twin_draws_it
     assert_equal %w[SAFe], W.for_choice(:portfolio).map(&:label).first(1)
-    assert_equal ["Waterfall", "PM²", "Waterfall with sprints", "PM²-Agile"], W.for_choice(:project).map(&:label)
+    assert_equal ["Waterfall", "PM²", "Agifall", "PM²-Agile"], W.for_choice(:project).map(&:label)
     assert_equal %w[Scrum Kanban], W.for_choice(:team).map(&:label)
-    assert_equal ["Waterfall", "PM²", "Waterfall with sprints", "Agile release train"], W.for_choice(:subproject).map(&:label)
+    assert_equal ["Waterfall", "PM²", "Agifall", "Agile release train"], W.for_choice(:subproject).map(&:label)
     assert_equal :scrum, W.default_for(:team).key
   end
 
@@ -86,7 +86,7 @@ class HierarchyTest < Minitest::Test
     assert W.agile?("PM²-Agile")
     assert W.agile?("SAFe")
     refute W.agile?("Waterfall")
-    refute W.agile?("Waterfall with sprints")
+    refute W.agile?("Agifall")
     refute W.agile?(nil)
   end
 

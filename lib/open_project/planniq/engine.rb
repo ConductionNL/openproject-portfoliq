@@ -162,6 +162,8 @@ module OpenProject
         require "open_project/planniq/flow"
         require "open_project/planniq/workflows_page"
         require "open_project/planniq/notifications_page"
+        require "open_project/planniq/packages"
+        require "open_project/planniq/package_seed"
         require "open_project/planniq/desk"
         require "open_project/planniq/desk_page"
         require "open_project/planniq/delivery"

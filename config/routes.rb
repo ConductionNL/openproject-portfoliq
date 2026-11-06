@@ -82,6 +82,7 @@ Rails.application.routes.draw do
   post "delivery_api/deploys", to: "planniq/pipeline#create_deploy"
   get "delivery_api/deploys/:id", to: "planniq/pipeline#show_deploy"
   post "delivery_api/test_results", to: "planniq/pipeline#create_results"
+  post "delivery_api/packages", to: "planniq/pipeline#create_package"
 
   # The service desk and its portal (change service-desk).
   get "service_desk", to: "planniq/service_desk#index", as: :planniq_service_desk
