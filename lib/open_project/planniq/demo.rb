@@ -94,6 +94,7 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_booking_dates(report)
             seed_sprint_reviews(report)
             seed_kanban_views(report)
             seed_test_plans(report)
@@ -1486,6 +1487,14 @@ module OpenProject
             note = ::Planniq::SprintNote.find_by(sprint_id: sprint.id) or next
             note.update_columns(feedback_items: note.feedback_items || (3 + i), stakeholders: note.stakeholders || "Ville de Lyon, Olivia Brandt")
           end
+          report
+        end
+
+        # Audit: the demo's hours were all entered at once. They count as entered on their day, but for a few late ones.
+        def seed_booking_dates(report)
+          entries = ::TimeEntry.where("created_at::date > spent_on + 10").order(:id)
+          late = entries.last(4).map(&:id)
+          entries.where.not(id: late).update_all("created_at = spent_on + interval '17 hours'")
           report
         end
 

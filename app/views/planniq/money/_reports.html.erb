@@ -20,8 +20,8 @@
         <div class="planniq-tile"><span class="planniq-tile__label"><%= label.call(name) %></span><strong class="planniq-tile__value"><%= cell.call(value, format) %></strong></div>
       <% end %>
     </div>
-    <section class="planniq-card">
-      <% if report[:rows].empty? %><p class="planniq-card__empty"><%= t("#{s}.empty") %></p><% else %>
+    <section class="planniq-card" <%= "hidden" if report[:rows].any? && report[:bar].nil? %>>
+      <% if report[:rows].empty? %><p class="planniq-card__empty"><%= t("#{s}.empty") %></p><% elsif report[:bar] %>
         <% format = report[:columns][report[:bar]].last %>
         <% rows = report[:rows].first(10) %>
         <% high = [rows.map { |r| r[:values][report[:bar]].to_f.abs }.max, 1].max %>
