@@ -868,6 +868,9 @@ en:
           merged: "Merged"
           closed: "Closed"
       pipelines:
+        run: "Run pipeline"
+        started: "Forgejo started the pipeline; its run shows here in a moment."
+        not_started: "Forgejo did not start the pipeline. Check that the repository has a workflow that can be run by hand."
         runs: "Runs"
         no_runs: "No runs yet."
         deploys: "Deploys"

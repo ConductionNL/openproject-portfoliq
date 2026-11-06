@@ -6,9 +6,9 @@ module Planniq
   # cases and records results; a project administrator links the repository.
   class DeliveryController < ::ApplicationController
     before_action :require_login
-    before_action :find_project, only: %i[show link_repo add_case start_run record]
+    before_action :find_project, only: %i[show link_repo add_case start_run record run_pipeline]
     before_action :find_work_package, only: %i[development start_work]
-    no_authorization_required! :index, :show, :link_repo, :add_case, :start_run, :record, :development, :start_work
+    no_authorization_required! :index, :show, :link_repo, :add_case, :start_run, :record, :run_pipeline, :development, :start_work
     menu_item :planniq_delivery, only: :index
     menu_item :planniq_project_delivery, only: :show
     helper ::Planniq::ProjectsHelper
@@ -46,6 +46,20 @@ module Planniq
 
       TestCase.create!(project: @project, suite: params[:suite].to_s.strip.presence || "General", title: params[:title].to_s.strip, steps: params[:steps].to_s)
       redirect_to planniq_project_delivery_path(@project, tab: "tests")
+    end
+
+    # Run pipeline: Forgejo starts the repository's workflow; its run shows under Runs.
+    def run_pipeline
+      deny_access and return unless can_edit?
+
+      name = OpenProject::Planniq::DeliveryPages.repo(@project)
+      answer = name ? OpenProject::Planniq::DeliveryPages.run_pipeline!(name) : :no_workflow
+      if answer == true
+        flash[:notice] = t("planniq.delivery.pipelines.started")
+      else
+        flash[:error] = t("planniq.delivery.pipelines.not_started")
+      end
+      redirect_to planniq_project_delivery_path(@project, tab: "pipelines")
     end
 
     def start_run

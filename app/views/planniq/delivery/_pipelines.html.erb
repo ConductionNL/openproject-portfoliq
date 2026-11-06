@@ -10,7 +10,10 @@
 </div>
 <div class="planniq-delivery">
   <section class="planniq-card planniq-delivery__main" data-test-selector="planniq-runs">
-    <h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.runs") %></h2>
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.runs") %></h2>
+      <% if d[:repo] && User.current.allowed_in_project?(:edit_work_packages, project) %>
+        <%= button_to t("planniq.delivery.pipelines.run"), planniq_run_pipeline_path(project), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false, test_selector: "planniq-run-pipeline" } %>
+      <% end %></div>
     <% if d[:runs].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.pipelines.no_runs") %></p><% end %>
     <ul class="planniq-list">
       <% d[:runs].each do |r| %>

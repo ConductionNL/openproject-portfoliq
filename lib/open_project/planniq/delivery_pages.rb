@@ -172,6 +172,18 @@ module OpenProject
         end
 
         # A pipeline reports a deploy. Production waits for approval as a Decision in the project.
+        # Starts the first workflow of a repository by hand: true, or the reason it could not.
+        def run_pipeline!(name)
+          forge = Forge.new
+          list, error = forge.get("/repos/#{name}/contents/.forgejo/workflows", cache: false)
+          file = Array(list).first&.dig("name")
+          return error || :no_workflow unless file
+
+          info, = forge.get("/repos/#{name}", cache: false)
+          _, failed = forge.post("/repos/#{name}/actions/workflows/#{file}/dispatches", { ref: info&.dig("default_branch") || "main" })
+          failed || true
+        end
+
         # What a pipeline says about a version it published. The registry itself is Forgejo's.
         def report_package!(repo:, package:, version:, **facts)
           record = ::Planniq::PackageVersion.find_or_initialize_by(repo:, package:, version:)
@@ -317,13 +329,22 @@ module OpenProject
         def seed_pipeline(forge, name, failing)
           path = ".forgejo/workflows/checks.yml"
           have, = forge.get("/repos/#{name}/contents/#{path}", cache: false)
-          return if have
+          return allow_manual_runs(forge, name, path, have) if have
 
           forge.patch("/repos/#{name}", { has_actions: true })
           steps = ["      - run: echo Checks passed"]
           steps << "      - run: exit 1" if failing
-          body = (["on: [push]", "jobs:", "  checks:", "    runs-on: host", "    steps:"] + steps).join("\n")
+          body = (["on: [push, workflow_dispatch]", "jobs:", "  checks:", "    runs-on: host", "    steps:"] + steps).join("\n")
           forge.post("/repos/#{name}/contents/#{path}", { content: Base64.strict_encode64("#{body}\n"), message: "Add the checks", branch: "main" })
+        end
+
+        # A pipeline made before Run pipeline existed starts on a push only.
+        def allow_manual_runs(forge, name, path, have)
+          text = Base64.decode64(have["content"].to_s)
+          return unless text.include?("on: [push]")
+
+          forge.put("/repos/#{name}/contents/#{path}", { content: Base64.strict_encode64(text.sub("on: [push]", "on: [push, workflow_dispatch]")),
+                                                         sha: have["sha"], message: "Allow manual runs", branch: "main" })
         end
 
         # A demo repository with its open pull requests. Safe to run again.
