@@ -91,6 +91,8 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_risk_details(report)
     OpenProject::Planniq::Demo.seed_waterfall(report)
     OpenProject::Planniq::Demo.seed_sprint_partly(report)
+    OpenProject::Planniq::Demo.seed_invited_member(report)
+    OpenProject::Planniq::Demo.seed_art_teams(report)
     OpenProject::Planniq::Demo.seed_team_events(report)
     OpenProject::Planniq::Demo.seed_portfolio_fields(report)
     OpenProject::Planniq::Demo.seed_tranches(report)

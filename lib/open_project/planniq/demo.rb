@@ -94,6 +94,8 @@ module OpenProject
             seed_risk_details(report)
             seed_waterfall(report)
             seed_sprint_partly(report)
+            seed_invited_member(report)
+            seed_art_teams(report)
             seed_team_events(report)
             seed_portfolio_fields(report)
             seed_tranches(report)
@@ -1335,6 +1337,54 @@ module OpenProject
               ::Meeting.new(project:, author: olivia, title:, duration:, location: "Nextcloud Talk",
                             start_time: Time.zone.local(day.year, day.month, day.day, hour, minute)).save!(validate: false)
             end
+          end
+          report
+        end
+
+        # OpMembers: someone who has not accepted the invitation yet, so Resend has someone to go to.
+        def seed_invited_member(report)
+          project = ::Project.find_by(name: "Northwind rollout Lyon") or return report
+          user = ::User.find_by(login: "lena.schulz")
+          unless user
+            user = ::User.new(login: "lena.schulz", firstname: "Lena", lastname: "Schulz", mail: "lena.schulz@example.org", status: :invited)
+            user.save!(validate: false)
+          end
+          add_member(project, user, ::Role.givable.find_by(name: "Reader") || role("Member")) unless ::Member.exists?(project:, principal: user)
+          report
+        end
+
+        # OpPortfolios: each train has a Scrum team, so a portfolio's PI planner has something on every row.
+        ART_TEAMS = [{ "id" => 133, "train" => "Citizen ART", "name" => "Team Portal", "lead" => "Henrik Vogel",
+                       "features" => ["Book appointments online", "Citizen account on the portal", "Forms in plain language", "Status of a request"] },
+                     { "id" => 134, "train" => "Grid ART", "name" => "Team Field", "lead" => "Jana Köhler",
+                       "features" => ["Field reports on the tablet", "Grid map for the crews", "Outage notices", "Spare parts per site"] },
+                     { "id" => 132, "train" => "Identity ART", "name" => "Team Identity", "lead" => "Lars Jensen",
+                       "features" => ["Single sign-on for the portal", "Roles from the directory", "Two factors for administrators", "Leavers lose access the same day"] }].freeze
+
+        def seed_art_teams(report, today: Date.today)
+          settings = Attributes.seed!
+          type = ::Type.find_by(name: "Feature")
+          admin = ::User.find_by(login: "admin") || ::User.admin.first
+          ART_TEAMS.each do |row|
+            train = ::Project.find_by(name: row["train"]) or next
+            pi = ::Planniq::ProgramIncrement.current_for(train) or next
+            next if ::Project.exists?(identifier: identifier(row["name"]))
+
+            team = { "id" => row["id"], "name" => row["name"], "parent" => :train, "level" => "scrum_team", "way" => "scrum", "lead" => row["lead"], "status" => "on_track" }
+            project = create_project(team, { train: train }, settings, nil)
+            project.enabled_module_names = project.enabled_module_names | %w[backlogs board_view work_package_tracking time_tracking]
+            attach_types(project)
+            pi.iteration_list.reject { |it| it[:ip] }.each_with_index do |it, i|
+              status = if it[:finish] < today then "completed" else (it[:start] <= today ? "active" : "in_planning") end
+              sprint = ::Sprint.new(name: "Sprint #{21 + i}", project:, start_date: it[:start], finish_date: it[:finish], status:)
+              sprint.save!(validate: false)
+              ::Planniq::SprintNote.create!(sprint:, capacity: 24)
+              subject = row["features"][i] or next
+              wp = ::WorkPackage.new(project:, type:, subject:, author: admin, priority: ::IssuePriority.default, status: ::Status.default,
+                                     start_date: it[:start], due_date: it[:finish], sprint_id: sprint.id, story_points: 13 + (3 * i))
+              wp.save!(validate: false)
+            end
+            report << "Team of #{train.name}: #{project.name}"
           end
           report
         end
