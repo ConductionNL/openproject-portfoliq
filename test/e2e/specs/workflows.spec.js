@@ -12,6 +12,7 @@ const SUBJECT = `Workflow request (e2e ${Date.now().toString(36)})`;
 async function runsOf(page, name) {
   await page.goto("/flows");
   await page.getByRole("link", { name }).click();
+  await expect(page.locator('[data-test-selector="planniq-workflow"] h2')).toHaveText(name);
   await page.locator(".planniq-workflows__runs").click();
   await expect(page.getByRole("heading", { name: `Runs of ${name}` })).toBeVisible();
 }
