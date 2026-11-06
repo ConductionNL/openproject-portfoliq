@@ -28,6 +28,15 @@
   </nav>
 
   <% if tab == "reviews" %>
+    <% running = d[:current] %>
+    <% if running %>
+      <section class="planniq-card" data-test-selector="planniq-next-review">
+        <div class="planniq-card__head"><div><h2 class="planniq-card__title"><%= t("planniq.agile.next_review", sprint: running[:sprint].name) %></h2>
+          <span class="planniq-list__meta"><%= d[:meetings][:review] ? l(d[:meetings][:review].start_time, format: "%A %-d %B, %H:%M") : l(running[:sprint].finish_date, format: "%A %-d %B") %></span></div>
+          <% if d[:meetings][:review] %><%= link_to t("planniq.agile.open_in_meetings"), meeting_path(d[:meetings][:review]) %><% end %></div>
+        <% if running[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= running[:goal] %></p><% end %>
+      </section>
+    <% end %>
     <section class="planniq-card planniq-card--table" data-test-selector="planniq-sprint-reviews">
       <div class="planniq-card__head planniq-sprints__all-head">
         <h2 class="planniq-card__title"><%= t("planniq.agile.all_reviews") %> <span class="planniq-tabs__count"><%= done.length %></span></h2>
@@ -44,6 +53,13 @@
       </table>
     </section>
   <% elsif tab == "retros" %>
+    <% if d[:meetings][:retrospective] %>
+      <section class="planniq-card" data-test-selector="planniq-next-retro">
+        <div class="planniq-card__head"><div><h2 class="planniq-card__title"><%= t("planniq.agile.next_retro") %></h2>
+          <span class="planniq-list__meta"><%= l(d[:meetings][:retrospective].start_time, format: "%A %-d %B, %H:%M") %></span></div>
+          <%= link_to t("planniq.agile.open_in_meetings"), meeting_path(d[:meetings][:retrospective]) %></div>
+      </section>
+    <% end %>
     <section class="planniq-card planniq-card--table" data-test-selector="planniq-sprint-retros">
       <div class="planniq-card__head planniq-sprints__all-head">
         <h2 class="planniq-card__title"><%= t("planniq.agile.retro_actions") %> <span class="planniq-tabs__count"><%= retros.length %></span></h2>

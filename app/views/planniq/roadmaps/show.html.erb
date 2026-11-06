@@ -70,6 +70,14 @@
           <%= link_to "›", planniq_roadmaps_path(@project, tab: "calendar", month: m[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
         </span>
       </div>
+      <% base = { tab: "calendar", month: m[:month].strftime("%Y-%m") } %>
+      <% hide = ->(key) { %w[items meetings] - m[:layers] - [key] | (m[:layers].include?(key) ? [key] : []) } %>
+      <nav class="planniq-month__layers" aria-label="<%= t("planniq.roadmaps.calendar") %>" data-test-selector="planniq-calendar-layers">
+        <% %w[items meetings].each do |key| %>
+          <%= link_to planniq_roadmaps_path(@project, base.merge(hide: hide.call(key), mine: (1 if m[:mine]))), class: "planniq-notes__tab#{" is-on" if m[:layers].include?(key)}", "aria-pressed": m[:layers].include?(key) do %><%= t("planniq.roadmaps.layers.#{key}") %><span><%= m[:counts][key] %></span><% end %>
+        <% end %>
+        <%= link_to t("planniq.roadmaps.mine_only"), planniq_roadmaps_path(@project, base.merge(hide: %w[items meetings] - m[:layers], mine: (1 unless m[:mine]))), class: "planniq-notes__tab#{" is-on" if m[:mine]}", "aria-pressed": m[:mine] %>
+      </nav>
       <table class="planniq-month">
         <thead><tr><% m[:weeks].first.each do |day| %><th><%= l(day, format: "%a") %></th><% end %></tr></thead>
         <tbody>

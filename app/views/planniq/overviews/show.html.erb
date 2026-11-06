@@ -15,6 +15,9 @@
       <%= planniq_icon_button(:document, t("planniq.overview.agifall.highlight"), planniq_reports_path, class: "button") %>
       <%= link_to t("planniq.overview.agifall.stage_backlog"), project_backlogs_backlog_path(@project), class: "button -primary" %>
     <% end %>
+    <% if o[:waterfall] && User.current.allowed_in_project?(:add_work_packages, @project) && (issue = ::Type.find_by(name: "Issue")) %>
+      <%= link_to t("planniq.overview.raise_exception"), new_project_work_packages_path(@project, type: issue.id, subject: t("planniq.overview.exception_subject")), class: "button", data: { test_selector: "planniq-raise-exception" } %>
+    <% end %>
     <% if o[:children].any? %>
       <%= planniq_icon_button(:document, t(program ? "planniq.overview.program_report" : "planniq.overview.status_report"), planniq_reports_path, class: "button") %>
       <% if User.current.allowed_in_project?(:add_subprojects, @project) %><%= planniq_icon_button(:plus, t(program ? "planniq.overview.new_project" : "planniq.overview.new_subproject"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %><% end %>

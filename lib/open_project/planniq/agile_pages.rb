@@ -70,7 +70,7 @@ module OpenProject
           sprints = ::Sprint.for_project(project).not_completed.order_by_date.to_a
           {
             sprints: sprints.map { |sprint| sprint_view(sprint, project, ready) },
-            backlog: backlog_items(project, user, ready), ready_field: ready_field
+            backlog: backlog_items(project, user, ready), ready_field: ready_field, refinement: event_meetings(project)[:refinement]
           }
         end
 

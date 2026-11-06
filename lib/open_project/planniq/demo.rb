@@ -1321,7 +1321,7 @@ module OpenProject
 
         # OpTeam: what a Scrum team delivers for. OpSprints: the review, retrospective and planning of the running sprint.
         DELIVERS = { "Team Lyon" => "Northwind rollout Lyon", "Team Core" => "OpenProject core" }.freeze
-        SPRINT_EVENTS = [["Sprint review", 14, 0, 1.0], ["Retrospective", 15, 30, 1.0], ["Sprint planning", 10, 0, 2.0]].freeze
+        SPRINT_EVENTS = [["Sprint review", 14, 0, 1.0], ["Retrospective", 15, 30, 1.0], ["Sprint planning", 10, 0, 2.0], ["Refinement", 10, 0, 1.0]].freeze
 
         def seed_team_events(report)
           Attributes.seed!
@@ -1332,7 +1332,11 @@ module OpenProject
             sprint = ::Sprint.for_project(project).order_by_date.to_a.find(&:active?) or next
             following = ::Sprint.for_project(project).in_planning.order_by_date.to_a.find { |s| s.start_date && s.start_date > sprint.finish_date }
             SPRINT_EVENTS.each do |title, hour, minute, duration|
-              day = title == "Sprint planning" ? following&.start_date : sprint.finish_date
+              day = case title
+                    when "Sprint planning" then following&.start_date
+                    when "Refinement" then following && (following.start_date + 2)
+                    else sprint.finish_date
+                    end
               next if day.nil? || ::Meeting.where(project:, title:).where(start_time: day.beginning_of_day..day.end_of_day).exists?
 
               ::Meeting.new(project:, author: olivia, title:, duration:, location: "Nextcloud Talk",

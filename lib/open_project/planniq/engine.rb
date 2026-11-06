@@ -193,6 +193,7 @@ module OpenProject
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::NotificationsPage.install!
+        OpenProject::Planniq::RoadmapPage.install!
         ::WorkPackage.include(OpenProject::Planniq::ItemKeys::Hooks) unless ::WorkPackage.include?(OpenProject::Planniq::ItemKeys::Hooks)
         OpenProject::Planniq::OnboardingPages.install!
         # Who may build workflows without being an administrator; the role Workflow builder holds it.

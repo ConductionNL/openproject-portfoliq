@@ -67,6 +67,8 @@ en:
         details: "PROJECT"
         document: "DOCUMENT"
     overview:
+      raise_exception: "Raise exception"
+      exception_subject: "Exception: forecast outside tolerance"
       tranches:
         title: "Tranches and milestones"
         at: "Tranche %{at} of %{of}"
@@ -1920,6 +1922,10 @@ en:
     roadmaps:
       title: "Roadmaps"
       roadmap: "Roadmap"
+      mine_only: "Mine only"
+      layers:
+        items: "Work items"
+        meetings: "Meetings"
       gantt: "Gantt"
       calendar: "Calendar"
       to: "to"
@@ -2225,6 +2231,15 @@ en:
         other: "%{name} away %{count} days"
       goal_met: "Goal met"
       ip_sprint: "IP sprint"
+      next_review: "Next: review of %{sprint}"
+      next_retro: "Next retrospective"
+      open_in_meetings: "Open in Meetings"
+      refinement: "Refinement"
+      next_at: "Next: %{when}"
+      refine:
+        estimate: "Not estimated yet"
+        split: "Too big: split below %{max} points"
+        ready: "Not ready yet"
       ip_goal: "Innovation and planning, the end of %{pi}"
       every_day_at: "every day, %{time}"
       delivers_for: "Delivers for"

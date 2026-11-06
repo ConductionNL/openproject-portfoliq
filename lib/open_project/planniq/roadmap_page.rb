@@ -21,12 +21,28 @@ module OpenProject
         end
 
         # { weeks:, month:, items: { date => [work items] }, meetings: { date => [meetings] } } of the month around day.
-        def month(project, user, day)
+        # A project's calendars are its month on Roadmaps; OpenProject's own list stays at ?classic=1.
+        def install!
+          return unless defined?(::Calendar::CalendarsController) && !::Calendar::CalendarsController.include?(CalendarCallbacks)
+
+          ::Calendar::CalendarsController.include(CalendarCallbacks)
+          ::Calendar::CalendarsController.before_action(:planniq_calendar, only: :index)
+        end
+
+        # layers: which of "items" and "meetings" show; mine: only what is assigned to this person, and their meetings.
+        def month(project, user, day, layers: %w[items meetings], mine: false)
           weeks = Roadmap.month(day)
           days = weeks.first.first..weeks.last.last
-          items = ::WorkPackage.visible(user).where(project:, due_date: days).includes(:type).order(:id).group_by(&:due_date)
+          scope = ::WorkPackage.visible(user).where(project:, due_date: days)
+          scope = scope.where(assigned_to_id: user.id) if mine
+          items = scope.includes(:type).order(:id).group_by(&:due_date)
           meetings = defined?(::Meeting) ? ::Meeting.where(project:, start_time: days.first.beginning_of_day..days.last.end_of_day).order(:start_time).group_by { |m| m.start_time.to_date } : {}
-          { weeks:, month: Date.new(day.year, day.month, 1), items:, meetings: }
+          if mine && defined?(::MeetingParticipant)
+            own = ::MeetingParticipant.where(user_id: user.id, meeting_id: meetings.values.flatten.map(&:id)).pluck(:meeting_id)
+            meetings = meetings.transform_values { |list| list.select { |m| own.include?(m.id) || m.author_id == user.id } }.reject { |_, list| list.empty? }
+          end
+          { weeks:, month: Date.new(day.year, day.month, 1), layers:, mine:, counts: { "items" => items.values.sum(&:length), "meetings" => meetings.values.sum(&:length) },
+            items: layers.include?("items") ? items : {}, meetings: layers.include?("meetings") ? meetings : {} }
         end
 
         private
@@ -43,6 +59,14 @@ module OpenProject
           from, to = Roadmap.span(wp.start_date, wp.due_date, wp.created_at.to_date, target)
           under = wp.descendants.joins(:status).pluck("statuses.is_closed")
           { wp:, from:, to:, done: under.count(true), total: under.length }
+        end
+      end
+
+      module CalendarCallbacks
+        private
+
+        def planniq_calendar
+          redirect_to planniq_roadmaps_path(@project, tab: "calendar") if @project && params[:classic].blank?
         end
       end
     end

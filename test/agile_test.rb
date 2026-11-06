@@ -137,4 +137,13 @@ class AgileTest < Minitest::Test
     assert_equal :planning, agile.event_of("Sprint planning")
     assert_nil agile.event_of("Steering committee")
   end
+
+  def test_refinement_knows_what_an_item_still_needs
+    agile = OpenProject::Planniq::Agile
+    assert_equal :estimate, agile.refine(points: nil, ready: true)
+    assert_equal :split, agile.refine(points: 13, ready: true)
+    assert_equal :ready, agile.refine(points: 5, ready: false)
+    assert_nil agile.refine(points: 5, ready: true)
+    assert_equal :refinement, agile.event_of("Refinement")
+  end
 end

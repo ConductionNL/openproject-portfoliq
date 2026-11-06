@@ -175,9 +175,20 @@ module OpenProject
         end
 
         # The coming Scrum events of a sprint, derived from its dates: [{ title:, on: }].
+        # The most points an item may have in a sprint.
+        def max_points = 8
+
+        # What refinement still has to do with a backlog item, or nil: not estimated, too big, or not ready.
+        def refine(points:, ready:)
+          return :estimate if points.nil?
+          return :split if points > max_points
+
+          ready ? nil : :ready
+        end
+
         # Which event of a sprint a meeting's title is, or nil.
         def event_of(title)
-          { daily: /daily/i, review: /review/i, retrospective: /retro/i, planning: /planning/i }.find { |_, words| title.to_s.match?(words) }&.first
+          { daily: /daily/i, review: /review/i, retrospective: /retro/i, planning: /planning/i, refinement: /refinement/i }.find { |_, words| title.to_s.match?(words) }&.first
         end
 
         def events(sprint_finish:, next_start: nil, today: Date.today)

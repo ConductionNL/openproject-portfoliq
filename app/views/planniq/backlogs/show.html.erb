@@ -78,4 +78,18 @@
       <%= render "planniq/backlogs/items", items: d[:backlog], ranked: true, manage:, pick: manage %>
     <% end %>
   </section>
+
+  <% refine = d[:backlog].filter_map { |row| (todo = OpenProject::Planniq::Agile.refine(points: row[:points], ready: row[:ready])) && [row, todo] }.first(5) %>
+  <% if refine.any? %>
+    <section class="planniq-card" data-test-selector="planniq-refinement">
+      <div class="planniq-card__head"><div><h2 class="planniq-card__title"><%= t("planniq.agile.refinement") %></h2>
+        <% if d[:refinement] %><span class="planniq-list__meta"><%= t("planniq.agile.next_at", when: l(d[:refinement].start_time, format: "%A %-d %B, %H:%M")) %></span><% end %></div>
+        <% if d[:refinement] %><%= link_to t("planniq.agile.open_in_meetings"), meeting_path(d[:refinement]) %><% end %></div>
+      <ul class="planniq-list">
+        <% refine.each do |row, todo| %>
+          <li><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])} #{row[:subject]}", work_package_path(row[:id]) %> <span class="planniq-list__meta"><%= t("planniq.agile.refine.#{todo}", max: OpenProject::Planniq::Agile.max_points) %></span></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
 </div>

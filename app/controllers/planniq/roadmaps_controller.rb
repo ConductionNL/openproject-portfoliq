@@ -15,7 +15,8 @@ module Planniq
 
       @tab = params[:tab].to_s == "calendar" ? "calendar" : "roadmap"
       @roadmap = OpenProject::Planniq::RoadmapPage.lanes(@project, User.current)
-      @month = OpenProject::Planniq::RoadmapPage.month(@project, User.current, month_of(params[:month]))
+      layers = %w[items meetings] - Array(params[:hide])
+      @month = OpenProject::Planniq::RoadmapPage.month(@project, User.current, month_of(params[:month]), layers:, mine: params[:mine].present?)
       render layout: "base"
     end
 
