@@ -91,6 +91,9 @@ Rails.application.routes.draw do
   get "portal", to: "planniq/service_desk#portal", as: :planniq_portal
   post "portal", to: "planniq/service_desk#file"
 
+  # One notification read; the list is core's address (OpNotifications).
+  post "notifications/:id/read", to: "planniq/notifications#read", as: :planniq_notification_read
+
   # Workflows (change workflows).
   get "flows", to: "planniq/workflows#index", as: :planniq_workflows
   post "flows", to: "planniq/workflows#create"

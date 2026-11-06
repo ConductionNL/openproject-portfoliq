@@ -161,6 +161,7 @@ module OpenProject
         require "open_project/planniq/decide_pages"
         require "open_project/planniq/flow"
         require "open_project/planniq/workflows_page"
+        require "open_project/planniq/notifications_page"
         require "open_project/planniq/desk"
         require "open_project/planniq/desk_page"
         require "open_project/planniq/delivery"
@@ -188,6 +189,7 @@ module OpenProject
         OpenProject::Planniq::AccountPage.install!
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
+        OpenProject::Planniq::NotificationsPage.install!
         OpenProject::Planniq::OnboardingPages.install!
         # Who may build workflows without being an administrator; the role Workflow builder holds it.
         unless OpenProject::AccessControl.permission(:manage_planniq_workflows)

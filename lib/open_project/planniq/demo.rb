@@ -113,6 +113,7 @@ module OpenProject
             seed_more_trains(report)
             seed_olivia(report)
             seed_notifications(report)
+            seed_notification_details(report)
             seed_history(report)
             seed_releases(report)
             seed_organisations(report)
@@ -653,6 +654,37 @@ module OpenProject
             ::Notification.create!(recipient: olivia, actor:, resource: wp, journal: wp.last_journal, reason:, read_ian: false)
           end
           report << "Notifications: #{made} for Olivia" if made.positive?
+        end
+
+        # OpNotifications: comments behind the mentions, a status change, a date alert, and two read ones of earlier.
+        NOTES = [["Tom Achterberg", "Single sign-on through Keycloak", "@Olivia the folder link now survives a rename of the project. Can you check it against the Lyon plan before Thursday?", 0],
+                 ["Jana Köhler", "Go-live clashes with the city's holidays", "@Olivia the city's holidays fall in the go-live week. Can we move the cut-over by a week?", 3]].freeze
+
+        def seed_notification_details(report)
+          olivia = ::User.find_by(login: "olivia.brandt") or return report
+          now = Time.current.change(hour: 9, min: 12)
+          NOTES.each do |name, subject, note, days|
+            wp = ::WorkPackage.find_by(subject:) or next
+            actor = person(name) or next
+            # The text goes on the journal that is there: a new journal would make core work out its notifications
+            # again, and a mention written as plain text would lose this one.
+            journal = wp.last_journal
+            journal.update_columns(notes: note, user_id: actor.id)
+            notification = ::Notification.find_or_create_by!(recipient: olivia, resource: wp, reason: :mentioned) do |n|
+              n.actor = actor
+              n.journal = journal
+              n.read_ian = false
+            end
+            notification.update_columns(actor_id: actor.id, journal_id: journal.id, created_at: now - days.days, read_ian: days.positive?)
+          end
+          folder = ::WorkPackage.find_by(subject: "Folder link breaks on rename")
+          if folder && !::Notification.exists?(recipient: olivia, resource: folder, reason: :date_alert_due_date)
+            folder.update_columns(due_date: Date.current + 2)
+            ::Notification.create!(recipient: olivia, resource: folder, journal: folder.last_journal, reason: :date_alert_due_date, read_ian: false,
+                                   created_at: now.change(hour: 7, min: 0))
+          end
+          ::Notification.where(recipient: olivia, reason: :assigned).update_all(created_at: now.change(hour: 8, min: 5))
+          report
         end
 
         # Eight weeks of status history for the flow reports: seeded work is made in one go, so cumulative flow, created

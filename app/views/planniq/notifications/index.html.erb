@@ -1,0 +1,71 @@
+<%# Notifications as OpNotifications draws them: All, OpenProject and Nextcloud, grouped by day, project or kind; each
+    row says who did what, with the text, the work item, the time and an action. Words: never Inbox. %>
+<% d = @notes %>
+<% html_title t("planniq.notifications.title") %>
+<% rows = d[:sections].flat_map { |s| s[:rows] } %>
+<div class="planniq-agile planniq-notes" data-test-selector="planniq-notifications">
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.notifications.title"), crumbs: false, chips: [sparkle]) do %>
+    <%= planniq_filter_button("planniq-notes-filter", "[data-test-selector=planniq-notes-list]", { t("planniq.notifications.kind") => rows.map { |r| t("planniq.notifications.menu.#{r[:reason]}") } }) %>
+    <%= button_to t("planniq.notifications.mark_all"), mark_all_read_notifications_path, method: :post, class: "button", form_class: "planniq-inline", data: { turbo: false } %>
+  <% end %>
+  <% if defined?(Thematiq::Components::InsightsComponent) %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: d[:counts]["mentioned"].to_s, label: t("planniq.notifications.insights.mentions"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: d[:counts]["dates"].to_s, label: t("planniq.notifications.insights.dates"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: d[:unread].to_s, label: t("planniq.notifications.insights.unread"))) %>
+    <% end %>
+  <% end %>
+  <div class="planniq-notes__bar">
+    <% tabs = [["all", d[:total]], ["openproject", d[:openproject]], ["nextcloud", 0]] %>
+    <% tabs.each do |key, count| %>
+      <% on = (d[:source] || "all") == key %>
+      <%= link_to notifications_center_path(key == "all" ? {} : { source: key }), class: "planniq-notes__tab#{" is-on" if on}", "aria-current": (on ? "true" : nil) do %><%= t("planniq.notifications.tabs.#{key}") %><span><%= count %></span><% end %>
+    <% end %>
+    <span class="planniq-notes__space"></span>
+    <%= form_with url: notifications_center_path, method: :get, class: "planniq-notes__group", data: { turbo: false } do %>
+      <% if params[:group].present? %><input type="hidden" name="group" value="<%= params[:group] %>"><% end %>
+      <label><%= t("planniq.notifications.group_by") %>
+        <select name="group_by" class="form--select" onchange="this.form.requestSubmit()">
+          <% OpenProject::Planniq::NotificationsPage::GROUP_BY.each do |key| %><option value="<%= key %>" <%= "selected" if d[:group_by] == key %>><%= t("planniq.notifications.groups.#{key}") %></option><% end %>
+        </select></label>
+    <% end %>
+  </div>
+  <div data-test-selector="planniq-notes-list" class="planniq-notes__list">
+    <% if d[:nextcloud] %>
+      <p class="planniq-card__empty"><%= t("planniq.notifications.no_nextcloud") %></p>
+    <% elsif rows.empty? %>
+      <p class="planniq-card__empty"><%= t("planniq.notifications.none") %></p>
+    <% end %>
+    <% d[:sections].each do |section| %>
+      <section class="planniq-notes__day" aria-label="<%= section[:title] %>">
+        <h2 class="planniq-notes__title"><%= section[:title] %></h2>
+        <ul class="planniq-notes__rows">
+          <% section[:rows].each do |r| %>
+            <li class="planniq-notes__row<%= " is-unread" if r[:unread] %>" data-test-selector="planniq-note" <%= planniq_filter_attrs(t("planniq.notifications.kind") => t("planniq.notifications.menu.#{r[:reason]}")) %>>
+              <span class="planniq-notes__dot" aria-hidden="true"></span>
+              <% if r[:actor] %><span class="planniq-notes__who"><%= avatar(r[:actor], size: "medium", hide_name: true, hover_card: { active: false }) %></span><% else %><span class="planniq-notes__avatar"><%= r[:initials] %></span><% end %>
+              <span class="planniq-notes__body">
+                <span class="planniq-notes__head"><strong><%= r[:title] %></strong><span class="planniq-notes__source">OpenProject</span></span>
+                <span class="planniq-notes__text"><%= r[:text] %></span>
+                <span class="planniq-notes__meta">
+                  <span class="planniq-notes__item"><span class="planniq-type--<%= r[:wp].type&.name.to_s.parameterize %>"><%= r[:wp].type&.name.to_s.upcase %></span> <%= link_to "##{r[:wp].id}", work_package_path(r[:wp]) %> · <%= r[:wp].status&.name.to_s.downcase %></span>
+                  <span><%= r[:where] %></span>
+                </span>
+              </span>
+              <span class="planniq-notes__side">
+                <time><%= d[:group_by] == "day" ? r[:at].strftime("%H:%M") : l(r[:at].to_date, format: "%-d %b") %></time>
+                <span class="planniq-notes__actions">
+                  <%= link_to t("planniq.notifications.actions.#{r[:action]}"), r[:action] == "reply" ? "#{work_package_path(r[:wp])}/activity" : work_package_path(r[:wp]), class: "button -small" %>
+                  <% if r[:unread] %>
+                    <%= button_to planniq_notification_read_path(r[:id]), method: :post, class: "button -small planniq-notes__check", form_class: "planniq-inline", title: t("planniq.notifications.mark_read"), "aria-label": t("planniq.notifications.mark_read"), data: { turbo: false } do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><% end %>
+                  <% end %>
+                </span>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+</div>
