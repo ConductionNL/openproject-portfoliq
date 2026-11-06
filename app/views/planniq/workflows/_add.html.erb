@@ -5,7 +5,7 @@
     <input type="hidden" name="path" value="<%= path.join(".") %>">
     <label><%= t("planniq.workflows.step") %>
       <select name="step" class="form--select">
-        <% planniq_workflow_palette.each do |group, items| %>
+        <% planniq_workflow_palette(triggers: false).each do |group, items| %>
           <optgroup label="<%= t("planniq.workflows.kinds.#{group}") %>">
             <% items.each do |(value, label)| %><option value="<%= value %>"><%= label %></option><% end %>
           </optgroup>

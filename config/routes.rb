@@ -98,6 +98,7 @@ Rails.application.routes.draw do
   patch "flows/:id", to: "planniq/workflows#update", as: :planniq_workflow
   delete "flows/:id", to: "planniq/workflows#destroy"
   post "flows/:id/steps", to: "planniq/workflows#add_step", as: :planniq_workflow_steps
+  patch "flows/:id/steps", to: "planniq/workflows#update_step"
   delete "flows/:id/steps", to: "planniq/workflows#remove_step"
   get "flows/:id/runs", to: "planniq/workflows#runs", as: :planniq_workflow_runs
 

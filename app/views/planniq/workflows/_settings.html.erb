@@ -1,0 +1,60 @@
+<%# The settings of the chosen step (OpWorkflows): what can be set depends on its kind. An approval's outcomes and what
+    happens when a condition fails are fixed, so they show as text. %>
+<% kind = step["kind"] %>
+<% input = ->(name, label, value = step[name]) { tag.label { safe_join([label, " ", tag.input(type: "text", name:, value:, class: "form--text-field")]) } } %>
+<% area = ->(name, label, value = step[name]) { tag.label { safe_join([label, " ", tag.textarea(value, name:, rows: 2, class: "form--text-field")]) } } %>
+<h2 class="planniq-card__title"><%= t("planniq.workflows.step_settings") %></h2>
+<p class="planniq-workflows__chosen"><%= t("planniq.workflows.kinds.#{kind}") %>: <%= kind == "trigger" ? planniq_workflow_trigger(workflow.trigger) : planniq_workflow_step(step) %></p>
+<% if kind == "trigger" %>
+  <%= form_with url: planniq_workflow_path(workflow), method: :patch, class: "planniq-workflows__form", data: { turbo: false } do %>
+    <%= render "planniq/workflows/trigger_fields", trigger: workflow.trigger %>
+    <%= input.call("limit", t("planniq.workflows.settings.limit")) if step["event"] == "budget_limit" %>
+    <%= input.call("in", t("planniq.workflows.settings.in")) %>
+    <%= input.call("trigger_title", t("planniq.workflows.settings.title"), step["title"]) %>
+    <%= area.call("trigger_text", t("planniq.workflows.settings.text"), step["text"]) %>
+    <label><%= t("planniq.workflows.name") %> <input type="text" name="name" value="<%= workflow.name %>" class="form--text-field"></label>
+    <button type="submit" class="button -small -primary"><%= t("planniq.workflows.save") %></button>
+  <% end %>
+<% else %>
+  <%= form_with url: planniq_workflow_steps_path(workflow), method: :patch, class: "planniq-workflows__form", data: { turbo: false } do %>
+    <input type="hidden" name="path" value="<%= chosen %>">
+    <% if kind == "condition" %>
+      <label><%= t("planniq.workflows.settings.field") %>
+        <select name="field" class="form--select">
+          <% Planniq::WorkflowsHelper::CONDITIONS.each do |f| %><option value="<%= f %>" <%= "selected" if step["field"] == f %>><%= t("planniq.workflows.fields.#{f}") %></option><% end %>
+        </select></label>
+      <%= input.call("name", t("planniq.workflows.settings.field_name")) if step["field"] == "field" %>
+      <%= input.call("value", t("planniq.workflows.settings.one_of")) %>
+      <p class="planniq-workflows__fixed"><span><%= t("planniq.workflows.settings.otherwise") %></span> <%= t("planniq.workflows.settings.stop") %></p>
+    <% elsif kind == "approval" %>
+      <%= area.call("approvers", t("planniq.workflows.settings.ask"), Array(step["approvers"]).join(", ")) %>
+      <%= input.call("inform", t("planniq.workflows.settings.inform")) %>
+      <%= input.call("within", t("planniq.workflows.settings.within")) %>
+      <%= area.call("shows", t("planniq.workflows.settings.shows")) %>
+      <p class="planniq-workflows__fixed"><span><%= t("planniq.workflows.settings.outcomes") %></span> <%= t("planniq.workflows.settings.outcomes_are") %></p>
+    <% else %>
+      <% case step["action"] %>
+      <% when "set_field" %>
+        <%= input.call("field", t("planniq.workflows.settings.set_field")) %>
+        <%= input.call("value", t("planniq.workflows.settings.to")) %>
+      <% when "create_work_item" %>
+        <%= input.call("type", t("planniq.workflows.trigger.type")) %>
+        <%= input.call("value", t("planniq.workflows.settings.subject")) %>
+        <%= input.call("assignee", t("planniq.workflows.settings.assignee")) %>
+        <%= input.call("due", t("planniq.workflows.settings.due")) %>
+      <% when "post_news" %>
+        <%= input.call("title_news", t("planniq.workflows.settings.news_title")) %>
+        <%= area.call("value", t("planniq.workflows.settings.body")) %>
+      <% when "wait" %>
+        <%= input.call("days", t("planniq.workflows.settings.days")) %>
+      <% when "nextcloud_folder" %>
+        <%= input.call("value", t("planniq.workflows.settings.folder")) %>
+      <% else %>
+        <%= area.call("value", t("planniq.workflows.settings.message")) %>
+      <% end %>
+    <% end %>
+    <%= input.call("title", t("planniq.workflows.settings.title")) %>
+    <%= area.call("text", t("planniq.workflows.settings.text")) %>
+    <button type="submit" class="button -small -primary"><%= t("planniq.workflows.save") %></button>
+  <% end %>
+<% end %>

@@ -2,24 +2,27 @@
 
 module Planniq
   # Workflows (change workflows): the list, the canvas of the chosen workflow with the palette and the step settings,
-  # its runs, and the Element and Nextcloud connectors. Only administrators build workflows.
+  # its runs, and the Element and Nextcloud connectors. Administrators and workflow builders build workflows; the
+  # connectors hold passwords, so they stay with administrators.
   class WorkflowsController < ::ApplicationController
     CONNECTORS = %w[element_url element_room element_token nextcloud_url nextcloud_user nextcloud_password].freeze
     SECRETS = %w[element_token nextcloud_password].freeze
     STEP_FIELDS = %w[value type approvers].freeze
+    # What the step settings can set, by kind of step.
+    SETTINGS = { "condition" => %w[field name value title text],
+                 "approval" => %w[approvers inform within shows title text],
+                 "action" => %w[field value type assignee due title_news days title text] }.freeze
 
-    before_action :require_admin
+    authorization_checked! :index, :create, :update, :destroy, :add_step, :update_step, :remove_step, :runs
+    before_action :require_builder, except: :connectors
+    before_action :require_admin, only: :connectors
     before_action :find_workflow, except: %i[index create connectors]
     menu_item :planniq_workflows
     helper ::Planniq::WorkflowsHelper
     helper ::Planniq::AgileHelper
 
     def index
-      @workflows = Workflow.order(:id).to_a
-      @workflow = @workflows.find { |w| w.id == params[:id].to_i } || @workflows.first
-      @runs_count = OpenProject::Planniq::WorkflowsPage.runs_count
-      @runs = @workflow ? OpenProject::Planniq::WorkflowsPage.runs(@workflow, limit: 5) : []
-      @settings = OpenProject::Planniq::Attributes.read
+      load_page
       render layout: "base"
     end
 
@@ -36,10 +39,11 @@ module Planniq
     def update
       attrs = {}
       attrs[:name] = params[:name].to_s.strip if params.key?(:name)
-      attrs[:active] = params[:active] == "1" if params.key?(:active)
+      attrs.merge!(active: params[:active] == "1", draft: false) if params.key?(:active)
+      attrs.merge!(active: false, draft: true) if params.key?(:draft)
       attrs[:trigger] = trigger_params if params.key?(:event)
       flash[:error] = @workflow.errors.full_messages.to_sentence unless @workflow.update(attrs)
-      redirect_to planniq_workflows_path(id: @workflow.id)
+      redirect_to planniq_workflows_path(id: @workflow.id, step: params[:event] ? "trigger" : nil)
     end
 
     def destroy
@@ -59,6 +63,16 @@ module Planniq
       steps = OpenProject::Planniq::Flow.insert(@workflow.steps, path, step)
       flash[:error] = @workflow.errors.full_messages.to_sentence unless @workflow.update(steps:)
       redirect_to planniq_workflows_path(id: @workflow.id)
+    end
+
+    # The step settings: saves the fields of the chosen step.
+    def update_step
+      step = OpenProject::Planniq::Flow.at(@workflow.steps, path) or return redirect_to(planniq_workflows_path(id: @workflow.id))
+      values = SETTINGS.fetch(step["kind"], []).select { |key| params.key?(key) }.to_h { |key| [key, params[key].to_s.strip] }
+      values["approvers"] = values["approvers"].split(",").map(&:strip).compact_blank if values["approvers"]
+      steps = OpenProject::Planniq::Flow.update(@workflow.steps, path, values)
+      flash[:error] = @workflow.errors.full_messages.to_sentence unless @workflow.update(steps:)
+      redirect_to planniq_workflows_path(id: @workflow.id, step: params[:path])
     end
 
     def remove_step
@@ -87,12 +101,46 @@ module Planniq
 
     private
 
+    def require_builder
+      deny_access unless OpenProject::Planniq::WorkflowsPage.builder?(User.current)
+    end
+
+    def load_page
+      @workflows = Workflow.order(:id).to_a
+      @workflow ||= @workflows.find { |w| w.id == params[:id].to_i } || @workflows.first
+      @runs_count = OpenProject::Planniq::WorkflowsPage.runs_count
+      @runs = @workflow ? OpenProject::Planniq::WorkflowsPage.runs(@workflow, limit: 5) : []
+      @last_run = @workflow && OpenProject::Planniq::WorkflowsPage.last_run(@workflow)
+      @settings = OpenProject::Planniq::Attributes.read
+      @admin = User.current.admin?
+      @step = chosen_step
+      # A test run only reads, so it is a plain link.
+      @test = OpenProject::Planniq::WorkflowsPage.test_run(@workflow) if @workflow && params[:test].present?
+    end
+
+    # The step whose settings show: the one asked for, else the first approval, else the trigger (as the board opens).
+    def chosen_step
+      return "trigger" unless @workflow
+
+      asked = params[:step].to_s
+      return "trigger" if asked == "trigger"
+
+      parts = asked.split(".").map { |p| p.match?(/\A\d+\z/) ? p.to_i : p }
+      return asked if asked.present? && OpenProject::Planniq::Flow.at(@workflow.steps, parts)
+
+      first = @workflow.steps.index { |s| s["kind"] == "approval" }
+      first ? first.to_s : "trigger"
+    end
+
     def find_workflow
       @workflow = Workflow.find(params[:id])
     end
 
     def trigger_params
-      { "event" => params[:event].to_s, "type" => params[:trigger_type].to_s.strip, "status" => params[:status].to_s.strip }
+      kept = (@workflow&.trigger || {}).slice("in", "limit", "title", "text")
+      fresh = { "in" => params[:in], "limit" => params[:limit], "title" => params[:trigger_title], "text" => params[:trigger_text] }.compact
+      kept.merge(fresh.transform_values { |v| v.to_s.strip }).compact_blank
+          .merge("event" => params[:event].to_s, "type" => params[:trigger_type].to_s.strip, "status" => params[:status].to_s.strip)
     end
 
     # A path as the canvas sends it: "1" or "1.approved.0".

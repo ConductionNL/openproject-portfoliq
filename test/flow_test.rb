@@ -78,4 +78,35 @@ class FlowTest < Minitest::Test
     assert_equal "set_status", F.remove(steps, [1])[1]["action"]
     assert_equal "condition", F.insert([], [0], { "kind" => "condition" })[0]["kind"]
   end
+
+  def test_the_triggers_of_the_board_fire_on_their_own_event
+    flow = OpenProject::Planniq::Flow
+    assert flow.fires?({ "event" => "project_created" }, { kind: :project_created })
+    refute flow.fires?({ "event" => "project_created" }, { kind: :created })
+    assert flow.fires?({ "event" => "date_reached" }, { kind: :date_reached })
+    refute flow.fires?({ "event" => "budget_limit" }, { kind: :date_reached })
+  end
+
+  def test_a_condition_can_hold_several_values
+    flow = OpenProject::Planniq::Flow
+    assert flow.one_of?("PM²", "PM², Waterfall (PRINCE2)")
+    refute flow.one_of?("Scrum", "PM², Waterfall (PRINCE2)")
+  end
+
+  def test_a_wait_stops_the_run_where_it_is
+    adapter = Class.new { def act(_step) = ["waiting", "until later"] }.new
+    steps = [{ "kind" => "action", "action" => "wait", "days" => "2" }, { "kind" => "action", "action" => "notify" }]
+    out = OpenProject::Planniq::Flow.run(steps, adapter)
+    assert_equal :waiting, out[:state]
+    assert_equal [0], out[:path]
+  end
+
+  def test_the_settings_change_one_step_in_a_branch
+    flow = OpenProject::Planniq::Flow
+    steps = [{ "kind" => "approval", "approved" => [{ "kind" => "action", "action" => "notify", "value" => "a", "text" => "old" }], "rejected" => [] }]
+    out = flow.update(steps, [0, "approved", 0], { "value" => "b", "text" => "" })
+    assert_equal "b", out[0]["approved"][0]["value"]
+    refute out[0]["approved"][0].key?("text")
+    assert_equal "a", steps[0]["approved"][0]["value"]
+  end
 end

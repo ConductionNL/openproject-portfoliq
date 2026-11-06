@@ -9,6 +9,9 @@ module OpenProject
 
       include OpenProject::Plugins::ActsAsOpEngine
 
+      # The daily round of Workflows.
+      add_cron_jobs { { "Planniq::WorkflowTickJob": { cron: "0 8 * * *", class: "Planniq::WorkflowTickJob" } } }
+
       # Menus, permissions and project modules are added here as their OpenSpec changes are built.
       register "openproject-planniq",
                bundled: false,
@@ -52,10 +55,10 @@ module OpenProject
         # The service desk and its request portal (change service-desk).
         menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
              caption: :"planniq.desk.title", after: :projects, icon: "inbox"
-        # Workflows, for administrators (change workflows).
+        # Workflows, for administrators and workflow builders (change workflows).
         menu :global_menu, :planniq_workflows, { controller: "/planniq/workflows", action: :index },
              caption: :"planniq.workflows.title", after: :projects, icon: "workflow",
-             if: ->(*) { User.current.admin? }
+             if: ->(*) { OpenProject::Planniq::WorkflowsPage.builder?(User.current) }
         # Reports (change reports).
         menu :global_menu, :planniq_reports, { controller: "/planniq/reports", action: :index },
              caption: :"planniq.reports.title", after: :projects, icon: "graph"
@@ -94,7 +97,7 @@ module OpenProject
         }.each do |name, (controller, action, caption)|
           menu :top_menu, name, { controller:, action: }, context: :modules, caption:, after: :projects,
                                                           skip_permissions_check: true,
-                                                          if: name == :planniq_workflows ? ->(*) { User.current.admin? } : ->(*) { User.current.logged? }
+                                                          if: name == :planniq_workflows ? ->(*) { OpenProject::Planniq::WorkflowsPage.builder?(User.current) } : ->(*) { User.current.logged? }
         end
         # A train's PI planner (change trains-and-pi); its permission is mapped in to_prepare.
         menu :project_menu, :planniq_pi, { controller: "/planniq/pi", action: :index }, param: :project_id,
@@ -185,6 +188,13 @@ module OpenProject
         OpenProject::Planniq::AdminOverview.install!
         OpenProject::Planniq::WorkflowsPage.install!
         OpenProject::Planniq::OnboardingPages.install!
+        # Who may build workflows without being an administrator; the role Workflow builder holds it.
+        unless OpenProject::AccessControl.permission(:manage_planniq_workflows)
+          OpenProject::AccessControl.map do |map|
+            map.permission :manage_planniq_workflows, { "planniq/workflows": %i[index create update destroy add_step update_step remove_step runs] },
+                           permissible_on: :global, require: :loggedin
+          end
+        end
         # Every member of a train sees its PI planner; the controller checks who may vote, ask for a sprint change or
         # decide on one.
         unless OpenProject::AccessControl.permission(:view_pi_planning)

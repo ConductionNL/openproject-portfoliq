@@ -8,6 +8,9 @@ module Planniq
     has_many :runs, class_name: "Planniq::WorkflowRun", dependent: :delete_all
 
     validates :name, presence: true, length: { maximum: 120 }
+
+    # On, Draft or Off, as the list shows it.
+    def state = active ? "on" : (draft ? "draft" : "off")
     validate { errors.add(:steps, OpenProject::Planniq::Flow.errors(steps).join("; ")) unless OpenProject::Planniq::Flow.valid?(steps) }
   end
 end

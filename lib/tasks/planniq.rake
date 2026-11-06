@@ -120,6 +120,7 @@ namespace :planniq do
   task demo_workflows: :environment do
     report = []
     OpenProject::Planniq::Demo.seed_workflows(report)
+    OpenProject::Planniq::WorkflowsPage.seed_e2e!
     report.each { |line| puts line }
   end
 

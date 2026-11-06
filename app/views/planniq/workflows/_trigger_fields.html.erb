@@ -10,7 +10,7 @@
     <option value=""><%= t("planniq.workflows.trigger.any_type") %></option>
     <% ::Type.order(:position).pluck(:name).each do |name| %><option <%= "selected" if trigger["type"] == name %>><%= name %></option><% end %>
   </select></label>
-<label><%= t("planniq.workflows.trigger.status") %>
+<label><%= t("planniq.workflows.trigger.new_status") %>
   <select name="status" class="form--select">
     <option value=""></option>
     <% ::Status.order(:position).pluck(:name).each do |name| %><option <%= "selected" if trigger["status"] == name %>><%= name %></option><% end %>

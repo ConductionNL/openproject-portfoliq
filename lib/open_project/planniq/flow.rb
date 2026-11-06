@@ -7,9 +7,11 @@ module OpenProject
     # condition that does not hold, waits at an approval until it is decided, and logs every step. Plain Ruby over
     # hashes and an adapter that does the work in OpenProject; WorkflowsPage connects it.
     module Flow
-      EVENTS = %w[created changed status_reached].freeze
+      EVENTS = %w[created changed status_reached project_created date_reached budget_limit period_ends].freeze
+      # The events that do not come from a change: the daily round checks them.
+      SCHEDULED = %w[date_reached budget_limit period_ends].freeze
       KINDS = %w[condition approval action].freeze
-      ACTIONS = %w[set_status create_work_item notify post_element nextcloud_folder].freeze
+      ACTIONS = %w[set_field set_status create_work_item notify post_news post_element nextcloud_folder wait].freeze
 
       class << self
         # Whether a trigger fires: trigger { "event", "type", "status" }; event { kind: :created | :changed, type:,
@@ -22,8 +24,13 @@ module OpenProject
           when "created" then event[:kind] == :created
           when "changed" then event[:kind] == :changed
           when "status_reached" then event[:status_changed] && event[:status] == trigger["status"]
+          when "project_created" then event[:kind] == :project_created
+          else SCHEDULED.include?(trigger["event"]) && event[:kind] == trigger["event"].to_sym
           end
         end
+
+        # Whether a value is one of a condition's values, separated by commas.
+        def one_of?(actual, values) = values.to_s.split(",").map(&:strip).include?(actual.to_s)
 
         # Walks the steps from a path ([index] in the main list, or [index, "approved"|"rejected", index, ...]) and
         # returns { state: :done | :stopped | :waiting, path:, log: [{ step:, outcome:, note: }] }. The adapter answers
@@ -55,6 +62,7 @@ module OpenProject
             when "action"
               outcome, note = adapter.act(step)
               log << { step: here, outcome: outcome.to_s, note: note || describe(step) }
+              return { state: :waiting, path: here, log: } if outcome.to_s == "waiting"
             end
             index += 1
           end
@@ -85,6 +93,14 @@ module OpenProject
 
         # The steps without the step at a path, and its branches.
         def remove(steps, path) = edit(steps, path) { |list, i| list.delete_at(i) }
+
+        # The steps with new values on the step at a path; a blank value clears the field.
+        def update(steps, path, values)
+          edit(steps, path) do |list, i|
+            step = list[i] or next
+            values.each { |key, value| filled?(value) ? step[key] = value : step.delete(key) }
+          end
+        end
 
         # The step at a path, or nil.
         def at(steps, path)
@@ -118,6 +134,8 @@ module OpenProject
         def filled?(value) = !(value.nil? || value.to_s.strip.empty?)
 
         def describe(step)
+          return step["title"] if filled?(step["title"])
+
           case step["kind"]
           when "condition" then "#{step['field']} is #{step['value']}"
           when "approval" then "approval by #{Array(step['approvers']).join(', ')}"

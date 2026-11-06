@@ -1,13 +1,15 @@
 <%# A list of steps on the canvas with a + before each and at the end; an approval draws its two branches side by
-    side, each a list of its own. %>
+    side, each a list of its own. A step opens its settings on the right. %>
 <% steps.each_with_index do |step, i| %>
+  <% here = (prefix + [i]).join(".") %>
   <%= render "planniq/workflows/add", workflow:, path: prefix + [i] %>
-  <div class="planniq-canvas__step planniq-canvas__step--<%= step["kind"] %>" data-test-selector="planniq-canvas-step">
-    <div class="planniq-canvas__body">
-      <span class="planniq-canvas__kind"><%= t("planniq.workflows.kinds.#{step["kind"]}") %></span>
+  <div class="planniq-canvas__step planniq-canvas__step--<%= step["kind"] %>" aria-pressed="<%= @step == here %>" data-test-selector="planniq-canvas-step">
+    <%= link_to planniq_workflows_path(id: workflow.id, step: here), class: "planniq-canvas__body" do %>
+      <span class="planniq-canvas__top"><%= planniq_workflow_icon(step["kind"] == "action" ? step["action"] : step["kind"]) %><span class="planniq-canvas__kind"><%= t("planniq.workflows.kinds.#{step["kind"]}") %></span></span>
       <strong><%= planniq_workflow_step(step) %></strong>
-    </div>
-    <%= button_to planniq_workflow_steps_path(workflow), method: :delete, params: { path: (prefix + [i]).join(".") }, class: "planniq-canvas__remove",
+      <% if step["text"].present? %><span class="planniq-canvas__text"><%= step["text"] %></span><% end %>
+    <% end %>
+    <%= button_to planniq_workflow_steps_path(workflow), method: :delete, params: { path: here }, class: "planniq-canvas__remove",
                   form_class: "planniq-inline", title: t("planniq.workflows.remove"), "aria-label": t("planniq.workflows.remove"), data: { turbo: false } do %>×<% end %>
   </div>
   <% if step["kind"] == "approval" %>
@@ -21,4 +23,5 @@
     </div>
   <% end %>
 <% end %>
-<%= render "planniq/workflows/add", workflow:, path: prefix + [steps.length] %>
+<%# Nothing runs after an approval: its branches end the workflow. %>
+<% unless steps.last&.dig("kind") == "approval" %><%= render "planniq/workflows/add", workflow:, path: prefix + [steps.length] %><% end %>

@@ -1482,9 +1482,20 @@ module OpenProject
           end
         end
 
+        # OpWorkflows: Olivia builds workflows, as the role Workflow builder, without being an administrator.
+        def seed_workflow_builder
+          role = ::GlobalRole.find_or_create_by!(name: "Workflow builder")
+          role.add_permission!(:manage_planniq_workflows) unless role.has_permission?(:manage_planniq_workflows)
+          user = ::User.find_by(login: "olivia.brandt") or return
+          member = ::Member.find_by(principal: user, project_id: nil) || ::Member.new(principal: user, project: nil)
+          member.roles << role unless member.roles.include?(role)
+          member.save!
+        end
+
         def seed_workflows(report)
           before = ::Planniq::Workflow.count
           WorkflowsPage.seed_demo!
+          seed_workflow_builder
           report << "Workflows: #{::Planniq::Workflow.count - before} made"
         end
 

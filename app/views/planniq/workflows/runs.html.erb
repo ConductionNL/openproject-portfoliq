@@ -11,7 +11,7 @@
         <% @runs.each do |r| %>
           <tr data-test-selector="planniq-run">
             <td><%= r.work_package ? link_to("##{r.work_package.id} #{r.work_package.subject}", work_package_path(r.work_package)) : "—" %>
-              <br><span class="planniq-list__meta"><%= r.work_package&.project&.name %></span></td>
+              <br><span class="planniq-list__meta"><%= r.place&.name %></span></td>
             <td><span class="planniq-chip planniq-chip--<%= r.state %>"><%= t("planniq.workflows.run_states.#{r.state}") %></span></td>
             <td><ol class="planniq-workflows__log">
               <% Array(r.log).each do |l| %>
