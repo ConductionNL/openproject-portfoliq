@@ -19,13 +19,10 @@ module Planniq
                         tag.h2(title, id: "planniq-widget-#{key}", class: "planniq-widget__title", data: { widget_title: "" }),
                         (link_to(link[0], link[1], class: "planniq-widget__link") if link),
                         (tag.span(note, class: "planniq-widget__note") if note && !link),
+                        # A widget takes its size from its corners (ADR 0022), so the head has no resize button.
                         (if movable
-                           safe_join([
-                                       tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--resize",
-                                                  data: { widget_action: "resize" }, "aria-label": t("planniq.home.resize", title:)),
-                                       tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--remove",
-                                                  data: { widget_action: "remove" }, "aria-label": t("planniq.home.remove", title:))
-                                     ])
+                           tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--remove",
+                                      data: { widget_action: "remove" }, "aria-label": t("planniq.home.remove", title:))
                          end)
                       ].compact)
                     end,

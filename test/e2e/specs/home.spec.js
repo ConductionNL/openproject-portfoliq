@@ -60,20 +60,13 @@ test.describe.serial("Home", () => {
     expect((await keys(page))[0]).toBe("projects");
   });
 
-  test("Resize and remove are kept", async ({ page }) => {
-    const widget = page.locator('[data-widget-key="assigned"]');
-    const size = await widget.getAttribute("data-widget-size");
-    let save = saved(page);
-    // The buttons show when the pointer is on the widget, as on OpHome.
-    await widget.hover();
-    await widget.getByRole("button", { name: /^Resize/ }).click();
-    await save;
-    save = saved(page);
+  test("Remove is kept; there is no resize button", async ({ page }) => {
+    await expect(page.locator('[data-widget-key="assigned"]').getByRole("button", { name: /^Resize/ })).toHaveCount(0);
+    const save = saved(page);
     await page.locator('[data-widget-key="time_week"]').hover();
     await page.locator('[data-widget-key="time_week"]').getByRole("button", { name: /^Remove/ }).click();
     await save;
     await page.reload();
-    await expect(page.locator('[data-widget-key="assigned"]')).not.toHaveAttribute("data-widget-size", size);
     await expect(page.locator('[data-widget-key="time_week"]')).toHaveCount(0);
   });
 
