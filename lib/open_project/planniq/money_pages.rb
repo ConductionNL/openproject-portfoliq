@@ -85,10 +85,24 @@ module OpenProject
             budgets:, budget: n[:budget], spent: n[:spent], hours: n[:hours], forecast:, state: Money.state(forecast, n[:budget]),
             value: Money.earned_value(budget: n[:budget], start:, finish:, progress: row && row[:progress], spent: n[:spent]),
             entries: by_item.map { |id, hours| { wp: items[id], hours: hours.to_f, cost: hours.to_f * rate } }.select { |e| e[:wp] }.sort_by { |e| -e[:hours] }.first(15),
+            # OpBudgets' tiles: this month's hours with how many people and work items, the estimate and the finish.
+            month_log: month_log(project, month), estimated: estimated(project), finish:,
             # OpBudgets' log: per work item its entries, the demo's total for the project's remaining work left out.
             log: ::TimeEntry.where(project:, entity_type: "WorkPackage").where("hours < ?", 100).includes(:user, :activity).order(spent_on: :desc).limit(60)
                             .group_by(&:entity_id).filter_map { |id, rows| items[id] && [items[id], rows] }
           }
+        end
+
+        def month_log(project, month)
+          entries = ::TimeEntry.where(project:, spent_on: month)
+          { hours: entries.sum(:hours).to_f, people: entries.distinct.count(:user_id),
+            items: entries.where(entity_type: "WorkPackage").distinct.count(:entity_id) }
+        end
+
+        # The estimate of the work: items without children, so a parent and its parts do not count twice.
+        def estimated(project)
+          scope = ::WorkPackage.where(project:)
+          scope.where.not(id: scope.where.not(parent_id: nil).select(:parent_id)).sum(:estimated_hours).to_f
         end
 
         # A person's working week on a project (OpTimeCosts): per day their entries, and what they may log on.
