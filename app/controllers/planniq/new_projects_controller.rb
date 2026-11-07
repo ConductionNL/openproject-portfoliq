@@ -20,9 +20,15 @@ module Planniq
 
     def create
       flow = OpenProject::Planniq::NewProjectFlow
-      wizard = flow.wizard_params(choice: params.require(:choice), way: params.require(:way),
-                                  portfolio_level: params[:portfolio_level].presence || :portfolio,
-                                  parent_id: params[:parent_id])
+      choice = { choice: params.require(:choice), way: params.require(:way),
+                 portfolio_level: params[:portfolio_level].presence || :portfolio, parent_id: params[:parent_id] }
+      refusal = flow.refusal(**choice)
+      if refusal
+        flash[:error] = I18n.t("planniq.hierarchy.#{refusal}")
+        return redirect_to planniq_new_project_path(parent_id: params[:parent_id].presence)
+      end
+
+      wizard = flow.wizard_params(**choice)
       session[flow::SESSION_KEY] = wizard.delete(:planniq_choice)
       redirect_to wizard_path(wizard.delete(:workspace_type), wizard)
     rescue ArgumentError, NoMatchingPatternError, ActionController::ParameterMissing

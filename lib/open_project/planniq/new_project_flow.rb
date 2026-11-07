@@ -29,9 +29,17 @@ module OpenProject
       # What planniq's page sends on: OpenProject's wizard with the workspace type, and the choice for the session.
       def self.wizard_params(choice:, way:, portfolio_level: :portfolio, parent_id: nil)
         workspace_type, level = WaysOfWorking.result(choice:, way:, portfolio_level:)
-        { workspace_type:, parent_id: parent_id.presence }.compact.merge(planniq: "1").tap do |params|
+        { workspace_type:, parent_id: parent_id.presence }.compact.merge(chosen: "1").tap do |params|
           params[:planniq_choice] = { "level" => level&.to_s, "way" => way.to_s }
         end
+      end
+
+      # What the hierarchy says of a choice, or nil. Said on the first page: OpenProject's wizard shows no base error
+      # on its last step, so there the person would be left with an empty form.
+      def self.refusal(choice:, way:, portfolio_level: :portfolio, parent_id: nil)
+        workspace_type, level = WaysOfWorking.result(choice:, way:, portfolio_level:)
+        kind = %w[portfolio program].include?(workspace_type.to_s) ? workspace_type : level
+        Hierarchy.error(kind:, parent: Attributes.kind_of(parent_id.presence && ::Project.find_by(id: parent_id)))
       end
 
       module ControllerCallbacks
@@ -45,7 +53,7 @@ module OpenProject
 
         def planniq_choose_first
           return if params[:workspace_type].to_s != "project"
-          return if %i[step template_id planniq].any? { |key| params[key].present? }
+          return if %i[step template_id chosen].any? { |key| params[key].present? }
 
           # Projects with the New project dialog open (change projects-list).
           redirect_to projects_path(new: 1, parent_id: params[:parent_id].presence)

@@ -9,9 +9,9 @@ class HierarchyTest < Minitest::Test
   W = OpenProject::Planniq::WaysOfWorking
   KINDS = [nil, :portfolio, :program, *H::LEVELS].freeze
 
-  def test_teams_sit_only_under_a_release_train
+  def test_teams_stand_alone_or_sit_under_a_release_train
     KINDS.each do |parent|
-      ok = parent == :release_train
+      ok = parent.nil? || parent == :release_train
       assert_equal ok, H.error(kind: :scrum_team, parent:).nil?, "scrum team under #{parent.inspect}"
       assert_equal ok, H.error(kind: :kanban_team, parent:).nil?, "kanban team under #{parent.inspect}"
     end

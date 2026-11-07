@@ -36,10 +36,13 @@ module OpenProject
           end
         end
 
-        # Phases in the order they run: by start date, then by the definition's place. A way's stages can share a
-        # definition with another way's phases (Closing), so the place alone does not give their order.
+        # Phases in the order they run: by start date, then by their way's order, then by the definition's place. A
+        # way's stages can share a definition with another way's phases (Closing), so the place alone does not give
+        # their order, and a new project's phases have no dates yet.
         def order_key(phase)
-          [phase.start_date || Date.new(9999, 12, 31), phase.definition&.position.to_i]
+          name = phase.definition&.name
+          rank = STAGES.index(name) || PM2.index(name) || STAGES.length
+          [phase.start_date || Date.new(9999, 12, 31), rank, phase.definition&.position.to_i]
         end
 
         # The phase a date falls in, or nil: phases are { name:, start:, finish: }.

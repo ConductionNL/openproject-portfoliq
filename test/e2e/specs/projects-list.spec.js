@@ -119,7 +119,7 @@ test.describe.serial("Projects", () => {
     const dialog = page.locator("#planniq-new-project-dialog");
     await expect(dialog).toBeVisible();
     await dialog.locator("[data-planniq-submit]").click();
-    await expect(page).toHaveURL(/\/projects\/new\?.*planniq=1/);
+    await expect(page).toHaveURL(/\/projects\/new\?.*chosen=1/);
   });
 
   test("OpenProject's own list stays reachable", async ({ page }) => {

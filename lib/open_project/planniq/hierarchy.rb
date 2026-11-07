@@ -18,8 +18,8 @@ module OpenProject
       PARENTS = {
         solution_train: %i[portfolio program],
         release_train: %i[portfolio program solution_train],
-        scrum_team: %i[release_train],
-        kanban_team: %i[release_train],
+        scrum_team: [nil, :release_train],
+        kanban_team: [nil, :release_train],
         project: [nil, :portfolio, :program, :project],
         subproject: %i[project subproject]
       }.freeze
