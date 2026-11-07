@@ -11,6 +11,8 @@ module OpenProject
 
       # The daily round of Workflows.
       add_cron_jobs { { "Planniq::WorkflowTickJob": { cron: "0 8 * * *", class: "Planniq::WorkflowTickJob" } } }
+      # Clears simulations nobody touched for a month.
+      add_cron_jobs { { "Planniq::SimulationSweepJob": { cron: "0 3 * * *", class: "Planniq::SimulationSweepJob" } } }
       # The scheduled reports of Finances.
       add_cron_jobs { { "Planniq::ReportRoundJob": { cron: "0 6 * * *", class: "Planniq::ReportRoundJob" } } }
 
@@ -21,6 +23,10 @@ module OpenProject
         # The global Timelines page (change timelines).
         menu :global_menu, :planniq_timelines, { controller: "/planniq/timelines", action: :index },
              caption: :"planniq.timelines.title", after: :projects, icon: "op-view-timeline"
+        # Simulations, on a simulation server only (ADR 0041).
+        menu :global_menu, :planniq_simulations, { controller: "/planniq/simulations", action: :index },
+             caption: :"planniq.simulations.title", after: :projects, icon: "play",
+             if: ->(_) { ENV["SIMULATION_SERVER"] == "1" }
         # Planniq's Portfolios page (change portfolios).
         menu :global_menu, :planniq_portfolios, { controller: "/planniq/portfolios", action: :index },
              caption: :"planniq.portfolios.title", after: :projects, icon: "briefcase"
@@ -180,6 +186,9 @@ module OpenProject
         require "open_project/planniq/onboarding_pages"
         require "open_project/planniq/widget_sizes"
         require "open_project/planniq/critical_path"
+        require "open_project/planniq/simulation"
+        require "open_project/planniq/simulation_runs"
+        require "open_project/planniq/simulation_hooks"
         require "open_project/planniq/report_round"
         require "open_project/planniq/widget_size_hooks"
 
@@ -204,6 +213,12 @@ module OpenProject
         OpenProject::Planniq::RoadmapPage.install!
         ::WorkPackage.include(OpenProject::Planniq::ItemKeys::Hooks) unless ::WorkPackage.include?(OpenProject::Planniq::ItemKeys::Hooks)
         OpenProject::Planniq::OnboardingPages.install!
+        # Who sees everyone's simulations on a simulation server; the role Simulation trainer holds it.
+        unless OpenProject::AccessControl.permission(:view_simulation_runs)
+          OpenProject::AccessControl.map do |map|
+            map.permission :view_simulation_runs, {}, permissible_on: :global, require: :loggedin
+          end
+        end
         # Who may build workflows without being an administrator; the role Workflow builder holds it.
         unless OpenProject::AccessControl.permission(:manage_planniq_workflows)
           OpenProject::AccessControl.map do |map|

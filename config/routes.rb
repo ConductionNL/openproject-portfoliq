@@ -34,6 +34,13 @@ Rails.application.routes.draw do
   # A person's Home (change home).
   put "home/layout", to: "planniq/home#layout", as: :planniq_home_layout
   put "widget_sizes", to: "planniq/widget_sizes#update"
+  # A simulation server (ADR 0041); elsewhere these answer 404.
+  get "simulations", to: "planniq/simulations#index", as: :planniq_simulations
+  post "simulations", to: "planniq/simulations#create"
+  get "simulations/:id", to: "planniq/simulations#show", as: :planniq_simulation
+  delete "simulations/:id", to: "planniq/simulations#destroy"
+  post "simulations/:id/advance", to: "planniq/simulations#advance", as: :planniq_simulation_advance
+  post "simulations/:id/choose", to: "planniq/simulations#choose", as: :planniq_simulation_choose
   get "projects/:project_id/critical_path", to: "planniq/roadmaps#critical_path"
   patch "finances/reports/:report", to: "planniq/money#report_setting", as: :planniq_report_setting
   post "home/widgets", to: "planniq/home#add", as: :planniq_home_widgets

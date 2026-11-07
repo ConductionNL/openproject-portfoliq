@@ -1,0 +1,65 @@
+# A simulation of a PM² project, in our own words: no text from a method's guide. See docs/simulation.md.
+key: pm2_portal
+version: 1
+method: "PM²"
+way: pm2
+level: project
+title: "Renew the citizen portal"
+role: "Project manager"
+length: 60
+summary: "A public body replaces its citizen portal in 60 days. You run it from initiating to closing, with a steering committee that wants to see control."
+briefing: |
+  The old citizen portal goes out of support in three months. You are the project manager. The business owner wants the
+  new portal live before that date, and the steering committee meets at every phase gate.
+
+  Your plan is ready, but it is only a start. Set dates on the phases, keep the risk log alive and record what is decided.
+  Work in the project as you would in real life: the moments below look at what is really in it.
+plan:
+  - { subject: "Project charter signed", type: Milestone, start: 5, finish: 5 }
+  - { subject: "Write the project handbook", type: Task, start: 1, finish: 8 }
+  - { subject: "Requirements with the business", type: Task, start: 6, finish: 18 }
+  - { subject: "Build the new portal", type: Task, start: 19, finish: 42 }
+  - { subject: "Migrate the citizen accounts", type: Task, start: 36, finish: 48 }
+  - { subject: "Acceptance by the business", type: Task, start: 46, finish: 54 }
+  - { subject: "Go-live", type: Milestone, start: 56, finish: 56 }
+events:
+  - key: sponsor_scope
+    day: 10
+    kind: change
+    title: "The business owner wants an extra language"
+    text: "In the corridor, the business owner asks to add Danish to the portal. It is not in the charter. The team says it is three weeks of work."
+    choices:
+      - { key: yes_now, label: "Agree now, it is the business owner", points: 0, feedback: "A change agreed in the corridor bypasses the steering committee. Scope grew without its impact on time and cost being weighed." }
+      - { key: request, label: "Log a change request with its impact, for the steering committee", points: 10, feedback: "This is what change control is for: the impact is written down and those who may decide, decide." }
+      - { key: refuse, label: "Refuse, the charter is the charter", points: 3, feedback: "Scope stays safe, but the request has real value. Refusing it yourself takes a decision that is not yours." }
+  - key: vendor_late
+    day: 24
+    kind: risk
+    title: "The hosting supplier may deliver late"
+    text: "The supplier of the hosting environment reports staff shortages. The environment may come two weeks later than planned."
+    choices:
+      - { key: wait, label: "Wait and see, it may still work out", points: 0, feedback: "A risk without an owner and a response is only a worry. If it happens, you have no time left to act." }
+      - { key: mitigate, label: "Give the risk an owner and agree a fallback environment", points: 10, feedback: "You lowered the impact before it happened, and someone is accountable for it." }
+      - { key: escalate, label: "Escalate straight to the steering committee", points: 4, feedback: "Visible, but it is yours to manage first. Escalate when it goes beyond your tolerance." }
+  - key: lead_leaves
+    day: 38
+    kind: issue
+    title: "The lead developer leaves in two weeks"
+    text: "The lead developer has resigned. The migration depends on this person. This is no longer a risk: it is happening."
+    choices:
+      - { key: hope, label: "Ask the team to absorb it", points: 2, feedback: "The team will try, but nobody weighed what this does to the go-live date." }
+      - { key: issue, label: "Log the issue, plan a handover and ask the steering committee for a replacement", points: 10, feedback: "An issue needs an owner and a decision. You also kept the plan honest." }
+      - { key: delay, label: "Move go-live by two weeks yourself", points: 3, feedback: "Perhaps the right outcome, but moving a committed date is a decision for the steering committee." }
+checks:
+  - { key: phases_dated, day: 7, fact: phases_dated, op: ">=", value: 4, points: 10, element: "Phases and phase gates", label: "All four phases have dates", why: "Gates only steer when the phases have an end. Set them under Project settings, Project life cycle." }
+  - { key: risk_log, day: 14, fact: risks, op: ">=", value: 3, points: 15, element: "Risk management", label: "The risk log holds at least three risks", why: "Risks are identified early, not when they happen. Add them under Logs." }
+  - { key: risk_owners, day: 28, fact: risks_unowned, op: "<=", value: 0, points: 15, element: "Risk management", label: "Every open risk has an owner", why: "A risk nobody owns is a risk nobody manages." }
+  - { key: changes_logged, day: 30, fact: changes, op: ">=", value: 1, points: 10, element: "Change control", label: "The change is in the change log", why: "What changes the scope is recorded, with its impact." }
+  - { key: decisions_logged, day: 45, fact: decisions, op: ">=", value: 1, points: 10, element: "Decisions and steering", label: "At least one decision is on record", why: "The steering committee's decisions are what the project answers to." }
+  - { key: no_overdue, day: 58, fact: overdue_open, op: "<=", value: 2, points: 10, element: "Monitoring and control", label: "At most two work items are overdue", why: "The plan shows what is true today. Old dates mean nobody is looking at it." }
+covers:
+  - { element: "Phases and phase gates", where: "Project overview, Stages and gates; Project life cycle" }
+  - { element: "Risk management", where: "Logs: risk register with ratings and heat map" }
+  - { element: "Change control", where: "Logs and Decisions: change requests with approval" }
+  - { element: "Decisions and steering", where: "Decisions: approval chains and the decision log" }
+  - { element: "Monitoring and control", where: "Roadmaps, Budgets, status on the overview" }

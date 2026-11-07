@@ -1,0 +1,64 @@
+# A simulation of a Scrum team, in our own words: no text from a method's guide. See docs/simulation.md.
+key: scrum_team
+version: 1
+method: "Scrum"
+way: scrum
+level: scrum_team
+title: "Two sprints with the permit team"
+role: "Scrum Master, with the product owner's backlog"
+length: 28
+summary: "A new team builds online permits. Over two sprints you plan, protect the sprint and improve, while the outside world keeps asking for more."
+briefing: |
+  A new team takes over online permits. The product backlog is there, but nothing is planned yet. Sprints take two weeks.
+
+  Plan the first sprint from the top of the backlog, keep the sprint safe from interruptions, and hold the team to what it
+  learned. Work in the project: the moments below look at what is really in it.
+sprints:
+  - { name: "Sprint 1", start: 0, finish: 13, status: in_planning }
+  - { name: "Sprint 2", start: 14, finish: 27, status: in_planning }
+plan:
+  - { subject: "Apply for a permit online", type: "User story", points: 5 }
+  - { subject: "Upload documents with an application", type: "User story", points: 3 }
+  - { subject: "See the status of an application", type: "User story", points: 3 }
+  - { subject: "Pay the fee online", type: "User story", points: 8 }
+  - { subject: "Officer's work list", type: "User story", points: 5 }
+  - { subject: "Letters to applicants", type: "User story", points: 3 }
+  - { subject: "Reports for the head of department", type: "User story", points: 13 }
+events:
+  - key: urgent_ask
+    day: 5
+    kind: change
+    title: "The head of department wants something today"
+    text: "Halfway through the sprint, the head of department asks a developer directly for a report by tomorrow."
+    choices:
+      - { key: do_it, label: "Let the developer do it, it is the boss", points: 0, feedback: "The sprint goal pays the price, and the team learns that the plan means nothing." }
+      - { key: backlog, label: "Send it to the product owner, for the backlog", points: 10, feedback: "The product owner orders the work. The sprint stays protected and the question still gets an answer." }
+      - { key: ignore, label: "Ignore it, the sprint is closed", points: 3, feedback: "The sprint is safe, but ignoring stakeholders costs trust. There is a route for this: the product owner." }
+  - key: too_big
+    day: 12
+    kind: issue
+    title: "A story will not fit"
+    text: "Pay the fee online turns out to be much bigger than eight points: the payment provider needs a contract."
+    choices:
+      - { key: extend, label: "Extend the sprint by a week", points: 0, feedback: "The sprint length is what makes the rhythm. Moving it hides the problem." }
+      - { key: split, label: "Split it, and finish a smaller part that is of value", points: 10, feedback: "Smaller slices keep delivering. The rest goes back to the backlog, in the open." }
+      - { key: carry, label: "Carry it over silently", points: 2, feedback: "It may be needed, but silently: the review is exactly where this belongs." }
+  - key: retro
+    day: 15
+    kind: issue
+    title: "The same blocker came back"
+    text: "In the retrospective, the team says test data blocked it again, just as in the sprint before."
+    choices:
+      - { key: note, label: "Note it for next time", points: 2, feedback: "Noted is not solved. It will come back." }
+      - { key: action, label: "Make it one concrete action in the next sprint", points: 10, feedback: "Improvement is work too: it needs a place in the sprint and an owner." }
+      - { key: blame, label: "Tell the test team to do better", points: 0, feedback: "That moves the problem to others. The team owns how it works." }
+checks:
+  - { key: sprint_planned, day: 3, fact: sprint_items, op: ">=", value: 3, points: 15, element: "Sprint planning", label: "The first sprint holds at least three stories", why: "A sprint starts with a plan the team believes in. Move stories into it under Backlogs." }
+  - { key: within_capacity, day: 3, fact: points_in_sprints, op: "<=", value: 20, points: 10, element: "Sprint planning", label: "No more than 20 points are planned", why: "A new team has no velocity yet: overplanning makes the sprint fail on day one." }
+  - { key: ready_items, day: 8, fact: stories_ready, op: ">=", value: 3, points: 10, element: "Backlog refinement", label: "At least three stories are marked ready", why: "The definition of ready keeps surprises out of the sprint." }
+  - { key: second_sprint, day: 16, fact: sprint_items_later, op: ">=", value: 2, points: 15, element: "Sprint planning", label: "The second sprint is planned too", why: "The rhythm goes on: planning is not a one-off." }
+covers:
+  - { element: "Sprint planning", where: "Backlogs: sprints, capacity and the sprint backlog" }
+  - { element: "Backlog refinement", where: "Backlogs: ready, split and move to top" }
+  - { element: "Sprint review and retrospective", where: "Sprints: reviews, retrospectives and actions" }
+  - { element: "Daily work", where: "Sprint board, burndown and velocity" }

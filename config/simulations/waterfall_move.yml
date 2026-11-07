@@ -1,0 +1,55 @@
+# A simulation of a project with stages and gates, in our own words: no text from a method's guide. See docs/simulation.md.
+key: waterfall_move
+version: 1
+method: "Stages and gates"
+way: waterfall
+level: project
+title: "Move the archive to a new building"
+role: "Project manager"
+length: 45
+summary: "A fixed date, a fixed budget and a project board that decides at the end of every stage. Stay within your tolerances, and say so in time when you cannot."
+briefing: |
+  The town archive moves to a new building. The lease ends on a fixed date, so the date cannot move. The project board
+  decides at the end of every stage whether the project goes on.
+
+  Date the stages, keep your risks and issues up to date, and report in time when you go out of tolerance. Work in the
+  project: the moments below look at what is really in it.
+plan:
+  - { subject: "Project brief approved", type: Milestone, start: 4, finish: 4 }
+  - { subject: "Inventory of the archive", type: Task, start: 2, finish: 12 }
+  - { subject: "Design of the new depot", type: Task, start: 10, finish: 20 }
+  - { subject: "Fit out the depot", type: Task, start: 18, finish: 32 }
+  - { subject: "Move the collections", type: Task, start: 30, finish: 40 }
+  - { subject: "Acceptance by the archivist", type: Milestone, start: 42, finish: 42 }
+events:
+  - key: cost_up
+    day: 16
+    kind: risk
+    title: "Climate control costs more than planned"
+    text: "The quote for climate control comes in 12% above budget. Your cost tolerance is 10%."
+    choices:
+      - { key: absorb, label: "Absorb it and say nothing until the stage ends", points: 0, feedback: "You went beyond your tolerance. The board can only decide on what it knows." }
+      - { key: exception, label: "Report the forecast to the project board now, with options", points: 10, feedback: "Out of tolerance is the board's call. Reporting early leaves it room to decide." }
+      - { key: cut, label: "Cut quality to stay inside the budget", points: 2, feedback: "Quality is a tolerance too. Swapping one for the other is not yours alone to decide." }
+  - key: asbestos
+    day: 26
+    kind: issue
+    title: "Asbestos in the new depot"
+    text: "The contractor finds asbestos behind a wall. Work on one room stops for at least a week."
+    choices:
+      - { key: push, label: "Keep the other rooms going and tell nobody yet", points: 0, feedback: "It affects the plan and safety. An issue that is not logged cannot be managed." }
+      - { key: log, label: "Log the issue, assess the impact and update the plan", points: 10, feedback: "An issue with an owner, an impact and a new plan is under control." }
+      - { key: stop, label: "Stop the whole project", points: 3, feedback: "Safe, but stopping everything is a board decision and out of proportion for one room." }
+checks:
+  - { key: stages_dated, day: 6, fact: phases_dated, op: ">=", value: 5, points: 15, element: "Stages and gates", label: "All five stages have dates", why: "A stage plan is the base of every gate decision." }
+  - { key: risks, day: 12, fact: risks, op: ">=", value: 3, points: 15, element: "Risk management", label: "The risk log holds at least three risks", why: "The project board wants to know what could go wrong before it happens." }
+  - { key: decisions, day: 22, fact: decisions, op: ">=", value: 1, points: 10, element: "Project board", label: "A decision of the board is on record", why: "Gates mean something only when the decision is written down." }
+  - { key: issues, day: 34, fact: issues, op: ">=", value: 1, points: 10, element: "Issue management", label: "The issue is in the issue log", why: "What happened is recorded, with an owner." }
+  - { key: on_plan, day: 44, fact: overdue_open, op: "<=", value: 2, points: 10, element: "Monitoring and control", label: "At most two work items are overdue", why: "The plan shows what is true today." }
+covers:
+  - { element: "Stages and gates", where: "Project overview, Stages and gates; Project life cycle" }
+  - { element: "Project board", where: "Decisions and Project board on the overview" }
+  - { element: "Tolerances", where: "Stages: time and cost tolerances per stage" }
+  - { element: "Risk management", where: "Logs: risk register" }
+  - { element: "Issue management", where: "Logs: issue register" }
+  - { element: "Monitoring and control", where: "Roadmaps, earned value on the overview" }

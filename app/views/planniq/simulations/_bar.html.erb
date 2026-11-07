@@ -1,0 +1,8 @@
+<%# In a simulation's project: which day it is and the way back. Nothing on any other OpenProject. %>
+<% if OpenProject::Planniq::Simulation.server? && @project.is_a?(::Project) %>
+  <% run = ::Planniq::SimRun.find_by(project_id: @project.id, user_id: User.current.id) %>
+  <% if run %>
+    <% data = run.scenario_data %>
+    <%= link_to t("planniq.simulations.bar", day: run.day, of: data && data["length"]), planniq_simulation_path(run), class: "planniq-sim__bar", data: { test_selector: "planniq-sim-bar" } %>
+  <% end %>
+<% end %>

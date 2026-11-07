@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 namespace :planniq do
+  desc "Makes the global role Simulation trainer, on a simulation server"
+  task simulation_setup: :environment do
+    role = ::GlobalRole.find_or_create_by!(name: "Simulation trainer")
+    role.add_permission!(:view_simulation_runs) unless role.has_permission?(:view_simulation_runs)
+    puts "Role #{role.name} is ready. Give it to a trainer under Administration, Users."
+  end
+
   desc "Says which planniq, OpenProject and thematiq are running"
   task health: :environment do
     puts OpenProject::Planniq::Health.report.lines

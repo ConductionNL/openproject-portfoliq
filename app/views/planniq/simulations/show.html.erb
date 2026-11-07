@@ -1,0 +1,90 @@
+<%# A person's simulation: the clock, what happened and waits for an answer, what is looked at next, and how it went. %>
+<% s = "planniq.simulations" %>
+<% r = @run %>
+<% sc = @scenario %>
+<% html_title sc["title"] %>
+<div class="planniq-agile" data-test-selector="planniq-sim-run">
+  <header class="planniq-agile__head">
+    <div><h1 class="planniq-overview__title"><%= sc["title"] %></h1>
+      <p class="planniq-list__meta"><%= [sc["method"], sc["role"], (r.user.name unless @own)].compact.join(" · ") %></p></div>
+    <div class="planniq-agile__actions">
+      <% if r.project %><%= link_to t("#{s}.open_project"), project_path(r.project), class: "button -primary" %><% end %>
+      <%= link_to t("#{s}.all"), planniq_simulations_path, class: "button" %>
+    </div>
+  </header>
+
+  <div class="planniq-tiles">
+    <div class="planniq-tile" data-test-selector="planniq-sim-day"><span class="planniq-tile__label"><%= t("#{s}.today") %></span>
+      <strong class="planniq-tile__value"><%= r.finished? ? t("#{s}.finished") : t("#{s}.day_of", day: r.day, of: sc["length"]) %></strong></div>
+    <div class="planniq-tile" data-test-selector="planniq-sim-score"><span class="planniq-tile__label"><%= t("#{s}.score") %></span>
+      <strong class="planniq-tile__value"><%= @score[:points] %> / <%= @score[:of] %></strong>
+      <span class="planniq-tile__note"><%= @score[:percent] %> %</span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{s}.moments_left") %></span>
+      <strong class="planniq-tile__value"><%= @upcoming.length %></strong></div>
+  </div>
+
+  <% if r.day.zero? %>
+    <section class="planniq-card"><div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.briefing") %></h2></div>
+      <% sc["briefing"].to_s.split("\n\n").each do |para| %><p><%= para.squish %></p><% end %></section>
+  <% end %>
+
+  <% @waiting.each do |event| %>
+    <section class="planniq-card planniq-sim__event" data-test-selector="planniq-sim-event">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= event["title"] %></h2><span class="planniq-chip"><%= t("#{s}.day", day: event["day"]) %></span></div>
+      <p><%= event["text"] %></p>
+      <% if @own %>
+        <div class="planniq-sim__choices">
+          <% event["choices"].each do |choice| %>
+            <%= button_to choice["label"], planniq_simulation_choose_path(r), params: { event: event["key"], choice: choice["key"] }, class: "button", form_class: "planniq-inline" %>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @own && !r.finished? %>
+    <section class="planniq-card" data-test-selector="planniq-sim-clock">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.clock") %></h2></div>
+      <% if @waiting.any? %><p class="planniq-list__meta"><%= t("#{s}.answer_first") %></p><% else %>
+        <div class="planniq-sim__choices">
+          <% OpenProject::Planniq::Simulation::STEPS.each do |days| %>
+            <%= button_to t("#{s}.forward", count: days), planniq_simulation_advance_path(r), params: { days: }, class: "button", form_class: "planniq-inline" %>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @upcoming.any? %>
+    <section class="planniq-card" data-test-selector="planniq-sim-upcoming">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.next") %></h2></div>
+      <ul class="planniq-list">
+        <% @upcoming.each do |check| %><li><%= check["label"] %> <span class="planniq-list__meta"><%= t("#{s}.day", day: check["day"]) %> · <%= check["element"] %></span></li><% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% done = Array(sc["checks"]).select { |c| r.results.key?(c["key"]) } %>
+  <% answered = Array(sc["events"]).select { |e| r.choices.key?(e["key"]) } %>
+  <% if done.any? || answered.any? %>
+    <section class="planniq-card" data-test-selector="planniq-sim-feedback">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.feedback") %></h2></div>
+      <ul class="planniq-list">
+        <% done.each do |check| %>
+          <% ok = r.results.dig(check["key"], "passed") %>
+          <li data-test-selector="planniq-sim-result"><span class="planniq-chip planniq-sim__result planniq-sim__result--<%= ok ? "pass" : "miss" %>"><%= ok ? t("#{s}.passed", points: check["points"]) : t("#{s}.missed") %></span>
+            <strong><%= check["label"] %></strong><br><span class="planniq-list__meta"><%= check["why"] %></span></li>
+        <% end %>
+        <% answered.each do |event| %>
+          <% choice = OpenProject::Planniq::Simulation.choice(event, r.choices[event["key"]]) %>
+          <li data-test-selector="planniq-sim-answer"><span class="planniq-chip"><%= t("#{s}.points", count: choice["points"]) %></span>
+            <strong><%= event["title"] %></strong>: <%= choice["label"] %><br><span class="planniq-list__meta"><%= choice["feedback"] %></span></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @own %>
+    <%= button_to t("#{s}.stop"), planniq_simulation_path(r), method: :delete, class: "button", form_class: "planniq-inline", data: { turbo_confirm: t("#{s}.stop_confirm") } %>
+  <% end %>
+</div>

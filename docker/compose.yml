@@ -68,6 +68,30 @@ services:
       - both-assets:/var/openproject/assets
       - both-secret:/var/openproject/secret
 
+  # A simulation server (ADR 0041): the same plugins with simulations on, on a port and volumes of its own. Only
+  # started with --profile simulation. See docs/simulation.md.
+  openproject-simulation:
+    restart: unless-stopped
+    <<: *openproject
+    profiles: [simulation]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: both
+      additional_contexts:
+        thematiq: ../../openproject-thematiq
+    image: openproject-planniq:both
+    ports:
+      - "127.0.0.1:${PLANNIQ_SIMULATION_PORT:-8088}:80"
+    environment:
+      <<: *environment
+      OPENPROJECT_HOST__NAME: "localhost:${PLANNIQ_SIMULATION_PORT:-8088}"
+      SIMULATION_SERVER: "1"
+    volumes:
+      - simulation-pgdata:/var/openproject/pgdata
+      - simulation-assets:/var/openproject/assets
+      - simulation-secret:/var/openproject/secret
+
   # Forgejo for Delivery (change delivery), with --profile both: code, pipelines and packages that planniq reads.
   # docker/forgejo-setup.sh makes an administrator with a random password, a demo repository, and gives planniq
   # its token; no password is written anywhere.
@@ -109,3 +133,6 @@ volumes:
   both-pgdata:
   both-assets:
   both-secret:
+  simulation-pgdata:
+  simulation-assets:
+  simulation-secret:
