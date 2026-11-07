@@ -11,13 +11,16 @@ module OpenProject
     module LifeCycle
       PM2 = %w[Initiating Planning Executing Closing].freeze
       STAGES = %w[Initiation Design Build Test Closing].freeze
+      PRINCE2 = ["Pre-project", "Initiation stage", "Delivery stage", "Final delivery stage"].freeze
       # The gate at the end of each phase, in the twin's words (OpProjectPm2, OpProjectWaterfall).
       GATES = {
         "Initiating" => "Ready for planning", "Planning" => "Ready for executing", "Executing" => "Ready for closing",
         "Initiation" => "Project brief approved", "Design" => "Design approved", "Build" => "Ready for test",
-        "Test" => "Acceptance", "Closing" => "Closed"
+        "Test" => "Acceptance", "Closing" => "Closed",
+        "Pre-project" => "Project brief approved", "Initiation stage" => "Initiation documentation approved",
+        "Delivery stage" => "End stage approved", "Final delivery stage" => "Project closed"
       }.freeze
-      BY_WAY = { pm2: PM2, pm2agile: PM2, waterfall: STAGES, hybrid: STAGES }.freeze
+      BY_WAY = { pm2: PM2, pm2agile: PM2, pmflex: PM2, pmbok: PM2, waterfall: STAGES, hybrid: STAGES, prince2: PRINCE2 }.freeze
 
       class << self
         def phases_for(way)
@@ -41,7 +44,7 @@ module OpenProject
         # their order, and a new project's phases have no dates yet.
         def order_key(phase)
           name = phase.definition&.name
-          rank = STAGES.index(name) || PM2.index(name) || STAGES.length
+          rank = STAGES.index(name) || PM2.index(name) || PRINCE2.index(name) || STAGES.length
           [phase.start_date || Date.new(9999, 12, 31), rank, phase.definition&.position.to_i]
         end
 
@@ -53,7 +56,7 @@ module OpenProject
         # The definitions planniq needs, made when missing (OpenProject seeds the PM² phases itself). Needs Rails.
         def seed_definitions!
           color = ::Color.first
-          (PM2 + STAGES).uniq.each_with_index do |name, index|
+          (PM2 + STAGES + PRINCE2).uniq.each_with_index do |name, index|
             existing = ::Project::PhaseDefinition.find_by(name:)
             # OpenProject's own PM² phases come without gate names; planniq only fills a gate that is not set.
             existing.update!(finish_gate: true, finish_gate_name: GATES[name]) if existing && existing.finish_gate_name.blank?

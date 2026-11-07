@@ -36,12 +36,25 @@ module OpenProject
                 summary: ["Strategic goals", "Project list", "Roadmaps", "Budgets", "Status reports"],
                 modules: %w[work_package_tracking gantt budgets wiki news]),
         Way.new(key: :waterfall, family: "Classic", label: "Waterfall", choices: %i[project subproject],
-                help: "Stages one after another (PMI, PRINCE2), with a board, tolerances and a fixed budget.",
+                help: "Stages one after another, with a board, tolerances and a fixed budget.",
                 summary: ["Roadmaps (Gantt)", "Stages and gates", "Project board", "Budgets with SPI and CPI", "Risk and issue register", "Meetings"],
                 modules: %w[work_package_tracking gantt budgets costs meetings wiki]),
+        # PRINCE2, PMBOK and PMflex as ways of their own (ADR 0041), described in our own words.
+        Way.new(key: :prince2, family: "Classic", label: "PRINCE2", choices: %i[project subproject],
+                help: "Managed by stages: a project board authorises each stage, the project manager works within tolerances and raises an exception when they will be passed.",
+                summary: ["Stages and gates", "Project board", "Tolerances and exceptions", "Business case", "Risk, issue and quality registers", "Lessons log"],
+                modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
+        Way.new(key: :pmbok, family: "Classic", label: "PMBOK (predictive)", choices: %i[project subproject],
+                help: "Plan-driven, as the PMI describes it: baselines for scope, schedule and cost, a critical path, and earned value to see where the project stands.",
+                summary: ["Baselines (Gantt)", "Critical path", "Earned value", "Stakeholder and risk registers", "Change control", "Budgets"],
+                modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
         Way.new(key: :pm2, family: "Classic", label: "PM²", choices: %i[project subproject],
                 help: "The EU method: Initiating, Planning, Executing and Closing, with gates and a steering committee.",
                 summary: ["Phases and gates", "Steering committee", "Project charter and handbook", "Work plan (Gantt)", "Risk, issue and decision logs", "Budgets"],
+                modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
+        Way.new(key: :pmflex, family: "Classic", label: "PMflex", choices: %i[project subproject],
+                help: "The German federal standard, built on PM²: phases and gates, with as much method as the size of the project needs.",
+                summary: ["Phases and gates", "Tailored to the project's size", "Steering committee", "Project handbook", "Risk and decision logs", "Budgets"],
                 modules: %w[work_package_tracking gantt budgets costs meetings wiki documents]),
         Way.new(key: :hybrid, family: "Hybrid", label: "Agifall", choices: %i[project subproject],
                 help: "A plan with stages and milestones, delivered by an agile team in sprints.",
@@ -74,6 +87,10 @@ module OpenProject
       # Whether a way of working, by its label, is agile (OpProjects colours those blue and the classic ones amber).
       AGILE = %i[safe art pm2agile scrum kanban].freeze
       def self.agile?(label) = AGILE.include?(WAYS.find { |way| way.label == label.to_s }&.key)
+
+      # The ways whose project page is Stages and gates, with a board, tolerances and registers (OpProjectWaterfall).
+      STAGED = %i[waterfall prince2 pmbok].freeze
+      def self.staged?(key) = STAGED.include?(key.to_s.to_sym) && !key.to_s.empty?
 
       def self.for_choice(key)
         WAYS.select { |way| way.choices.include?(key.to_sym) }

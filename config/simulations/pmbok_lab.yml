@@ -1,0 +1,53 @@
+# A simulation of a plan-driven project as the PMI describes it, in our own words: no text from the guide. See docs/simulation.md.
+key: pmbok_lab
+version: 1
+method: "PMBOK (predictive)"
+way: pmbok
+level: project
+title: "Equip the new laboratory"
+role: "Project manager"
+length: 40
+summary: "A hospital laboratory must open on a fixed date. Plan the work, link it so the critical path shows, and keep scope changes under control."
+briefing: |
+  The hospital opens a new laboratory on a fixed date. Equipment, validation and training all have to be done before then.
+
+  Link the work so its order is clear and the critical path shows in the Gantt chart, keep the risk register up to date and
+  let changes go through change control. Work in the project: the moments below look at what is really in it.
+plan:
+  - { subject: "Order the analysers", type: Task, start: 1, finish: 6 }
+  - { subject: "Install the analysers", type: Task, start: 10, finish: 18 }
+  - { subject: "Validate the methods", type: Task, start: 19, finish: 28 }
+  - { subject: "Train the staff", type: Task, start: 22, finish: 30 }
+  - { subject: "Laboratory opens", type: Milestone, start: 36, finish: 36 }
+events:
+  - key: late_delivery
+    day: 8
+    kind: risk
+    title: "An analyser ships a week late"
+    text: "The supplier moves delivery by a week. Installation would start later."
+    choices:
+      - { key: hope, label: "Keep the plan as it is", points: 0, feedback: "The plan no longer tells the truth. If installation is on the critical path, the opening moves." }
+      - { key: check_path, label: "Check whether it is on the critical path, then replan and tell the sponsor", points: 10, feedback: "Only work on the critical path moves the end date. Knowing that tells you how urgent this is." }
+      - { key: crash, label: "Pay for faster installation straight away", points: 3, feedback: "Spending money before knowing whether the delay matters may buy nothing." }
+  - key: extra_test
+    day: 20
+    kind: change
+    title: "The lab manager wants an extra test panel"
+    text: "The lab manager asks to validate one more test panel before opening. It adds five days of work."
+    choices:
+      - { key: just_do, label: "Fit it in, it is only five days", points: 0, feedback: "Scope creep: five days here and there, and the baseline means nothing." }
+      - { key: change_request, label: "Raise a change request with its effect on schedule and cost", points: 10, feedback: "Change control keeps the baselines meaningful: the change is weighed and, if approved, the baseline follows." }
+      - { key: no, label: "Say no, the scope is fixed", points: 3, feedback: "The scope is protected, but whether the value is worth it is not your call alone." }
+checks:
+  - { key: phases, day: 4, fact: phases_dated, op: ">=", value: 4, points: 10, element: "Phases", label: "All four phases have dates", why: "Planning, executing and closing need their ends for the schedule to mean anything." }
+  - { key: linked, day: 9, fact: links, op: ">=", value: 3, points: 20, element: "Schedule and critical path", label: "At least three links between work items", why: "Only linked work shows its order and a critical path. Link them in the Gantt chart." }
+  - { key: risks, day: 12, fact: risks, op: ">=", value: 2, points: 10, element: "Risk register", label: "The risk register holds at least two risks", why: "Risks are found while planning, not when they arrive." }
+  - { key: change_control, day: 26, fact: changes, op: ">=", value: 1, points: 15, element: "Change control", label: "The change request is recorded", why: "A change to the baseline goes through change control." }
+  - { key: on_time, day: 38, fact: overdue_open, op: "<=", value: 1, points: 10, element: "Monitoring and controlling", label: "At most one work item is overdue", why: "The schedule shows what is true today." }
+covers:
+  - { element: "Phases", where: "Project overview: Stages and gates; Project life cycle" }
+  - { element: "Schedule and critical path", where: "Gantt chart with links and the Critical path button" }
+  - { element: "Earned value", where: "Project overview: SPI and CPI" }
+  - { element: "Risk register", where: "Logs: risks with ratings" }
+  - { element: "Change control", where: "Logs and Decisions: change requests" }
+  - { element: "Monitoring and controlling", where: "Roadmaps, Budgets, earned value" }

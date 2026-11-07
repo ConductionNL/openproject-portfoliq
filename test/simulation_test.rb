@@ -65,6 +65,15 @@ class SimulationTest < Minitest::Test
     assert rows.any? { |r| r["element"] == "Risk management" && r["checked"] }
   end
 
+  def test_every_scenario_plays_a_way_planniq_knows
+    ways = OpenProject::Planniq::WaysOfWorking::WAYS.map { |way| way.key.to_s }
+    S.scenarios.each { |s| assert_includes ways, s["way"], s["key"] }
+  end
+
+  def test_every_big_method_has_a_simulation
+    assert_empty ["PM²", "Scrum", "PRINCE2", "PMBOK (predictive)", "PMflex"] - S.scenarios.map { |s| s["method"] }
+  end
+
   def test_the_server_is_off_unless_it_is_asked_for
     refute S.server?
   end

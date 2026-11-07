@@ -12,6 +12,8 @@ class ProjectOverviewTest < Minitest::Test
   def test_phases_follow_the_way_of_working
     assert_equal %w[Initiating Planning Executing Closing], L.phases_for(:pm2)
     assert_equal %w[Initiating Planning Executing Closing], L.phases_for("pm2agile")
+    assert_equal %w[Initiating Planning Executing Closing], L.phases_for("pmflex")
+    assert_equal ["Pre-project", "Initiation stage", "Delivery stage", "Final delivery stage"], L.phases_for("prince2")
     assert_equal %w[Initiation Design Build Test Closing], L.phases_for(:waterfall)
     assert_empty L.phases_for(:scrum)
     assert_empty L.phases_for(nil)

@@ -85,7 +85,8 @@ module OpenProject
             "sprint_items" => sprints.first ? scope.where(sprint_id: sprints.first.id).count : 0,
             "sprint_items_later" => sprints[1] ? scope.where(sprint_id: sprints[1].id).count : 0,
             "points_in_sprints" => (scope.where(sprint_id: sprints.first.id).sum(:story_points).to_i if sprints.first && scope.where(sprint_id: sprints.first.id).exists?),
-            "stories_ready" => stories.where(id: ready.keys).count }
+            "stories_ready" => stories.where(id: ready.keys).count,
+            "links" => ::Relation.where(relation_type: "follows", from_id: scope.select(:id)).count }
         end
 
         # Everyone's runs, for the trainer.

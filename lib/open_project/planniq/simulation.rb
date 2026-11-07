@@ -10,7 +10,7 @@ module OpenProject
     module Simulation
       DIR = File.expand_path("../../../config/simulations", __dir__)
       FACTS = %w[risks risks_unowned issues changes decisions phases_dated overdue_open sprint_items sprint_items_later
-                 points_in_sprints stories_ready].freeze
+                 points_in_sprints stories_ready links].freeze
       OPERATORS = { ">=" => :>=, "<=" => :<=, "==" => :== }.freeze
       KINDS = { "risk" => "Risk", "issue" => "Issue", "change" => "Change request" }.freeze
       STEPS = [1, 7].freeze

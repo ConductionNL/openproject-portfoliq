@@ -16,7 +16,7 @@ module Planniq
     def index
       @stages = ::Planniq::Stage.of(@project).to_a
       @current = OpenProject::Planniq::Agifall.current(@stages)
-      @waterfall = OpenProject::Planniq::Attributes.value_key(@project, :way).to_s == "waterfall"
+      @waterfall = OpenProject::Planniq::WaysOfWorking.staged?(OpenProject::Planniq::Attributes.value_key(@project, :way))
       @tolerances = @waterfall ? ::Planniq::RegisterItem.where(project: @project, kind: "tolerance").order(:position, :id).to_a : []
       @checkpoints = @waterfall ? ::Planniq::Checkpoint.of(@project).limit(6).to_a : []
       render layout: "base"

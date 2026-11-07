@@ -135,7 +135,7 @@ module OpenProject
           risks = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }.map { |wp| ratings[wp.id] || {} }
           open = wps.select { |wp| wp.type&.name == "Risk" && !wp.status&.is_closed }
           cells = open.group_by { |wp| [Decide.band(ratings.dig(wp.id, :impact)), Decide.band(ratings.dig(wp.id, :probability))] }
-          { lists:, heat: Decide.heat_map(risks), cells:, registers: %i[waterfall hybrid].include?(Attributes.value_key(project, :way)) }
+          { lists:, heat: Decide.heat_map(risks), cells:, registers: (WaysOfWorking::STAGED + %i[hybrid]).include?(Attributes.value_key(project, :way)) }
         end
 
         # Makes a chain of approvers for a work item, in order; a gate's chain names its phase.

@@ -1,0 +1,65 @@
+# A simulation of a PRINCE2 project, in our own words: no text from the method's manual. See docs/simulation.md.
+key: prince2_depot
+version: 1
+method: "PRINCE2"
+way: prince2
+level: project
+title: "A new depot for the road service"
+role: "Project manager"
+length: 50
+summary: "The road service gets a new depot. A project board authorises each stage; you manage within tolerances and raise an exception when they will be passed."
+briefing: |
+  The road service moves its salt and machines to a new depot before winter. The executive chairs the project board,
+  with a senior user from the road crews and a senior supplier from the builder.
+
+  Date the stages, keep the registers alive, and remember: what goes beyond your tolerance is the board's call, not yours.
+  Work in the project: the moments below look at what is really in it.
+plan:
+  - { subject: "Project brief approved", type: Milestone, start: 3, finish: 3 }
+  - { subject: "Write the project initiation documentation", type: Task, start: 4, finish: 12 }
+  - { subject: "Build the salt hall", type: Task, start: 14, finish: 32 }
+  - { subject: "Fit out the workshop", type: Task, start: 26, finish: 40 }
+  - { subject: "Move the machines", type: Task, start: 40, finish: 46 }
+  - { subject: "Handover to the road service", type: Milestone, start: 48, finish: 48 }
+events:
+  - key: steel_price
+    day: 18
+    kind: risk
+    title: "Steel for the salt hall will cost more"
+    text: "The builder warns that steel prices rise. The forecast for this stage comes out 15% over budget; your stage tolerance is 10%."
+    choices:
+      - { key: absorb, label: "Take it from the contingency and carry on", points: 0, feedback: "Beyond your tolerance the decision is the board's. Using money that is not yours hides the problem." }
+      - { key: exception, label: "Raise an exception to the project board, with options and their cost", points: 10, feedback: "That is management by exception: within tolerance you act, beyond it the board decides, early and with options." }
+      - { key: smaller, label: "Make the hall smaller to stay within budget", points: 2, feedback: "You traded scope for cost on your own. The senior user may not accept that." }
+  - key: crew_needs
+    day: 30
+    kind: change
+    title: "The road crews want a washing bay"
+    text: "The senior user asks for a washing bay for the gritters. It is not in the product descriptions."
+    choices:
+      - { key: add, label: "Add it, the crews need it", points: 0, feedback: "Scope changed without control. The business case no longer says what you build." }
+      - { key: request, label: "Record it as a request for change and let the board weigh it against the business case", points: 10, feedback: "Change goes through change control, and the business case is how the board weighs it." }
+      - { key: later, label: "Put it on the list for after the project", points: 4, feedback: "Reasonable, but it is the board's call whether it waits. Record it so it is not lost." }
+  - key: lesson
+    day: 44
+    kind: issue
+    title: "The machines arrive before the workshop is ready"
+    text: "A transport firm delivers two machines a week early. There is no room yet."
+    choices:
+      - { key: ignore, label: "Find a corner and move on", points: 2, feedback: "Solved today, but the next project will hit the same." }
+      - { key: issue_lesson, label: "Log the issue, solve it, and record the lesson", points: 10, feedback: "Lessons are learned when they are written down where the next project will find them." }
+      - { key: blame, label: "Complain to the transport firm", points: 0, feedback: "That does not get the machines a place, and nothing is learned." }
+checks:
+  - { key: stages_dated, day: 5, fact: phases_dated, op: ">=", value: 4, points: 15, element: "Manage by stages", label: "All four stages have dates", why: "The board authorises one stage at a time: each needs an end." }
+  - { key: risks, day: 12, fact: risks, op: ">=", value: 3, points: 15, element: "Risk register", label: "The risk register holds at least three risks", why: "The board wants to know what could go wrong before it does." }
+  - { key: owners, day: 24, fact: risks_unowned, op: "<=", value: 0, points: 10, element: "Risk register", label: "Every open risk has an owner", why: "A risk with nobody responsible is not managed." }
+  - { key: decision, day: 26, fact: decisions, op: ">=", value: 1, points: 10, element: "Project board", label: "A decision of the board is on record", why: "The board directs; its decisions are what the project answers to." }
+  - { key: changes, day: 36, fact: changes, op: ">=", value: 1, points: 10, element: "Change control", label: "The request for change is recorded", why: "Every change to what is built goes through change control." }
+  - { key: issues, day: 48, fact: issues, op: ">=", value: 1, points: 10, element: "Issue register", label: "The issue is in the issue register", why: "What happens is recorded, with its owner and how it was handled." }
+covers:
+  - { element: "Manage by stages", where: "Project overview: Stages and gates; Project life cycle" }
+  - { element: "Project board", where: "Decisions; the board on the overview" }
+  - { element: "Tolerances and exceptions", where: "Stages: time and cost tolerances per stage" }
+  - { element: "Risk register", where: "Logs: risks with ratings and a heat map" }
+  - { element: "Issue register", where: "Logs: issues" }
+  - { element: "Change control", where: "Logs and Decisions: requests for change" }
