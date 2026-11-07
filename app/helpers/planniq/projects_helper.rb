@@ -6,7 +6,7 @@ module Planniq
   # and class names: the look is thematiq's (ADR 0015, stylesheets/components/20-planniq-pages.css).
   module ProjectsHelper
     KIND_GROUP = { solution_train: "solution", release_train: "trains", scrum_team: "teams", kanban_team: "teams",
-                   portfolio: "portfolio-level", program: "portfolio-level" }.freeze
+                   portfolio: "portfolio-level", program: "program" }.freeze
 
     def planniq_kind_cell(row)
       tag.span(row[:label], class: ["planniq-kind", ("planniq-kind--#{KIND_GROUP[row[:kind]]}" if KIND_GROUP[row[:kind]])])
