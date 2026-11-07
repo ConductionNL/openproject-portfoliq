@@ -816,7 +816,7 @@ en:
       bar: "Simulation: day %{day} of %{of}"
     people:
       title: "People"
-      intro: "Everyone in your projects: their home team, their team and every role they have in a project, train or team."
+      intro: "Everyone in your projects and their roles"
       manager_view: "Manager view: rates and cost visible"
       search: "Search people, roles or projects"
       count:
