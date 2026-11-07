@@ -71,8 +71,10 @@
     <% end %>
     <span class="planniq-reports__spacer"></span>
     <% if d %>
-      <% if editable %><span class="planniq-list__meta"><%= t("planniq.reports.all_saved") %></span><% end %>
-      <details class="planniq-menu"><summary class="button"><%= t("planniq.reports.save_as") %></summary>
+      <% if editable %><span class="planniq-list__meta"><%= t("planniq.reports.all_saved") %></span>
+        <%= button_to t(d.shared ? "planniq.reports.unshare" : "planniq.reports.share_button"), planniq_dashboard_share_path(d), method: :post, class: "button", form_class: "planniq-inline" %>
+      <% end %>
+      <details class="planniq-menu"><summary class="button"><%= t("planniq.reports.save_as") %>…</summary>
         <div class="planniq-menu__list planniq-add__panel">
           <%= form_with url: planniq_dashboard_save_as_path(d), method: :post, class: "planniq-goal__form" do %>
             <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="120" class="form--text-field" value="<%= t("planniq.reports.copy_of", name: d.name) %>"></label>
@@ -82,7 +84,9 @@
       </details>
     <% end %>
     <% if editable %>
-      <%= button_to t(d.shared ? "planniq.reports.unshare" : "planniq.reports.share_button"), planniq_dashboard_share_path(d), method: :post, class: "button", form_class: "planniq-inline" %>
+      <details class="planniq-menu planniq-reports__more" data-test-selector="planniq-report-more">
+        <summary class="button" aria-label="<%= t("planniq.reports.more") %>" title="<%= t("planniq.reports.more") %>"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary>
+        <div class="planniq-menu__list planniq-add__panel">
       <details class="planniq-menu"><summary class="button"><%= t("planniq.home.add_widget") %></summary>
         <div class="planniq-menu__list planniq-add__panel">
           <%= form_with url: planniq_dashboard_widgets_path(d), method: :post do %>
@@ -92,6 +96,8 @@
         </div>
       </details>
       <%= button_to t("planniq.timelines.delete"), planniq_dashboard_path(d), method: :delete, class: "button", form_class: "planniq-inline" %>
+        </div>
+      </details>
     <% end %>
   </section>
 

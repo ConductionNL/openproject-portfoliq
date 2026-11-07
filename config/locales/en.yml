@@ -1381,6 +1381,7 @@ en:
       save_as: "Save as"
       copy_of: "Copy of %{name}"
       share_button: "Share"
+      more: "More actions"
       unshare: "Stop sharing"
       tabs:
         agile: "Agile"
