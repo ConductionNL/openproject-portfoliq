@@ -33,6 +33,7 @@ module Planniq
 
     def reset
       HomeLayout.where(user_id: User.current.id).delete_all
+      WidgetSize.where(user_id: User.current.id, page: home_path).delete_all
       redirect_to home_path
     end
   end

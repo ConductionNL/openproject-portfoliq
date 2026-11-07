@@ -176,6 +176,8 @@ module OpenProject
         require "open_project/planniq/admin_pages"
         require "open_project/planniq/onboarding"
         require "open_project/planniq/onboarding_pages"
+        require "open_project/planniq/widget_sizes"
+        require "open_project/planniq/widget_size_hooks"
 
         project = ::Project
         project.include(OpenProject::Planniq::NewProjectFlow::ProjectDefaults) unless project.include?(OpenProject::Planniq::NewProjectFlow::ProjectDefaults)
