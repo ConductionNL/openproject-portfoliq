@@ -38,12 +38,32 @@ module OpenProject
 
         def portfolio(user) = context(user, :portfolio)
         def train(user) = context(user, %i[release_train solution_train])
+
+        # The one with what the widget shows first: the person's own, else any visible one; else as above.
+        def portfolio_with_lean(user, year)
+          context(user, :portfolio) { |p| ::Planniq::LeanBudget.exists?(project: p, year:) } || portfolio(user)
+        end
+
+        def train_with(user, &)
+          context(user, %i[release_train solution_train], &) || train(user)
+        end
+
+        def objectives?(t)
+          ::WorkPackage.where(project_id: scope_of(t)).joins(:type).where(types: { name: PiPages::OBJECTIVE }).exists?
+        end
+
+        def dependencies?(t)
+          ids = ::WorkPackage.where(project_id: scope_of(t)).select(:id)
+          ::Relation.where(relation_type: "follows", from_id: ids, to_id: ids).exists?
+        end
         def scope_of(project) = [project.id] + project.descendants.where(active: true).pluck(:id)
 
+        # A staged project, the one with tolerances first: it shows the whole PRINCE2 control.
         def staged(user)
-          context(user, %i[project subproject program]) do |p|
-            WaysOfWorking.staged?(Attributes.value_key(p, :way)) && ::Planniq::Stage.of(p).exists?
-          end
+          kinds = %i[project subproject program]
+          staged = ->(p) { WaysOfWorking.staged?(Attributes.value_key(p, :way)) && ::Planniq::Stage.of(p).exists? }
+          context(user, kinds) { |p| staged.call(p) && ::Planniq::RegisterItem.where(project: p, kind: "tolerance").exists? } ||
+            context(user, kinds, &staged)
         end
 
         def phased(user)
@@ -120,7 +140,7 @@ module OpenProject
         end
 
         def load_lean_budget(user, today, _team)
-          p = portfolio(user)
+          p = portfolio_with_lean(user, today.year)
           return { context: nil } unless p
 
           lean = MoneyPages.lean(p, user, year: today.year)
@@ -128,7 +148,7 @@ module OpenProject
         end
 
         def load_guardrails(user, today, _team)
-          p = portfolio(user)
+          p = portfolio_with_lean(user, today.year)
           return { context: nil } unless p
 
           lean = MoneyPages.lean(p, user, year: today.year)
@@ -158,7 +178,7 @@ module OpenProject
         # Release trains
 
         def load_pi_objectives(user, _today, _team)
-          t = train(user)
+          t = train_with(user) { |c| objectives?(c) }
           t ? { context: t, objectives: PiPages.train_objectives(t, user).first(LIST) } : { context: nil }
         end
 
@@ -188,7 +208,7 @@ module OpenProject
         end
 
         def load_pi_planner(user, _today, _team)
-          t = train(user)
+          t = train_with(user) { |c| dependencies?(c) }
           t ? { context: t, dependencies: PiPages.send(:dependencies, user, scope_of(t)).first(LIST) } : { context: nil }
         end
 
