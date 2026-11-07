@@ -1,0 +1,10 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_hierarchy") %></p><% else %>
+<ul class="planniq-list planniq-wtree">
+  <% d[:rows].each do |r| %>
+    <li class="planniq-home__row planniq-wtree__row" style="--planniq-depth: <%= r[:depth] %>">
+      <span><%= planniq_type_label(r[:wp].type&.name) %> <%= link_to r[:wp].subject, work_package_path(r[:wp]) %><% if r[:count].positive? %> <span class="planniq-tabs__count"><%= r[:count] %></span><% end %></span>
+      <span class="planniq-wbar"><span style="width: <%= r[:wp].done_ratio.to_i.clamp(0, 100) %>%"></span></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

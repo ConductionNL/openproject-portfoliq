@@ -9,19 +9,19 @@ module OpenProject
       Widget = Struct.new(:key, :category, :size, keyword_init: true)
 
       SIZES = %w[third half two_thirds full].freeze
-      CATEGORIES = %w[work projects team planning time collaborate nextcloud].freeze
-      # key => [category, default size]. Only widgets planniq can fill from OpenProject; the twin's other widgets come
-      # with the changes that build their pages. The member's start is three to a row, as OpHome draws it (ADR 0039).
+      CATEGORIES = %w[work portfolio train team control projects planning time collaborate nextcloud].freeze
+      # key => [category, default size], in OpHome's widget picker order: every widget of the twin, each filled from
+      # OpenProject (HomeWidgets for the ones from other pages). The member's start is three to a row (ADR 0039).
       WIDGETS = {
-        "assigned" => %w[work third], "due_week" => %w[work third], "overdue" => %w[work half],
-        "status_per_project" => %w[work half], "mentions" => %w[work third],
-        "projects" => %w[projects third], "project_status" => %w[projects half], "milestones" => %w[projects third],
-        "ways_of_working" => %w[projects half], "directorates" => %w[projects full],
-        "current_sprint" => %w[team two_thirds], "velocity" => %w[team third], "team_backlog" => %w[team third],
-        "today_tomorrow" => %w[planning third],
-        "time_week" => %w[time third],
-        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "activity" => %w[collaborate half],
-        "welcome" => %w[collaborate third],
+        "assigned" => %w[work third], "due_week" => %w[work third], "work_table" => %w[work two_thirds], "status_per_project" => %w[work half], "overdue" => %w[work half], "mentions" => %w[work third], "hierarchy" => %w[work half], "dependencies" => %w[work half],
+        "strategic_goals" => %w[portfolio half], "portfolio_backlog" => %w[portfolio half], "portfolio_kanban" => %w[portfolio full], "lean_budget" => %w[portfolio half], "guardrails" => %w[portfolio half], "flow_metrics" => %w[portfolio third], "epics" => %w[portfolio half],
+        "pi_objectives" => %w[train half], "pi_features" => %w[train half], "train_teams" => %w[train half], "pi_roadmap" => %w[train two_thirds], "pi_planner" => %w[train half],
+        "current_sprint" => %w[team two_thirds], "burndown" => %w[team third], "velocity" => %w[team third], "team_backlog" => %w[team third], "team_members" => %w[team third],
+        "phases" => %w[control full], "stages" => %w[control full], "earned_value" => %w[control third], "tolerances" => %w[control half], "work_packages" => %w[control half], "project_board" => %w[control third], "risks" => %w[control half],
+        "projects" => %w[projects third], "project_status" => %w[projects half], "project_requests" => %w[projects third], "milestones" => %w[projects third], "members" => %w[projects third], "ways_of_working" => %w[projects half], "directorates" => %w[projects full],
+        "board" => %w[planning full], "roadmap" => %w[planning half], "timelines" => %w[planning two_thirds], "team_capacity" => %w[planning half], "sprint_backlog" => %w[planning third], "calendar" => %w[planning half], "today_tomorrow" => %w[planning third],
+        "time_week" => %w[time third], "log_time" => %w[time third], "budget_per_project" => %w[time half],
+        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third], "activity" => %w[collaborate half], "welcome" => %w[collaborate third],
         "files" => %w[nextcloud third], "mail" => %w[nextcloud third]
       }.freeze
 

@@ -1,0 +1,10 @@
+<% if d[:context] %><%= render "planniq/home/widgets/context", project: d[:context] %><% end %>
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_epics") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |wp| %>
+    <li class="planniq-home__row"><span><%= link_to wp.subject, work_package_path(wp) %>
+      <span class="planniq-list__meta"><%= [d[:labels][wp.id], wp.assigned_to&.name].compact.join(" · ") %></span></span>
+      <span><%= planniq_status_pill(wp.status&.name) %></span></li>
+  <% end %>
+</ul>
+<% end %>

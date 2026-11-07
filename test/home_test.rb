@@ -3,6 +3,10 @@
 require "test_helper"
 require "date"
 require "open_project/planniq/home"
+require "open_project/planniq/home_icons"
+require "open_project/planniq/home_widgets"
+require "open_project/planniq/home_page"
+require "yaml"
 
 # Home as a personal grid of widgets (change home): role starts, Simple mode and the rules of a stored layout.
 class HomeTest < Minitest::Test
@@ -46,6 +50,26 @@ class HomeTest < Minitest::Test
     assert_equal "half", H.next_size("third")
     assert_equal "third", H.next_size("full")
     assert_equal "half", H.next_size("odd")
+  end
+
+  # OpHome's widget picker: all its widgets in its ten categories, each with a name, a line, where it comes from, an
+  # icon, a data source and a partial.
+  def test_the_picker_holds_every_widget_of_the_twin
+    assert_equal %w[work portfolio train team control projects planning time collaborate nextcloud], H::CATEGORIES
+    assert_equal 56, H::WIDGETS.length
+    texts = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "home")
+    views = File.expand_path("../app/views/planniq/home/widgets", __dir__)
+    loaded = %w[assigned due_week overdue status_per_project mentions projects project_status milestones ways_of_working directorates
+                today_tomorrow time_week news meetings activity welcome files mail] + OpenProject::Planniq::HomePage::TEAM
+    H::WIDGETS.each do |key, (category, size)|
+      assert_includes H::CATEGORIES, category, key
+      assert_includes H::SIZES, size, key
+      %w[name desc from].each { |part| assert texts.dig("widgets", key, part).to_s.strip != "", "#{key}.#{part}" }
+      assert OpenProject::Planniq::HomeIcons::ICONS.key?(key), "icon #{key}"
+      assert loaded.include?(key) || OpenProject::Planniq::HomeWidgets.handles?(key), "data #{key}"
+      assert File.exist?(File.join(views, "_#{key}.html.erb")), "partial #{key}"
+    end
+    H::CATEGORIES.each { |category| assert texts.dig("categories", category), category }
   end
 
   def test_categories_keep_the_catalogue_order

@@ -2310,7 +2310,7 @@ en:
       show_everything: "Show everything"
       simple_intro: "Simplified mode shows only your work, your hours and your projects. It is meant for anyone who comes in now and then; switch it off with Show everything."
       add_widget: "Add widget"
-      add_intro: "Widgets from the other pages. Choose one or more; you can move and resize them on your page."
+      add_intro: "Widgets from the other OpenProject pages. Choose one or more; you can move and resize them on your page."
       reset: "Back to the start of my role"
       move: "Move %{title}"
       resize: "Resize %{title}"
@@ -2383,36 +2383,121 @@ en:
       since: "since %{date}"
       my_activity: "My activity"
       my_week: "My week"
+      w:
+        no_context: "Nothing to show yet: you are not in a project this widget is about."
+        id: "ID"
+        type: "Type"
+        subject: "Subject"
+        status: "Status"
+        assignee: "Assignee"
+        due: "Due"
+        no_hierarchy: "No goals, epics or features in your projects."
+        no_dependencies: "Your work waits for nothing."
+        waits_for: "waits for"
+        late: "Late"
+        no_goals: "No strategic goals yet."
+        no_lean: "No lean budget this year."
+        lean_of: "Lean budget %{amount}"
+        guardrail: "guardrail %{amount}"
+        used: "%{percent} % used"
+        velocity: "Velocity"
+        predictability: "Predictability"
+        load: "In progress"
+        done: "Features done"
+        no_epics: "No epics yet."
+        no_features: "No features in this PI."
+        no_teams: "No teams on this train."
+        members:
+          one: "1 member"
+          other: "%{count} members"
+        left: "%{points} of %{total} points left"
+        no_phases: "No phases set."
+        no_requests: "No project requests waiting."
+        no_roadmap: "No versions or milestones coming."
+        over:
+          zero: "Nobody is overbooked this week."
+          one: "1 person overbooked this week"
+          other: "%{count} people overbooked this week"
+        this_week: "%{hours} this week"
+      add_search: "Search widgets"
+      add_all: "All"
+      add_choose: "Choose one or more widgets"
+      add_chosen:
+        one: "1 widget chosen"
+        other: "%{count} widgets chosen"
+      add_many: "Add %{count} widgets"
+      on_page: "On your page"
+      add_none: "No widget matches."
+      cancel: "Cancel"
+      close: "Close"
       categories:
         work: "Work items"
-        projects: "Projects"
+        portfolio: "Portfolios"
+        train: "Release trains"
         team: "Scrum teams"
+        control: "Project control"
+        projects: "Projects"
         planning: "Planning"
         time: "Time and budgets"
         collaborate: "Collaborate"
         nextcloud: "Nextcloud"
       widgets:
-        assigned: { name: "Work items assigned to me", desc: "Your open work items with status and due date" }
-        due_week: { name: "Due this week", desc: "Work items due from Monday to Friday, by day" }
-        overdue: { name: "Overdue work items", desc: "Everything past its due date in your projects" }
-        status_per_project: { name: "Status per project", desc: "Open work items per status, one bar per project" }
-        mentions: { name: "Mentions", desc: "Where someone mentioned you" }
-        projects: { name: "My projects and teams", desc: "Your projects and teams, with your role and progress" }
-        project_status: { name: "Project status", desc: "Status and progress of the projects you lead" }
-        milestones: { name: "Upcoming milestones", desc: "The next milestones of your projects" }
-        ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working" }
-        directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG" }
-        current_sprint: { name: "Current sprint", desc: "The sprint goal and its stories with status" }
-        velocity: { name: "Velocity", desc: "Points done in the last sprints" }
-        team_backlog: { name: "Team backlog", desc: "The next stories in priority order" }
-        today_tomorrow: { name: "Today and tomorrow", desc: "Your meetings and planned work for two days" }
-        time_week: { name: "My time this week", desc: "Hours you logged per day, with the latest entries" }
-        news: { name: "Project news", desc: "The latest news from your projects" }
-        meetings: { name: "Next meetings", desc: "Upcoming meetings" }
-        activity: { name: "Latest activity", desc: "What changed in your projects" }
-        welcome: { name: "Welcome", desc: "The administrator's welcome text" }
-        files: { name: "Recent files", desc: "Files changed in your project folders" }
-        mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items" }
+        assigned: { name: "Work items assigned to me", desc: "Your open work items with status and due date", from: "From Work items" }
+        due_week: { name: "Due this week", desc: "Work items due from Monday to Friday, by day", from: "From Work items" }
+        work_table: { name: "Work items table", desc: "A saved work items view as a table, with its filters", from: "From Work items" }
+        status_per_project: { name: "Status per project", desc: "Open work items per status, one bar per project", from: "From Work items, all projects" }
+        overdue: { name: "Overdue work items", desc: "Everything past its due date, across projects", from: "From Work items, all projects" }
+        mentions: { name: "Mentions", desc: "Work items and comments where someone mentioned you", from: "From Notifications" }
+        hierarchy: { name: "Work item hierarchy", desc: "Goals, key results, epics and their work items as one folding tree", from: "From Work items, all projects" }
+        dependencies: { name: "Dependencies", desc: "What a work item waits for and what waits for it", from: "From Work item" }
+        strategic_goals: { name: "Strategic goals", desc: "Goals and key results with their progress", from: "From Portfolios" }
+        portfolio_backlog: { name: "Portfolio backlog", desc: "Trains, programs and projects with their hierarchy", from: "From Portfolios" }
+        portfolio_kanban: { name: "Portfolio kanban", desc: "Epics and classic work from funnel to done, with WIP limits", from: "From Portfolios" }
+        lean_budget: { name: "Lean budget", desc: "Spent against the portfolio lean budget, per release train", from: "From Finances" }
+        guardrails: { name: "Guardrails", desc: "The lean budget guardrail per value stream label and how it holds", from: "From Finances" }
+        flow_metrics: { name: "Flow metrics", desc: "Flow velocity, time, load and predictability per PI", from: "From Portfolio overview" }
+        epics: { name: "Epics", desc: "The epics with a value stream label, with their state and owner", from: "From Portfolio overview" }
+        pi_objectives: { name: "PI objectives", desc: "Objectives of the current PI with planned and actual business value", from: "From Release train overview" }
+        pi_features: { name: "Features in the PI", desc: "The features of the PI per team, with progress", from: "From Release train overview" }
+        train_teams: { name: "Scrum teams", desc: "The teams on a train, with load and home teams", from: "From Release train overview" }
+        pi_roadmap: { name: "PI roadmap", desc: "Epics and features planned per PI", from: "From Roadmaps" }
+        pi_planner: { name: "PI planner", desc: "Features and dependencies per team and iteration", from: "From PI planner" }
+        current_sprint: { name: "Current sprint", desc: "The sprint goal and its stories with status", from: "From Team overview" }
+        burndown: { name: "Burndown", desc: "Remaining points of the sprint against the ideal line", from: "From Team overview" }
+        velocity: { name: "Velocity", desc: "Points done in the last sprints", from: "From Team overview" }
+        team_backlog: { name: "Team backlog", desc: "The next stories in priority order", from: "From Team overview" }
+        team_members: { name: "Team members", desc: "Who is on the team, their role and their home team", from: "From Team overview" }
+        phases: { name: "Project phases", desc: "PM\u00b2 phases and gates, with the steering committee", from: "From Project overview" }
+        stages: { name: "Management stages", desc: "PRINCE2 stages and the next stage boundary", from: "From Project overview" }
+        earned_value: { name: "Earned value", desc: "SPI, CPI and the S-curve against the baseline", from: "From Project overview" }
+        tolerances: { name: "Tolerances", desc: "Time, cost, scope, quality, risk and benefits against the limits", from: "From Project overview" }
+        work_packages: { name: "Work packages", desc: "Work packages of the stage per team manager", from: "From Project overview" }
+        project_board: { name: "Project board", desc: "The board or steering committee and its next decision", from: "From Project overview" }
+        risks: { name: "Risks and issues", desc: "The highest risks and open issues with their owners", from: "From Project overview" }
+        projects: { name: "My projects and teams", desc: "Your projects, Scrum teams and trains, with your role, progress and next milestone", from: "From Projects" }
+        project_status: { name: "Project status", desc: "Status and progress of the projects you lead", from: "From Projects" }
+        project_requests: { name: "Project requests", desc: "Requested projects waiting for a review", from: "From Projects" }
+        milestones: { name: "Upcoming milestones", desc: "The next milestones of your projects", from: "From Project overview" }
+        members: { name: "Members", desc: "The people in a project and their roles", from: "From Members" }
+        board: { name: "Board", desc: "A small board of one project or all projects, with swimlanes", from: "From Boards" }
+        roadmap: { name: "Roadmap", desc: "Releases and milestones of a project on a timeline", from: "From Roadmaps" }
+        timelines: { name: "Timelines", desc: "All projects and their milestones on one timeline", from: "From Timelines" }
+        team_capacity: { name: "Team capacity", desc: "Who is free or overbooked this week", from: "From Team planner" }
+        sprint_backlog: { name: "Sprint backlog", desc: "The current sprint and its remaining points", from: "From Backlogs" }
+        calendar: { name: "Calendar", desc: "Work items with a date, by month", from: "From Calendar" }
+        today_tomorrow: { name: "Today and tomorrow", desc: "Your meetings and planned work for two days", from: "From Calendar" }
+        time_week: { name: "My time this week", desc: "Hours you logged per day, with the latest entries", from: "From Hours" }
+        log_time: { name: "Log time", desc: "Log hours on a work item without leaving this page", from: "From Hours" }
+        budget_per_project: { name: "Budget per project", desc: "Spent hours and costs against the budget", from: "From Budgets" }
+        news: { name: "Project news", desc: "The latest news from your projects", from: "From News" }
+        meetings: { name: "Next meetings", desc: "Upcoming meetings with their agenda", from: "From Meetings" }
+        wiki_page: { name: "Wiki page", desc: "One wiki page, such as the working agreements", from: "From Wiki" }
+        activity: { name: "Latest activity", desc: "What changed in your projects", from: "From Project overview" }
+        welcome: { name: "Custom text", desc: "A text of your own, like the welcome message", from: "From the administrator" }
+        files: { name: "Recent files", desc: "Files changed in your project folders", from: "From Nextcloud Files" }
+        mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items", from: "From Nextcloud Mail" }
+        ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working", from: "From Projects" }
+        directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG", from: "From Projects" }
     agile:
       boards: "Boards"
       board: "Board"

@@ -1,0 +1,5 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<p><strong><%= link_to d[:page].title, project_wiki_path(d[:context], d[:page]) %></strong></p>
+<p class="planniq-wwiki"><%= truncate(strip_tags(d[:text]).gsub(/[#*_>`]/, "").squish, length: 320) %></p>
+<% end %>

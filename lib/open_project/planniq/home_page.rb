@@ -12,7 +12,7 @@ module OpenProject
       DUE_LIST = 4
       PROJECT_LIST = 3
       LOG_TYPES = %w[Risk Issue Decision Lesson].freeze
-      TEAM = %w[current_sprint velocity team_backlog].freeze
+      TEAM = %w[current_sprint velocity team_backlog burndown team_members sprint_backlog].freeze
 
       class << self
         def install!
@@ -35,7 +35,10 @@ module OpenProject
         def data(user, keys, today: Date.today)
           crew = nil
           keys.to_h do |key|
-            [key, TEAM.include?(key) ? (crew ||= team(user)) : load(key, user, today)]
+            [key, if TEAM.include?(key) then (crew ||= team(user))
+                  elsif HomeWidgets.handles?(key) then HomeWidgets.load(key, user, today:)
+                  else load(key, user, today)
+                  end]
           rescue StandardError => e
             Rails.logger.error("[openproject-planniq] Home widget #{key}: #{e.class}: #{e.message}")
             [key, { error: true }]
@@ -93,6 +96,7 @@ module OpenProject
 
           controller.include(callbacks)
           controller.helper(::Planniq::ProjectsHelper)
+          controller.helper(::Planniq::MoneyHelper)
           controller.helper(::Planniq::AgileHelper)
           controller.helper(::Planniq::HomeHelper)
         end

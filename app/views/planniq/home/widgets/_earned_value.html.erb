@@ -1,0 +1,14 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% ev = d[:w][:ev] %>
+<% idx = ->(v) { v ? format("%.2f", v) : "–" } %>
+<div class="planniq-tiles planniq-wtiles">
+  <div class="planniq-tile"><span class="planniq-tile__label">SPI</span><strong class="planniq-tile__value <%= "planniq-agifall__warn" if ev[:spi] && ev[:spi] < 1 %>"><%= idx.call(ev[:spi]) %></strong></div>
+  <div class="planniq-tile"><span class="planniq-tile__label">CPI</span><strong class="planniq-tile__value <%= "planniq-agifall__warn" if ev[:cpi] && ev[:cpi] < 1 %>"><%= idx.call(ev[:cpi]) %></strong></div>
+</div>
+<dl class="planniq-waterfall__ev">
+  <% [[:bac, ev[:bac]], [:ev, ev[:ev]], [:ac, ev[:ac]], [:cv, ev[:cv]]].each do |key, value| %>
+    <div><dt><%= t("planniq.overview.waterfall.ev.#{key}") %></dt><dd class="<%= "planniq-agifall__warn" if value.negative? %>"><%= planniq_euro(value) %></dd></div>
+  <% end %>
+</dl>
+<% end %>

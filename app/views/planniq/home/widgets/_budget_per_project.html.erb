@@ -1,0 +1,10 @@
+<% if d[:lines].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<ul class="planniq-bars">
+  <% d[:lines].each do |l| %>
+    <% pct = l[:budget].to_f.positive? ? (l[:spent] * 100 / l[:budget]).round : 0 %>
+    <li class="planniq-bars__row"><span class="planniq-bars__label"><%= link_to l[:name], project_path(l[:identifier]) %></span>
+      <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-wbar--over" if pct > 100 %>" style="width: <%= pct.clamp(0, 100) %>%"></span></span>
+      <span class="planniq-bars__count"><%= planniq_euro(l[:spent]) %> / <%= planniq_euro(l[:budget]) %></span></li>
+  <% end %>
+</ul>
+<% end %>
