@@ -15,14 +15,17 @@ module OpenProject
           DecidePages.seed!
           AgilePages.seed!
           today = Date.current
-          project = make_project(scenario, user)
-          run = ::Planniq::SimRun.create!(user:, project:, scenario: scenario["key"], version: scenario["version"], day: 0, state: "running")
-          Array(scenario["sprints"]).each do |row|
-            sprint = ::Sprint.new(name: row["name"], project:, start_date: today + row["start"], finish_date: today + row["finish"], status: row["status"])
-            sprint.save!(validate: false)
+          # A start that fails leaves nothing behind.
+          ::Planniq::SimRun.transaction do
+            project = make_project(scenario, user)
+            run = ::Planniq::SimRun.create!(user:, project:, scenario: scenario["key"], version: scenario["version"], day: 0, state: "running")
+            Array(scenario["sprints"]).each do |row|
+              sprint = ::Sprint.new(name: row["name"], project:, start_date: today + row["start"], finish_date: today + row["finish"], status: row["status"])
+              sprint.save!(validate: false)
+            end
+            Array(scenario["plan"]).each { |row| add_item(project, user, row, today) }
+            run
           end
-          Array(scenario["plan"]).each { |row| add_item(project, user, row, today) }
-          run
         end
 
         # Moves the clock. Answers false while an event waits for an answer, or when the run is over.
