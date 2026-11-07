@@ -1,6 +1,6 @@
 // The scenarios of the change meetings-wiki-news (specs op-global-meetings, op-global-wiki): global Meetings with a
 // month calendar, Upcoming with Join and Past with Share minutes; minutes as a wiki page with the actions as work
-// items; the global Wiki and News pages. The test makes its own meetings in the Demo project and removes them; the
+// items; the global Wiki and News pages. The test makes its own meetings in Northwind rollout Lyon and removes them; the
 // minutes page and the action work items carry "e2e" and are removed by the e2e cleanup.
 const { test, expect } = require("@playwright/test");
 
@@ -17,7 +17,7 @@ async function api(page, method, url, data) {
 
 async function meeting(page, title, start, minutes = 60) {
   const created = await api(page, "POST", "/api/v3/meetings", {
-    title, startTime: start.toISOString(), duration: `PT${minutes}M`, _links: { project: { href: "/api/v3/projects/demo-project" } },
+    title, startTime: start.toISOString(), duration: `PT${minutes}M`, _links: { project: { href: "/api/v3/projects/northwind-rollout-lyon" } },
   });
   expect(created.status, JSON.stringify(created.json)).toBe(201);
   made.push(created.json.id);
@@ -66,7 +66,7 @@ test.describe.serial("Meetings, wiki and news", () => {
     await expect(page.locator("main, #content").first()).toContainText("Keycloak for all districts");
 
     const filters = encodeURIComponent(JSON.stringify([{ subject: { operator: "~", values: [`e2e ${run}`] } }]));
-    const found = await api(page, "GET", `/api/v3/projects/demo-project/work_packages?filters=${filters}`);
+    const found = await api(page, "GET", `/api/v3/projects/northwind-rollout-lyon/work_packages?filters=${filters}`);
     expect(found.json.total).toBe(2);
     await page.goto("/meetings");
     await page.goto("/meetings?tab=past");
@@ -84,9 +84,11 @@ test.describe.serial("Meetings, wiki and news", () => {
     const items = page.locator('[data-test-selector="planniq-news-item"]');
     await expect(items.first()).toBeVisible();
     // A project from the side card (OpNews), then a kind from the pills.
-    await page.locator('[data-test-selector="planniq-news-projects"]').getByRole("link", { name: "Demo project", exact: true }).click();
+    const side = page.locator('[data-test-selector="planniq-news-projects"]').getByRole("link").first();
+    const name = (await side.textContent()).replace(/\d+\s*$/, "").trim();
+    await side.click();
     await expect(page).toHaveURL(/project/);
-    for (const text of await items.allTextContents()) expect(text).toContain("Demo project");
+    for (const text of await items.allTextContents()) expect(text).toContain(name);
     await page.goto("/news");
     await page.locator('[data-test-selector="planniq-news-filter"]').getByRole("link", { name: /^Trains/ }).click();
     await expect(page).toHaveURL(/group=trains/);

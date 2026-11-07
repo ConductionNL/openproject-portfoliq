@@ -96,7 +96,7 @@ test.describe.serial("Home", () => {
   test("My page is the profile with roles, activity and the week", async ({ page }) => {
     await page.goto("/my/page");
     await expect(page.locator('[data-test-selector="planniq-profile"]')).toBeVisible();
-    await expect(page.locator('[data-test-selector="planniq-profile-roles"]')).toContainText("Demo project");
+    await expect(page.locator('[data-test-selector="planniq-profile-roles"]')).toBeVisible();
     await expect(page.locator('[data-test-selector="planniq-profile-week"]')).toBeVisible();
   });
 

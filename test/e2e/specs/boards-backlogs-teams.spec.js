@@ -22,7 +22,9 @@ test.describe("Boards, backlogs and teams", () => {
     await expect(tabs).toHaveCount(4);
     await expect(tabs.nth(0)).toContainText("All projects");
     await expect(tabs.nth(3)).toContainText("Program board");
-    await page.getByRole("link", { name: /^On hold/ }).click();
+    // On hold and Overdue sit in the Filter menu (OpBoards), not as links of their own.
+    await page.locator('[data-test-selector="planniq-board-filters"] summary').click();
+    await page.getByRole("menuitemcheckbox", { name: /^On hold/ }).click();
     await expect(page).toHaveURL(/filter=on_hold/);
     for (const status of await page.locator('[data-test-selector="planniq-column"] .planniq-board__title').allTextContents()) {
       expect(["On hold", "Waiting", "Blocked"]).toContain(status);

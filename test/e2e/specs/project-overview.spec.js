@@ -30,7 +30,7 @@ test.describe("Project overview", () => {
   });
 
   test("a project without phases keeps OpenProject's overview", async ({ page }) => {
-    await page.goto("/projects/demo-project");
+    await page.goto("/projects/service-desk");
     await expect(page.locator('[data-test-selector="planniq-overview"]')).toHaveCount(0);
   });
 

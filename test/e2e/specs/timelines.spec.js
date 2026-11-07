@@ -1,7 +1,7 @@
 // The scenarios of the change timelines (specs op-timelines, op-ec-timelines): Projects on one scale with four tabs,
 // a portfolio that folds on every tab, milestones that explain themselves, late dependencies in red and what-if
 // scenarios that move dates without saving them. The test makes its own milestone, work items and relation in the
-// Demo project and OpenProject's Scrum project, and removes them.
+// Northwind rollout Lyon and Team Lyon, and removes them.
 const { test, expect } = require("@playwright/test");
 
 const run = Date.now().toString(36);
@@ -29,13 +29,13 @@ test.describe.serial("Timelines", () => {
       return created.json;
     };
     const types = async (project) => (await api(page, "GET", `/api/v3/projects/${project}/types`)).json._embedded.elements;
-    const demo = await types("demo-project");
-    const scrum = await types("your-scrum-project");
+    const demo = await types("northwind-rollout-lyon");
+    const scrum = await types("team-lyon");
     const milestone = demo.find((t) => t.isMilestone) || demo[0];
     const task = (list) => (list.find((t) => !t.isMilestone && t.name === "Task") || list.find((t) => !t.isMilestone))._links.self.href;
-    made.milestone = await wp("demo-project", `Gate ${run}`, milestone._links.self.href, { date: inDays(20), description: { raw: `Checks the plan ${run}` } });
-    made.before = await wp("demo-project", `Build ${run}`, task(demo), { startDate: inDays(5), dueDate: inDays(40) });
-    made.after = await wp("your-scrum-project", `Test ${run}`, task(scrum), { startDate: inDays(30), dueDate: inDays(50), scheduleManually: true });
+    made.milestone = await wp("northwind-rollout-lyon", `Gate ${run}`, milestone._links.self.href, { date: inDays(20), description: { raw: `Checks the plan ${run}` } });
+    made.before = await wp("northwind-rollout-lyon", `Build ${run}`, task(demo), { startDate: inDays(5), dueDate: inDays(40) });
+    made.after = await wp("team-lyon", `Test ${run}`, task(scrum), { startDate: inDays(30), dueDate: inDays(50), scheduleManually: true });
     const relation = await api(page, "POST", `/api/v3/work_packages/${made.after.id}/relations`, {
       type: "follows", _links: { to: { href: `/api/v3/work_packages/${made.before.id}` } },
     });
@@ -73,7 +73,7 @@ test.describe.serial("Timelines", () => {
     await milestone.focus();
     const tip = milestone.locator(".planniq-timeline__tip");
     await expect(tip).toBeVisible();
-    await expect(tip).toContainText("Demo project");
+    await expect(tip).toContainText("Northwind rollout Lyon");
     await expect(tip).toContainText(`Checks the plan ${run}`);
   });
 
@@ -106,7 +106,7 @@ test.describe.serial("Timelines", () => {
     await page.goto("/timelines?tab=capacity");
     const form = page.locator('[data-test-selector="planniq-scenarios"]');
     await form.locator("#scenario-name").fill(`Later ${run}`);
-    await form.locator("#scenario-project").selectOption({ label: "Demo project" });
+    await form.locator("#scenario-project").selectOption({ label: "Northwind rollout Lyon" });
     await form.locator("#scenario-days").fill("14");
     await form.getByRole("button", { name: "Move" }).click();
     await expect(page.locator('[data-test-selector="planniq-scenario-on"]')).toContainText(`Later ${run}`);

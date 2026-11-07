@@ -1,7 +1,7 @@
 // The scenarios of the change work-items (specs op-global-work-items, op-project-work-items): the twin's Work items
 // list in the running OpenProject, grouped by project with children one step in, views as pills, the filter in
 // place of tabs, a row that opens beside OpenProject's list, and OpenProject's own table one click away. The tests
-// make an epic, a feature under it and an overdue task in OpenProject's own Demo project, which has those types.
+// make an epic, a feature under it and an overdue task in Northwind rollout Lyon, which has those types.
 const { test, expect } = require("@playwright/test");
 
 const run = Date.now().toString(36);
@@ -27,7 +27,7 @@ async function types(page, project) {
 test.describe.serial("Work items", () => {
   test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage({ storageState: ".auth/admin.json" });
-    const project = await api(page, "GET", "/api/v3/projects/demo-project");
+    const project = await api(page, "GET", "/api/v3/projects/northwind-rollout-lyon");
     expect(project.status).toBe(200);
     made.project = project.json;
     const me = (await api(page, "GET", "/api/v3/users/me")).json;
@@ -45,7 +45,7 @@ test.describe.serial("Work items", () => {
     await page.close();
   });
 
-  // The Demo project is shared with thematiq's suite, whose list must not fill up with these.
+  // Northwind rollout Lyon is shared with thematiq's suite, whose list must not fill up with these.
   test.afterAll(async ({ browser }) => {
     const page = await browser.newPage({ storageState: ".auth/admin.json" });
     for (const item of [made.feature, made.overdue, made.epic].filter(Boolean)) await api(page, "DELETE", item._links.self.href);
@@ -55,7 +55,7 @@ test.describe.serial("Work items", () => {
   test("Open Work items: grouped by project, a feature one step in under its epic", async ({ page }) => {
     await page.goto("/work_packages");
     const list = page.locator("#planniq-work-items-list");
-    await expect(list.locator(".thematiq-list__group", { hasText: "Demo project" })).toBeVisible();
+    await expect(list.locator(".thematiq-list__group", { hasText: "Northwind rollout Lyon" })).toBeVisible();
     const epic = list.locator("tr.thematiq-list__row", { hasText: `Epic ${run}` });
     const feature = list.locator("tr.thematiq-list__row", { hasText: `Feature ${run}` });
     await expect(feature).toHaveAttribute("data-level", String(Number(await epic.getAttribute("data-level")) + 1));
@@ -92,7 +92,7 @@ test.describe.serial("Work items", () => {
     await page.locator("tr.thematiq-list__row", { hasText: `Epic ${run}` }).getByRole("link", { name: `Epic ${run}` }).click();
     await expect(page).toHaveURL(new RegExp(`/work_packages/details/${made.epic.id}/overview`));
     await expect(page.locator('[data-test-selector="planniq-work-items"]')).toHaveCount(0);
-    await page.goto("/projects/demo-project/work_packages");
+    await page.goto("/projects/northwind-rollout-lyon/work_packages");
     await expect(page.locator('[data-test-selector="planniq-work-items"]')).toHaveCount(0);
   });
 
