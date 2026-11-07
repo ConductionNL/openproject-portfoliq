@@ -2094,7 +2094,8 @@ module OpenProject
         end
 
         def refuse_unless_empty!
-          others = ::Project.where.not(identifier: CORE_DEMO).count
+          # planniq:seed makes the service desk's own project; that one does not count as someone's data.
+          others = ::Project.where.not(identifier: CORE_DEMO + [DeskPage::PROJECT]).count
           raise Refused, "This instance already holds #{others} projects. The demo seed is for an empty instance; run it with FORCE=1 to add it anyway." if others.positive?
         end
 
