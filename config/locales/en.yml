@@ -2180,6 +2180,9 @@ en:
       title: "Roadmaps"
       roadmap: "Roadmap"
       mine_only: "Mine only"
+      calendar_intro: "Work item dates and meetings, Monday first"
+      legend_item: "Work item, type colour"
+      legend_meeting: "Meeting"
       layers:
         items: "Work items"
         meetings: "Meetings"
