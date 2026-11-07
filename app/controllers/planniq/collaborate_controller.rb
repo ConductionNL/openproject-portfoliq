@@ -21,7 +21,7 @@ module Planniq
       project = meeting.project
       allowed = meeting.author_id == User.current.id ||
                 (User.current.allowed_in_project?(:edit_meetings, project) && User.current.allowed_in_project?(:edit_wiki_pages, project))
-      deny_access and return unless allowed
+      return deny_access unless allowed
 
       result = OpenProject::Planniq::CollaboratePages.share_minutes!(meeting, User.current)
       flash[:notice] = t("planniq.meetings.shared", count: result[:made].length)

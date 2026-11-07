@@ -10,7 +10,7 @@ module Planniq
     # The ticked rows into a sprint, or back to the product backlog without one.
     def move
       @project = ::Project.visible.find(params[:project_id])
-      deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)
+      return deny_access unless User.current.allowed_in_project?(:manage_sprint_items, @project)
 
       sprint = params[:sprint_id].present? ? ::Sprint.find_by(id: params[:sprint_id], project: @project) : nil
       items = ::WorkPackage.visible.where(project: @project, id: Array(params[:ids]))
@@ -19,7 +19,7 @@ module Planniq
     end
 
     def top
-      deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)
+      return deny_access unless User.current.allowed_in_project?(:manage_sprint_items, @project)
 
       ordered = ::WorkPackage.where(project: @project, sprint_id: nil).order_by_position.order(:id).pluck(:id)
       ([@item.id] + (ordered - [@item.id])).each_with_index do |id, index|
@@ -38,7 +38,7 @@ module Planniq
     end
 
     def split
-      deny_access and return unless User.current.allowed_in_project?(:manage_sprint_items, @project)
+      return deny_access unless User.current.allowed_in_project?(:manage_sprint_items, @project)
 
       parts = OpenProject::Planniq::Agile.split_points(@item.story_points, params[:count])
       type = ::Type.where(id: @project.project_types.select(:type_id)).find_by(name: "User story") || @item.type

@@ -1581,6 +1581,19 @@ en:
       reallocate: "Reallocate"
       reports:
         back: "All reports"
+        owner: "Owner"
+        no_owner: "No owner"
+        schedule: "Schedule"
+        save: "Save"
+        schedules:
+          none: "Not scheduled"
+          weekly: "Every Monday"
+          monthly: "On the 1st of the month"
+        last_run: "last run %{date}"
+        mail_subject: "Report: %{name}"
+        mail_rows:
+          one: "1 row in the report."
+          other: "%{count} rows in the report."
         empty: "Nothing to show for this report yet."
         funding_kinds:
           lean: "Lean budgets"

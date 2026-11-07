@@ -14,6 +14,16 @@
   <% key = params[:report] %>
   <div data-test-selector="planniq-fin-report">
     <%= link_to t("#{s}.back"), planniq_finances_path(tab: "reports"), class: "button -small" %>
+    <% setting = @report_settings[key] %>
+    <% if @may_set_reports %>
+      <%= form_with url: planniq_report_setting_path(key), method: :patch, class: "planniq-fin-report__setting", data: { test_selector: "planniq-report-setting" } do %>
+        <label><%= t("#{s}.owner") %>
+          <%= select_tag :owner_id, options_for_select([[t("#{s}.no_owner"), ""]] + User.active.not_builtin.order(:firstname, :lastname).limit(300).map { |u| [u.name, u.id] }, setting&.owner_id), class: "form--select" %></label>
+        <label><%= t("#{s}.schedule") %>
+          <%= select_tag :schedule, options_for_select(OpenProject::Planniq::ReportRound::SCHEDULES.map { |v| [t("#{s}.schedules.#{v.presence || "none"}"), v] }, setting&.schedule), class: "form--select" %></label>
+        <%= submit_tag t("#{s}.save"), class: "button -small", name: nil %>
+      <% end %>
+    <% end %>
     <div class="planniq-card__head planniq-fin-report__head"><div><h2 class="planniq-card__title"><%= t("#{s}.names.#{key}") %></h2><span class="planniq-list__meta"><%= t("#{s}.notes.#{key}") %></span></div></div>
     <div class="planniq-test-tiles">
       <% report[:figures].each do |name, value, format| %>
@@ -54,7 +64,7 @@
         <h2 class="planniq-card__title"><%= t("#{s}.groups.#{group}") %></h2>
         <ul class="planniq-list">
           <% keys.each do |key| %>
-            <li data-test-selector="planniq-fin-report-link"><%= link_to t("#{s}.names.#{key}"), planniq_finances_path(tab: "reports", report: key) %><br><span class="planniq-list__meta"><%= t("#{s}.notes.#{key}") %></span></li>
+            <li data-test-selector="planniq-fin-report-link"><%= link_to t("#{s}.names.#{key}"), planniq_finances_path(tab: "reports", report: key) %><br><span class="planniq-list__meta"><%= t("#{s}.notes.#{key}") %></span><% setting = @report_settings[key] %><% if setting %><br><span class="planniq-list__meta" data-test-selector="planniq-report-meta"><%= [setting.owner&.name, setting.schedule.present? ? t("#{s}.schedules.#{setting.schedule}") : nil, setting.last_run_at && t("#{s}.last_run", date: l(setting.last_run_at.to_date, format: "%-d %b %Y"))].compact.join(" · ") %></span><% end %></li>
           <% end %>
         </ul>
       </section>

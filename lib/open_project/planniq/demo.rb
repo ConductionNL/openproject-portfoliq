@@ -95,6 +95,9 @@ module OpenProject
             seed_waterfall(report)
             seed_sprint_partly(report)
             seed_booking_dates(report)
+            seed_progress(report)
+            seed_critical_path(report)
+            seed_report_settings(report)
             seed_sprint_reviews(report)
             seed_kanban_views(report)
             seed_test_plans(report)
@@ -1488,6 +1491,39 @@ module OpenProject
             note.update_columns(feedback_items: note.feedback_items || (3 + i), stakeholders: note.stakeholders || "Ville de Lyon, Olivia Brandt")
           end
           report
+        end
+
+        # OpenProject refuses every change to a work item with work and remaining work but no % complete, so a seeded
+        # item could not be touched: not moved, not marked ready, not rescheduled. The percentage follows from the two.
+        def seed_progress(report)
+          items = ::WorkPackage.where(done_ratio: nil).where.not(estimated_hours: [nil, 0]).where.not(remaining_hours: nil)
+          count = items.update_all("done_ratio = GREATEST(0, LEAST(100, ROUND((estimated_hours - remaining_hours) / estimated_hours * 100)))")
+          report << "% complete worked out on #{count} work items"
+        end
+
+        # A chain of follows relations in Data centre move Kiel, so that the Gantt chart has a critical path to show.
+        def seed_critical_path(report)
+          project = ::Project.find_by(identifier: "data-centre-move-kiel")
+          return unless project
+
+          items = ::WorkPackage.where(project:).where.not(start_date: nil).where.not(due_date: nil).order(:due_date).to_a
+          items = items.reject { |wp| ::WorkPackage.exists?(parent_id: wp.id) }
+          chain = items.each_with_object([]) { |wp, list| list << wp if list.empty? || wp.start_date > list.last.due_date }
+          chain.each_cons(2) do |before, later|
+            next if ::Relation.exists?(from_id: later.id, to_id: before.id)
+
+            ::Relation.new(from: later, to: before, relation_type: "follows").save(validate: false)
+          end
+          report << "Critical path: #{chain.length} linked items"
+        end
+
+        # Owners and schedules on the reports of Finances, as OpFinances shows them.
+        def seed_report_settings(report)
+          owner = ::User.find_by(login: "olivia.brandt") || ::User.active.not_builtin.first
+          { "months" => "monthly", "forecast" => "weekly", "tolerances" => "weekly", "invoices" => "monthly" }.each do |key, schedule|
+            ::Planniq::ReportSetting.for(key).update!(owner:, schedule:)
+          end
+          report << "Reports with an owner: #{::Planniq::ReportSetting.count}"
         end
 
         # Audit: the demo's hours were all entered at once. They count as entered on their day, but for a few late ones.

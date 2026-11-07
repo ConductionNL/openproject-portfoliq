@@ -34,6 +34,8 @@ Rails.application.routes.draw do
   # A person's Home (change home).
   put "home/layout", to: "planniq/home#layout", as: :planniq_home_layout
   put "widget_sizes", to: "planniq/widget_sizes#update"
+  get "projects/:project_id/critical_path", to: "planniq/roadmaps#critical_path"
+  patch "finances/reports/:report", to: "planniq/money#report_setting", as: :planniq_report_setting
   post "home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
   post "home/simple", to: "planniq/home#simple", as: :planniq_home_simple
   post "home/reset", to: "planniq/home#reset", as: :planniq_home_reset

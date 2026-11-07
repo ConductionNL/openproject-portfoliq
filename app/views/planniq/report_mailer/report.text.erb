@@ -1,0 +1,7 @@
+<%= @name %>
+
+<% @figures.each do |name, value| %><%= name %>: <%= value %>
+<% end %>
+<%= t("planniq.money.reports.mail_rows", count: @rows) %>
+
+<%= @url %>

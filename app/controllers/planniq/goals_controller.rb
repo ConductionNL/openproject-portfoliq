@@ -29,7 +29,7 @@ module Planniq
     def check_in
       wp = ::WorkPackage.visible.find(params[:id])
       allowed = wp.assigned_to_id == User.current.id || User.current.allowed_in_project?(:edit_work_packages, wp.project)
-      deny_access and return unless allowed && OpenProject::Planniq::GoalsPage.goal?(wp)
+      return deny_access unless allowed && OpenProject::Planniq::GoalsPage.goal?(wp)
 
       record = CheckIn.new(work_package: wp, user: User.current, date: Date.today, status: params[:status], text: params[:text].presence)
       if record.save

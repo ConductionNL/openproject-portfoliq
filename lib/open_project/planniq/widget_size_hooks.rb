@@ -9,8 +9,14 @@ module OpenProject
         return "" unless User.current.logged? && request&.get?
 
         page = WidgetSizes.page(request.path, request.params[:tab])
-        tag.meta(name: "widget-sizes", content: ::Planniq::WidgetSize.of(User.current, page).to_json,
-                 data: { page:, url: "#{OpenProject::Configuration.rails_relative_url_root}/widget_sizes" })
+        root = OpenProject::Configuration.rails_relative_url_root
+        sizes = tag.meta(name: "widget-sizes", content: ::Planniq::WidgetSize.of(User.current, page).to_json,
+                         data: { page:, url: "#{root}/widget_sizes" })
+        project = context[:project]
+        return sizes unless project
+
+        # Where the Gantt chart asks for the critical path. Without this tag it offers none.
+        safe_join([sizes, tag.meta(name: "critical-path", content: "#{root}/projects/#{project.identifier}/critical_path")])
       end
     end
   end

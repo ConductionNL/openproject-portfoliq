@@ -11,6 +11,8 @@ module OpenProject
 
       # The daily round of Workflows.
       add_cron_jobs { { "Planniq::WorkflowTickJob": { cron: "0 8 * * *", class: "Planniq::WorkflowTickJob" } } }
+      # The scheduled reports of Finances.
+      add_cron_jobs { { "Planniq::ReportRoundJob": { cron: "0 6 * * *", class: "Planniq::ReportRoundJob" } } }
 
       # Menus, permissions and project modules are added here as their OpenSpec changes are built.
       register "openproject-planniq",
@@ -177,6 +179,8 @@ module OpenProject
         require "open_project/planniq/onboarding"
         require "open_project/planniq/onboarding_pages"
         require "open_project/planniq/widget_sizes"
+        require "open_project/planniq/critical_path"
+        require "open_project/planniq/report_round"
         require "open_project/planniq/widget_size_hooks"
 
         project = ::Project

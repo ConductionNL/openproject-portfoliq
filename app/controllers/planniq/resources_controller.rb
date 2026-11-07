@@ -12,7 +12,7 @@ module Planniq
     helper ::Planniq::HomeHelper
 
     def index
-      deny_access and return unless OpenProject::Planniq::ResourcesPage.allowed?(User.current)
+      return deny_access unless OpenProject::Planniq::ResourcesPage.allowed?(User.current)
 
       @resources = OpenProject::Planniq::ResourcesPage.load(User.current)
       @projects = allocatable_projects
@@ -23,7 +23,7 @@ module Planniq
     def allocate
       project = allocatable_projects.find { |p| p.id.to_s == params[:project_id].to_s }
       principal = ::Principal.where(type: %w[User PlaceholderUser]).find_by(id: params[:principal_id])
-      deny_access and return unless project && principal
+      return deny_access unless project && principal
 
       from = params[:from].presence && Date.parse(params[:from])
       to = params[:to].presence && Date.parse(params[:to])

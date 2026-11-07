@@ -43,7 +43,7 @@ module Planniq
     def create_change
       pi = ProgramIncrement.find_by!(project: @project, id: params[:pi])
       sprint = ::Sprint.where(project_id: OpenProject::Planniq::PiPages.teams(@project).map(&:id)).find(params[:sprint_id])
-      deny_access and return unless User.current.admin? || User.current.allowed_in_project?(:manage_sprint_items, sprint.project)
+      return deny_access unless User.current.admin? || User.current.allowed_in_project?(:manage_sprint_items, sprint.project)
 
       change = SprintChange.new(program_increment: pi, sprint:, kind: params[:kind], days: params[:days].to_i,
                                 reason: params[:reason].presence, requested_by: User.current)
@@ -82,7 +82,7 @@ module Planniq
 
     def decide
       change = SprintChange.joins(:program_increment).where(planniq_program_increments: { project_id: @project.id }).find(params[:id])
-      deny_access and return unless OpenProject::Planniq::PiPages.rte?(@project, User.current)
+      return deny_access unless OpenProject::Planniq::PiPages.rte?(@project, User.current)
       unless change.proposed?
         flash[:error] = t("planniq.pi.already_decided")
         return redirect_to(planniq_pi_path(@project, tab: "changes"))

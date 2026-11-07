@@ -37,7 +37,7 @@ module Planniq
 
     def decide_request
       project = ::Project.find(params[:project_id])
-      deny_access and return unless OpenProject::Planniq::DecidePages.decides_request?(project.id, User.current)
+      return deny_access unless OpenProject::Planniq::DecidePages.decides_request?(project.id, User.current)
 
       outcome = params[:outcome] == "rejected" ? "rejected" : "approved"
       OpenProject::Planniq::DecidePages.decide_request!(project, User.current, outcome)
@@ -63,10 +63,10 @@ module Planniq
     # Moves a request to another column; Ready for decision starts its chain with the portfolio's lead.
     def move
       wp = ::WorkPackage.visible.find(params[:id])
-      deny_access and return unless User.current.allowed_in_project?(:edit_work_packages, wp.project)
+      return deny_access unless User.current.allowed_in_project?(:edit_work_packages, wp.project)
 
       status = ::Status.find_by!(name: params[:status].to_s)
-      deny_access and return unless OpenProject::Planniq::Decide::INTAKE.include?(status.name)
+      return deny_access unless OpenProject::Planniq::Decide::INTAKE.include?(status.name)
 
       changed = status.id != wp.status_id
       wp.update_columns(status_id: status.id, updated_at: Time.current)
@@ -81,7 +81,7 @@ module Planniq
 
     def logs
       @project = ::Project.visible.find(params[:project_id])
-      deny_access and return unless User.current.allowed_in_project?(:view_work_packages, @project)
+      return deny_access unless User.current.allowed_in_project?(:view_work_packages, @project)
 
       @tab = OpenProject::Planniq::Decide::LOGS.key?(params[:tab].to_s) ? params[:tab].to_s : "risks"
       @logs = OpenProject::Planniq::DecidePages.logs(@project, User.current)

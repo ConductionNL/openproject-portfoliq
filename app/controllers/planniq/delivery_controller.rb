@@ -26,7 +26,7 @@ module Planniq
     end
 
     def show
-      deny_access and return unless User.current.allowed_in_project?(:view_work_packages, @project)
+      return deny_access unless User.current.allowed_in_project?(:view_work_packages, @project)
 
       @tab = OpenProject::Planniq::Delivery::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "code"
       @data = OpenProject::Planniq::DeliveryPages.tab(@project, @tab, User.current)
@@ -35,21 +35,21 @@ module Planniq
     end
 
     def link_repo
-      deny_access and return unless User.current.allowed_in_project?(:edit_project, @project)
+      return deny_access unless User.current.allowed_in_project?(:edit_project, @project)
 
       OpenProject::Planniq::DeliveryPages.link_repo!(@project, params[:repo])
       redirect_to planniq_project_delivery_path(@project, tab: "code")
     end
 
     def add_case
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       TestCase.create!(project: @project, suite: params[:suite].to_s.strip.presence || "General", title: params[:title].to_s.strip, steps: params[:steps].to_s)
       redirect_to planniq_project_delivery_path(@project, tab: "tests")
     end
 
     def create_plan
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       plan = TestPlan.new(project: @project, name: params[:name].to_s.strip, release: params[:release].presence, sign_off: params[:sign_off].presence,
                           sign_off_on: params[:sign_off_on].presence, suites: Array(params[:suites]).compact_blank)
@@ -58,7 +58,7 @@ module Planniq
     end
 
     def destroy_plan
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       TestPlan.where(project: @project).find(params[:id]).destroy
       redirect_to planniq_project_delivery_path(@project, tab: "tests")
@@ -66,7 +66,7 @@ module Planniq
 
     # Run pipeline: Forgejo starts the repository's workflow; its run shows under Runs.
     def run_pipeline
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       name = OpenProject::Planniq::DeliveryPages.repo(@project)
       answer = name ? OpenProject::Planniq::DeliveryPages.run_pipeline!(name) : :no_workflow
@@ -79,7 +79,7 @@ module Planniq
     end
 
     def start_run
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       run = TestRun.create!(project: @project, name: params[:name].to_s.strip.presence || t("planniq.delivery.tests.manual_run"), source: "manual", user: User.current)
       redirect_to planniq_project_delivery_path(@project, tab: "tests", run: run.id)
@@ -87,7 +87,7 @@ module Planniq
 
     # The result of one case in a manual run; a failure opens a bug.
     def record
-      deny_access and return unless can_edit?
+      return deny_access unless can_edit?
 
       run = TestRun.where(project: @project).find(params[:run_id])
       test_case = TestCase.where(project: @project).find(params[:case_id])
@@ -102,7 +102,7 @@ module Planniq
     end
 
     def start_work
-      deny_access and return unless User.current.allowed_in_project?(:edit_work_packages, @wp.project)
+      return deny_access unless User.current.allowed_in_project?(:edit_work_packages, @wp.project)
 
       branch, error = OpenProject::Planniq::DeliveryPages.start_work!(@wp)
       if branch

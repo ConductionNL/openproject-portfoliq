@@ -28,10 +28,10 @@ test.describe.serial("Administration", () => {
     await expect(request).toContainText("Ready for decision");
   });
 
-  test("Open settings: Information, Modules and Versions show as tabs", async ({ page }) => {
+  test("Open settings: Information, Modules and Releases show as tabs", async ({ page }) => {
     await page.goto("/projects/northwind-rollout-lyon/settings/general");
     const tabs = page.locator(".thematiq-settings-tabs, [data-test-selector='thematiq-settings-tabs']").first();
     await expect(tabs).toBeVisible();
-    for (const name of ["Information", "Modules", "Versions"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
+    for (const name of ["Information", "Modules", "Releases"]) await expect(tabs.getByRole("link", { name })).toBeVisible();
   });
 });

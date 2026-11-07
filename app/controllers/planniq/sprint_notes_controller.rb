@@ -8,7 +8,7 @@ module Planniq
 
     def update
       project = ::Project.visible.find(params[:project_id])
-      deny_access and return unless User.current.allowed_in_project?(:create_sprints, project)
+      return deny_access unless User.current.allowed_in_project?(:create_sprints, project)
 
       sprint = ::Sprint.for_project(project).find(params[:sprint_id])
       note = ::Planniq::SprintNote.for(sprint)
