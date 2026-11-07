@@ -2125,7 +2125,7 @@ en:
         roadmaps: "The work labelled %{label} by program increment and iteration of its trains."
     portfolios:
       title: "Portfolios"
-      intro: "Every portfolio with its items, agile and classic side by side: trains with their teams, and programs and projects with their subprojects. Open an item to see what is under it."
+      intro: "Every portfolio with its items and projectmanagement method."
       export: "Export"
       new_item: "Portfolio item"
       backlog: "Portfolio backlog"
@@ -2733,7 +2733,7 @@ en:
         planning: "Sprint planning"
     work_items:
       title: "Work items"
-      lead: "Work items of all your projects, whatever their way of working: goals and epics of the portfolio, features and stories from the trains, work packages and milestones from the classic projects, and the risks and decisions that go with them."
+      lead: "All work items across all your projects."
       new: "New work item"
       search: "Search by ID, subject or assignee"
       grouped: "Grouped by project"
@@ -2763,7 +2763,7 @@ en:
       title: "Projects"
       only_mine: "Only my projects"
       show_all: "Show all projects"
-      lead: "All projects you are a member of, in the portfolio they belong to. A scaled agile portfolio holds a solution train with its release train and Scrum teams, labelled with the value stream they serve; the other portfolios hold programs, projects and their subprojects. Every level is a project; the label says which."
+      lead: "All projects you are a member of, in the portfolio they belong to."
       clear_all: "Clear all"
       export: "Export"
       search: "Search by name, key or lead"
