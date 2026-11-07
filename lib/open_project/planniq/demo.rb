@@ -95,6 +95,7 @@ module OpenProject
             seed_waterfall(report)
             seed_sprint_partly(report)
             seed_booking_dates(report)
+            seed_no_gravatar(report)
             seed_progress(report)
             seed_critical_path(report)
             seed_report_settings(report)
@@ -1491,6 +1492,13 @@ module OpenProject
             note.update_columns(feedback_items: note.feedback_items || (3 + i), stakeholders: note.stakeholders || "Ville de Lyon, Olivia Brandt")
           end
           report
+        end
+
+        # Gravatar off: with it on, everyone without a photo goes to gravatar.com, which leaks a hash of their e-mail address
+        # and hides the portraits (docs/production.md). An organisation that wants it turns it on again.
+        def seed_no_gravatar(report)
+          Setting.plugin_openproject_avatars = Setting.plugin_openproject_avatars.to_h.merge("enable_gravatars" => false)
+          report << "Gravatar off"
         end
 
         # OpenProject refuses every change to a work item with work and remaining work but no % complete, so a seeded
