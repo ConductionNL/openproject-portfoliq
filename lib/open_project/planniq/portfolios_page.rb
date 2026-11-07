@@ -42,8 +42,8 @@ module OpenProject
           { budget:, spent:, share: budget.positive? ? (spent / budget * 100).round : 0 }
         end
 
-        def load(user:, tab:, view: nil)
-          built = ProjectRows.build(ProjectRows.load(user:, archived: false))
+        def load(user:, tab:, view: nil, all: false)
+          built = ProjectRows.build(ProjectRows.load(user:, archived: false, all:))
           groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
           rows = built[:rows].select { |row| groups.key?(row[:group]) }
           sizes = rows.group_by { |row| row[:group] }.transform_values(&:length)

@@ -15,7 +15,7 @@
     <div>
       <h1 class="planniq-projects__title"><%= t("planniq.projects.title") %>
         <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
-      <p class="planniq-projects__lead"><%= t("planniq.projects.lead") %></p>
+      <p class="planniq-projects__lead"><%= t("planniq.projects.lead") %> <%= render "planniq/shared/all_projects" %></p>
     </div>
     <div class="planniq-projects__actions">
       <%= link_to planniq_projects_export_path(format: :csv), class: "Button Button--secondary Button--medium" do %>

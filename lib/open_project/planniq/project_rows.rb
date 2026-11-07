@@ -53,10 +53,13 @@ module OpenProject
 
         # The entries of the projects a user can see (and the archived ones they may see, when asked), from
         # OpenProject's records in a fixed number of queries. Needs Rails.
-        def load(user:, archived: false)
+        # The lists hold the projects someone is a member of, and the public ones, as OpProjects says; an administrator
+        # sees the same unless they ask for all (all: true), which also brings every archived project.
+        def load(user:, archived: false, all: false)
           scope = ::Project.visible(user)
+          scope = scope.where(id: ::Member.where(user_id: user.id).select(:project_id)).or(scope.where(public: true)) if user.admin? && !all
           scope = scope.or(::Project.where(active: false).where(id: ::Member.where(user_id: user.id).select(:project_id))) if archived
-          scope = ::Project.where(active: [true, false]) if archived && user.admin?
+          scope = ::Project.where(active: [true, false]) if archived && user.admin? && all
           projects = scope.order(:lft).to_a
           ids = projects.map(&:id)
           settings = Attributes.read

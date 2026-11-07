@@ -31,8 +31,8 @@ module OpenProject
 
         # Finances: every project with a budget or costs, by portfolio, with forecast, left and state; and the lean
         # budgets of the year.
-        def finances(user, year: Date.today.year)
-          rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
+        def finances(user, year: Date.today.year, all: false)
+          rows = ProjectRows.build(ProjectRows.load(user:, archived: false, all:))[:rows]
           visible = ::Project.where(id: rows.map { |r| r[:id] }).to_a.select { |p| allowed?(user, p) }.to_h { |p| [p.id, p] }
           rows = rows.select { |r| visible.key?(r[:id]) }
           f = figures(rows.map { |r| r[:id] })
@@ -76,7 +76,7 @@ module OpenProject
           by_item = ::TimeEntry.where(project:).where(entity_type: "WorkPackage").group(:entity_id).sum(:hours)
           items = ::WorkPackage.where(id: by_item.keys).index_by(&:id)
           budgets = defined?(::Budget) ? ::Budget.where(project:).to_a : []
-          row = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].find { |r| r[:id] == project.id }
+          row = ProjectRows.build(ProjectRows.load(user:, archived: false, all: true))[:rows].find { |r| r[:id] == project.id }
           start = ::WorkPackage.where(project:).minimum(:start_date)
           finish = row && row[:finish_sort].present? ? Date.parse(row[:finish_sort].to_s) : ::WorkPackage.where(project:).maximum(:due_date)
           forecast = Money.forecast(n[:spent], n[:remaining], rate)

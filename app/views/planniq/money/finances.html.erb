@@ -8,7 +8,7 @@
       <%= planniq_filter_button("planniq-finance-filter", "[data-test-selector=planniq-finance-lines]", { t("planniq.money.state") => d[:lines].map { |l| t("planniq.money.states.#{l[:state]}", default: "") }, t("planniq.timelines.portfolio") => d[:lines].map { |l| l[:group] } }) if @tab == "projects" %>
       <%= planniq_icon_button(:export, t("planniq.people.export"), planniq_finances_path(year: d[:year], export: 1), class: "button") %>
       <%= planniq_icon_button(:plus, t("planniq.money.new_report"), planniq_reports_path, class: "button -primary") %></div></header>
-  <p class="planniq-overview__explanation"><%= t("planniq.money.finances_intro", rate: planniq_euro(OpenProject::Planniq::MoneyPages.rate)) %></p>
+  <p class="planniq-overview__explanation"><%= t("planniq.money.finances_intro", rate: planniq_euro(OpenProject::Planniq::MoneyPages.rate)) %> <%= render "planniq/shared/all_projects" %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.money.finances") %>">
     <%= link_to planniq_finances_path(year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "projects" ? "page" : nil) do %><%= t("planniq.money.tabs.projects") %> <span class="planniq-tabs__count"><%= d[:lines].length %></span><% end %>
     <%= link_to planniq_finances_path(tab: "lean", year: d[:year]), class: "planniq-tabs__tab", "aria-current": (@tab == "lean" ? "page" : nil) do %><%= t("planniq.money.tabs.lean") %> <span class="planniq-tabs__count"><%= d[:lean].length %></span><% end %>

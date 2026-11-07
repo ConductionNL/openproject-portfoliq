@@ -49,8 +49,8 @@ module OpenProject
                           .select { |m| m.principal.is_a?(::User) }
                           .sort_by { |m| [m.roles.all? { |r| r.name == "Member" } ? 1 : 0, m.principal.name.to_s] }
         child_ids = ::Project.where(parent_id: project.id).pluck(:id)
-        children = child_ids.empty? ? [] : ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |row| child_ids.include?(row[:id]) }
-        money = MoneyPages.allowed?(user, project) ? MoneyPages.finances(user)[:lines].to_h { |l| [l[:id], l] } : {}
+        children = child_ids.empty? ? [] : ProjectRows.build(ProjectRows.load(user:, archived: false, all: true))[:rows].select { |row| child_ids.include?(row[:id]) }
+        money = MoneyPages.allowed?(user, project) ? MoneyPages.finances(user, all: true)[:lines].to_h { |l| [l[:id], l] } : {}
         current = LifeCycle.current(phases)
         children = children.map { |row| row.merge(line: money[row[:id]], stage: stage(row[:id])) }
         logs = DecidePages.logs(project, user)[:lists].transform_values { |rows| rows.count { |r| !r[:wp].status&.is_closed } }

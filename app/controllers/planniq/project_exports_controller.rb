@@ -10,7 +10,7 @@ module Planniq
     no_authorization_required! :show
 
     def show
-      rows = OpenProject::Planniq::ProjectRows.build(OpenProject::Planniq::ProjectRows.load(user: User.current, archived: true))[:rows]
+      rows = OpenProject::Planniq::ProjectRows.build(OpenProject::Planniq::ProjectRows.load(user: User.current, archived: true, all: User.current.admin? && params[:all].present?))[:rows]
       send_data csv(rows), filename: "projects.csv", type: "text/csv; charset=utf-8"
     end
 

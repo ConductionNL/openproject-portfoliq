@@ -5,7 +5,7 @@
 <% html_title t("planniq.portfolios.title") %>
 <div class="planniq-agile planniq-portfolios" data-test-selector="planniq-portfolios">
   <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
-  <%= planniq_page_head(t("planniq.portfolios.title"), crumbs: false, chips: [sparkle], description: t("planniq.portfolios.intro")) do %>
+  <%= planniq_page_head(t("planniq.portfolios.title"), crumbs: false, chips: [sparkle], description: safe_join([t("planniq.portfolios.intro"), " ", render("planniq/shared/all_projects")])) do %>
     <%= planniq_filter_button("planniq-portfolio-filter", "#planniq-portfolio-backlog", { t("planniq.projects.columns.status") => d[:rows].map { |r| r[:status] } }) if d[:tab] == "all" %>
     <%= planniq_icon_button(:export, t("planniq.portfolios.export"), planniq_projects_export_path, class: "button") %>
     <%= planniq_icon_button(:plus, t("planniq.portfolios.new_item"), planniq_new_project_path, class: "button -primary") %>

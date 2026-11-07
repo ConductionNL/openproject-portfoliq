@@ -1,0 +1,5 @@
+<%# For an administrator: the lists hold their own projects, as OpProjects; this switches to every project and back. %>
+<% if User.current.admin? %>
+  <%= link_to (@planniq_all ? t("planniq.projects.only_mine") : t("planniq.projects.show_all")),
+              url_for(request.query_parameters.merge(all: (@planniq_all ? nil : 1)).compact), class: "planniq-all-projects", data: { test_selector: "planniq-all-projects" } %>
+<% end %>

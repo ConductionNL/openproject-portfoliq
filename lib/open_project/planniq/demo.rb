@@ -629,6 +629,8 @@ module OpenProject
             %i[view_project_activity view_calendar view_team_planner view_budgets add_subprojects].each { |p| given.add_permission!(p) unless given.permissions.include?(p) }
           end
           ::Role.givable.where(name: "Product owner").each { |given| given.add_permission!(:create_sprints) unless given.permissions.include?(:create_sprints) }
+          # Olivia runs the instance as OpAdmin shows her: she is an administrator.
+          olivia.update!(admin: true) unless olivia.admin?
           # Olivia may invite a person, as on OpPeople.
           staff = ::GlobalRole.find_by(name: "Staff and projects manager")
           if staff

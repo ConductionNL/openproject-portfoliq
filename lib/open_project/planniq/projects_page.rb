@@ -61,7 +61,8 @@ module OpenProject
         def planniq_projects_page
           return unless ProjectsPage.ours?(format: request.format.symbol, params:)
 
-          built = ProjectRows.build(ProjectRows.load(user: User.current, archived: true))
+          @planniq_all = User.current.admin? && params[:all].present?
+          built = ProjectRows.build(ProjectRows.load(user: User.current, archived: true, all: @planniq_all))
           rows = built[:rows]
           @planniq_groups = built[:groups]
           @planniq_rows = rows

@@ -18,7 +18,8 @@ module Planniq
 
     def finances
       @tab = %w[projects lean reports dashboards billing].include?(params[:tab].to_s) ? params[:tab].to_s : "projects"
-      @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year)
+      @planniq_all = User.current.admin? && params[:all].present?
+      @finances = OpenProject::Planniq::MoneyPages.finances(User.current, year: year, all: @planniq_all)
       @report = OpenProject::Planniq::FinanceReports.run(params[:report], @finances, User.current) if @tab == "reports"
       if @tab == "reports"
         @report_settings = ReportSetting.includes(:owner).index_by(&:report)

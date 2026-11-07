@@ -14,7 +14,8 @@ module Planniq
 
     def index
       tab = OpenProject::Planniq::PortfoliosPage::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "all"
-      @portfolios = OpenProject::Planniq::PortfoliosPage.load(user: User.current, tab:, view: params[:view].presence)
+      @planniq_all = User.current.admin? && params[:all].present?
+      @portfolios = OpenProject::Planniq::PortfoliosPage.load(user: User.current, tab:, view: params[:view].presence, all: @planniq_all)
       @planniq_leads = ::User.where(id: @portfolios[:rows].filter_map { |row| row[:lead_id] }.uniq).index_by(&:id)
       render layout: "base"
     end
