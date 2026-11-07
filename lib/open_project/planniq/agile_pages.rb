@@ -186,7 +186,7 @@ module OpenProject
         end
 
         # { work_package_id => true } for the items marked Ready.
-        def ready_values(project)
+        public def ready_values(project)
           field = ready_field
           return {} unless field
 

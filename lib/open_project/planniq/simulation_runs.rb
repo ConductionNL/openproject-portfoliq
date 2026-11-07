@@ -13,6 +13,7 @@ module OpenProject
       class << self
         def start!(scenario, user)
           DecidePages.seed!
+          AgilePages.seed!
           today = Date.current
           project = make_project(scenario, user)
           run = ::Planniq::SimRun.create!(user:, project:, scenario: scenario["key"], version: scenario["version"], day: 0, state: "running")
@@ -33,15 +34,18 @@ module OpenProject
           moved = upto - run.day
           return false unless moved.positive?
 
-          move_dates(run.project, moved)
-          facts = facts_of(run.project)
-          results = run.results.dup
-          Simulation.due(scenario["checks"], run.day, upto).each do |check|
-            results[check["key"]] = { "passed" => Simulation.passed?(check, facts), "value" => facts[check["fact"]], "day" => check["day"] }
+          # All of it or none of it: a day must never be half moved.
+          ::Planniq::SimRun.transaction do
+            move_dates(run.project, moved)
+            facts = facts_of(run.project)
+            results = run.results.dup
+            Simulation.due(scenario["checks"], run.day, upto).each do |check|
+              results[check["key"]] = { "passed" => Simulation.passed?(check, facts), "value" => facts[check["fact"]], "day" => check["day"] }
+            end
+            Simulation.due(scenario["events"], run.day, upto).each { |event| add_event(run, event) }
+            state = upto >= scenario["length"].to_i ? "finished" : "running"
+            run.update!(day: upto, results:, state:, last_at: Time.current)
           end
-          Simulation.due(scenario["events"], run.day, upto).each { |event| add_event(run, event) }
-          state = upto >= scenario["length"].to_i ? "finished" : "running"
-          run.update!(day: upto, results:, state:, last_at: Time.current)
           true
         end
 
@@ -68,7 +72,8 @@ module OpenProject
           ready = AgilePages.ready_values(project)
           stories = scope.joins(:type).where(types: { name: "User story" })
           { "risks" => by_type.call("Risk").count,
-            "risks_unowned" => by_type.call("Risk").where(assigned_to_id: nil).count,
+            # Nothing to measure is no pass: with no risks at all, nobody can say every risk has an owner.
+            "risks_unowned" => (by_type.call("Risk").where(assigned_to_id: nil).count if by_type.call("Risk").exists?),
             "issues" => by_type.call("Issue").count,
             "changes" => scope.joins(:type).where(types: { name: "Change request" }).count,
             "decisions" => scope.joins(:type).where(types: { name: "Decision" }).count,
@@ -76,7 +81,7 @@ module OpenProject
             "overdue_open" => open.where(due_date: ...Date.current).count,
             "sprint_items" => sprints.first ? scope.where(sprint_id: sprints.first.id).count : 0,
             "sprint_items_later" => sprints[1] ? scope.where(sprint_id: sprints[1].id).count : 0,
-            "points_in_sprints" => sprints.first ? scope.where(sprint_id: sprints.first.id).sum(:story_points).to_i : 0,
+            "points_in_sprints" => (scope.where(sprint_id: sprints.first.id).sum(:story_points).to_i if sprints.first && scope.where(sprint_id: sprints.first.id).exists?),
             "stories_ready" => stories.where(id: ready.keys).count }
         end
 
@@ -106,7 +111,8 @@ module OpenProject
           Attributes.assign(project, :level, scenario["level"], settings)
           project.save!
           names = TYPES + Decide::DECISION_TYPES + (scenario["sprints"] ? ["User story"] : [])
-          project.types = ::Type.where(name: names).to_a
+          link = ::Project.reflect_on_association(:project_types).klass
+          ::Type.where(name: names).each { |type| link.find_or_create_by!(project_id: project.id, type_id: type.id) }
           role = ::ProjectRole.find_by(name: "Project admin") || ::ProjectRole.find_by(builtin: 0)
           ::Member.create!(principal: user, project:, roles: [role])
           project
@@ -121,12 +127,14 @@ module OpenProject
           item
         end
 
+        # What happened lands on the person's desk as a plain task, never in a log: logging a risk, an issue or a change
+        # is the person's own work, and what the checks measure.
         def add_event(run, event)
-          item = new_item(run.project, run.user, Simulation::KINDS.fetch(event["kind"]), event["title"])
+          item = new_item(run.project, run.user, "Task", event["title"])
           item.description = event["text"]
           item.start_date = Date.current
           item.due_date = Date.current + 5
-          item.assigned_to = run.user if event["kind"] != "risk"
+          item.assigned_to = run.user
           item.save!(validate: false)
         end
 
