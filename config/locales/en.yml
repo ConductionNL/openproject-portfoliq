@@ -2440,6 +2440,7 @@ en:
         overdue: "Overdue"
       of: "%{count} of %{limit}"
       wip_under: "Under the WIP limit"
+      status_of: "Status %{status}"
       wip_at: "At the WIP limit"
       wip_over: "Over the WIP limit"
       personal_limit: "Your limit is %{limit} in progress at a time:"

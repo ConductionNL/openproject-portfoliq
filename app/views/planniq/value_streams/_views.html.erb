@@ -42,8 +42,10 @@
 
 <% when "boards" %>
   <section class="planniq-stream__board" data-test-selector="planniq-stream-board">
-    <%= render "planniq/boards/board", cards: d[:cards].reject(&:closed),
-               board: { lanes: "train", statuses: OpenProject::Planniq::AgilePages.status_order, limits: OpenProject::Planniq::AgilePages.wip_limits,
+    <%# The steps of the portfolio kanban as its columns, each with the status it holds; done work stays in Done. %>
+    <% steps = OpenProject::Planniq::ValueStreams::BOARD_STEPS %>
+    <%= render "planniq/boards/board", cards: d[:cards].select { |c| !c.closed || steps.key?(c.status.to_s) },
+               board: { lanes: "train", titles: steps, statuses: (steps.keys + OpenProject::Planniq::AgilePages.status_order).uniq, limits: OpenProject::Planniq::AgilePages.wip_limits,
                         status_ids: OpenProject::Planniq::AgilePages.status_ids, show_project: true } %>
   </section>
 

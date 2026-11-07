@@ -14,6 +14,9 @@ module OpenProject
       LABELS = ["Digital workplace", "Citizen services", "Grid and infrastructure", "Corporate services", "Customs for traders",
                 "Health data for citizens"].freeze
       TABS = %w[overview work_items boards backlogs roadmaps].freeze
+      # The board of a value stream names its columns by the steps of the portfolio kanban (OpValueStreamBoards).
+      BOARD_STEPS = { "New" => "Backlog", "Needs clarification" => "Analyzing", "In development" => "Implementing",
+                      "In review" => "Validating", "Closed" => "Done" }.freeze
       # A value stream is a label, not a project: its views open in the portfolio, under the portfolio's menu
       # (OpValueStream, ADR 0039). Each view is the portfolio's own menu item, filtered on the label.
       MENU = { "overview" => "overview", "work_items" => "work_packages", "boards" => "boards", "backlogs" => "backlogs",

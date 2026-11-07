@@ -4,6 +4,8 @@
     A card dragged to another column changes its status through OpenProject's API. Locals: cards, board. %>
 <% agile = OpenProject::Planniq::Agile %>
 <% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
+<%# Steps are columns even when empty; statuses only when a card is in them. %>
+<% statuses = (board[:titles].keys + statuses).uniq if board[:titles] %>
 <% columns = agile.columns(cards, statuses:, limits: board[:limits]) %>
 <% lanes = agile.lanes(cards, by: board[:lanes]) %>
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
@@ -16,7 +18,10 @@
         <div class="planniq-board__head" data-test-selector="planniq-column">
           <span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
                 style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) %>"></span>
-          <span class="planniq-board__title"><%= column[:status] %></span>
+          <%# A board may name its columns by step, with the status they hold under it (OpValueStreamBoards). %>
+          <% step = board[:titles] && board[:titles][column[:status].to_s] %>
+          <% if step %><span class="planniq-board__title planniq-board__title--step"><%= step %><span class="planniq-board__status"><%= t("planniq.agile.status_of", status: column[:status].to_s.downcase) %></span></span>
+          <% else %><span class="planniq-board__title"><%= column[:status] %></span><% end %>
           <%= planniq_wip_count(column[:count], column[:limit]) %>
         </div>
       <% end %>
