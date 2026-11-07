@@ -107,34 +107,79 @@
   </div>
 
 <% when "roadmaps" %>
+  <%# OpValueStreamRoadmaps: a timeline by program increment with today as a line. The portfolio's epics and milestones
+      first, then each release train with its milestones and features; a bar is committed in the PI that runs or has run,
+      a forecast after it, done when closed. %>
   <% pis = d[:roadmap].map { |r| r[:pi] }.uniq(&:id).sort_by(&:start_date) %>
   <% columns = pis.uniq(&:name) %>
   <% if columns.empty? %>
     <p class="planniq-card__empty"><%= t("planniq.pi.no_pi") %></p>
   <% else %>
+    <% today = Date.today %>
+    <% current = columns.find { |pi| today >= pi.start_date && today <= pi.end_date } || columns.first %>
     <% col_of = ->(date) { date && (columns.index { |pi| date <= pi.end_date } || columns.length - 1) } %>
-    <section class="planniq-card planniq-stream__roadmap" data-test-selector="planniq-stream-roadmap" style="--planniq-pis: <%= columns.length %>">
+    <% place = lambda do |date|
+         return 0.0 if date < columns.first.start_date
+         return 1.0 if date > columns.last.end_date
+         i = col_of.call(date); pi = columns[i]
+         ((i + (date - pi.start_date).to_f / [(pi.end_date - pi.start_date).to_i + 1, 1].max) / columns.length).round(4)
+       end %>
+    <%# A bar from one day to another, as a share of the timeline. %>
+    <% span = lambda do |from, to|
+         a = place.call(from); b = place.call([to, from].max + 1)
+         "--planniq-from: #{a}; --planniq-width: #{[(b - a).round(4), 0.02].max}"
+       end %>
+    <% state = ->(wp, from_date) { wp.status&.is_closed ? "done" : (from_date && from_date > current.end_date ? "forecast" : "committed") } %>
+    <% milestone_row = lambda do |list, label| %>
+      <div class="planniq-stream__road-row planniq-stream__road-milestones">
+        <span class="planniq-home__what"><span class="planniq-home__kind planniq-stream__milestone-kind"><%= t("planniq.streams.milestones") %></span><%= label %></span>
+        <span class="planniq-stream__milestone-track">
+          <% list.each do |wp| %>
+            <%= link_to work_package_path(wp), class: "planniq-stream__milestone", style: "--planniq-at: #{place.call(wp.due_date)}", title: wp.subject do %><span class="planniq-stream__diamond" aria-hidden="true"></span><%= wp.subject %>, <%= l(wp.due_date, format: "%-d %b") %><% end %>
+          <% end %>
+        </span>
+      </div>
+    <% end %>
+    <ul class="planniq-stream__legend" aria-label="<%= t("planniq.streams.legend") %>">
+      <li><span class="planniq-stream__key planniq-stream__key--committed"></span><%= t("planniq.streams.committed") %></li>
+      <li><span class="planniq-stream__key planniq-stream__key--forecast"></span><%= t("planniq.streams.forecast") %></li>
+      <li><span class="planniq-stream__key planniq-stream__key--done"></span><%= t("planniq.streams.done") %></li>
+      <li><span class="planniq-stream__diamond" aria-hidden="true"></span><%= t("planniq.streams.milestone") %></li>
+      <li><span class="planniq-stream__key planniq-stream__key--today"></span><%= t("planniq.streams.today", date: l(today, format: "%-d %b")) %></li>
+    </ul>
+    <section class="planniq-card planniq-stream__roadmap" data-test-selector="planniq-stream-roadmap" style="--planniq-pis: <%= columns.length %>; --planniq-today: <%= place.call(today) %>">
+      <span class="planniq-stream__today" aria-hidden="true"></span>
       <div class="planniq-stream__road-row planniq-stream__road-head">
         <span><%= t("planniq.streams.work_item") %></span>
-        <% columns.each do |pi| %><span><strong><%= pi.name %></strong><span class="planniq-list__meta"><%= planniq_date_range(pi.start_date, pi.end_date) %></span></span><% end %>
+        <% columns.each do |pi| %><span class="<%= "is-current" if pi == current %>"><strong><%= pi.name %></strong><span class="planniq-list__meta"><%= planniq_date_range(pi.start_date, pi.end_date) %></span></span><% end %>
       </div>
-      <div class="planniq-stream__road-section"><span class="planniq-chip"><%= t("planniq.streams.portfolio_roadmap") %></span> <%= t("planniq.streams.portfolio_roadmap_note", label: s[:label]) %></div>
+      <div class="planniq-stream__road-section"><span class="planniq-chip"><%= t("planniq.streams.portfolio") %></span> <strong><%= t("planniq.streams.portfolio_roadmap") %></strong> <span class="planniq-tabs__count"><%= d[:epics].length %></span> <span class="planniq-list__meta"><%= t("planniq.streams.portfolio_roadmap_note", label: s[:label]) %></span></div>
+      <% if d[:milestones][:portfolio].any? %><% milestone_row.call(d[:milestones][:portfolio], t("planniq.streams.portfolio_milestones")) %><% end %>
       <% d[:epics].each do |wp| %>
-        <% from = col_of.call(wp.start_date || wp.due_date); to = col_of.call(wp.due_date) %>
+        <% start = wp.start_date || wp.due_date %>
+        <% from = col_of.call(start); to = col_of.call(wp.due_date) %>
         <div class="planniq-stream__road-row">
-          <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
-          <% if from && to %>
-            <span class="planniq-stream__bar planniq-stream__bar--<%= wp.status&.is_closed ? "done" : "on" %>" style="grid-column: <%= from + 2 %> / <%= [to, from].max + 3 %>"><%= wp.subject %></span>
-          <% end %>
+          <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__title" %></span>
+          <span class="planniq-stream__track">
+            <% if start && wp.due_date %>
+              <span class="planniq-stream__bar planniq-stream__bar--<%= state.call(wp, start) %>" style="<%= span.call(start, wp.due_date) %>"><%= OpenProject::Planniq::ItemKeys.of(wp) %> <%= wp.subject %></span>
+            <% end %>
+          </span>
         </div>
       <% end %>
       <% d[:roadmap].group_by { |r| r[:train] }.each do |train, rows| %>
-        <div class="planniq-stream__road-section"><span class="planniq-chip">ART</span> <%= link_to train.name, project_path(train) %></div>
-        <% rows.flat_map { |r| r[:iterations].flat_map { |it| it[:items].map { |wp| [wp, r[:pi], it] } } }.uniq { |wp, _, _| wp.id }.each do |wp, pi, it| %>
-          <% col = columns.index { |c| c.name == pi.name } %>
+        <% items = rows.flat_map { |r| r[:iterations].flat_map { |it| it[:items].map { |wp| [wp, r[:pi], it] } } }.uniq { |wp, _, _| wp.id } %>
+        <% teams = OpenProject::Planniq::PiPages.teams(train).map(&:name) %>
+        <div class="planniq-stream__road-section"><span class="planniq-chip planniq-stream__art">ART</span> <%= link_to train.name, project_path(train) %> <span class="planniq-tabs__count"><%= items.length %></span>
+          <% if teams.any? %><span class="planniq-list__meta"><%= teams.join(", ") %></span><% end %></div>
+        <% train_milestones = d[:milestones][:trains][train.id].to_a %>
+        <% if train_milestones.any? %><% milestone_row.call(train_milestones, t("planniq.streams.train_milestones")) %><% end %>
+        <% items.each do |wp, pi, it| %>
           <div class="planniq-stream__road-row">
-            <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %></span>
-            <span class="planniq-stream__bar planniq-stream__bar--feature" style="grid-column: <%= col + 2 %> / <%= col + 3 %>"><%= OpenProject::Planniq::ItemKeys.of(wp) %> · <%= it[:name] %></span>
+            <span class="planniq-home__what"><span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__title" %></span>
+            <span class="planniq-stream__track">
+              <span class="planniq-stream__bar planniq-stream__bar--feature planniq-stream__bar--<%= state.call(wp, it[:start]) %>" style="<%= span.call(it[:start], it[:finish]) %>"><%= [OpenProject::Planniq::ItemKeys.of(wp), wp.project&.name, it[:name]].compact.join(" · ") %></span>
+            </span>
           </div>
         <% end %>
       <% end %>

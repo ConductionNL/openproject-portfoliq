@@ -119,7 +119,9 @@ module OpenProject
             data[:backlog] = open.select { |wp| %w[Feature Enabler Capability].include?(wp.type&.name) }.sort_by { |wp| [wp.position || 1_000_000, wp.id] }
             data[:epic_backlog] = open.select { |wp| wp.type&.name == "Epic" }.sort_by { |wp| [-(data[:wsjf][wp.id] || -1), wp.id] }
             data[:wsjf_parts] = DecidePages.send(:wsjf_values, data[:epic_backlog].map(&:id), Attributes.read)
-          when "roadmaps" then data[:roadmap] = roadmap(trains, labelled)
+          when "roadmaps"
+            data[:roadmap] = roadmap(trains, labelled)
+            data[:milestones] = milestones(user, portfolio, trains)
           end
           data
         end
@@ -196,6 +198,14 @@ module OpenProject
                             project_id: wp.project_id, project_name: wp.project&.name, assignee_id: wp.assigned_to_id,
                             assignee_name: wp.assigned_to&.name, due: wp.due_date, train: train_of[wp.project_id]&.name)
           end
+        end
+
+        # The milestones of the portfolio and of each train, with a date, for the roadmap: { portfolio: [], trains: { id => [] } }.
+        def milestones(user, portfolio, trains)
+          types = ::Type.where(is_milestone: true).select(:id)
+          scope = ::WorkPackage.visible(user).where(type_id: types).where.not(due_date: nil).order(:due_date)
+          { portfolio: portfolio ? scope.where(project: portfolio).to_a : [],
+            trains: trains.to_h { |train| [train.id, scope.where(project: train).to_a] } }
         end
 
         # The label's work by PI of its trains: [{ train:, pi:, iterations: [{ name:, items: }] }].

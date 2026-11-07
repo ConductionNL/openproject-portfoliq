@@ -13,7 +13,15 @@
     <% if d[:portfolio] && User.current.allowed_in_project?(:edit_project, d[:portfolio]) %>
       <%= link_to t("planniq.streams.edit_attributes"), "#{project_path(d[:portfolio])}/settings/project_custom_fields", class: "button" %>
     <% end %>
-    <% if d[:portfolio] && User.current.allowed_in_project?(:add_subprojects, d[:portfolio]) %>
+    <% if d[:tab] == "roadmaps" %>
+      <%# OpValueStreamRoadmaps: to the PI planner of the first train, and a new milestone in the portfolio. %>
+      <% train = d[:trains].first && d[:trains].first[:team] %>
+      <% if train %><%= link_to t("planniq.pi.planner"), planniq_pi_path(train, tab: "planner"), class: "button" %><% end %>
+      <% milestone = ::Type.find_by(is_milestone: true) %>
+      <% if d[:portfolio] && milestone && User.current.allowed_in_project?(:add_work_packages, d[:portfolio]) %>
+        <%= link_to "+ #{t("planniq.streams.milestone")}", "#{project_path(d[:portfolio])}/work_packages/new?type=#{milestone.id}", class: "button -primary" %>
+      <% end %>
+    <% elsif d[:portfolio] && User.current.allowed_in_project?(:add_subprojects, d[:portfolio]) %>
       <%= link_to "+ #{t("planniq.pi.new_train")}", planniq_new_project_path(parent_id: d[:portfolio].id), class: "button -primary" %>
     <% end %>
   <% end %>
