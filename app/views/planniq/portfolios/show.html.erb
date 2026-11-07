@@ -61,7 +61,7 @@
           <tr><td class="planniq-portfolio__id"><%= link_to "##{row[:id]}", project_path(row[:identifier]) %></td>
             <td><span class="planniq-portfolio__item">
               <span class="planniq-home__initials" aria-hidden="true"><%= row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
-              <span class="planniq-home__what"><% if row[:way].present? %><span class="planniq-portfolio__way"><%= row[:way] %></span><% end %>
+              <span class="planniq-home__what"><% if row[:way].present? %><span class="planniq-portfolio__way <%= OpenProject::Planniq::WaysOfWorking.css_classes(row[:way]).drop(1).join(" ") %>"><%= row[:way] %></span><% end %>
                 <%= link_to row[:name], project_path(row[:identifier]), class: "planniq-home__subject" %>
                 <span class="planniq-list__meta"><%= row[:note] %></span></span></span></td>
             <td><%= row[:lead_name] || "–" %><% if row[:lead_role] %><span class="planniq-list__meta planniq-portfolio__role"><%= row[:lead_role] %></span><% end %></td>

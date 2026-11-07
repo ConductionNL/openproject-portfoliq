@@ -88,6 +88,12 @@ module OpenProject
       AGILE = %i[safe art pm2agile scrum kanban].freeze
       def self.agile?(label) = AGILE.include?(WAYS.find { |way| way.label == label.to_s }&.key)
 
+      # The classes that give a way of working its colour, the same on every page (Projects, Portfolios).
+      def self.css_classes(label)
+        slug = label.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+        ["planniq-way", agile?(label) ? "planniq-way--agile" : "planniq-way--classic", "planniq-way--#{slug}"]
+      end
+
       # The ways whose project page is Stages and gates, with a board, tolerances and registers (OpProjectWaterfall).
       STAGED = %i[waterfall prince2 pmbok].freeze
       def self.staged?(key) = STAGED.include?(key.to_s.to_sym) && !key.to_s.empty?

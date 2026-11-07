@@ -7,7 +7,7 @@ module Planniq
     def planniq_ways_cell(ways)
       return "–" if ways.blank?
 
-      safe_join(ways.map { |way| tag.span(way, class: "planniq-way") }, " ")
+      safe_join(ways.map { |way| tag.span(way, class: OpenProject::Planniq::WaysOfWorking.css_classes(way)) }, " ")
     end
 
     def planniq_money_cell(money)

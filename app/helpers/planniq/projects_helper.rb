@@ -15,8 +15,7 @@ module Planniq
     def planniq_way_cell(row)
       return "–" if row[:way].blank?
 
-      tag.span(row[:way], class: ["planniq-way", (OpenProject::Planniq::WaysOfWorking.agile?(row[:way]) ? "planniq-way--agile" : "planniq-way--classic"),
-                                  "planniq-way--#{row[:way].parameterize}"])
+      tag.span(row[:way], class: OpenProject::Planniq::WaysOfWorking.css_classes(row[:way]))
     end
 
     # A team or train has no end: "Long-lived" in quiet italics, as OpProjects writes it.

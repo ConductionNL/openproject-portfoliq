@@ -77,6 +77,12 @@ class HierarchyTest < Minitest::Test
     end
   end
 
+  def test_a_way_has_the_same_colour_classes_everywhere
+    assert_equal %w[planniq-way planniq-way--agile planniq-way--safe], W.css_classes("SAFe")
+    assert_equal %w[planniq-way planniq-way--agile planniq-way--pm-agile], W.css_classes("PM²-Agile")
+    assert_equal %w[planniq-way planniq-way--classic planniq-way--pmbok-predictive], W.css_classes("PMBOK (predictive)")
+  end
+
   def test_every_choice_has_the_icon_of_the_twin
     W::CHOICES.each { |choice| assert_match(/\AM[0-9 .a-zA-Z-]+\z/, choice.icon, choice.key) }
   end
