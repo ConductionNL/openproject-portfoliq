@@ -13,18 +13,35 @@ module OpenProject
           controller.include(Callbacks)
         end
 
-        # [{ key:, lines: [[label key, value, href, on]] }], only what this instance has.
-        def cards
-          [card("users", users), card("work", work), card("auth", auth), card("storages", storages), card("forges", forges),
-           card("design", design), card("plugins", plugins)]
+        # The global permissions that make someone part of administration without being an administrator.
+        STEWARD = %i[manage_user create_user manage_placeholder_user manage_planniq_workflows].freeze
+
+        def steward?(user) = user.admin? || STEWARD.any? { |permission| user.allowed_globally?(permission) }
+
+        # [{ key:, lines: [[label key, value, href, on]] }], only what this instance has. Someone with only some of
+        # administration's rights gets the cards and lines of those (OpAdmin as they see it).
+        def cards(user = ::User.current)
+          return [card("users", users), card("work", work), card("auth", auth), card("storages", storages), card("forges", forges),
+                  card("design", design), card("plugins", plugins)] if user.admin?
+
+          may = ->(*permissions) { permissions.any? { |p| user.allowed_globally?(p) } }
+          people = []
+          people << users.first if may.call(:manage_user, :create_user)
+          people << ["placeholders", ::PlaceholderUser.count.to_s, "/placeholder_users", false] if may.call(:manage_placeholder_user)
+          people << users.last if may.call(:manage_planniq_workflows)
+          work_lines = may.call(:manage_planniq_workflows) ? [work.first, work.last] : []
+          [card("users", people), card("work", work_lines)].reject { |c| c[:lines].empty? }
         end
 
         def counts = { projects: ::Project.active.count, users: ::User.active.not_builtin.count }
 
-        # What administrators changed last on projects: [{ at:, who:, project: }].
+        # What administration changed last on projects, by administrators and by people with administration's rights:
+        # [{ at:, who:, project:, id: }].
         def recent(limit = 5)
-          admins = ::User.where(admin: true).select(:id)
-          journals = ::Journal.where(journable_type: "Project", user_id: admins, journable_id: ::Project.active.select(:id)).order(created_at: :desc).limit(limit).includes(:user).to_a
+          stewards = ::User.where(admin: true).pluck(:id) +
+                     ::Member.where(project_id: nil).joins(:roles).where(roles: { type: "GlobalRole" }).pluck(:user_id)
+          journals = ::Journal.where(journable_type: "Project", user_id: stewards.uniq, journable_id: ::Project.active.select(:id))
+                              .where.not(version: 1).order(created_at: :desc).limit(limit).includes(:user).to_a
           names = ::Project.active.where(id: journals.map(&:journable_id)).pluck(:id, :name).to_h
           journals.filter_map { |j| names[j.journable_id] && { at: j.created_at, who: j.user&.name, project: names[j.journable_id], id: j.journable_id } }
         end
@@ -97,9 +114,11 @@ module OpenProject
         private
 
         def planniq_overview
-          return if params[:classic].present? || !User.current.admin? || !request.format.html?
+          return if params[:classic].present? || !request.format.html? || !AdminOverview.steward?(User.current)
 
-          @planniq_cards = AdminOverview.cards
+          @planniq_cards = AdminOverview.cards(User.current)
+          return if @planniq_cards.empty?
+
           @planniq_counts = AdminOverview.counts
           render "planniq/admin/overview"
         end

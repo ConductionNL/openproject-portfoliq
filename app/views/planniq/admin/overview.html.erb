@@ -1,21 +1,25 @@
 <%# Administration's overview as OpAdmin draws it: a card per area, each line what is set up and a link to its page.
     OpenProject's tiles stay under All settings. See OpenProject::Planniq::AdminOverview. %>
 <% html_title t("planniq.admin.overview.title") %>
+<% icons = { "users" => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', "work" => '<path d="M3 6h18M3 12h18M3 18h18"/>', "auth" => '<path d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2M7 11V7a5 5 0 0 1 10 0v4"/>', "storages" => '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>', "forges" => '<path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18 9a9 9 0 0 1-9 9"/>', "design" => '<path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 2a4 4 0 0 1 0 8 2 2 0 0 0 0 4 4 4 0 0 1 0 8M8 8h.01M7 13h.01M16 7h.01"/>', "plugins" => '<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>' } %>
 <div class="planniq-agile" data-test-selector="planniq-admin-overview">
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.admin.overview.title") %></h1>
     <div class="planniq-agile__actions">
       <input type="search" class="form--text-field planniq-admin__search" aria-label="<%= t("planniq.admin.overview.search") %>" placeholder="<%= t("planniq.admin.overview.search") %>" data-card-search="[data-test-selector=planniq-admin-card]">
       <%= link_to t("planniq.admin.overview.all_settings"), admin_index_path(classic: 1), class: "button" %>
-      <%= link_to "/users/new", class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.admin.overview.add_user") %><% end %>
+      <% if User.current.admin? || User.current.allowed_globally?(:create_user) %><%= link_to "/users/new", class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.admin.overview.add_user") %><% end %><% end %>
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.admin.overview.intro", name: Setting.app_title, version: OpenProject::VERSION.to_semver, projects: @planniq_counts[:projects], users: @planniq_counts[:users]) %></p>
   <div class="planniq-admin__cards">
     <% @planniq_cards.each do |card| %>
       <section class="planniq-card planniq-admin__card" data-test-selector="planniq-admin-card">
-        <h2 class="planniq-card__title"><%= t("planniq.admin.overview.cards.#{card[:key]}.title") %></h2>
-        <p class="planniq-list__meta"><%= t("planniq.admin.overview.cards.#{card[:key]}.note") %></p>
+        <div class="planniq-admin__card-head">
+          <span class="planniq-admin__icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><%= raw icons[card[:key]] %></svg></span>
+          <span><h2 class="planniq-card__title"><%= t("planniq.admin.overview.cards.#{card[:key]}.title") %></h2>
+            <span class="planniq-list__meta"><%= t("planniq.admin.overview.cards.#{card[:key]}.note") %></span></span>
+        </div>
         <dl class="planniq-admin__lines">
           <% card[:lines].each do |label, value, href, on| %>
             <div><dt><%= link_to t("planniq.admin.overview.lines.#{label}"), href %></dt><dd class="<%= "planniq-admin__on" if on %>"><%= value %></dd></div>
@@ -29,10 +33,12 @@
   <% recent = OpenProject::Planniq::AdminOverview.recent %>
   <% if recent.any? %>
     <section class="planniq-card" data-test-selector="planniq-admin-recent">
-      <h2 class="planniq-card__title"><%= t("planniq.admin.overview.recent") %></h2>
-      <table class="planniq-reports__table">
-        <thead><tr><th><%= t("planniq.admin.overview.when") %></th><th><%= t("planniq.admin.overview.who") %></th><th><%= t("planniq.work_items.columns.project") %></th></tr></thead>
-        <tbody><% recent.each do |row| %><tr><td><%= format_time(row[:at]) %></td><td><%= row[:who] %></td><td><%= link_to row[:project], project_path(row[:id]) %></td></tr><% end %></tbody>
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.admin.overview.recent") %></h2>
+        <%= link_to t("planniq.admin.overview.full_log"), "/activity" %></div>
+      <table class="planniq-reports__table planniq-admin__recent">
+        <thead><tr><th><%= t("planniq.admin.overview.when") %></th><th><%= t("planniq.admin.overview.who") %></th><th><%= t("planniq.admin.overview.what") %></th><th><%= t("planniq.admin.overview.where") %></th></tr></thead>
+        <tbody><% recent.each do |row| %><tr><td class="planniq-list__meta"><%= row[:at].to_date == Date.today ? t("planniq.admin.overview.today_at", time: row[:at].in_time_zone.strftime("%H:%M")) : l(row[:at].to_date, format: "%-d %b") %></td><td><%= row[:who] %></td>
+          <td><%= t("planniq.admin.overview.changed_project") %> <%= link_to row[:project], project_path(row[:id]) %></td><td><span class="planniq-chip"><%= t("planniq.admin.overview.in_projects") %></span></td></tr><% end %></tbody>
       </table>
     </section>
   <% end %>

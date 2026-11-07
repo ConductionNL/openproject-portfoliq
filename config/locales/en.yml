@@ -616,6 +616,12 @@ en:
         recent: "Recent changes by administrators"
         when: "When"
         who: "Who"
+        what: "What"
+        where: "Where"
+        full_log: "Full log"
+        today_at: "Today %{time}"
+        changed_project: "Changed the settings of"
+        in_projects: "Projects"
         two_factor:
           enforced: "Two-factor sign-in is required for everyone."
           offered: "Two-factor sign-in is offered, not required."
@@ -640,6 +646,7 @@ en:
           plugins: { title: "Plugins", note: "Installed extensions" }
         lines:
           users: "Users"
+          placeholders: "Placeholder users"
           groups: "Groups"
           roles: "Roles"
           types: "Types"
