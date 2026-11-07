@@ -48,3 +48,13 @@ project it did not make: a project whose identifier exists is kept as it is. A r
   that build their pages (goals, epics, risks, decisions).
 - The wiki pages of Team Identity, Website relaunch Kiel and Citizen portal Flensburg: those projects are not on the
   twin's Projects screen, so the seed skips them and says so.
+
+## Keep the demo current
+
+Its dates run from the week it was seeded. Once a week, or before showing it:
+
+```bash
+docker exec <container> bash -lc 'cd /app && bundle exec rake planniq:demo_refresh'
+```
+
+It moves every planning date forward to this week, in whole weeks. A demo seeded before 7 November 2026 has no week of its own yet: run it once with `WEEKS=n`.
