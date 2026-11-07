@@ -99,6 +99,7 @@ module OpenProject
             seed_progress(report)
             seed_critical_path(report)
             seed_report_settings(report)
+            DemoClock.stamp!
             seed_sprint_reviews(report)
             seed_kanban_views(report)
             seed_test_plans(report)

@@ -187,6 +187,7 @@ module OpenProject
         require "open_project/planniq/widget_sizes"
         require "open_project/planniq/critical_path"
         require "open_project/planniq/simulation"
+        require "open_project/planniq/demo_clock"
         require "open_project/planniq/simulation_runs"
         require "open_project/planniq/simulation_hooks"
         require "open_project/planniq/report_round"

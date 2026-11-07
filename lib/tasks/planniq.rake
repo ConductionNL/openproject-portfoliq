@@ -47,6 +47,12 @@ namespace :planniq do
     abort e.message
   end
 
+  desc "Moves the demo's dates forward to this week, in whole weeks; WEEKS=n moves by n weeks (the first time)"
+  task demo_refresh: :environment do
+    weeks = OpenProject::Planniq::DemoClock.refresh!(weeks: ENV["WEEKS"].presence)
+    puts "The demo moved #{weeks} weeks forward."
+  end
+
   desc "Adds the twin's decisions with their approvers, intake requests and logs"
   task demo_decisions: :environment do
     report = []
