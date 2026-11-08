@@ -142,22 +142,6 @@ module OpenProject
           data.merge(overview(user, stream, trains, portfolio, labelled))
         end
 
-        # The value streams of a portfolio, as SAFe's portfolio canvas lists them (OpPortfolioPage): per label its
-        # trains under the portfolio, its guardrail of the lean budget with what it spent, its epics and its flow.
-        def portfolio_streams(user, portfolio)
-          below = portfolio.descendants.where(active: true).pluck(:id)
-          list(user).filter_map do |s|
-            trains = s[:trains].select { |t| below.include?(t.id) }
-            next if trains.empty?
-
-            scope = trains.flat_map { |t| [t.id] + t.descendants.where(active: true).pluck(:id) }.uniq
-            labelled = labelled_work(user, scope, s[:label])
-            o = overview(user, s.merge(trains:), trains, portfolio, labelled)
-            { label: s[:label], trains:, guardrail: o[:guardrail], flow: o[:flow],
-              epics: labelled.count { |wp| wp.type&.name == "Epic" }, implementing: labelled.count { |wp| wp.type&.name == "Epic" && !wp.status&.is_closed && wp.status&.name.to_s =~ /develop|implement/i } }
-          end
-        end
-
         private
 
         def values(field_id, type, ids)

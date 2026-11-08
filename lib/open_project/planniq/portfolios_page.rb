@@ -53,29 +53,7 @@ module OpenProject
           end
         end
 
-        # The rows regrouped by value stream (OpPortfolios, Group by: Value stream): the labels in their order, then the
-        # items without one; within a label the portfolio order stays. Plain Ruby.
-        def by_stream(rows, streams, none:)
-          order = rows.map { |r| streams[r[:id]] }.compact.uniq + [nil]
-          rows.each_with_index.sort_by { |r, i| [order.index(streams[r[:id]]), i] }.map { |r, _| r.merge(group: streams[r[:id]] || none) }
-        end
-
-        # { kind:, meta: } of a value stream's grey bar: its trains and what it spent of its guardrails, from the lean
-        # budget of each portfolio it is in.
-        def stream_group(user, name, none, portfolios, rows)
-          list = rows.select { |r| r[:group] == name }
-          trains = list.count { |r| TRAINS.include?(r[:kind]) }
-          return { kind: nil, meta: nil } if name == none
-
-          spent = amount = 0.0
-          portfolios.each_value do |g|
-            lean = (MoneyPages.lean(::Project.find(g[:id]), user, year: Date.today.year) rescue nil) || next
-            lean[:rows].select { |x| x[:guardrail].label == name }.each { |x| spent += x[:spent].to_f; amount += x[:guardrail].amount.to_f }
-          end
-          { kind: :value_stream, trains:, spent:, amount: }
-        end
-
-        def load(user:, tab:, view: nil, all: false, group_by: "portfolio", none: "No value stream")
+        def load(user:, tab:, view: nil, all: false, none: "No value stream")
           built = ProjectRows.build(ProjectRows.load(user:, archived: false, all:))
           groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
           rows = built[:rows].select { |row| groups.key?(row[:group]) }
@@ -94,12 +72,8 @@ module OpenProject
                       facets: row[:facets].to_h.merge("Value stream" => streams[row[:id]] || none))
           end
           by_portfolio = groups
-          if group_by == "value_stream"
-            rows = by_stream(rows, streams, none:)
-            groups = rows.map { |r| r[:group] }.uniq.to_h { |name| [name, stream_group(user, name, none, by_portfolio, rows)] }
-          end
           {
-            tab:, groups:, rows:, folded: folded(rows), group_by:, goal_count: by_portfolio.values.sum { |g| goals[g[:id]].to_a.length },
+            tab:, groups:, rows:, folded: folded(rows), goal_count: by_portfolio.values.sum { |g| goals[g[:id]].to_a.length },
             requests: built[:rows].select { |row| row[:status_key] == :requested },
             goals: tab == "goals" ? goal_tree(user, by_portfolio) : nil,
             trains: rows.select { |row| TRAINS.include?(row[:kind]) },

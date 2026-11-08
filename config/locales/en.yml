@@ -2305,18 +2305,7 @@ en:
         roadmaps: "The work labelled %{label} by program increment and iteration of its trains."
     portfolios:
       release_trains: "Release trains"
-      group_by: "Group by"
-      group_by_portfolio: "Portfolio"
-      group_by_value_stream: "Value stream"
       no_stream: "No value stream"
-      stream_kind: "Value stream · a label"
-      trains_count:
-        one: "1 train"
-        other: "%{count} trains"
-      value_streams: "Value streams"
-      lean_budget: "Lean budget"
-      epics_short: "Epics"
-      streams_note: "A value stream is a label on trains and epics, not a project. The portfolio funds it: its guardrail is its share of the lean budget, set at participatory budgeting and reviewed at the Portfolio Sync."
       epics: "Epics on the portfolio kanban"
       title: "Portfolios"
       intro: "Every portfolio with its items and projectmanagement method."

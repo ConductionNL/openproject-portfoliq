@@ -39,17 +39,6 @@ module Planniq
       end
     end
 
-    # The grey bars of the backlog: a portfolio's, or a value stream's (a label, with its trains and guardrail).
-    def planniq_backlog_groups(groups)
-      groups.to_h do |name, g|
-        next [name, planniq_table_groups(name => g)[name]] unless g.key?(:trains)
-
-        meta = [t("planniq.portfolios.trains_count", count: g[:trains]),
-                (t("planniq.streams.of_guardrail", spent: planniq_amount(g[:spent]), amount: planniq_amount(g[:amount])) if g[:amount].to_f.positive?)].compact.join(" · ")
-        [name, { kind: (t("planniq.portfolios.stream_kind") if g[:kind]), owner: (meta if g[:kind]) }]
-      end
-    end
-
     def planniq_backlog_columns
       [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :lead, label: t("planniq.portfolios.owner") },
        { key: :way, label: t("planniq.projects.columns.way") }, { key: :budget, label: t("planniq.portfolios.budget") },
