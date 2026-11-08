@@ -2668,7 +2668,7 @@ en:
         ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working", from: "From Projects" }
         directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG", from: "From Projects" }
     project_widgets:
-      title: "Your widgets"
+      title: "Widgets"
       intro: "Widgets about %{project} and what is under it. Choose one or more; you can move, resize and remove them."
       empty: "No widgets yet. Add them with the +."
       hours_note: "%{month}: %{hours} in all"
