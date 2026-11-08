@@ -2677,6 +2677,9 @@ en:
       hours_note: "%{month}: %{hours} in all"
       categories:
         health: "Health"
+        portfolio: "Portfolio"
+        train: "Release train"
+        sprint: "Sprint"
         work: "Work items"
         planning: "Planning"
         control: "Project control"

@@ -46,4 +46,22 @@ class ProjectHealthTest < Minitest::Test
     assert_equal W::DEFAULT, W.default_layout.map { |w| w["key"] }
     assert_equal %w[risks project_health], W.add([{ "key" => "project_health" }], %w[risks project_health nope]).map { |w| w["key"] }
   end
+
+  def test_each_kind_of_project_offers_its_own_widgets
+    portfolio = W.offered(kind: :portfolio)
+    assert_includes portfolio, "lean_budget"
+    refute_includes portfolio, "pi_objectives"
+    refute_includes portfolio, "stages"
+    assert_includes W.offered(kind: :train), "pi_planner"
+    assert_includes W.offered(kind: :team), "burndown"
+    refute_includes W.offered(kind: :team), "strategic_goals"
+    staged = W.offered(kind: :project, staged: true, phased: true)
+    assert_includes staged, "tolerances"
+    assert_includes staged, "phases"
+    refute_includes W.offered(kind: :project), "phases"
+    %i[portfolio train team].each { |k| assert_empty W.start(kind: k) - W.offered(kind: k), k }
+    assert_equal %w[project_health stages earned_value], W.start(kind: :project, staged: true)
+    assert_equal W::DEFAULT, W.start(kind: :project)
+    refute_includes W.by_category(W.offered(kind: :team)).keys, "portfolio"
+  end
 end

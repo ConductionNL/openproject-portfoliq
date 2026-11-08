@@ -130,9 +130,7 @@ module OpenProject
             return render("planniq/portfolios/show", layout: "base")
           end
 
-          way = Attributes.value_key(@project, :way)
-          return if LifeCycle.phases_for(way).empty? && @project.workspace_type.to_s != "program"
-
+          # Every other project opens on the same Overview, phases or not, so each has its widgets (OpProjectOverview).
           @planniq_overview = ProjectOverview.load(@project, User.current)
           render "planniq/overviews/show", layout: "base"
         end

@@ -21,7 +21,8 @@ module Planniq
       keys = Array(params[:keys]).map(&:to_s)
       # mode=set: the picker's Close keeps exactly the ticked widgets (a project's Overview); else the ticked ones are added.
       current = current.select { |w| keys.include?(w["key"]) } if params[:mode] == "set"
-      record.layout = OpenProject::Planniq::ProjectWidgets.add(current, keys)
+      offered = OpenProject::Planniq::ProjectWidgets.offered(OpenProject::Planniq::ProjectWidgets.traits(@project))
+      record.layout = OpenProject::Planniq::ProjectWidgets.add(current, keys & offered)
       record.save!
       redirect_to project_path(@project, anchor: "project-widgets")
     end

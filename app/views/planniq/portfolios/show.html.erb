@@ -92,4 +92,5 @@
       </ul>
     <% end %>
   </section>
+  <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
 </div>

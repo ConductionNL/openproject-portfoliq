@@ -3,24 +3,41 @@
 module OpenProject
   module Planniq
     # The widgets a person adds to a project's Overview (OpProjectOverview), as on Home: each about that project and
-    # what is under it. Most are Home's own widgets with the project as their context (HomeWidgets.within); Project
+    # what is under it. Which widgets a project offers depends on what it is (`available`): a portfolio its goals and
+    # lean budget, a train its PI, a Scrum team its sprint, a staged project its stages, a phased one its phases. Most are Home's own widgets with the project as their context (HomeWidgets.within); Project
     # health, Overdue, Milestones, Activity, News, Meetings, Hours and Budget are the project's own. Needs Rails for `data`.
     module ProjectWidgets
       SIZES = %w[third half two_thirds full].freeze
-      CATEGORIES = %w[health work planning control team money collaborate].freeze
+      CATEGORIES = %w[health portfolio train sprint work planning control team money collaborate].freeze
       # key => [category, default size]
       WIDGETS = {
         "project_health" => %w[health third],
+        "strategic_goals" => %w[portfolio half], "portfolio_backlog" => %w[portfolio half], "portfolio_kanban" => %w[portfolio full],
+        "lean_budget" => %w[portfolio half], "guardrails" => %w[portfolio half], "flow_metrics" => %w[portfolio third], "epics" => %w[portfolio half],
+        "pi_objectives" => %w[train half], "pi_features" => %w[train half], "train_teams" => %w[train half], "pi_roadmap" => %w[train two_thirds],
+        "pi_planner" => %w[train half],
         "work_table" => %w[work two_thirds], "overdue" => %w[work half], "hierarchy" => %w[work half], "dependencies" => %w[work half],
         "milestones" => %w[planning third], "board" => %w[planning full], "roadmap" => %w[planning half], "calendar" => %w[planning half],
         "phases" => %w[control full], "stages" => %w[control full], "earned_value" => %w[control third], "tolerances" => %w[control half],
         "work_packages" => %w[control half], "project_board" => %w[control third], "risks" => %w[control half],
-        "current_sprint" => %w[team two_thirds], "burndown" => %w[team third], "velocity" => %w[team third], "sprint_backlog" => %w[team third],
-        "team_members" => %w[team third], "members" => %w[team third], "project_hours" => %w[team half],
+        "current_sprint" => %w[sprint two_thirds], "burndown" => %w[sprint third], "velocity" => %w[sprint third], "sprint_backlog" => %w[sprint third],
+        "team_members" => %w[sprint third], "members" => %w[team third], "project_hours" => %w[team half],
         "budget_per_project" => %w[money half],
         "activity" => %w[collaborate half], "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third]
       }.freeze
       DEFAULT = %w[project_health milestones risks].freeze
+      # The start per kind of project: what it is about first.
+      DEFAULTS = {
+        portfolio: %w[project_health strategic_goals lean_budget], train: %w[project_health pi_objectives pi_features],
+        team: %w[project_health current_sprint burndown], staged: %w[project_health stages earned_value], other: DEFAULT
+      }.freeze
+      KIND_ONLY = {
+        portfolio: %w[strategic_goals portfolio_backlog portfolio_kanban lean_budget guardrails flow_metrics epics],
+        train: %w[pi_objectives pi_features train_teams pi_roadmap pi_planner],
+        team: %w[current_sprint burndown velocity sprint_backlog team_members],
+        staged: %w[stages earned_value tolerances work_packages project_board],
+        phased: %w[phases]
+      }.freeze
       TEAM = %w[current_sprint burndown velocity sprint_backlog team_members].freeze
       LIST = 6
 
@@ -44,13 +61,41 @@ module OpenProject
         fresh.map { |key| { "key" => key, "size" => WIDGETS[key][1] } } + layout
       end
 
-      def default_layout = DEFAULT.map { |key| { "key" => key, "size" => WIDGETS[key][1] } }
+      # What a project is, for its widgets: :portfolio, :train, :team, or :project with the traits :staged and :phased.
+      # traits: { kind:, staged:, phased: } (plain Ruby; `traits` reads it from OpenProject).
+      def offered(traits)
+        kinds = [traits[:kind]]
+        kinds << :staged if traits[:staged]
+        kinds << :phased if traits[:phased]
+        hidden = KIND_ONLY.reject { |k, _| kinds.include?(k) }.values.flatten
+        WIDGETS.keys - hidden
+      end
 
-      def by_category = CATEGORIES.to_h { |c| [c, WIDGETS.select { |_, (cat, _)| cat == c }.keys] }
+      def start(traits)
+        key = if traits[:kind] == :project && traits[:staged] then :staged else traits[:kind] end
+        DEFAULTS.fetch(key, DEFAULT)
+      end
 
-      def layout_for(user, project)
+      def traits(project)
+        kind = Attributes.kind_of(project)&.to_sym
+        kind = if kind == :portfolio || project.workspace_type.to_s == "portfolio" then :portfolio
+               elsif %i[release_train solution_train].include?(kind) then :train
+               elsif %i[scrum_team kanban_team].include?(kind) then :team
+               else :project
+               end
+        { kind:, staged: kind == :project && ::Planniq::Stage.of(project).exists?,
+          phased: kind == :project && ::Project::Phase.where(project:, active: true).exists? }
+      end
+
+      def default_layout(traits = { kind: :project }) = start(traits).map { |key| { "key" => key, "size" => WIDGETS[key][1] } }
+
+      def by_category(keys = WIDGETS.keys) = CATEGORIES.to_h { |c| [c, WIDGETS.select { |k, (cat, _)| cat == c && keys.include?(k) }.keys] }.reject { |_, l| l.empty? }
+
+      def layout_for(user, project, traits = self.traits(project))
         stored = ::Planniq::ProjectLayout.find_by(user_id: user.id, project_id: project.id)
-        stored&.layout.present? ? normalise(stored.layout) : default_layout
+        offered = offered(traits)
+        layout = stored&.layout.present? ? normalise(stored.layout) : default_layout(traits)
+        layout.select { |w| offered.include?(w["key"]) }
       end
 
       # { key => data } of the widgets on a person's Overview of a project; a widget that fails gets { error: true }.
@@ -67,7 +112,7 @@ module OpenProject
       end
 
       def team_of(project, user)
-        Attributes.kind_of(project) == :scrum_team ? { project:, team: AgilePages.team(project, user) } : { project: nil }
+        %i[scrum_team kanban_team].include?(Attributes.kind_of(project)&.to_sym) ? { project:, team: AgilePages.team(project, user) } : { project: nil }
       end
 
       def scope(project) = [project.id] + project.descendants.where(active: true).pluck(:id)

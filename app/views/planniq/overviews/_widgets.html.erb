@@ -1,6 +1,7 @@
 <%# A person's own widgets on a project's Overview (OpProjectOverview), as on Home: a grid they arrange, resize and clear,
     and the + that opens Add widget with what can be shown about this project. Locals: project, layout, data. %>
 <% pw = OpenProject::Planniq::ProjectWidgets %>
+<% offered = pw.offered(pw.traits(project)) %>
 <section class="planniq-project-widgets" id="project-widgets" aria-label="<%= t("planniq.project_widgets.title") %>" data-test-selector="planniq-project-widgets">
   <div class="planniq-widgets" data-thematiq-widgets data-save-url="<%= planniq_project_widgets_layout_path(project.identifier) %>">
     <% layout.each do |w| %>
@@ -13,6 +14,6 @@
     <% end %>
   </div>
   <% if layout.empty? %><p class="planniq-card__empty"><%= t("planniq.project_widgets.empty") %></p><% end %>
-  <%= render "planniq/home/picker", url: planniq_project_widgets_path(project.identifier), groups: pw.by_category, on_page: layout.map { |w| w["key"] },
+  <%= render "planniq/home/picker", url: planniq_project_widgets_path(project.identifier), groups: pw.by_category(offered), on_page: layout.map { |w| w["key"] },
              categories: "planniq.project_widgets.categories", intro: t("planniq.project_widgets.intro", project: project.name), toggle: true %>
 </section>
