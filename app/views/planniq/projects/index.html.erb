@@ -1,5 +1,5 @@
 <%# The Projects list as the twin's OpProjects draws it (change projects-list): grouped by portfolio, each level one
-    step in, no tabs. Thematiq's components draw the insights, filter, view pills and list; without thematiq a plain
+    step in, with tabs like Portfolios (All, Milestones, Phases and gates, Risks and issues, Budgets; ProjectTabs). Thematiq's components draw the insights, filter, view pills and list; without thematiq a plain
     table shows the same rows. New project opens as a dialog. See OpenProject::Planniq::ProjectsPage. %>
 <% html_title t("planniq.projects.title") %>
 <% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
@@ -40,6 +40,18 @@
     <% end %>
   <% end %>
 
+  <% tab_counts = { "all" => rows.length }.merge(@planniq_tabs[:counts].to_h) %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.projects.title") %>" data-test-selector="planniq-projects-tabs">
+    <% OpenProject::Planniq::ProjectTabs::TABS.each do |tab| %>
+      <%= link_to projects_path(tab: (tab == "all" ? nil : tab), all: params[:all].presence), class: "planniq-tabs__tab", "aria-current": (tab == @planniq_tab ? "page" : nil) do %>
+        <%= t("planniq.projects.tabs.#{tab}") %><% if tab_counts[tab] %> <span class="planniq-tabs__count"><%= tab_counts[tab] %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if @planniq_tab != "all" %>
+    <%= render "planniq/projects/tab", tab: @planniq_tab, d: @planniq_tabs %>
+  <% else %>
   <div class="planniq-projects__bar">
     <div class="planniq-projects__tools">
       <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.projects.search") %>"
@@ -95,6 +107,8 @@
         <% end %>
       </tbody>
     </table>
+  <% end %>
+
   <% end %>
 
   <% if User.current.admin? %>

@@ -19,6 +19,8 @@ module OpenProject
 
         controller.include(ControllerCallbacks)
         controller.helper(::Planniq::ProjectsHelper)
+        controller.helper(::Planniq::AgileHelper)
+        controller.helper(::Planniq::MoneyHelper)
       end
 
       # Whether planniq answers this request: a browser asking for the page, without OpenProject's own parameters.
@@ -76,6 +78,14 @@ module OpenProject
           @ways = WaysOfWorking::WAYS
           @parents = ::Project.allowed_to(User.current, :add_subprojects).order(:name).to_a
           @parent_id = params[:parent_id]
+          # The tabs (OpProjects): All is the list; the others read the same projects.
+          @planniq_tab = ProjectTabs.tab(params[:tab])
+          @planniq_tabs = begin
+            ProjectTabs.load(User.current, built[:rows].map { |r| r[:id] }, @planniq_tab, all: @planniq_all)
+          rescue StandardError => e
+            Rails.logger.error("[openproject-planniq] Project tabs: #{e.class}: #{e.message}")
+            { counts: {} }
+          end
           render "planniq/projects/index", layout: "no_menu"
         end
       end
