@@ -21,6 +21,9 @@ module OpenProject
       # The group of work in projects that belong to no portfolio.
       UNCATEGORIZED = "Uncategorized"
       VIEWS = %w[open sprint pi mine due_this_week overdue release milestones bugs].freeze
+      # Which work items the list loads (8 November 2026): the open ones, the closed ones, or both; the Filter's All
+      # open and Closed switch between them.
+      STATES = %w[open closed all].freeze
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
 
@@ -102,9 +105,20 @@ module OpenProject
           entries.select { |e| ids.include?(e.id) }
         end
 
-        # The open work items a user can see, and the projects they are in, from OpenProject. Needs Rails.
-        def load(user:)
-          scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
+        # The state that All open and Closed give: both on is all, neither keeps the state as it is.
+        def state_of(open:, closed:, current: "open")
+          return "all" if open && closed
+          return "open" if open
+          return "closed" if closed
+
+          current
+        end
+
+        # The work items a user can see in a state (open by default), and the projects they are in, from OpenProject.
+        # Needs Rails.
+        def load(user:, state: "open")
+          scope = ::WorkPackage.visible(user).joins(:status)
+          scope = scope.where(statuses: { is_closed: state == "closed" }) unless state == "all"
           total = scope.count
           records = scope.includes(:type, :status, :assigned_to, :priority).order(:project_id, :id).limit(LIMIT).to_a
           running = running_sprints(records)

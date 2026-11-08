@@ -1,9 +1,8 @@
 <%# The global Work items list as the twin's OpAllWorkItems draws it (change work-items): grouped by project, each
-    child one step in, views as pills, the filter in place of tabs. A row opens beside OpenProject's list. Thematiq's
+    child one step in, the saved views in the Filter. A row opens beside OpenProject's list. Thematiq's
     components draw it; without thematiq a plain table shows the same rows. See OpenProject::Planniq::WorkItemsPage. %>
 <% html_title t("planniq.work_items.title") %>
 <% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
-<% views = OpenProject::Planniq::WorkItemRows::VIEWS %>
 
 <div class="planniq-projects planniq-work-items" data-test-selector="planniq-work-items">
   <section class="planniq-projects__head">
@@ -33,11 +32,11 @@
     <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.work_items.search") %>"
            aria-label="<%= t("planniq.work_items.search") %>" data-planniq-search="#planniq-work-items-list">
     <% if thematiq %>
+      <%# The saved views and All open / Closed sit in the Filter (8 November 2026), not in a row of their own. %>
       <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
-                                                            facets: @planniq_facets)) %>
-      <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: false, views:
-            views.map { |name| { key: name, label: (name == "release" ? (@planniq_release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}")), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
-            @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
+                                                            facets: @planniq_facets,
+                                                            views: planniq_work_item_views(@planniq_view, @planniq_state, @planniq_counts, @planniq_release, @planniq_queries),
+                                                            heads: { "Status" => planniq_work_item_states(@planniq_view, @planniq_state) })) %>
     <% end %>
   </div>
 

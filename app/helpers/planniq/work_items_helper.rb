@@ -42,6 +42,31 @@ module Planniq
       end
     end
 
+    # The saved views as pills in the Filter (8 November 2026): a view's pill opens it, the open one's pill lets go.
+    # All open is no view of its own: it heads the statuses, with Closed.
+    def planniq_work_item_views(current, state, counts, release, queries)
+      OpenProject::Planniq::WorkItemRows::VIEWS.reject { |name| name == "open" }.map do |name|
+        on = name == current
+        { label: name == "release" ? (release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}"),
+          href: planniq_work_items_url(view: (name unless on), state:), count: counts[name], current: on }
+      end + queries.map { |query| { label: query.name, href: work_packages_path(query_id: query.id) } }
+    end
+
+    # All open and Closed, at the head of the Filter's statuses: each switches its half on or off.
+    def planniq_work_item_states(view, state)
+      open = state != "closed"
+      closed = state != "open"
+      states = OpenProject::Planniq::WorkItemRows
+      [{ label: t("planniq.work_items.views.open"), on: open, start: true,
+         href: planniq_work_items_url(view:, state: states.state_of(open: !open, closed:, current: state)) },
+       { label: t("planniq.work_items.states.closed"), on: closed, start: false,
+         href: planniq_work_items_url(view:, state: states.state_of(open:, closed: !closed, current: state)) }]
+    end
+
+    def planniq_work_items_url(view:, state:)
+      work_packages_path({ view: (view unless view == "open"), state: (state unless state == "open") }.compact)
+    end
+
     def planniq_work_item_groups(groups)
       groups.transform_values do |group|
         { id: group[:id], kind: group[:kind], owner: group[:owner], href: group[:identifier] && project_path(group[:identifier]) }

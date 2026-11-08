@@ -2976,6 +2976,8 @@ en:
         release: "Release scope"
         milestones: "Milestones"
         bugs: "Bugs"
+      states:
+        closed: "Closed"
       insights:
         overdue_advice: "Past their due date and still open."
       columns:

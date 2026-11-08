@@ -38,7 +38,9 @@ module OpenProject
         def planniq_work_items_page
           return unless WorkItemsPage.ours?(format: request.format.symbol, path: request.path, params:)
 
-          loaded = WorkItemRows.load(user: User.current)
+          state = WorkItemRows::STATES.include?(params[:state].to_s) ? params[:state].to_s : "open"
+          @planniq_state = state
+          loaded = WorkItemRows.load(user: User.current, state:)
           view = WorkItemRows::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
           entries = loaded[:entries]
           @planniq_counts = WorkItemRows::VIEWS.to_h { |name| [name, WorkItemRows.view(entries, name, user_id: User.current.id).length] }

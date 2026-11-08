@@ -48,6 +48,13 @@ class WorkItemRowsTest < Minitest::Test
                  built[:rows].map { |r| [r[:id], r[:group], r[:from]] }
   end
 
+  def test_all_open_and_closed_give_the_state
+    assert_equal "all", W.state_of(open: true, closed: true)
+    assert_equal "closed", W.state_of(open: false, closed: true)
+    assert_equal "open", W.state_of(open: true, closed: false)
+    assert_equal "closed", W.state_of(open: false, closed: false, current: "closed")
+  end
+
   def test_the_views
     assert_equal [10, 58_412], W.view(entries, "mine", user_id: 7, today: TODAY).map(&:id)
     assert_equal [58_440], W.view(entries, "due_this_week", user_id: 7, today: TODAY).map(&:id)
