@@ -12,11 +12,13 @@ module OpenProject
     # .build and .view are plain Ruby over entries (hashes), tested without Rails; .load fetches the open work items
     # a person can see from OpenProject in a fixed number of queries.
     module WorkItemRows
+      # current_sprint: in a sprint that runs now; current_pi: in a train whose PI holds today, due within it or in a
+      # running sprint (both set by .load).
       Entry = Struct.new(:id, :subject, :project_id, :parent_id, :type, :status, :assignee_id, :assignee_name, :priority,
-                         :due, keyword_init: true)
+                         :due, :current_sprint, :current_pi, keyword_init: true)
       Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
 
-      VIEWS = %w[open mine due_this_week overdue release milestones bugs].freeze
+      VIEWS = %w[open sprint pi mine due_this_week overdue release milestones bugs].freeze
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
 
@@ -26,6 +28,8 @@ module OpenProject
           entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
           week_end = today + (7 - today.cwday)
           case name.to_s
+          when "sprint" then entries.select(&:current_sprint)
+          when "pi" then entries.select(&:current_pi)
           when "mine" then entries.select { |e| e.assignee_id && e.assignee_id == user_id }
           when "due_this_week" then entries.select { |e| e.due && e.due >= today && e.due <= week_end }
           when "overdue" then entries.select { |e| e.due && e.due < today }
@@ -90,15 +94,43 @@ module OpenProject
           scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
           total = scope.count
           records = scope.includes(:type, :status, :assigned_to, :priority).order(:project_id, :id).limit(LIMIT).to_a
+          running = running_sprints(records)
+          pis = running_pis
           entries = records.map do |wp|
+            in_sprint = running.include?(wp.try(:sprint_id))
             Entry.new(id: wp.id, subject: wp.subject, project_id: wp.project_id, parent_id: wp.parent_id, type: wp.type&.name,
                       status: wp.status&.name, assignee_id: wp.assigned_to_id, assignee_name: wp.assigned_to&.name,
-                      priority: wp.priority&.name, due: wp.due_date)
+                      priority: wp.priority&.name, due: wp.due_date, current_sprint: in_sprint,
+                      current_pi: pis.any? { |ids, range| ids.include?(wp.project_id) && (in_sprint || (wp.due_date && range.cover?(wp.due_date))) })
           end
           { entries:, projects: projects_of(records.map(&:project_id).uniq), total: }
         end
 
         private
+
+        # The ids of the sprints that run now, among those of the records (OpenProject's backlogs).
+        def running_sprints(records)
+          ids = records.filter_map { |wp| wp.try(:sprint_id) }.uniq
+          return [] if ids.empty? || !defined?(::Sprint)
+
+          ::Sprint.where(id: ids).select { |s| s.respond_to?(:active?) ? s.active? : false }.map(&:id)
+        rescue StandardError
+          []
+        end
+
+        # [[project ids of a train and what is under it, the dates of its PI]] for every PI that holds today.
+        def running_pis(today = Date.today)
+          return [] unless defined?(::Planniq::ProgramIncrement)
+
+          ::Planniq::ProgramIncrement.where(start_date: ..today).includes(:project).to_a.filter_map do |pi|
+            range = pi.start_date..pi.end_date
+            next unless range.cover?(today) && pi.project
+
+            [[pi.project.id] + pi.project.descendants.pluck(:id), range]
+          end
+        rescue StandardError
+          []
+        end
 
         def walk(items, level, group, children, rows)
           items.sort_by(&:id).each do |item|

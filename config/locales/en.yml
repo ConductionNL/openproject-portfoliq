@@ -2968,6 +2968,8 @@ en:
       limited: "Showing the first %{shown} of %{total} open work items. Use a view or the filter to narrow them."
       views:
         open: "All open"
+        sprint: "Current sprint"
+        pi: "Current PI"
         mine: "Assigned to me"
         due_this_week: "Due this week"
         overdue: "Overdue"

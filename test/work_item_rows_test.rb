@@ -59,4 +59,11 @@ class WorkItemRowsTest < Minitest::Test
     rows = OpenProject::Planniq::WorkItemRows.view(entries, "release", user_id: 1)
     assert_equal [1, 2, 3], rows.map(&:id)
   end
+
+  def test_the_current_sprint_and_the_current_pi
+    entries = [{ id: 1, project_id: 1, current_sprint: true, current_pi: true }, { id: 2, project_id: 1, current_pi: true },
+               { id: 3, project_id: 2 }]
+    assert_equal [1], W.view(entries, "sprint", user_id: 7).map(&:id)
+    assert_equal [1, 2], W.view(entries, "pi", user_id: 7).map(&:id)
+  end
 end
