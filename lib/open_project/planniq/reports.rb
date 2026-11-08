@@ -9,15 +9,17 @@ module OpenProject
     # velocity, burn-up, earned value, cost by type, created against resolved and cycle time. Plain Ruby, tested
     # without Rails; ReportsPage loads.
     module Reports
-      TABS = %w[agile classic money delivery work templates].freeze
+      TABS = %w[all projects work money hours agile risks delivery templates].freeze
+      # Sections a tab always shows besides the dashboard's widgets (ReportsOverview).
+      SECTIONS = { "all" => 2, "projects" => 1, "hours" => 2, "risks" => 2 }.freeze
       SIZES = %w[third half two_thirds full].freeze
       # key => [kind, default size]; kind decides the tab a widget shows on.
       WIDGETS = {
         "cumulative_flow" => %w[agile full], "velocity" => %w[agile half], "pi_predictability" => %w[agile half],
-        "burn_up" => %w[agile half], "earned_value" => %w[classic full], "budget_burn" => %w[money half],
+        "burn_up" => %w[agile half], "earned_value" => %w[projects full], "budget_burn" => %w[money half],
         "cost_by_type" => %w[money half], "dora" => %w[delivery full], "created_resolved" => %w[work half],
         "cycle_time" => %w[work half], "status" => %w[work half], "overdue" => %w[work full],
-        "milestone_trend" => %w[classic full], "team_cost" => %w[money half]
+        "milestone_trend" => %w[projects full], "team_cost" => %w[money half]
       }.freeze
       # Dashboards to start from: name => widgets. A person makes their own from one.
       TEMPLATES = {
@@ -43,10 +45,7 @@ module OpenProject
 
         # The tab to open: the asked one, else the first with a widget, else the first.
         def tab(asked, layout)
-          return asked if TABS.include?(asked.to_s)
-
-          present = counts(layout)
-          TABS.find { |t| present[t].to_i.positive? } || TABS.first
+          TABS.include?(asked.to_s) ? asked.to_s : "all"
         end
 
         def normalise(layout)

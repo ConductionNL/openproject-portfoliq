@@ -36,14 +36,7 @@
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.resources.intro") %></p>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.resources.title") %>">
-    <% [["people", d[:people].length], ["teams", teams.length], ["mine", nil], ["unstaffed", d[:unstaffed].length], ["roles", d[:roles].length]].each do |key, count| %>
-      <% href = key == "mine" ? planniq_availability_path : planniq_resources_path(tab: (key unless key == "people")) %>
-      <%= link_to href, class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
-        <%= t("planniq.resources.tabs.#{key}") %><% if key == "unstaffed" && count.to_i.positive? %> <span class="planniq-resources__warn"><%= t("planniq.resources.not_staffed", count:) %></span><% elsif count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
-      <% end %>
-    <% end %>
-  </nav>
+  <%= render "planniq/resources/tabs", current: tab, counts: { "people" => d[:people].length, "teams" => teams.length, "unstaffed" => d[:unstaffed].length, "roles" => d[:roles].length } %>
 
   <% case tab %>
   <% when "people" %>

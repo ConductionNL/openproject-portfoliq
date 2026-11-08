@@ -20,13 +20,14 @@ class ReportsTest < Minitest::Test
     assert_equal 3, R.search(dashboards, " ").length
   end
 
+  # Reports opens on All, OpReports' first tab; earned value and the milestone trend sit on Projects.
   def test_the_tabs_follow_the_widgets
     layout = [{ "key" => "velocity" }, { "key" => "cumulative_flow" }, { "key" => "earned_value" }]
-    assert_equal({ "agile" => 2, "classic" => 1 }, R.counts(layout))
-    assert_equal "agile", R.tab(nil, layout)
-    assert_equal "classic", R.tab(nil, [{ "key" => "earned_value" }])
+    assert_equal({ "agile" => 2, "projects" => 1 }, R.counts(layout))
+    assert_equal %w[all projects work money hours agile risks delivery templates], R::TABS
+    assert_equal "all", R.tab(nil, layout)
     assert_equal "money", R.tab("money", layout)
-    assert_equal "agile", R.tab("nope", [])
+    assert_equal "all", R.tab("nope", [])
     assert_equal [{ "key" => "velocity", "size" => "half" }], R.normalise([{ "key" => "velocity", "size" => "x" }, { "key" => "nope" }, { key: "velocity" }])
   end
 

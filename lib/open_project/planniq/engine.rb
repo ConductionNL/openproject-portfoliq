@@ -164,6 +164,8 @@ module OpenProject
         require "open_project/planniq/money_pages"
         require "open_project/planniq/resources"
         require "open_project/planniq/resources_page"
+        require "open_project/planniq/my_hours"
+        require "open_project/planniq/reports_overview"
         require "open_project/planniq/collaborate"
         require "open_project/planniq/collaborate_pages"
         require "open_project/planniq/reports"

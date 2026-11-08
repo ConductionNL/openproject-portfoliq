@@ -65,6 +65,7 @@ Rails.application.routes.draw do
   get "projects/:project_id/roadmaps", to: "planniq/roadmaps#show", as: :planniq_roadmaps
   post "reports/:id/save_as", to: "planniq/reports#save_as", as: :planniq_dashboard_save_as
   post "reports/:id/share", to: "planniq/reports#share", as: :planniq_dashboard_share
+  post "reports/:id/save", to: "planniq/reports#save", as: :planniq_dashboard_save
   post "reports/:id/star", to: "planniq/reports#star", as: :planniq_dashboard_star
   post "project_views", to: "planniq/project_views#create", as: :planniq_project_views
   delete "project_views/:index", to: "planniq/project_views#destroy", as: :planniq_project_view
@@ -141,6 +142,7 @@ Rails.application.routes.draw do
   get "resources", to: "planniq/resources#index", as: :planniq_resources
   post "resources/allocate", to: "planniq/resources#allocate", as: :planniq_resources_allocate
   get "availability", to: "planniq/resources#availability", as: :planniq_availability
+  post "availability/move", to: "planniq/resources#move_hours", as: :planniq_move_hours
   patch "availability", to: "planniq/resources#update_availability"
   post "availability/time_off", to: "planniq/resources#add_time_off", as: :planniq_time_offs
   delete "availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off

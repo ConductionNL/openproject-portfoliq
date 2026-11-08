@@ -5,8 +5,8 @@ module Planniq
   # grid of report widgets, and making, filling and arranging one's own dashboards.
   class ReportsController < ::ApplicationController
     before_action :require_login
-    before_action :find_dashboard, only: %i[star layout add destroy share]
-    no_authorization_required! :star, :index, :create, :layout, :add, :destroy, :save_as, :share
+    before_action :find_dashboard, only: %i[star layout add destroy share save]
+    no_authorization_required! :star, :index, :create, :layout, :add, :destroy, :save_as, :share, :save
     menu_item :planniq_reports
     helper ::Planniq::ProjectsHelper
     helper ::Planniq::AgileHelper
@@ -19,6 +19,8 @@ module Planniq
       @tab = OpenProject::Planniq::Reports.tab(params[:tab], @dashboard&.layout || [])
       @data = @dashboard ? OpenProject::Planniq::ReportsPage.data(@dashboard, User.current) : {}
       @insights = OpenProject::Planniq::ReportsPage.insights(User.current)
+      ids = @dashboard ? OpenProject::Planniq::ReportsPage.scope_ids(@dashboard, User.current) : ::Project.visible(User.current).active.ids
+      @overview = OpenProject::Planniq::ReportsOverview.load(@tab, ::Project.visible(User.current).where(id: ids).ids, User.current)
       render layout: "base"
     end
 
@@ -67,6 +69,13 @@ module Planniq
     end
 
     # Share: everyone who sees the project, or everyone, sees it; again and it is one's own.
+    # Save keeps the dashboard as it is: its layout is saved on every change, so this says so and marks the moment.
+    def save
+      @record.touch
+      flash[:notice] = t("planniq.reports.saved")
+      redirect_to planniq_reports_path(dashboard: @record.id, tab: params[:tab])
+    end
+
     def share
       @record.update!(shared: !@record.shared)
       redirect_to planniq_reports_path(dashboard: @record.id)
