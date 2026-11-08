@@ -27,26 +27,19 @@
     <% end %>
   <% end %>
 
-  <div class="planniq-projects__bar">
-    <div class="planniq-projects__tools">
-      <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.work_items.search") %>"
-             aria-label="<%= t("planniq.work_items.search") %>" data-planniq-search="#planniq-work-items-list">
-      <% if thematiq %>
-        <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
-                                                              facets: @planniq_facets)) %>
-      <% end %>
-    </div>
-    <div class="planniq-projects__tools">
-      <span class="planniq-projects__grouped"><%= t("planniq.work_items.grouped") %></span>
-    </div>
+  <%# The search, the Filter and the saved views on one line (8 November 2026), as OpAllWorkItems: the views scroll
+      sideways when they do not fit. %>
+  <div class="planniq-projects__bar planniq-work-items__bar">
+    <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.work_items.search") %>"
+           aria-label="<%= t("planniq.work_items.search") %>" data-planniq-search="#planniq-work-items-list">
+    <% if thematiq %>
+      <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
+                                                            facets: @planniq_facets)) %>
+      <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: false, views:
+            views.map { |name| { key: name, label: (name == "release" ? (@planniq_release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}")), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
+            @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
+    <% end %>
   </div>
-
-  <%# The saved views under the search and filter (8 November 2026), as OpAllWorkItems. %>
-  <% if thematiq %>
-    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: true, views:
-          views.map { |name| { key: name, label: (name == "release" ? (@planniq_release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}")), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
-          @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
-  <% end %>
 
   <% if thematiq %>
     <%= render(Thematiq::Components::ListTableComponent.new(
