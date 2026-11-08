@@ -1,0 +1,27 @@
+<%# A portfolio's value streams as OpPortfolioPage draws them (8 November 2026), in the spirit of SAFe's portfolio
+    canvas: per value stream (a label on trains and epics) its trains, its guardrail of the lean budget with what it
+    spent, its epics and its flow. Locals: streams (ValueStreams.portfolio_streams), portfolio. %>
+<section class="planniq-card planniq-card--table" data-test-selector="planniq-portfolio-streams">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.value_streams") %> <span class="planniq-tabs__count"><%= streams.length %></span></h2>
+    <%= link_to t("planniq.portfolios.lean_budget"), planniq_lean_budget_path(portfolio) %></div>
+  <table class="planniq-subprojects">
+    <thead><tr><th><%= t("planniq.pi.value_stream") %></th><th><%= t("planniq.pi.release_trains") %></th><th><%= t("planniq.streams.guardrail") %></th>
+      <th><%= t("planniq.agile.velocity") %></th><th><%= t("planniq.streams.flow_load") %></th><th><%= t("planniq.pi.predictability_label") %></th><th><%= t("planniq.portfolios.epics_short") %></th></tr></thead>
+    <tbody>
+      <% streams.each do |s| %>
+        <% g = s[:guardrail] %>
+        <tr data-test-selector="planniq-portfolio-stream">
+          <td><span class="planniq-chip" title="<%= t("planniq.streams.label_hint") %>"><%= s[:label] %></span></td>
+          <td><%= safe_join(s[:trains].map { |t| link_to(t.name, project_path(t)) }, ", ") %></td>
+          <td><% if g %><span class="planniq-portfolio__goal-bar"><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= g[:guardrail].amount.to_f.positive? ? [(g[:spent].to_f * 100 / g[:guardrail].amount.to_f).round, 100].min : 0 %>%"></span></span>
+              <span><%= t("planniq.streams.of_guardrail", spent: planniq_amount(g[:spent]), amount: planniq_amount(g[:guardrail].amount)) %></span></span><% else %>–<% end %></td>
+          <td><%= s[:flow][:velocity] || "–" %></td>
+          <td><%= s[:flow][:load] || "–" %></td>
+          <td><%= s[:flow][:predictability] ? "#{s[:flow][:predictability]} %" : "–" %></td>
+          <td><%= s[:epics] %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p class="planniq-card__foot"><%= t("planniq.portfolios.streams_note") %></p>
+</section>

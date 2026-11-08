@@ -42,7 +42,40 @@ module OpenProject
           { budget:, spent:, share: budget.positive? ? (spent / budget * 100).round : 0 }
         end
 
-        def load(user:, tab:, view: nil, all: false)
+        # Each row's value stream: its own label, or that of the item it sits under (a team under its train). Rows in
+        # tree order with :level; labels { project id => label }. Plain Ruby.
+        def streams_of(rows, labels)
+          path = []
+          rows.to_h do |row|
+            path = path.first(row[:level].to_i)
+            path[row[:level].to_i] = labels[row[:id]] || path.compact.last
+            [row[:id], path.compact.last]
+          end
+        end
+
+        # The rows regrouped by value stream (OpPortfolios, Group by: Value stream): the labels in their order, then the
+        # items without one; within a label the portfolio order stays. Plain Ruby.
+        def by_stream(rows, streams, none:)
+          order = rows.map { |r| streams[r[:id]] }.compact.uniq + [nil]
+          rows.each_with_index.sort_by { |r, i| [order.index(streams[r[:id]]), i] }.map { |r, _| r.merge(group: streams[r[:id]] || none) }
+        end
+
+        # { kind:, meta: } of a value stream's grey bar: its trains and what it spent of its guardrails, from the lean
+        # budget of each portfolio it is in.
+        def stream_group(user, name, none, portfolios, rows)
+          list = rows.select { |r| r[:group] == name }
+          trains = list.count { |r| TRAINS.include?(r[:kind]) }
+          return { kind: nil, meta: nil } if name == none
+
+          spent = amount = 0.0
+          portfolios.each_value do |g|
+            lean = (MoneyPages.lean(::Project.find(g[:id]), user, year: Date.today.year) rescue nil) || next
+            lean[:rows].select { |x| x[:guardrail].label == name }.each { |x| spent += x[:spent].to_f; amount += x[:guardrail].amount.to_f }
+          end
+          { kind: :value_stream, trains:, spent:, amount: }
+        end
+
+        def load(user:, tab:, view: nil, all: false, group_by: "portfolio", none: "No value stream")
           built = ProjectRows.build(ProjectRows.load(user:, archived: false, all:))
           groups = built[:groups].reject { |name, _| name == ProjectRows::NO_PORTFOLIO }
           rows = built[:rows].select { |row| groups.key?(row[:group]) }
@@ -54,18 +87,25 @@ module OpenProject
           budgets = budgets_by_project(rows.map { |r| r[:id] } + groups.values.map { |g| g[:id] })
           goals = goals_of(user, groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] })
           ways = ways_below(rows)
+          streams = streams_of(rows, defined?(ValueStreams) ? ValueStreams.project_values(rows.map { |r| r[:id] }) : {})
           rows = rows.map do |row|
             ids = [row[:id]] + descendants[row[:id]].to_a
-            row.merge(ways: ways[row[:id]], money: money(ids, budgets), goals: ids.flat_map { |id| goals[id].to_a }.map(&:last).uniq.length)
+            row.merge(ways: ways[row[:id]], money: money(ids, budgets), goals: ids.flat_map { |id| goals[id].to_a }.map(&:last).uniq.length,
+                      facets: row[:facets].to_h.merge("Value stream" => streams[row[:id]] || none))
+          end
+          by_portfolio = groups
+          if group_by == "value_stream"
+            rows = by_stream(rows, streams, none:)
+            groups = rows.map { |r| r[:group] }.uniq.to_h { |name| [name, stream_group(user, name, none, by_portfolio, rows)] }
           end
           {
-            tab:, groups:, rows:, folded: folded(rows), goal_count: groups.values.sum { |g| goals[g[:id]].to_a.length },
+            tab:, groups:, rows:, folded: folded(rows), group_by:, goal_count: by_portfolio.values.sum { |g| goals[g[:id]].to_a.length },
             requests: built[:rows].select { |row| row[:status_key] == :requested },
-            goals: tab == "goals" ? goal_tree(user, groups) : nil,
+            goals: tab == "goals" ? goal_tree(user, by_portfolio) : nil,
             trains: rows.select { |row| TRAINS.include?(row[:kind]) },
             programs: rows.select { |row| row[:kind] == :program },
-            by_dg: dg_groups(rows, groups),
-            kanban: tab == "kanban" ? kanban(user, groups, rows, view:) : nil
+            by_dg: dg_groups(rows, by_portfolio),
+            kanban: tab == "kanban" ? kanban(user, by_portfolio, rows, view:) : nil
           }
         end
 

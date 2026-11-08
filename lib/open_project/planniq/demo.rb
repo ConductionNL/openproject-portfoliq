@@ -300,6 +300,16 @@ module OpenProject
             ::CustomValue.create!(customized: project, custom_field_id: field.id, value: option.to_s)
             made += 1
           end
+          # The trains of Digital Schleswig-Holstein whose note names no label (OpPortfolioPage, 8 November 2026).
+          { "Citizen ART" => "Citizen services", "Grid ART" => "Grid and infrastructure", "Identity ART" => "Digital workplace" }.each do |name, label|
+            project = ::Project.find_by(name:)
+            next if project.nil? || ValueStreams.project_values([project.id], settings)[project.id]
+
+            option = options[label] || field.custom_options.create!(value: label, position: options.size + 1).id
+            options[label] = option
+            ::CustomValue.create!(customized: project, custom_field_id: field.id, value: option.to_s)
+            made += 1
+          end
           # A value stream opens in its portfolio, under the portfolio's menu: the portfolio needs the modules its
           # views stand for (ADR 0039).
           portfolios = ::Project.where.not(status_explanation: [nil, ""]).to_a.select { |p| ValueStreams.from_note(p.status_explanation) }

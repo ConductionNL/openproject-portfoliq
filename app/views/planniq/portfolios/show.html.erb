@@ -50,6 +50,8 @@
     <% end %>
   </section>
 
+  <% if @planniq_portfolio_streams.present? %><%= render "planniq/portfolios/streams", streams: @planniq_portfolio_streams, portfolio: @project %><% end %>
+
   <section class="planniq-card planniq-card--table" data-test-selector="planniq-portfolio-items">
     <div class="planniq-card__head planniq-portfolio__table-head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.items") %></h2>
       <%= link_to t("planniq.portfolios.all_portfolios"), planniq_portfolios_path %></div>

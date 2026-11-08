@@ -6,7 +6,8 @@
 <div class="planniq-agile planniq-portfolios" data-test-selector="planniq-portfolios">
   <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
   <%= planniq_page_head(t("planniq.portfolios.title"), crumbs: false, chips: [sparkle], description: safe_join([t("planniq.portfolios.intro"), " ", render("planniq/shared/all_projects")])) do %>
-    <%= planniq_filter_button("planniq-portfolio-filter", "#planniq-portfolio-backlog", { t("planniq.projects.columns.status") => d[:rows].map { |r| r[:status] } }) if d[:tab] == "all" %>
+    <%= planniq_filter_button("planniq-portfolio-filter", "#planniq-portfolio-backlog", { t("planniq.projects.columns.status") => d[:rows].map { |r| r[:status] },
+                                                                                             t("planniq.pi.value_stream") => d[:rows].map { |r| r[:facets]["Value stream"] } }) if d[:tab] == "all" %>
     <%= planniq_icon_button(:export, t("planniq.portfolios.export"), planniq_projects_export_path, class: "button") %>
     <%= planniq_icon_button(:plus, t("planniq.portfolios.new_item"), planniq_new_project_path, class: "button -primary") %>
   <% end %>
@@ -36,6 +37,15 @@
         <% end %>
       </div>
     <% end %>
+    <% if d[:tab] == "all" %>
+      <%# Group by portfolio or by value stream, a label on trains and epics (OpPortfolios). %>
+      <nav class="planniq-tabs planniq-tabs--pills planniq-portfolios__group-by" aria-label="<%= t("planniq.portfolios.group_by") %>" data-test-selector="planniq-portfolios-group-by">
+        <span class="planniq-items__views-label"><%= t("planniq.portfolios.group_by") %></span>
+        <% %w[portfolio value_stream].each do |by| %>
+          <%= link_to t("planniq.portfolios.group_by_#{by}"), planniq_portfolios_path(group_by: (by == "portfolio" ? nil : by), all: params[:all].presence), class: "planniq-tabs__tab", "aria-current": (d[:group_by] == by ? "page" : nil) %>
+        <% end %>
+      </nav>
+    <% end %>
     <% if d[:tab] == "all" %><button type="button" class="button -small planniq-portfolios__expand" data-thematiq-expand="#planniq-portfolio-backlog"><%= t("planniq.portfolios.expand_all") %></button><% end %>
   </div>
 
@@ -46,7 +56,7 @@
     <% elsif defined?(Thematiq::Components::ListTableComponent) %>
       <%= render(Thematiq::Components::ListTableComponent.new(
             id: "planniq-portfolio-backlog", label: t("planniq.portfolios.backlog"), columns: planniq_backlog_columns,
-            rows: planniq_backlog_rows(d[:rows], @planniq_leads), groups: planniq_table_groups(d[:groups]), folded: d[:folded])) %>
+            rows: planniq_backlog_rows(d[:rows], @planniq_leads), groups: planniq_backlog_groups(d[:groups]), folded: d[:folded])) %>
     <% else %>
       <table id="planniq-portfolio-backlog" class="planniq-subprojects">
         <tbody><% planniq_backlog_rows(d[:rows], @planniq_leads).each do |row| %>
