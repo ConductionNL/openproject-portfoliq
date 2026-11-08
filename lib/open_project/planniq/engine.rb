@@ -166,6 +166,8 @@ module OpenProject
         require "open_project/planniq/resources_page"
         require "open_project/planniq/my_hours"
         require "open_project/planniq/reports_overview"
+        require "open_project/planniq/project_health"
+        require "open_project/planniq/project_widgets"
         require "open_project/planniq/collaborate"
         require "open_project/planniq/collaborate_pages"
         require "open_project/planniq/reports"

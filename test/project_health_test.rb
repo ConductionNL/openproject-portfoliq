@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "open_project/planniq/project_health"
+require "open_project/planniq/project_widgets"
+require "yaml"
+
+# Project health (OpProjectOverview): the plant's state from the project's status, overdue work, money, milestones and
+# risks; and the widgets a person can add to a project's Overview.
+class ProjectHealthTest < Minitest::Test
+  H = OpenProject::Planniq::ProjectHealth
+  W = OpenProject::Planniq::ProjectWidgets
+
+  def test_a_project_on_course_thrives
+    r = H.score(status: :on_track, open: 20, overdue: 0, budget: 100, forecast: 90, slipped: 0, high_risks: 0)
+    assert_equal 100, r[:score]
+    assert_equal :thriving, r[:state]
+    assert_empty r[:factors]
+  end
+
+  def test_every_trouble_takes_its_share_and_the_plant_follows
+    assert_equal :healthy, H.score(status: :at_risk, open: 10, overdue: 0)[:state]
+    assert_equal :thirsty, H.score(status: :at_risk, open: 10, overdue: 3, slipped: 1)[:state]
+    assert_equal :wilting, H.score(status: :off_track, open: 10, overdue: 3, slipped: 1)[:state]
+    r = H.score(status: :off_track, open: 10, overdue: 6, budget: 100, forecast: 130, slipped: 3, high_risks: 3)
+    assert_equal :withered, r[:state]
+    assert_equal %i[status overdue money milestones risks], r[:factors].map(&:first).sort_by { |k| %i[status overdue money milestones risks].index(k) }
+  end
+
+  def test_the_states_from_high_to_low
+    assert_equal %i[thriving healthy thirsty wilting withered], [90, 70, 50, 30, 10].map { |s| H.state(s) }
+  end
+
+  def test_every_project_widget_has_a_text_an_icon_and_a_view
+    texts = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq")
+    require "open_project/planniq/home_icons"
+    W::WIDGETS.each do |key, (category, size)|
+      assert_includes W::CATEGORIES, category, key
+      assert_includes W::SIZES, size, key
+      assert texts.dig("home", "widgets", key, "name"), "name #{key}"
+      assert OpenProject::Planniq::HomeIcons::ICONS.key?(key), "icon #{key}"
+      view = key == "project_health" ? "../app/views/planniq/overviews/_health.html.erb" : "../app/views/planniq/home/widgets/_#{key}.html.erb"
+      assert File.exist?(File.expand_path(view, __dir__)), "view #{key}"
+    end
+    W::CATEGORIES.each { |c| assert texts.dig("project_widgets", "categories", c), c }
+    assert_equal W::DEFAULT, W.default_layout.map { |w| w["key"] }
+    assert_equal %w[risks project_health], W.add([{ "key" => "project_health" }], %w[risks project_health nope]).map { |w| w["key"] }
+  end
+end

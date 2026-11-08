@@ -45,6 +45,9 @@ Rails.application.routes.draw do
   patch "finances/reports/:report", to: "planniq/money#report_setting", as: :planniq_report_setting
   post "home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
   post "home/reset", to: "planniq/home#reset", as: :planniq_home_reset
+  # A person's widgets on a project's Overview (OpProjectOverview).
+  put "projects/:project_id/overview_widgets/layout", to: "planniq/project_widgets#layout", as: :planniq_project_widgets_layout
+  post "projects/:project_id/overview_widgets", to: "planniq/project_widgets#add", as: :planniq_project_widgets
   # The global Timelines page and its what-if scenarios (change timelines).
   get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
   post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios

@@ -2609,6 +2609,8 @@ en:
         collaborate: "Collaborate"
         nextcloud: "Nextcloud"
       widgets:
+        project_health: { name: "Project health", desc: "A plant that stands tall when the project does well and wilts when it does not", from: "From the project" }
+        project_hours: { name: "Hours per person", desc: "Hours on the project this month, per person", from: "From Hours" }
         assigned: { name: "Work items assigned to me", desc: "Your open work items with status and due date", from: "From Work items" }
         due_week: { name: "Due this week", desc: "Work items due from Monday to Friday, by day", from: "From Work items" }
         work_table: { name: "Work items table", desc: "A saved work items view as a table, with its filters", from: "From Work items" }
@@ -2665,6 +2667,39 @@ en:
         mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items", from: "From Nextcloud Mail" }
         ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working", from: "From Projects" }
         directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG", from: "From Projects" }
+    project_widgets:
+      title: "Your widgets"
+      intro: "Widgets about %{project} and what is under it. Choose one or more; you can move, resize and remove them."
+      empty: "No widgets yet. Add them with the +."
+      hours_note: "%{month}: %{hours} in all"
+      categories:
+        health: "Health"
+        work: "Work items"
+        planning: "Planning"
+        control: "Project control"
+        team: "Team and people"
+        money: "Money"
+        collaborate: "Collaborate"
+      health:
+        aria: "The project's plant is %{state}, score %{score} of 100"
+        states:
+          thriving: "Thriving"
+          healthy: "Healthy"
+          thirsty: "Thirsty"
+          wilting: "Wilting"
+          withered: "Withered"
+        notes:
+          thriving: "Everything is on course: on track, in time and within budget."
+          healthy: "Doing well, with a thing or two to watch."
+          thirsty: "Needs attention before it gets worse."
+          wilting: "Several things are going wrong at once."
+          withered: "In trouble: act now."
+        factors:
+          status: "Status"
+          overdue: "Overdue work"
+          money: "Over budget"
+          milestones: "Missed milestones"
+          risks: "High risks"
     agile:
       boards: "Boards"
       board: "Board"

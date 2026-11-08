@@ -20,14 +20,31 @@ module OpenProject
       class << self
         def handles?(key) = KEYS.include?(key.to_s)
 
+        # Runs the block with every widget about one project and what is under it (a project's Overview), not about
+        # the person's own projects.
+        def within(project)
+          before = Thread.current[:planniq_widget_project]
+          Thread.current[:planniq_widget_project] = project
+          yield
+        ensure
+          Thread.current[:planniq_widget_project] = before
+        end
+
+        def fixed = Thread.current[:planniq_widget_project]
+
+        # The projects a widget is about: the fixed project and what is under it, else the person's own.
+        def ids_of(user) = fixed ? scope_of(fixed) : HomePage.send(:my_project_ids, user)
+
         def load(key, user, today: Date.today)
           send(:"load_#{key}", user, today, nil)
         end
 
         # The person's own project of one of the kinds, else the first visible one.
         def context(user, kinds, &filter)
+          return fixed if fixed
+
           kinds = Array(kinds).map(&:to_sym)
-          own = ::Project.active.where(id: HomePage.send(:my_project_ids, user)).order(:name).to_a
+          own = ::Project.active.where(id: ids_of(user)).order(:name).to_a
           seen = ::Project.visible(user).active.order(:name).to_a
           [own, seen].each do |list|
             found = list.find { |p| kinds.include?(Attributes.kind_of(p)&.to_sym) && (!filter || filter.call(p)) }
@@ -82,13 +99,13 @@ module OpenProject
         # Work items
 
         def load_work_table(user, _today, _team)
-          scope = open_work(user).where(project_id: HomePage.send(:my_project_ids, user))
+          scope = open_work(user).where(project_id: ids_of(user))
           { items: scope.includes(:project, :status, :type, :assigned_to, :priority).order(::WorkPackage.arel_table[:due_date].asc.nulls_last).limit(8).to_a,
             total: scope.count }
         end
 
         def load_hierarchy(user, _today, _team)
-          scope = ::WorkPackage.visible(user).where(project_id: HomePage.send(:my_project_ids, user)).joins(:type).where(types: { name: HIERARCHY })
+          scope = ::WorkPackage.visible(user).where(project_id: ids_of(user)).joins(:type).where(types: { name: HIERARCHY })
           roots = scope.where(parent_id: nil).includes(:type, :status, :project).order(:id).to_a
           children = scope.where(parent_id: roots.map(&:id)).includes(:type, :status).order(:id).to_a.group_by(&:parent_id)
           roots = roots.sort_by { |wp| [children[wp.id] ? 0 : 1, HIERARCHY.index(wp.type&.name).to_i, wp.id] }.first(4)
@@ -96,7 +113,7 @@ module OpenProject
         end
 
         def load_dependencies(user, _today, _team)
-          mine = open_work(user).where(project_id: HomePage.send(:my_project_ids, user)).select(:id)
+          mine = open_work(user).where(project_id: ids_of(user)).select(:id)
           relations = ::Relation.where(relation_type: %w[follows blocks]).where(from_id: mine).or(::Relation.where(relation_type: %w[follows blocks], to_id: mine))
                                 .includes(from: %i[status project], to: %i[status project]).limit(LIST).to_a
           rows = relations.map do |r|
@@ -243,6 +260,8 @@ module OpenProject
 
           lists = DecidePages.logs(p, user)[:lists]
           rows = (lists["risks"] + lists["issues"]).reject { |r| r[:wp].status&.is_closed }
+          # Decide.rating gives { score:, level: }; the widget shows the score.
+          rows = rows.map { |r| r.merge(rating: r[:rating].is_a?(Hash) ? r[:rating][:score] : r[:rating]) }
           { context: p, rows: rows.sort_by { |r| -r[:rating].to_i }.first(LIST), total: rows.length }
         end
 
@@ -284,7 +303,7 @@ module OpenProject
         end
 
         def load_timelines(user, today, _team)
-          ids = HomePage.send(:my_project_ids, user)
+          ids = ids_of(user)
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows].select { |r| ids.include?(r[:id]) }
           starts = ::WorkPackage.where(project_id: ids).group(:project_id).minimum(:start_date)
           ends = ::WorkPackage.where(project_id: ids).group(:project_id).maximum(:due_date)
@@ -310,7 +329,7 @@ module OpenProject
           month = today.beginning_of_month
           first = month.beginning_of_week
           last = month.end_of_month.end_of_week
-          items = ::WorkPackage.visible(user).where(project_id: HomePage.send(:my_project_ids, user), due_date: first..last)
+          items = ::WorkPackage.visible(user).where(project_id: ids_of(user), due_date: first..last)
                                .includes(:type).order(:due_date).to_a.group_by(&:due_date)
           { month:, days: (first..last).to_a, items:, today: }
         end
@@ -324,7 +343,7 @@ module OpenProject
         end
 
         def load_budget_per_project(user, today, _team)
-          ids = HomePage.send(:my_project_ids, user)
+          ids = ids_of(user)
           lines = MoneyPages.finances(user, year: today.year)[:lines]
           mine = lines.select { |l| ids.include?(l[:id]) }.presence || lines
           { lines: mine.sort_by { |l| -l[:budget].to_f }.first(LIST) }
@@ -333,7 +352,7 @@ module OpenProject
         # Collaborate
 
         def load_wiki_page(user, _today, _team)
-          pages = ::WikiPage.joins(:wiki).where(wikis: { project_id: HomePage.send(:my_project_ids, user) }).includes(wiki: :project).to_a
+          pages = ::WikiPage.joins(:wiki).where(wikis: { project_id: ids_of(user) }).includes(wiki: :project).to_a
           page = pages.find { |pg| pg.title.to_s.match?(/agreement|afspra/i) } || pages.max_by(&:updated_at)
           page ? { context: page.wiki.project, page:, text: page.text.to_s } : { context: nil }
         end

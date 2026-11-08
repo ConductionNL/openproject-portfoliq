@@ -97,8 +97,20 @@ module OpenProject
 
         private
 
+        # The person's own widgets under the Overview, as on Home (change home): their layout and its data.
+        def planniq_project_widgets
+          @planniq_widget_layout = ProjectWidgets.layout_for(User.current, @project)
+          @planniq_widget_data = ProjectWidgets.data(User.current, @project, @planniq_widget_layout.map { |w| w["key"] })
+        rescue StandardError => e
+          Rails.logger.error("[openproject-planniq] Project widgets: #{e.class}: #{e.message}")
+          @planniq_widget_layout = []
+          @planniq_widget_data = {}
+        end
+
         def planniq_overview
           return unless request.format.html? && @project
+
+          planniq_project_widgets
 
           # A Scrum team opens on its team page (change boards-backlogs-teams).
           if Attributes.kind_of(@project) == :scrum_team && defined?(AgilePages)
