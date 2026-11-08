@@ -18,7 +18,10 @@ module Planniq
     def add
       record = ProjectLayout.for(User.current, @project)
       current = OpenProject::Planniq::ProjectWidgets.layout_for(User.current, @project)
-      record.layout = OpenProject::Planniq::ProjectWidgets.add(current, Array(params[:keys]))
+      keys = Array(params[:keys]).map(&:to_s)
+      # mode=set: the picker's Close keeps exactly the ticked widgets (a project's Overview); else the ticked ones are added.
+      current = current.select { |w| keys.include?(w["key"]) } if params[:mode] == "set"
+      record.layout = OpenProject::Planniq::ProjectWidgets.add(current, keys)
       record.save!
       redirect_to project_path(@project, anchor: "project-widgets")
     end

@@ -4,7 +4,7 @@ module Planniq
   # The frame of a Home widget (change home): its title, a link to its page, and the handle, resize and remove
   # controls thematiq's widget grid works with (data-widget-*). Only markup; the look and the moving are thematiq's.
   module HomeHelper
-    def planniq_widget(key, size, title:, link: nil, note: nil, movable: true, filter: {}, &)
+    def planniq_widget(key, size, title:, link: nil, note: nil, movable: true, removable: movable, filter: {}, &)
       facets = filter.to_h { |name, value| [:"data-f-#{OpenProject::Thematiq::Components.key(name)}", value] } if filter.any? && defined?(OpenProject::Thematiq::Components)
       facets = facets ? facets.merge("data-filter-row": "") : {}
       tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, test_selector: "planniq-widget-#{key}" },
@@ -20,7 +20,7 @@ module Planniq
                         (link_to(link[0], link[1], class: "planniq-widget__link") if link),
                         (tag.span(note, class: "planniq-widget__note") if note && !link),
                         # A widget takes its size from its corners (ADR 0022), so the head has no resize button.
-                        (if movable
+                        (if removable
                            tag.button(type: "button", class: "planniq-widget__action planniq-widget__action--remove",
                                       data: { widget_action: "remove" }, "aria-label": t("planniq.home.remove", title:))
                          end)

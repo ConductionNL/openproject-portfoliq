@@ -2595,6 +2595,9 @@ en:
       add_many: "Add %{count} widgets"
       on_page: "On your page"
       add_none: "No widget matches."
+      on_page_count:
+        one: "1 widget on your page"
+        other: "%{count} widgets on your page"
       cancel: "Cancel"
       close: "Close"
       categories:
@@ -2669,7 +2672,7 @@ en:
         directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG", from: "From Projects" }
     project_widgets:
       title: "Widgets"
-      intro: "Widgets about %{project} and what is under it. Choose one or more; you can move, resize and remove them."
+      intro: "Widgets about %{project} and what is under it. Click a widget to put it on the page or take it off; Close keeps your choice."
       empty: "No widgets yet. Add them with the +."
       hours_note: "%{month}: %{hours} in all"
       categories:

@@ -5,7 +5,7 @@
   <div class="planniq-widgets" data-thematiq-widgets data-save-url="<%= planniq_project_widgets_layout_path(project.identifier) %>">
     <% layout.each do |w| %>
       <% d = data[w["key"]] || {} %>
-      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), movable: true) do %>
+      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), movable: true, removable: false) do %>
         <% if d[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %>
           <%= render (w["key"] == "project_health" ? "planniq/overviews/health" : "planniq/home/widgets/#{w["key"]}"), d: %>
         <% end %>
@@ -14,5 +14,5 @@
   </div>
   <% if layout.empty? %><p class="planniq-card__empty"><%= t("planniq.project_widgets.empty") %></p><% end %>
   <%= render "planniq/home/picker", url: planniq_project_widgets_path(project.identifier), groups: pw.by_category, on_page: layout.map { |w| w["key"] },
-             categories: "planniq.project_widgets.categories", intro: t("planniq.project_widgets.intro", project: project.name) %>
+             categories: "planniq.project_widgets.categories", intro: t("planniq.project_widgets.intro", project: project.name), toggle: true %>
 </section>
