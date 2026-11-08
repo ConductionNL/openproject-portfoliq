@@ -126,6 +126,22 @@ module OpenProject
           data
         end
 
+        # A portfolio's own Overview (OpPortfolioPage, 8 November 2026): what a value stream page showed, for the whole
+        # portfolio. Its trains with their value stream label, the teams under them, its epics ranked by WSJF, and the
+        # flow. A value stream is only a label on trains and epics; it has no page of its own.
+        def portfolio_overview(user, portfolio)
+          below = portfolio.descendants.where(active: true).to_a
+          trains = below.select { |p| PiPages.train?(p) }
+          scope = [portfolio.id] + below.map(&:id)
+          labelled = ::WorkPackage.visible(user).where(project_id: scope).joins(:type).where(types: { name: LABELLED_TYPES })
+                                  .includes(:type, :status, :project, :assigned_to, :parent).to_a
+          stream = { label: nil, key: nil, trains: }
+          data = { stream:, portfolio:, tab: "overview", trains: trains.map { |t| PiPages.send(:team_card, t, user) },
+                   epics: labelled.select { |wp| wp.type&.name == "Epic" }, wsjf: wsjf(labelled.map(&:id)),
+                   labels: project_values(trains.map(&:id)), epic_labels: work_values(labelled.map(&:id)) }
+          data.merge(overview(user, stream, trains, portfolio, labelled))
+        end
+
         private
 
         def values(field_id, type, ids)

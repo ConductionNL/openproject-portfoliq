@@ -18,7 +18,7 @@
   <% d[:rows].each do |r| %>
     <section class="planniq-card" data-test-selector="planniq-guardrail">
       <div class="planniq-agile__head">
-        <h2 class="planniq-card__title"><%= link_to r[:guardrail].label, planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(r[:guardrail].label)) %></h2>
+        <h2 class="planniq-card__title"><%= r[:guardrail].label %></h2>
         <span><%= t("planniq.money.of_guardrail", spent: planniq_euro(r[:spent]), amount: planniq_euro(r[:guardrail].amount)) %></span>
       </div>
       <%= planniq_budget_bar(r[:spent], r[:guardrail].amount) %>

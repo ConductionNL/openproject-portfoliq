@@ -9,8 +9,8 @@
 <% html_title @project.name %>
 <div class="planniq-overview planniq-train" data-test-selector="planniq-train">
   <% chips = [(["#{d[:pi].name}", (t("planniq.pi.iteration", name: d[:iteration]) if d[:iteration])].compact.join(" · ") if d[:pi]),
-              (link_to(t("planniq.streams.badge", label: d[:stream]), planniq_value_stream_path(OpenProject::Planniq::ValueStreams.key(d[:stream])),
-                       class: "planniq-chip planniq-stream__badge", data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
+              (tag.span(t("planniq.streams.badge", label: d[:stream]), class: "planniq-chip planniq-stream__badge", title: t("planniq.streams.label_hint"),
+                        data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
   <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
                         description: (format_text(@project.description) if @project.description.present?)) do %>
     <%= planniq_icon_button(:calendar, t("planniq.pi.planner"), planniq_pi_path(@project), class: "button") %>

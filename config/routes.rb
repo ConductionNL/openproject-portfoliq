@@ -170,8 +170,6 @@ Rails.application.routes.draw do
   post "goals/:id/check_ins", to: "planniq/goals#check_in", as: :planniq_goal_check_ins
   post "key_results/:id/measure", to: "planniq/goals#measure", as: :planniq_key_result_measure
   # Value streams as label views (change value-streams).
-  get "value_streams", to: "planniq/value_streams#index", as: :planniq_value_streams
-  get "value_streams/:key", to: "planniq/value_streams#show", as: :planniq_value_stream
   get "exports/projects", to: "planniq/project_exports#show", as: :planniq_projects_export, defaults: { format: :csv }
 
   # Addresses from before the name left them: old links and bookmarks still arrive.

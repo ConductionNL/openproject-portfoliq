@@ -127,6 +127,12 @@ module OpenProject
           # A portfolio opens on its own page (change portfolios).
           if @project.workspace_type.to_s == "portfolio" && defined?(PortfoliosPage)
             @planniq_portfolio = PortfoliosPage.portfolio(@project, User.current)
+            @planniq_portfolio_trains = begin
+              ValueStreams.portfolio_overview(User.current, @project)
+            rescue StandardError => e
+              Rails.logger.error("[openproject-planniq] Portfolio trains: #{e.class}: #{e.message}")
+              nil
+            end
             return render("planniq/portfolios/show", layout: "base")
           end
 

@@ -72,6 +72,8 @@
     </table>
   </section>
 
+  <% if @planniq_portfolio_trains %><%= render "planniq/portfolios/trains", d: @planniq_portfolio_trains %><% end %>
+
   <section class="planniq-card" data-test-selector="planniq-portfolio-decisions">
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.decisions") %></h2>
       <%= link_to t("planniq.decisions.title"), planniq_decisions_path %></div>

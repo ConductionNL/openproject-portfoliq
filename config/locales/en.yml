@@ -2304,6 +2304,8 @@ en:
         backlogs: "The features and enablers labelled %{label}, in the order of the train's backlog."
         roadmaps: "The work labelled %{label} by program increment and iteration of its trains."
     portfolios:
+      release_trains: "Release trains"
+      epics: "Epics on the portfolio kanban"
       title: "Portfolios"
       intro: "Every portfolio with its items and projectmanagement method."
       export: "Export"
