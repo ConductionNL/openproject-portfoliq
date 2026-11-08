@@ -36,6 +36,18 @@ class WorkItemRowsTest < Minitest::Test
     assert_equal "Portfolio", built[:groups]["Digital Schleswig-Holstein"][:kind]
   end
 
+  def test_work_in_no_portfolio_gathers_last_under_uncategorized
+    entries = [{ id: 5, subject: "Ticket", project_id: 44, type: "Task" },
+               { id: 6, subject: "Sub-ticket", project_id: 44, parent_id: 5, type: "Task" },
+               { id: 7, subject: "Rollout", project_id: 41, type: "Task" }]
+    built = W.build(entries, projects)
+
+    assert_equal ["Northwind rollout Lyon", "Uncategorized"], built[:groups].keys
+    assert_equal "not in a portfolio", built[:groups]["Uncategorized"][:owner]
+    assert_equal [[7, "Northwind rollout Lyon", nil], [5, "Uncategorized", "OpenProject core"], [6, "Uncategorized", "OpenProject core"]],
+                 built[:rows].map { |r| [r[:id], r[:group], r[:from]] }
+  end
+
   def test_the_views
     assert_equal [10, 58_412], W.view(entries, "mine", user_id: 7, today: TODAY).map(&:id)
     assert_equal [58_440], W.view(entries, "due_this_week", user_id: 7, today: TODAY).map(&:id)
@@ -68,7 +80,8 @@ class WorkItemRowsTest < Minitest::Test
   end
 
   def test_a_chain_reads_top_down_across_projects
-    projects = [P.new(id: 1, name: "Portfolio"), P.new(id: 2, name: "Train"), P.new(id: 3, name: "Team")]
+    projects = [P.new(id: 1, name: "Portfolio", label: "Portfolio"), P.new(id: 2, name: "Train", portfolio: "Portfolio"),
+                P.new(id: 3, name: "Team", portfolio: "Portfolio")]
     entries = [{ id: 10, project_id: 1, type: "Goal" }, { id: 20, project_id: 2, parent_id: 10, type: "Epic" },
                { id: 30, project_id: 3, parent_id: 20, type: "Feature" }, { id: 40, project_id: 3, type: "Task" }]
     rows = W.build(entries, projects)[:rows]

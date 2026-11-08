@@ -18,6 +18,8 @@ module OpenProject
                          :due, :current_sprint, :current_pi, keyword_init: true)
       Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
 
+      # The group of work in projects that belong to no portfolio.
+      UNCATEGORIZED = "Uncategorized"
       VIEWS = %w[open sprint pi mine due_this_week overdue release milestones bugs].freeze
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
@@ -53,14 +55,22 @@ module OpenProject
           names = projects.to_h { |project| [project.id, project.name] }
           groups = {}
           rows = []
-          projects.each do |project|
+          # Work in no portfolio (8 November 2026) gathers last under Uncategorized, a group like a portfolio's; each of
+          # its rows names its project.
+          loose, placed = projects.partition { |project| uncategorized?(project) }
+          placed.each do |project|
             items = tops[project.id]
             next if items.nil? || items.empty?
 
             kind = [project.label, project.way].compact.join(" · ")
             groups[project.name] = { id: project.id, identifier: project.identifier, kind: kind.empty? ? nil : kind,
                                      owner: project.portfolio && "portfolio #{project.portfolio}" }
-            walk(items, 0, project, children, rows, names)
+            walk(items, 0, project.name, project.id, children, rows, names)
+          end
+          loose_items = loose.flat_map { |project| tops[project.id] || [] }
+          unless loose_items.empty?
+            groups[UNCATEGORIZED] = { id: nil, identifier: nil, kind: nil, owner: "not in a portfolio" }
+            loose.each { |project| walk(tops[project.id] || [], 0, UNCATEGORIZED, nil, children, rows, names) }
           end
           { groups:, rows: }
         end
@@ -135,10 +145,16 @@ module OpenProject
           []
         end
 
-        def walk(items, level, project, children, rows, names = {})
+        # A project in no portfolio, that is no portfolio itself.
+        def uncategorized?(project)
+          project.portfolio.nil? && project.label != "Portfolio"
+        end
+
+        # home: the id of the group's project; a row from elsewhere names its project (in Uncategorized, every row).
+        def walk(items, level, group, home, children, rows, names = {})
           items.sort_by(&:id).each do |item|
-            rows << row(item, level, project.name, (names[item.project_id] if item.project_id != project.id))
-            walk(children[item.id] || [], level + 1, project, children, rows, names)
+            rows << row(item, level, group, (names[item.project_id] if item.project_id != home))
+            walk(children[item.id] || [], level + 1, group, home, children, rows, names)
           end
         end
 
