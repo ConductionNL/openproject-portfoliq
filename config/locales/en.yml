@@ -1702,6 +1702,22 @@ en:
       due: "Due"
       epics: "Epics and capabilities"
       risks: "Risks between the trains"
+      portfolio_lead: "The portfolio's own work items: its strategic goals with their key results, the epics on the portfolio kanban, the requests waiting for the portfolio board, and the risks the board owns."
+      portfolio_foot: "Features live in the release trains, stories and tasks in the teams, work packages in the projects."
+      search: "Search by ID, subject or person"
+      saved_views: "Saved views"
+      portfolio_groups:
+        goals: "Strategic goals and key results"
+        epics: "Epics on the portfolio kanban"
+        requests: "Requests for the portfolio board"
+        risks: "Risks and decisions of the portfolio board"
+        other: "Other work of the portfolio"
+      portfolio_views:
+        open: "All open"
+        goals: "Goals and key results"
+        epics: "Epics"
+        requests: "Requests"
+        risks: "Risks"
       views:
         open: "All open"
         mine: "Mine"

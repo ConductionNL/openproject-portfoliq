@@ -36,4 +36,15 @@ class ProjectItemsTest < Minitest::Test
     rows = [row(1, type: "Capability")]
     assert_equal [1], I.train(rows)[:epics].map { |r| r[:id] }
   end
+
+  def test_a_portfolio_shows_its_own_work_by_kind
+    rows = [row(1, type: "Goal"), row(2, type: "Key result", parent_id: 1), row(3, type: "Epic"), row(4, type: "Request"),
+            row(5, type: "Risk"), row(6, type: "Decision"), row(7, type: "Task"), row(8, type: "Key result", parent_id: 1, closed: true)]
+    groups = I.portfolio(I.portfolio_view(rows, "open"))
+    assert_equal %w[goals epics requests risks other], groups.map(&:first)
+    assert_equal [[1, 0], [2, 1]], groups.first.last.map { |r| [r[:id], r[:depth]] }
+    assert_equal [5, 6], I.portfolio_view(rows, "risks").map { |r| r[:id] }
+    assert_equal [1, 2], I.portfolio_view(rows, "goals").map { |r| r[:id] }
+    assert_equal [%w[epics]], [I.portfolio(I.portfolio_view(rows, "epics")).map(&:first)]
+  end
 end

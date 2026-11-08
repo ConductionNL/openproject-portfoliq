@@ -1,0 +1,47 @@
+<%# A portfolio's own work items as OpPortfolioWorkItems: the search and Filter first, the saved views under them, then
+    the work by kind with key results under their goal. Features, stories and work packages live in what the portfolio
+    funds. See ProjectItemsPage#planniq_portfolio_items. %>
+<% d = @planniq_items %>
+<% html_title t("planniq.work_items.title"), @project.name %>
+<div class="planniq-overview planniq-items" data-test-selector="planniq-items">
+  <%= planniq_page_head(t("planniq.work_items.title"), description: t("planniq.project_items.portfolio_lead")) do %>
+    <%= link_to t("planniq.project_items.all_filters"), project_work_packages_path(@project, classic: 1), class: "button" %>
+    <% if User.current.allowed_in_project?(:add_work_packages, @project) %><%= link_to "+ #{t("planniq.project_items.new")}", new_project_work_packages_path(@project), class: "button -primary" %><% end %>
+  <% end %>
+  <div class="planniq-projects__bar">
+    <div class="planniq-projects__tools">
+      <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.project_items.search") %>"
+             aria-label="<%= t("planniq.project_items.search") %>" data-planniq-items-search>
+      <%= planniq_filter_button("planniq-items-filter", "[data-test-selector=planniq-items]", { t("planniq.work_items.columns.type") => d[:rows].map { |r| r[:type] }, t("planniq.work_items.columns.status") => d[:rows].map { |r| r[:status] } }) %>
+    </div>
+  </div>
+  <nav class="planniq-tabs planniq-tabs--pills planniq-items__views" aria-label="<%= t("planniq.project_items.saved_views") %>" data-test-selector="planniq-items-views">
+    <span class="planniq-items__views-label"><%= t("planniq.project_items.saved_views") %></span>
+    <% OpenProject::Planniq::ProjectItems::PORTFOLIO_VIEWS.each do |name| %>
+      <%= link_to project_work_packages_path(@project, view: (name == "open" ? nil : name)), class: "planniq-tabs__tab", "aria-current": (name == d[:view] ? "page" : nil) do %><%= t("planniq.project_items.portfolio_views.#{name}") %> <span class="planniq-tabs__count"><%= d[:counts][name] %></span><% end %>
+    <% end %>
+  </nav>
+  <% if d[:groups].empty? %><p class="planniq-card__empty"><%= t("planniq.project_items.empty") %></p><% end %>
+  <% d[:groups].each do |group, rows| %>
+    <section class="planniq-card" data-test-selector="planniq-items-<%= group %>">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.project_items.portfolio_groups.#{group}") %> <span class="planniq-tabs__count"><%= rows.length %></span></h2></div>
+      <table class="planniq-reports__table">
+        <thead><tr><th>ID</th><th><%= t("planniq.work_items.columns.type") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.project_items.assignee") %></th><th><%= t("planniq.project_items.due") %></th></tr></thead>
+        <tbody><% rows.each do |row| %><%= render "planniq/project_items/row", row:, depth: row[:depth] %><% end %></tbody>
+      </table>
+    </section>
+  <% end %>
+  <p class="planniq-list__meta"><%= t("planniq.project_items.portfolio_foot") %></p>
+  <%= javascript_tag nonce: true do %>
+    (function () {
+      const search = document.querySelector('[data-planniq-items-search]');
+      if (!search) return;
+      search.addEventListener('input', () => {
+        const words = search.value.trim().toLowerCase();
+        document.querySelectorAll('[data-test-selector="planniq-items-row"]').forEach((row) => {
+          row.classList.toggle('planniq-searched-out', words !== '' && !row.textContent.toLowerCase().includes(words));
+        });
+      });
+    })();
+  <% end %>
+</div>

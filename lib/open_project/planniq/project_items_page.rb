@@ -37,8 +37,10 @@ module OpenProject
         def planniq_project_items
           return unless @project && ProjectItemsPage.ours?(format: request.format.symbol, path: request.path, identifier: @project.identifier, params:)
 
-          view = ProjectItems::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
           rows = ProjectItemsPage.rows(@project, User.current)
+          return planniq_portfolio_items(rows) if @project.workspace_type.to_s == "portfolio"
+
+          view = ProjectItems::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
           @planniq_items = { view:, counts: ProjectItems::VIEWS.to_h { |name| [name, ProjectItems.view(rows, name, user_id: User.current.id).length] },
                              train: Attributes.kind_of(@project).to_s == "solution_train" }
           shown = ProjectItems.view(rows, view, user_id: User.current.id)
@@ -50,6 +52,15 @@ module OpenProject
             @planniq_items[:rows] = shown
             render "planniq/project_items/show", layout: "base"
           end
+        end
+
+        # A portfolio's own work items (OpPortfolioWorkItems): by kind, key results under their goal.
+        def planniq_portfolio_items(rows)
+          view = ProjectItems::PORTFOLIO_VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
+          shown = ProjectItems.portfolio_view(rows, view)
+          @planniq_items = { view:, rows: shown, groups: ProjectItems.portfolio(shown),
+                             counts: ProjectItems::PORTFOLIO_VIEWS.to_h { |name| [name, ProjectItems.portfolio_view(rows, name).length] } }
+          render "planniq/project_items/portfolio", layout: "base"
         end
       end
     end
