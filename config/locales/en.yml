@@ -1763,7 +1763,7 @@ en:
       roles_as_well:
         one: "1 open role as well"
         other: "%{count} open roles as well"
-      intro: "How many hours each person gives to which project, train or Scrum team per week, against what they have: their contract less their time off. Who does what on which day is planned in a project's Team planner."
+      intro: "All hours across all people and teams."
       my_availability: "My availability"
       people: "People"
       over: "Over capacity"
