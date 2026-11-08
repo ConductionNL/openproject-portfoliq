@@ -40,10 +40,10 @@
   <% if d[:tab] == "milestones" %>
     <section class="planniq-card" data-test-selector="planniq-milestone-list">
       <table class="planniq-subprojects">
-        <thead><tr><th><%= t("planniq.timelines.date") %></th><th><%= t("planniq.timelines.milestone") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.timelines.portfolio") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+        <thead><tr><th><%= t("planniq.people.columns.id") %></th><th><%= t("planniq.timelines.date") %></th><th><%= t("planniq.timelines.milestone") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.timelines.portfolio") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
         <tbody>
           <% d[:milestones].each do |m| %>
-            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td><%= l(m[:due], format: "%-d %b %Y") %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
+            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td class="planniq-milestones__id"><%= link_to OpenProject::Planniq::ItemKeys.of(m[:id]), work_package_path(m[:id]) %></td><td><%= l(m[:due], format: "%-d %b %Y") %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
               <td><%= link_to m[:subject], work_package_path(m[:id]) %></td><td><%= m[:project] %></td><td><%= m[:portfolio] %></td><td><%= planniq_status_pill(m[:status]) %></td></tr>
           <% end %>
         </tbody>
