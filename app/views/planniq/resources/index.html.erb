@@ -1,5 +1,5 @@
 <%# Resource management as OpResources draws it (change resources): tabs People, Teams, My hours, Work items and Open
-    roles, with the fortnight and its arrows beside the title; Allocate is the button, its form a page of its own.
+    roles (the fortnight from today, without arrows to step through it); Allocate is the button, its form a page of its own.
     People has four rings of figures and a grid of each person's weeks, darker the fuller, red over capacity. %>
 <% d = @resources %>
 <% tab = @fit ? "allocate" : (%w[teams roles unstaffed allocate].include?(params[:tab]) ? params[:tab] : "people") %>
@@ -29,12 +29,6 @@
   <header class="planniq-agile__head">
     <div class="planniq-resources__title">
       <h1 class="planniq-overview__title"><%= t("planniq.resources.title") %></h1>
-      <% if %w[people teams].include?(tab) %>
-        <%= link_to planniq_resources_path(tab: (tab unless tab == "people"), from: start - 1), class: "button planniq-resources__step", "aria-label": t("planniq.meetings.previous"), "aria-disabled": start.zero? do %><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><% end %>
-        <%= link_to planniq_resources_path(tab: (tab unless tab == "people"), from: start + 1), class: "button planniq-resources__step", "aria-label": t("planniq.meetings.next") do %><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><% end %>
-        <span class="planniq-resources__range"><%= t("planniq.resources.working_days", range: planniq_sprint_range(shown.first, shown.last && (shown.last + 4)), year: shown.first&.year) %></span>
-        <% if start.positive? %><%= link_to t("planniq.resources.today"), planniq_resources_path(tab: (tab unless tab == "people")), class: "planniq-resources__today" %><% end %>
-      <% end %>
     </div>
     <div class="planniq-agile__actions">
       <% if tab == "people" %><%= planniq_filter_button("planniq-capacity-filter", "[data-test-selector=planniq-capacity]", { t("planniq.resources.home_team") => homes.values, t("planniq.resources.load_title") => d[:people].map(&load_of) }) %><% end %>
