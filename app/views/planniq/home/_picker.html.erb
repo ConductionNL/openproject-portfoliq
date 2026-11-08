@@ -34,8 +34,8 @@
                 <div class="planniq-wpick__grid">
                   <% keys.each do |key| %>
                     <% here = on_page.include?(key) %>
-                    <% name = t("planniq.home.widgets.#{key}.name") %>
-                    <% desc = t("planniq.home.widgets.#{key}.desc") %>
+                    <% name = local_assigns.dig(:names, key, :name) || t("planniq.home.widgets.#{key}.name") %>
+                    <% desc = local_assigns.dig(:names, key, :desc) || t("planniq.home.widgets.#{key}.desc") %>
                     <% from = t("planniq.home.widgets.#{key}.from") %>
                     <label class="planniq-wpick__card <%= "is-here" if here %>" data-wpick-text="<%= [name, desc, from, t("#{categories}.#{category}")].join(" ").downcase %>" data-test-selector="planniq-wpick-<%= key %>">
                       <input type="checkbox" name="keys[]" value="<%= key %>" class="planniq-wpick__check" <%= (toggle ? "checked" : "disabled checked") if here %>>

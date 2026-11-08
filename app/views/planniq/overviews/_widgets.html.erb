@@ -2,11 +2,14 @@
     and the + that opens Add widget with what can be shown about this project. Locals: project, layout, data. %>
 <% pw = OpenProject::Planniq::ProjectWidgets %>
 <% offered = pw.offered(pw.traits(project)) %>
+<%# The plant is named after what the page is: Portfolio, Program, Train, Team or Project health. %>
+<% noun = pw.noun(OpenProject::Planniq::Attributes.kind_of(project)) %>
+<% health = { "project_health" => { name: t("planniq.project_widgets.health.titles.#{noun}"), desc: t("planniq.project_widgets.health.desc", noun: t("planniq.project_widgets.health.nouns.#{noun}", default: noun)) } } %>
 <section class="planniq-project-widgets" id="project-widgets" aria-label="<%= t("planniq.project_widgets.title") %>" data-test-selector="planniq-project-widgets">
   <div class="planniq-widgets" data-thematiq-widgets data-save-url="<%= planniq_project_widgets_layout_path(project.identifier) %>">
     <% layout.each do |w| %>
       <% d = data[w["key"]] || {} %>
-      <%= planniq_widget(w["key"], w["size"], title: t("planniq.home.widgets.#{w["key"]}.name"), movable: true, removable: false) do %>
+      <%= planniq_widget(w["key"], w["size"], title: (health.dig(w["key"], :name) || t("planniq.home.widgets.#{w["key"]}.name")), movable: true, removable: false) do %>
         <% if d[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %>
           <%= render (w["key"] == "project_health" ? "planniq/overviews/health" : "planniq/home/widgets/#{w["key"]}"), d: %>
         <% end %>
@@ -15,5 +18,5 @@
   </div>
   <% if layout.empty? %><p class="planniq-card__empty"><%= t("planniq.project_widgets.empty") %></p><% end %>
   <%= render "planniq/home/picker", url: planniq_project_widgets_path(project.identifier), groups: pw.by_category(offered), on_page: layout.map { |w| w["key"] },
-             categories: "planniq.project_widgets.categories", intro: t("planniq.project_widgets.intro", project: project.name), toggle: true %>
+             categories: "planniq.project_widgets.categories", intro: t("planniq.project_widgets.intro", project: project.name), toggle: true, names: health %>
 </section>

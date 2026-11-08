@@ -2687,7 +2687,14 @@ en:
         money: "Money"
         collaborate: "Collaborate"
       health:
-        aria: "The project's plant is %{state}, score %{score} of 100"
+        aria: "The plant is %{state}, score %{score} of 100"
+        titles:
+          portfolio: "Portfolio health"
+          program: "Program health"
+          train: "Train health"
+          team: "Team health"
+          project: "Project health"
+        desc: "A plant that stands tall when the %{noun} does well and wilts when it does not"
         states:
           thriving: "Thriving"
           healthy: "Healthy"

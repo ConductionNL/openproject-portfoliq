@@ -71,6 +71,18 @@ module OpenProject
         WIDGETS.keys - hidden
       end
 
+      # What the health plant is about (8 November 2026): a portfolio's health, a program's, a train's, a team's or
+      # a project's. kind: Attributes.kind_of.
+      def noun(kind)
+        case kind&.to_sym
+        when :portfolio then "portfolio"
+        when :program then "program"
+        when :release_train, :solution_train then "train"
+        when :scrum_team, :kanban_team then "team"
+        else "project"
+        end
+      end
+
       def start(traits)
         key = if traits[:kind] == :project && traits[:staged] then :staged else traits[:kind] end
         DEFAULTS.fetch(key, DEFAULT)

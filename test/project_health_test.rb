@@ -64,4 +64,11 @@ class ProjectHealthTest < Minitest::Test
     assert_equal W::DEFAULT, W.start(kind: :project)
     refute_includes W.by_category(W.offered(kind: :team)).keys, "portfolio"
   end
+
+  def test_the_plant_is_named_after_what_the_page_is
+    assert_equal %w[portfolio program train train team team project project],
+                 [:portfolio, :program, :release_train, :solution_train, :scrum_team, :kanban_team, :project, nil].map { |k| W.noun(k) }
+    titles = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "project_widgets", "health", "titles")
+    %w[portfolio program train team project].each { |n| assert_equal "#{n.capitalize} health", titles[n] }
+  end
 end
