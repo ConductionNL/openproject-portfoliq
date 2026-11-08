@@ -66,4 +66,13 @@ class WorkItemRowsTest < Minitest::Test
     assert_equal [1], W.view(entries, "sprint", user_id: 7).map(&:id)
     assert_equal [1, 2], W.view(entries, "pi", user_id: 7).map(&:id)
   end
+
+  def test_a_chain_reads_top_down_across_projects
+    projects = [P.new(id: 1, name: "Portfolio"), P.new(id: 2, name: "Train"), P.new(id: 3, name: "Team")]
+    entries = [{ id: 10, project_id: 1, type: "Goal" }, { id: 20, project_id: 2, parent_id: 10, type: "Epic" },
+               { id: 30, project_id: 3, parent_id: 20, type: "Feature" }, { id: 40, project_id: 3, type: "Task" }]
+    rows = W.build(entries, projects)[:rows]
+    assert_equal [[10, 0, "Portfolio", nil], [20, 1, "Portfolio", "Train"], [30, 2, "Portfolio", "Team"], [40, 0, "Team", nil]],
+                 rows.map { |r| r.values_at(:id, :level, :group, :from) }
+  end
 end

@@ -31,7 +31,7 @@ module Planniq
       rows.map do |row|
         # Every work item shows its key (T-440, F-412): # is for projects and teams (ADR 0035).
         { id: row[:id], key: OpenProject::Planniq::ItemKeys.of(row[:id]), href: "#{work_packages_path}/details/#{row[:id]}/overview", level: row[:level], group: row[:group],
-          name: row[:subject],
+          name: row[:subject], line: row[:from],
           cells: { type: tag.span(row[:type], class: "planniq-type", style: planniq_colour_style("type", planniq_type_colours[row[:type]])),
                    status: tag.span(row[:status], class: "planniq-status planniq-status--#{planniq_slug(row[:status])}",
                                                   style: planniq_colour_style("status", planniq_status_colours[row[:status]])),

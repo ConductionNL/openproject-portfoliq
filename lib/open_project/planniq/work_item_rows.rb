@@ -44,20 +44,23 @@ module OpenProject
         # in tree order per project: { id:, subject:, level:, group:, type:, status:, assignee_id:, assignee_name:,
         # priority:, due_text:, due_sort:, facets: }.
         def build(entries, projects)
+          # Top down (8 November 2026): a child sits under its parent also when that parent is in another project, so a
+          # chain reads goal, key result, epic, feature, task; the chain stands in the project of its top.
           entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
-          by_project = entries.group_by(&:project_id)
+          ids = entries.to_set(&:id)
+          children = entries.group_by { |item| ids.include?(item.parent_id) ? item.parent_id : nil }
+          tops = (children[nil] || []).group_by(&:project_id)
+          names = projects.to_h { |project| [project.id, project.name] }
           groups = {}
           rows = []
           projects.each do |project|
-            items = by_project[project.id]
+            items = tops[project.id]
             next if items.nil? || items.empty?
 
             kind = [project.label, project.way].compact.join(" · ")
             groups[project.name] = { id: project.id, identifier: project.identifier, kind: kind.empty? ? nil : kind,
                                      owner: project.portfolio && "portfolio #{project.portfolio}" }
-            ids = items.to_set(&:id)
-            children = items.group_by { |item| ids.include?(item.parent_id) ? item.parent_id : nil }
-            walk(children[nil] || [], 0, project.name, children, rows)
+            walk(items, 0, project, children, rows, names)
           end
           { groups:, rows: }
         end
@@ -132,16 +135,17 @@ module OpenProject
           []
         end
 
-        def walk(items, level, group, children, rows)
+        def walk(items, level, project, children, rows, names = {})
           items.sort_by(&:id).each do |item|
-            rows << row(item, level, group)
-            walk(children[item.id] || [], level + 1, group, children, rows)
+            rows << row(item, level, project.name, (names[item.project_id] if item.project_id != project.id))
+            walk(children[item.id] || [], level + 1, project, children, rows, names)
           end
         end
 
-        def row(item, level, group)
+        # from: the project of a work item that stands under a parent in another project.
+        def row(item, level, group, from = nil)
           {
-            id: item.id, subject: item.subject, level:, group:, type: item.type, status: item.status,
+            id: item.id, subject: item.subject, level:, group:, from:, type: item.type, status: item.status,
             assignee_id: item.assignee_id, assignee_name: item.assignee_name, priority: item.priority,
             due_text: due_text(item.due), due_sort: item.due&.iso8601,
             facets: { "Type" => item.type || "Not set", "Status" => item.status || "Not set", "Priority" => item.priority || "Not set" }
