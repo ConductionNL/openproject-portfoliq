@@ -25,9 +25,6 @@
       <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["overdue"], label: t("planniq.work_items.views.overdue"),
                                                                 advice: (t("planniq.work_items.insights.overdue_advice") if @planniq_counts["overdue"].positive?))) %>
     <% end %>
-    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: true, views:
-          views.map { |name| { key: name, label: (name == "release" ? (@planniq_release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}")), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
-          @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
   <% end %>
 
   <div class="planniq-projects__bar">
@@ -43,6 +40,13 @@
       <span class="planniq-projects__grouped"><%= t("planniq.work_items.grouped") %></span>
     </div>
   </div>
+
+  <%# The saved views under the search and filter (8 November 2026), as OpAllWorkItems. %>
+  <% if thematiq %>
+    <%= render(Thematiq::Components::ViewPillsComponent.new(current: @planniq_view, show_label: true, views:
+          views.map { |name| { key: name, label: (name == "release" ? (@planniq_release || t("planniq.work_items.views.release")) : t("planniq.work_items.views.#{name}")), href: work_packages_path(view: (name == "open" ? nil : name)), count: @planniq_counts[name] } } +
+          @planniq_queries.map { |query| { key: "query-#{query.id}", label: query.name, href: work_packages_path(query_id: query.id) } })) %>
+  <% end %>
 
   <% if thematiq %>
     <%= render(Thematiq::Components::ListTableComponent.new(
