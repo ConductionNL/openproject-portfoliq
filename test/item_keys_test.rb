@@ -10,7 +10,10 @@ class ItemKeysTest < Minitest::Test
     assert_equal "G", K.prefix("Goal")
     assert_equal "REQ", K.prefix("Request")
     assert_equal "SD", K.prefix("Service request")
-    assert_nil K.prefix("Task")
+    # every work item has a letter (8 November 2026); a work package is a deliverable
+    assert_equal "T", K.prefix("Task")
+    assert_equal "DL", K.prefix("Deliverable")
+    assert_nil K.prefix("Work package")
   end
 
   def test_the_formats_of_the_board

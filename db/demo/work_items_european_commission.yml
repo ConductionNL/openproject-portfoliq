@@ -14,7 +14,7 @@ work_items:
   - { ref: "F-121", project: "Payments", subject: "Payment status for beneficiaries", type: "Feature", status: "New", assignee: "Sofie Claes", priority: null, due: "2026-12-18", parent: null }
   - { ref: "F-180", project: "Grants portal", subject: "Grant applications with EU Login", type: "Feature", status: "In progress", assignee: "Elena Popescu", priority: null, due: "2026-11-27", parent: null }
   - { ref: "DL-4", project: "Grants portal", subject: "Phase-end review of the executing phase", type: "Deliverable", status: "New", assignee: "Elena Popescu", priority: null, due: "2026-12-18", parent: null }
-  - { ref: "WP-3", project: "EU audit trail", subject: "Requirements for the audit log", type: "Work package", status: "In progress", assignee: "Marta Silva", priority: null, due: "2026-11-27", parent: null }
+  - { ref: "WP-3", project: "EU audit trail", subject: "Requirements for the audit log", type: "Deliverable", status: "In progress", assignee: "Marta Silva", priority: null, due: "2026-11-27", parent: null }
   - { ref: "DL-3.1", project: "EU audit trail", subject: "Business case", type: "Deliverable", status: "Done", assignee: "Marta Silva", priority: null, due: "2026-10-09", parent: null }
   - { ref: "DL-3.2", project: "EU audit trail", subject: "Project handbook and work plan", type: "Deliverable", status: "In review", assignee: "Tomas Berg", priority: null, due: "2026-11-20", parent: null }
   - { ref: "M-2", project: "EU audit trail", subject: "Gate: Ready for executing", type: "Milestone", status: "New", assignee: null, priority: null, due: "2026-11-30", parent: null }

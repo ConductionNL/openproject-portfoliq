@@ -564,7 +564,7 @@ module OpenProject
           "Goal" => "#6B3FA0", "Key result" => "#8A63C4", "Request" => "#7A6A58", "Epic" => "#005B77",
           "Capability" => "#2B4C7E", "Feature" => "#538B28", "Bug" => "#AB0000", "Task" => "#08A5DF",
           "Milestone" => "#2F9E44", "User story" => "#1A67A3", "Deliverable" => "#C98A12", "Impediment" => "#D9480F",
-          "Retro action" => "#4A3F8F", "Service request" => "#0082C9", "Work package" => "#A3741A", "Risk" => "#E8A33D",
+          "Retro action" => "#4A3F8F", "Service request" => "#0082C9", "Risk" => "#E8A33D",
           "Decision" => "#3D4047", "Issue" => "#C64E0B", "Change request" => "#6B5FC7"
         }.freeze
         STATUS_COLOURS = {
@@ -1266,7 +1266,7 @@ module OpenProject
           end
           WATERFALL_BOARD.each_with_index { |(name, detail), position| ::Planniq::RegisterItem.create!(project:, kind: "board", name:, detail:, position:) }
           WATERFALL_PACKAGES.each do |subject, assignee, done, due, status|
-            wp = make_work_item(project, { "subject" => subject, "type" => "Work package", "status" => status, "assignee" => assignee, "due" => due }, {})
+            wp = make_work_item(project, { "subject" => subject, "type" => "Deliverable", "status" => status, "assignee" => assignee, "due" => due }, {})
             wp.update_columns(done_ratio: done)
           end
           friday = today - ((today.cwday + 2) % 7)

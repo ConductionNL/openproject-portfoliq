@@ -2,13 +2,15 @@
 
 module OpenProject
   module Planniq
-    # IDs with the type's prefix (OpAdminTypes, ADR 0035): each prefix counts on its own, a key result counts under its
-    # goal and a work package under its parent. Types without a prefix keep OpenProject's #number, which stays
+    # IDs with the type's prefix (OpAdminTypes, ADR 0035): each prefix counts on its own, and a key result counts under
+    # its goal. Every work item has a letter (8 November 2026): # is for projects and teams. OpenProject's #number stays
     # underneath every key, so links and mentions keep working. format is plain Ruby; the rest needs Rails.
     module ItemKeys
       PREFIXES = { "Goal" => "G", "Key result" => "KR", "Request" => "REQ", "Epic" => "E", "Capability" => "C", "Feature" => "F",
-                   "Service request" => "SD", "Work package" => "WP", "Risk" => "R", "Issue" => "I", "Decision" => "D",
-                   "Change request" => "CR" }.freeze
+                   "Service request" => "SD", "Deliverable" => "DL", "Risk" => "R", "Issue" => "I", "Decision" => "D",
+                   "Change request" => "CR", "User story" => "US", "Task" => "T", "Bug" => "B", "Milestone" => "M",
+                   "Impediment" => "IM", "Retro action" => "RA", "Sprint change" => "SC", "PI objective" => "PO", "Enabler" => "EN",
+                   "Summary task" => "ST", "Incident" => "INC", "Access" => "AC", "Idea" => "IDEA", "Change" => "CH", "Phase" => "PH" }.freeze
       STORE = :planniq_item_keys
       PREFIX_FORMAT = /\A[A-Z]{1,4}\z/
       KEY_FORMAT = /\A[A-Za-z]{1,4}-?\d+(\.\d+)?\z/

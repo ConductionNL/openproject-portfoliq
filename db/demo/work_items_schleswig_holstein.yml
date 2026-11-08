@@ -45,7 +45,7 @@ work_items:
   - { ref: "#59090", project: "Workplace ART", subject: "System demo, iteration I1", type: "Milestone", status: "New", assignee: "Tom Achterberg", priority: "Normal", due: "2026-10-23", parent: null }
   - { ref: "#64205", project: "Data centre move Kiel", subject: "Design stage ends, Network migration", type: "Milestone", status: "New", assignee: "Bernd Krüger", priority: "Normal", due: "2026-11-04", parent: null }
   - { ref: "#64200", project: "Data centre move Kiel", subject: "End stage assessment, Server migration Kiel", type: "Milestone", status: "New", assignee: "Bernd Krüger", priority: "High", due: "2026-11-12", parent: null }
-  - { ref: "WP3.2", project: "Data centre move Kiel", subject: "Network core and uplinks, hall B", type: "Work package", status: "In development", assignee: "Bernd Krüger", priority: "High", due: "2026-10-30", parent: null }
+  - { ref: "WP3.2", project: "Data centre move Kiel", subject: "Network core and uplinks, hall B", type: "Deliverable", status: "In development", assignee: "Bernd Krüger", priority: "High", due: "2026-10-30", parent: null }
   - { ref: "R-12", project: "Data centre move Kiel", subject: "Service owners not available for test weekends", type: "Risk", status: "In development", assignee: "Bernd Krüger", priority: "High", due: "2026-11-05", parent: null }
   - { ref: "D-12", project: "Data centre move Kiel", subject: "Migrate per service group over weekends", type: "Decision", status: "In review", assignee: "Bernd Krüger", priority: "Normal", due: "2026-11-12", parent: null }
   - { ref: "#66130", project: "Records archive migration", subject: "Gate: ready for executing", type: "Milestone", status: "New", assignee: "Petra Lange", priority: "High", due: "2026-11-30", parent: null }

@@ -32,8 +32,9 @@ class AdminTest < Minitest::Test
     assert_equal ["Mine"], out.last.last
   end
 
-  def test_nineteen_types_in_five_groups
-    assert_equal 19, A.type_count
+  def test_eighteen_types_in_five_groups
+    # Work package is no type (8 November 2026): its work is a Deliverable.
+    assert_equal 18, A.type_count
     assert_equal %w[strategy agile every classic logs], A::TYPES.keys
   end
 end

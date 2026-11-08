@@ -16,7 +16,7 @@ module OpenProject
       end
 
       def self.packages(project, user)
-        ::WorkPackage.visible(user).where(project:).joins(:type).where(types: { name: "Work package" })
+        ::WorkPackage.visible(user).where(project:).joins(:type).where(types: { name: "Deliverable" })
                      .includes(:status, :assigned_to).order(:due_date, :id).to_a
       end
     end
