@@ -122,7 +122,7 @@ class DemoTest < Minitest::Test
     dsh = lean.find { |l| l["portfolio"] == "Digital Schleswig-Holstein" }
 
     assert_equal dsh["amount"], dsh["guardrails"].values.sum
-    assert_equal ["Digital workplace", "Citizen services", "Grid and infrastructure"], dsh["guardrails"].keys
+    assert_equal ["Workplace solution train", "Citizen ART", "Grid ART"], dsh["guardrails"].keys, "a guardrail per train, not per value stream (ADR 0014)"
     lean.each { |l| assert_operator l["guardrails"].values.sum, :<=, l["amount"], l["portfolio"] }
   end
 end

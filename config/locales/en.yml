@@ -2158,7 +2158,7 @@ en:
       cost: "Cost"
       lean: "Lean budget"
       lean_of: "Lean budget %{year}"
-      lean_intro: "The portfolio's budget for the year, with a guardrail per value stream. Trains spend a share of their value stream's guardrail; Scrum teams have no budget, only what they cost. What the guardrails leave is for the portfolio's own projects."
+      lean_intro: "The portfolio's budget for the year, with a guardrail per train: a solution train's guardrail covers its release trains, each with its share. Scrum teams have no budget, only what they cost. What the guardrails leave is for the portfolio's own projects."
       guardrails: "Guardrails"
       rest: "Left for projects"
       of_guardrail: "%{spent} of the %{amount} guardrail"

@@ -1,6 +1,6 @@
-<%# A portfolio's lean budget as OpFinances and OpValueStreamBudgets draw it (change money-and-time): the guardrail of
-    each value stream, the trains' shares of it and what they spent, the teams' cost, and what is left for the
-    portfolio's own projects. %>
+<%# A portfolio's lean budget as OpFinances and OpPortfolioBudgets draw it (change money-and-time): the guardrail of
+    each train under the portfolio (a solution train's covers its release trains, each with its share), what they
+    spent, the teams' cost, and what is left for the portfolio's own projects. A value stream holds no money (ADR 0014). %>
 <% d = @lean %>
 <% s = d[:summary] %>
 <% html_title t("planniq.money.lean"), @project.name %>

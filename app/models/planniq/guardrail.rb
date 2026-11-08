@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Planniq
-  # The part of a lean budget a value stream may spend (change money-and-time).
+  # The part of a lean budget a train directly under the portfolio may spend (change money-and-time; per train since
+  # 8 November 2026, ADR 0014). Its label is the train's name.
   class Guardrail < ::ApplicationRecord
     self.table_name = "planniq_guardrails"
 

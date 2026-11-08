@@ -18,10 +18,10 @@ lean:
   - portfolio: "Digital Schleswig-Holstein"
     year: 2026
     amount: 1000000
-    guardrails: { "Digital workplace": 330000, "Citizen services": 420000, "Grid and infrastructure": 250000 }
+    guardrails: { "Workplace solution train": 330000, "Citizen ART": 420000, "Grid ART": 250000 }
     shares: { "Workplace solution train": 30, "Workplace ART": 70 }
   - portfolio: "Digital Commission"
     year: 2026
     amount: 40000000
-    guardrails: { "Corporate services": 14800000, "Customs for traders": 11200000, "Health data for citizens": 8600000 }
+    guardrails: { "Corporate services ART": 14800000, "Customs ART": 11200000, "Health data ART": 8600000 }
     shares: { "Corporate services ART": 100, "Customs ART": 100, "Health data ART": 100 }

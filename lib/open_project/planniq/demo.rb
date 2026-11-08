@@ -381,6 +381,10 @@ module OpenProject
           data["lean"].each do |row|
             portfolio = ::Project.find_by(identifier: identifier(row["portfolio"])) || next
             lb = ::Planniq::LeanBudget.find_or_create_by!(project: portfolio, year: row["year"]) { |b| b.amount = row["amount"] }
+            # A guardrail per train (ADR 0014): an older one named after a value stream takes its train's name.
+            renamed = { "Digital workplace" => "Workplace solution train", "Citizen services" => "Citizen ART", "Grid and infrastructure" => "Grid ART",
+                        "Corporate services" => "Corporate services ART", "Customs for traders" => "Customs ART", "Health data for citizens" => "Health data ART" }
+            lb.guardrails.where(label: renamed.keys).each { |g| g.update!(label: renamed[g.label]) unless lb.guardrails.exists?(label: renamed[g.label]) }
             row["guardrails"].each { |label, amount| lb.guardrails.find_or_create_by!(label:) { |g| g.amount = amount } }
             row["shares"].each do |name, percent|
               train = ::Project.find_by(identifier: identifier(name)) || next

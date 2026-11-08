@@ -151,17 +151,23 @@ module OpenProject
         # and their teams' cost; what is left for the portfolio's own projects.
         def lean(portfolio, user, year:)
           lb = ::Planniq::LeanBudget.find_by(project: portfolio, year:)
+          # A guardrail per train directly under the portfolio, named after it (ADR 0014, 8 November 2026): a value
+          # stream is only a label and holds no money. A solution train's guardrail covers its release trains.
           descendants = portfolio.descendants.where(active: true).to_a
-          labels = defined?(ValueStreams) ? ValueStreams.project_values(descendants.map(&:id)) : {}
-          trains = descendants.select { |p| labels[p.id] }
+          trains = descendants.select { |p| PiPages.train?(p) }
+          ids = trains.map(&:id)
+          tops = trains.reject { |t| ids.include?(t.parent_id) }
           shares = lb ? lb.train_shares.to_a.index_by(&:project_id) : {}
           year_range = Date.new(year, 1, 1)..Date.new(year, 12, 31)
           guardrails = lb ? lb.guardrails.order(:id).to_a : []
           rows = guardrails.map do |g|
-            line_trains = trains.select { |t| labels[t.id] == g.label }.map do |t|
+            top = tops.find { |t| t.name == g.label }
+            group = top ? [top] + trains.select { |t| t != top && t.lft > top.lft && t.rgt < top.rgt } : []
+            line_trains = group.map do |t|
               teams = PiPages.teams(t)
               team_rows = teams.map { |team| { team:, hours: hours_in(team, year_range), cost: Money.cost(hours_in(team, year_range), rate) } }
-              percent = shares[t.id]&.percent.to_f
+              percent = shares[t.id]&.percent || (group.one? ? 100.0 : 0.0)
+              percent = percent.to_f
               spent = Money.cost(hours_in(t, year_range), rate) + team_rows.sum { |r| r[:cost] }
               { train: t, percent:, amount: Money.share(g.amount, percent), spent:, teams: team_rows }
             end
@@ -169,7 +175,7 @@ module OpenProject
           end
           summary = Money.guardrails(lb&.amount, guardrails.map { |g| [g.label, g.amount] })
           { lean: lb, year:, rows:, summary:, editable: user.admin? || Attributes.lead_id(portfolio) == user.id,
-            labels: (guardrails.map(&:label) + labels.values).uniq, trains: }
+            labels: (tops.map(&:name) + guardrails.map(&:label)).uniq, trains: }
         end
 
         private
