@@ -5,7 +5,7 @@
 <% d = @people %>
 <% html_title t("planniq.people.title") %>
 <div class="planniq-agile planniq-people-page" data-test-selector="planniq-people">
-  <% description = capture do %><span><%= t("planniq.people.intro") %></span><% if d[:rates] %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.manager_view") %></span><% end %><% end %>
+  <% description = capture do %><span><%= t("planniq.people.intro") %></span> <%= render "planniq/shared/all_projects" %><% if d[:rates] %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.manager_view") %></span><% end %><% end %>
   <%= planniq_page_head(t("planniq.people.title"), crumbs: false, description:) do %>
     <%= planniq_filter_button("planniq-people-filter", "[data-test-selector=planniq-people-list] tbody", { t("planniq.people.home") => d[:people].map { |p| p[:home] } }) %>
     <%= planniq_icon_button(:export, t("planniq.people.export"), planniq_people_export_path(filter: @filter, q: @query.presence), class: "button", data: { test_selector: "planniq-people-export" }) %>
@@ -33,11 +33,11 @@
         <% if d[:rates] %><th class="planniq-people__num"><%= t("planniq.people.rate") %></th><th class="planniq-people__num"><%= t("planniq.people.cost", quarter: d[:quarter]) %></th><% end %></tr></thead>
       <tbody>
         <% d[:people].each do |p| %>
-          <tr data-test-selector="planniq-person" <%= planniq_filter_attrs(t("planniq.people.home") => p[:home]) %>>
-            <td class="planniq-people__id"><%= link_to p[:id], user_path(p[:user]) %></td>
+          <tr data-test-selector="planniq-person" class="<%= "is-selected" if d[:person] && d[:person][:user] == p[:user] %>" <%= planniq_filter_attrs(t("planniq.people.home") => p[:home]) %>>
+            <td class="planniq-people__id"><%= link_to p[:id], planniq_people_path(request.query_parameters.merge(person: p[:user].id), anchor: "person") %></td>
             <td><span class="planniq-people__who"><%= avatar(p[:user], size: "default") if respond_to?(:avatar) %>
               <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></span></td>
-            <td class="planniq-people__home"><%= p[:home] || "—" %><% if p[:team] %><span class="planniq-list__meta"><%= p[:team] %></span><% end %></td>
+            <td class="planniq-people__home"><%= p[:home] || "—" %></td>
             <td><span class="planniq-people__roles">
               <% roles = p[:roles].sort_by.with_index { |r, i| [r[:role] == "Member" ? 1 : 0, i] } %>
               <% roles.first(4).each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %>
@@ -57,4 +57,53 @@
       <span><%= t("planniq.people.source") %></span>
     </footer>
   </section>
+  <% if (person = d[:person]) %>
+    <%# The person panel (OpPeople): who they are, their profile, every role with since when and, for who may see rates,
+        the money side. A row's number opens a person here. %>
+    <section class="planniq-card planniq-person" id="person" data-test-selector="planniq-person-panel">
+      <header class="planniq-person__head">
+        <%= avatar(person[:user], size: "medium", hide_name: true, hover_card: { active: false }, class: "planniq-person__avatar") if respond_to?(:avatar) %>
+        <span class="planniq-person__who"><span class="planniq-person__name"><%= person[:name] %></span>
+          <span class="planniq-list__meta"><%= [person[:title], person[:home]].compact.join(" · ") %></span></span>
+        <%= link_to t("planniq.people.panel.resources"), planniq_resources_path, class: "button" %>
+      </header>
+      <div class="planniq-person__columns">
+        <div>
+          <h3 class="planniq-person__title"><%= t("planniq.people.panel.profile") %></h3>
+          <dl class="planniq-person__facts">
+            <% [[t("planniq.people.panel.job_title"), person[:title]], [t("planniq.people.home"), person[:home]],
+                [t("planniq.people.panel.line_manager"), person[:profile]["Line manager"]], [t("planniq.people.panel.location"), person[:profile]["Location"]],
+                [t("planniq.people.panel.working_time"), person[:profile]["Working time"]], [t("planniq.people.panel.skills"), person[:profile]["Skills"]],
+                [t("planniq.people.panel.mail"), person[:mail]]].each do |label, value| %>
+              <div><dt><%= label %></dt><dd><%= value.presence || "–" %></dd></div>
+            <% end %>
+          </dl>
+        </div>
+        <div>
+          <h3 class="planniq-person__title"><%= t("planniq.people.roles") %></h3>
+          <% if person[:roles].empty? %><p class="planniq-card__empty"><%= t("planniq.people.panel.no_roles") %></p><% else %>
+          <ul class="planniq-person__roles">
+            <% person[:roles].each do |r| %>
+              <li class="planniq-person__role planniq-person__role--<%= r[:group] %>"><span class="planniq-person__dot" aria-hidden="true"></span>
+                <span><%= r[:role] %><br><%= link_to r[:project], project_path(r[:project_obj]) %></span>
+                <% if r[:since] %><span class="planniq-list__meta"><%= t("planniq.people.panel.since", date: l(r[:since], format: "%b %Y")) %></span><% end %></li>
+            <% end %>
+          </ul>
+          <% end %>
+        </div>
+        <% if d[:rates] %>
+          <div>
+            <h3 class="planniq-person__title"><%= t("planniq.people.panel.finance") %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.panel.managers_only") %></span></h3>
+            <dl class="planniq-person__facts">
+              <div><dt><%= t("planniq.people.rate") %></dt><dd><%= person[:rate] ? t("planniq.people.per_hour", rate: number_to_currency(person[:rate], unit: "€ ", precision: 0, format: "%u%n")) : "–" %></dd></div>
+              <div><dt><%= t("planniq.people.panel.hours", quarter: d[:quarter]) %></dt><dd><%= person[:hours].positive? ? "#{person[:hours].round} h" : "–" %></dd></div>
+              <div><dt><%= t("planniq.people.cost", quarter: d[:quarter]) %></dt><dd><%= OpenProject::Planniq::People.money(person[:cost]) %></dd></div>
+              <div><dt><%= t("planniq.people.panel.allocated") %></dt><dd><%= person[:allocated] ? t("planniq.people.panel.allocated_value", percent: person[:allocated]) : t("planniq.people.not_planned") %></dd></div>
+              <div><dt><%= t("planniq.people.panel.charged") %></dt><dd><%= person[:charged].presence&.join(", ") || "–" %></dd></div>
+            </dl>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
 </div>

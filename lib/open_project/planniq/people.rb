@@ -61,6 +61,14 @@ module OpenProject
 
         def quarter_name(date) = "Q#{((date.month - 1) / 3) + 1}"
 
+        # The last full quarter before a date, as OpPeople counts cost: on 12 October that is Q3.
+        def last_quarter(date) = quarter(quarter(date).first - 1)
+        def last_quarter_name(date) = quarter_name(quarter(date).first - 1)
+
+        # The roles worth showing: plain membership and project admin say nothing when a person has a real role.
+        QUIET = ["Member", "Project admin"].freeze
+        def telling(roles) = roles.reject { |r| QUIET.include?(r[:role]) }.presence || roles
+
         # What booked hours cost at a rate, in whole euros; nil without a rate or hours.
         def cost(rate, hours) = rate && hours.to_f.positive? ? (rate.to_f * hours.to_f).round : nil
 

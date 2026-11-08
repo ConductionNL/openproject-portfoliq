@@ -11,7 +11,8 @@ module Planniq
     def index
       @query = params[:q].to_s.strip
       @filter = OpenProject::Planniq::People::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : "all"
-      @people = OpenProject::Planniq::PeoplePage.load(User.current, query: @query, filter: @filter)
+      @planniq_all = User.current.admin? && params[:all].present?
+      @people = OpenProject::Planniq::PeoplePage.load(User.current, query: @query, filter: @filter, all: @planniq_all, person: params[:person])
       render layout: "base"
     end
   end

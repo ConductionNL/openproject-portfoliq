@@ -130,6 +130,7 @@ module OpenProject
             seed_meetings(report)
             seed_more_trains(report)
             seed_olivia(report)
+            PeopleSeed.seed!(report)
             seed_notifications(report)
             seed_notification_details(report)
             seed_history(report)

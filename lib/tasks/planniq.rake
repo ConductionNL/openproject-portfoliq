@@ -91,6 +91,7 @@ namespace :planniq do
     OpenProject::Planniq::Demo.seed_decisions(report)
     OpenProject::Planniq::Demo.seed_more_trains(report)
     OpenProject::Planniq::Demo.seed_olivia(report)
+    OpenProject::Planniq::PeopleSeed.seed!(report)
     OpenProject::Planniq::Demo.seed_work_item_details(report)
     OpenProject::Planniq::Demo.seed_netzausbau_phases(report)
     OpenProject::Planniq::Demo.seed_agifall(report)

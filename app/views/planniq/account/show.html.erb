@@ -7,8 +7,10 @@
     <div class="planniq-agile__actions"><button type="submit" form="planniq-account-form" class="button -primary"><%= t("planniq.account.save") %></button></div>
   </header>
   <div class="planniq-account__columns">
-    <nav class="planniq-card planniq-account__nav" aria-label="<%= t("planniq.account.title") %>">
-      <% %w[profile notifications appearance security language].each do |key| %><a href="#<%= key %>"><%= t("planniq.account.#{key}") %></a><% end %>
+    <nav class="planniq-card planniq-account__nav" aria-label="<%= t("planniq.account.title") %>" data-account-nav>
+      <%# A group heading over the sections, as Administration's menu (OpAccount, OpAdmin). %>
+      <span class="planniq-account__group"><%= t("planniq.account.title") %></span>
+      <% %w[profile notifications appearance security language].each_with_index do |key, i| %><a href="#<%= key %>" aria-current="<%= i.zero? %>" data-turbo="false"><%= t("planniq.account.#{key}") %></a><% end %>
     </nav>
     <div class="planniq-account__sections">
       <%= form_with url: "/my/account", method: :patch, id: "planniq-account-form", data: password_confirmation_data_attribute({ turbo: false }) do %>

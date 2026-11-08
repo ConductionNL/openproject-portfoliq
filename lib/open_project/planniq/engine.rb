@@ -182,6 +182,7 @@ module OpenProject
         require "open_project/planniq/delivery_pages"
         require "open_project/planniq/people"
         require "open_project/planniq/people_page"
+        require "open_project/planniq/people_seed"
         require "open_project/planniq/admin"
         require "open_project/planniq/admin_pages"
         require "open_project/planniq/onboarding"
