@@ -14,7 +14,6 @@ class HomeTest < Minitest::Test
 
   def test_every_start_names_known_widgets
     H::ROLE_STARTS.each_value { |keys| keys.each { |key| assert H::WIDGETS.key?(key), key } }
-    H::SIMPLE.each { |key| assert H::WIDGETS.key?(key), key }
   end
 
   def test_the_role_decides_the_start
@@ -25,10 +24,6 @@ class HomeTest < Minitest::Test
     assert_equal "current_sprint", H.default_layout(:product_owner).first["key"]
   end
 
-  def test_simple_mode_has_work_hours_and_projects
-    assert_equal %w[assigned time_week projects], H.simple_layout.map { |w| w["key"] }
-    assert_equal %w[full half half], H.simple_layout.map { |w| w["size"] }
-  end
 
   def test_a_stored_layout_is_cleaned
     layout = [{ "key" => "due_week", "size" => "full" }, { "key" => "nope" }, { key: "due_week" }, { "key" => "assigned", "size" => "huge" }]

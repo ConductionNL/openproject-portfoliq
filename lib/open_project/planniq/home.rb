@@ -31,7 +31,6 @@ module OpenProject
         program_manager: %w[project_status milestones status_per_project overdue projects news activity],
         portfolio_manager: %w[project_status status_per_project ways_of_working directorates milestones overdue activity]
       }.freeze
-      SIMPLE = %w[assigned time_week projects].freeze
 
       # The role names in OpenProject that give a start; the first that matches wins, in this order.
       ROLE_NAMES = {
@@ -75,10 +74,6 @@ module OpenProject
 
         # The next size of a widget, round: third, half, two thirds, full.
         def next_size(size) = SIZES[(SIZES.index(size.to_s).to_i + 1) % SIZES.length]
-
-        # Simple mode as OpHomeSimple draws it: the work across the column, hours and projects side by side under it.
-        SIMPLE_SIZES = { "assigned" => "full", "time_week" => "half", "projects" => "half" }.freeze
-        def simple_layout = SIMPLE.map { |key| { "key" => key, "size" => SIMPLE_SIZES[key] } }
 
         def by_category(keys = WIDGETS.keys)
           CATEGORIES.to_h { |category| [category, keys.select { |key| WIDGETS[key]&.first == category }] }.reject { |_, list| list.empty? }

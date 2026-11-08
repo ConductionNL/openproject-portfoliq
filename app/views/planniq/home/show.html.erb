@@ -7,29 +7,20 @@
 <% home = OpenProject::Planniq::Home %>
 <% thematiq = defined?(Thematiq::Components::InsightsComponent) %>
 <% html_title t("planniq.home.title") %>
-<div class="planniq-home <%= "planniq-home--simple" if h[:simple] %>" data-test-selector="planniq-home">
+<div class="planniq-home" data-test-selector="planniq-home">
   <header class="planniq-agile__head">
     <div>
       <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %>
-        <% if thematiq && !h[:simple] %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
+        <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
       <p class="planniq-home__summary" data-test-selector="planniq-home-summary">
         <%= l(Date.today, format: "%A %-d %B %Y") %> ·
         <%= t("planniq.home.summary", open: s[:open], due: s[:due], mentions: s[:mentions], hours: format("%g", s[:hours].round(1))) %>
       </p>
     </div>
-    <div class="planniq-agile__actions">
-      <% if h[:simple] %><span class="planniq-chip planniq-home__mode"><%= t("planniq.home.simplified") %></span><% end %>
-      <%= button_to(planniq_home_simple_path, params: { on: h[:simple] ? "0" : "1" },
-                    class: (h[:simple] ? "planniq-home__link-button" : "button planniq-home__mode-button"), form_class: "planniq-inline",
-                    title: (t("planniq.home.simplified_hint") unless h[:simple]), data: { test_selector: "planniq-home-mode" }) do %>
-        <% unless h[:simple] %><svg class="planniq-home__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><% end %>
-        <%= h[:simple] ? t("planniq.home.show_everything") : t("planniq.home.simplified") %>
-      <% end %>
-    </div>
   </header>
-  <%= render "planniq/onboarding/home" unless h[:simple] %>
+  <%= render "planniq/onboarding/home" %>
 
-  <% if thematiq && !h[:simple] %>
+  <% if thematiq %>
     <%= render(Thematiq::Components::InsightsComponent.new) do %>
       <%= render(Thematiq::Components::InsightTileComponent.new(value: s[:open], label: t("planniq.home.insights.open"),
             advice: t("planniq.home.insights.open_advice", due: s[:due]))) %>
@@ -40,12 +31,12 @@
     <% end %>
   <% end %>
 
-  <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" unless h[:simple] %> data-test-selector="planniq-widgets">
+  <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" %> data-test-selector="planniq-widgets">
     <% h[:layout].each do |w| %>
       <% d = @planniq_data[w["key"]] || {} %>
       <% title = (w["key"] == "welcome" && d[:title]) || t("planniq.home.widgets.#{w["key"]}.name") %>
       <% note = { "welcome" => t("planniq.home.from_admin"), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail") }[w["key"]] %>
-      <%= planniq_widget(w["key"], w["size"], title:, note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: !h[:simple]) do %>
+      <%= planniq_widget(w["key"], w["size"], title:, note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: true) do %>
         <% if d[:error] %>
           <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
         <% else %>
@@ -55,7 +46,6 @@
     <% end %>
   </div>
 
-  <% unless h[:simple] %>
     <%# Add widget as OpHome's picker: a dialog with search and a chip per category over cards in groups; a widget on
         the page cannot be chosen; the footer counts the choice. Without script the cards are plain checkboxes. %>
     <div class="planniq-home__add" data-test-selector="planniq-add-widget">
@@ -118,6 +108,4 @@
         <% end %>
       </dialog>
     </div>
-  <% end %>
-  <% if h[:simple] %><p class="planniq-home__simple-note"><%= t("planniq.home.simple_intro") %></p><% end %>
 </div>

@@ -23,12 +23,12 @@ module OpenProject
         # The person's role names over all their projects.
         def role_names(user) = ::Member.where(user_id: user.id).joins(:roles).distinct.pluck("roles.name")
 
-        # { layout:, simple:, stored: } of a person: their own, or the start of their role.
+        # { layout:, stored: } of a person: their own, or the start of their role. There is no simplified mode: who
+        # wants less removes widgets.
         def layout_for(user)
           stored = ::Planniq::HomeLayout.find_by(user_id: user.id)
           layout = stored&.layout.present? ? Home.normalise(stored.layout) : Home.default_layout(Home.role_key(role_names(user)))
-          simple = stored&.simple || false
-          { layout: simple ? Home.simple_layout : layout, simple:, role: Home.role_key(role_names(user)), stored: stored.present? }
+          { layout:, role: Home.role_key(role_names(user)), stored: stored.present? }
         end
 
         # The data of the widgets with these keys; a widget that fails gets { error: true } and the others still show.

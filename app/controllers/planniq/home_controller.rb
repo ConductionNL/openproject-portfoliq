@@ -5,7 +5,7 @@ module Planniq
   # widget, Simple mode on and off, and back to the start of their role. Only their own layout.
   class HomeController < ::ApplicationController
     before_action :require_login
-    no_authorization_required! :layout, :add, :simple, :reset
+    no_authorization_required! :layout, :add, :reset
 
     def layout
       record = HomeLayout.for(User.current)
@@ -19,14 +19,6 @@ module Planniq
       current = record.layout.presence || OpenProject::Planniq::HomePage.layout_for(User.current)[:layout]
       record.layout = OpenProject::Planniq::Home.add(current, Array(params[:keys]))
       record.simple = false
-      record.save!
-      redirect_to home_path
-    end
-
-    def simple
-      record = HomeLayout.for(User.current)
-      record.layout = OpenProject::Planniq::HomePage.layout_for(User.current)[:layout] if record.layout.blank? && !record.simple
-      record.simple = params[:on] == "1"
       record.save!
       redirect_to home_path
     end

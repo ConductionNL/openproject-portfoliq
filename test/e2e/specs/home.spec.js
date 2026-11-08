@@ -78,12 +78,9 @@ test.describe.serial("Home", () => {
     await expect.poll(async () => (await keys(page)).slice(0, 2).sort()).toEqual(["overdue", "velocity"]);
   });
 
-  test("Switch to simple: work, hours and projects, and back", async ({ page }) => {
-    await page.getByRole("button", { name: "Simplified mode" }).click();
-    await expect.poll(() => keys(page)).toEqual(["assigned", "time_week", "projects"]);
-    await expect(page.locator('[data-test-selector="planniq-add-widget"]')).toHaveCount(0);
-    await page.getByRole("button", { name: "Show everything" }).click();
-    await expect.poll(async () => (await keys(page)).length).toBeGreaterThan(3);
+  test("There is no simplified mode: who wants less removes widgets", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Simplified mode" })).toHaveCount(0);
+    await expect(page.locator('[data-test-selector="planniq-add-widget"]')).toHaveCount(1);
   });
 
   test("My page is the profile with roles, activity and the week", async ({ page }) => {
