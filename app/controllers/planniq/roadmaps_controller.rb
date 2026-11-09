@@ -14,8 +14,9 @@ module Planniq
       return deny_access unless User.current.allowed_in_project?(:view_work_packages, @project)
 
       @tab = %w[gantt milestones calendar].include?(params[:tab].to_s) ? params[:tab].to_s : "roadmap"
-      # Gantt and Milestones are Timelines' own, for this project and the projects under it (9 November 2026).
-      if %w[gantt milestones].include?(@tab)
+      # Roadmap, Gantt and Milestones are Timelines' own, for this project and the projects under it (9 November 2026,
+      # ADR 0039); a portfolio's Roadmap stays by program increment.
+      if %w[gantt milestones].include?(@tab) || (@tab == "roadmap" && !OpenProject::Planniq::PiPages.portfolio?(@project))
         @timelines = OpenProject::Planniq::TimelinesPage.load(user: User.current, tab: @tab, offset: params[:offset].to_i.clamp(-24, 24), within: @project)
         return render(layout: "base")
       end

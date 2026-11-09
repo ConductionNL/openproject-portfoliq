@@ -2556,6 +2556,8 @@ en:
         nothing: "Nothing planned in these increments."
         note: "Bars follow the work items: an epic without dates spans the increments of the work under it. Work that starts by the end of the current increment is committed, later work a forecast; increments the trains have not planned yet follow their cadence."
       timeline_intro: "The Gantt chart and the milestones of %{name} and the projects under it, on the scale of Timelines."
+      timeline_lead: "All timelines of %{name}."
+      timeline_lead_tree: "All timelines of %{name} and the projects under it."
       tabs:
         roadmap: "Roadmap"
         gantt: "Gantt"

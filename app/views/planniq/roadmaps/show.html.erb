@@ -5,6 +5,10 @@
 <% rm = OpenProject::Planniq::Roadmap %>
 <% html_title t("planniq.roadmaps.title"), @project.name %>
 <div class="planniq-agile" data-test-selector="planniq-roadmaps">
+  <%# The head of Timelines (9 November 2026, ADR 0039): the title, Filter, Earlier, Today, Later and Export PDF, one
+      sentence, then the tabs Roadmap, Gantt and Milestones, for this project and the projects under it. %>
+  <% t_keep = @timelines ? { tab: (@tab unless @tab == "roadmap"), offset: @timelines[:offset] }.compact : {} %>
+  <% t_step = @timelines && @timelines[:scale][:unit] == :week ? 1 : 3 %>
   <header class="planniq-agile__head">
     <% if @tab == "calendar" %>
       <%# OpCalendar: the month is the title, with the way back and forth and Today beside it. %>
@@ -17,26 +21,33 @@
     <% else %>
     <h1 class="planniq-overview__title"><%= t("planniq.roadmaps.title") %></h1>
     <% end %>
-    <% unless @tab == "calendar" %><button type="button" class="button" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button><% end %>
-  </header>
-  <%# The tabs of Timelines (9 November 2026): Roadmap, Gantt and Milestones of this project and the projects under it,
-      and the Calendar of its month. %>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.roadmaps.title") %>" data-test-selector="planniq-roadmaps-tabs">
-    <% %w[roadmap gantt milestones calendar].each do |tab| %>
-      <%= link_to t("planniq.roadmaps.tabs.#{tab}"), planniq_roadmaps_path(@project, tab: (tab unless tab == "roadmap")), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+    <% unless @tab == "calendar" %>
+      <div class="planniq-agile__actions">
+        <% if @timelines %>
+          <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.show") => [t("planniq.timelines.show_projects"), t("planniq.timelines.show_items")], t("planniq.projects.columns.status") => @timelines[:rows].map { |r| r[:status] }, t("planniq.work_items.columns.type") => (@timelines[:items] || {}).values.flatten.map { |i| i[:type] }.uniq.sort }) unless @tab == "milestones" %>
+          <%= link_to t("planniq.timelines.earlier"), planniq_roadmaps_path(@project, t_keep.merge(offset: @timelines[:offset] - t_step)), class: "button" %>
+          <%= link_to t("planniq.timelines.today"), planniq_roadmaps_path(@project, t_keep.except(:offset)), class: "button" %>
+          <%= link_to t("planniq.timelines.later"), planniq_roadmaps_path(@project, t_keep.merge(offset: @timelines[:offset] + t_step)), class: "button" %>
+        <% end %>
+        <button type="button" class="button" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button>
+      </div>
     <% end %>
-  </nav>
+  </header>
   <% if @timelines %>
-    <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.timeline_intro", name: @project.name) %></p>
-    <div class="planniq-timelines" data-test-selector="planniq-roadmaps-<%= @tab %>"><%= render "planniq/timelines/body", d: @timelines %></div>
-    <%= render "planniq/timelines/script" %>
+    <p class="planniq-overview__explanation"><%= t(@project.children.active.any? ? "planniq.roadmaps.timeline_lead_tree" : "planniq.roadmaps.timeline_lead", name: @project.name) %></p>
   <% elsif @pi_roadmap %>
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.pi.intro", name: @project.name) %></p>
   <% elsif @tab == "calendar" %>
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.calendar_intro") %></p>
-  <% else %>
-  <p class="planniq-overview__explanation"><%= [l(r[:weeks].first, format: "%-d %b"), t("planniq.roadmaps.to"), l(r[:weeks].last + 6, format: "%-d %b")].join(" ") %>, <%= t("planniq.roadmaps.counts", items: t("planniq.roadmaps.count_items", count: r[:items]), milestones: t("planniq.roadmaps.count_milestones", count: r[:milestones]), releases: t("planniq.roadmaps.count_releases", count: r[:releases])) %></p>
-
+  <% end %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.roadmaps.title") %>" data-test-selector="planniq-roadmaps-tabs">
+    <% %w[roadmap gantt milestones].each do |tab| %>
+      <%= link_to t("planniq.roadmaps.tabs.#{tab}"), planniq_roadmaps_path(@project, tab: (tab unless tab == "roadmap")), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <% if @timelines %>
+    <div class="planniq-timelines" data-test-selector="planniq-roadmaps-<%= @tab %>"><%= render "planniq/timelines/body", d: @timelines %></div>
+    <%= render "planniq/timelines/script" %>
   <% end %>
 
   <% if @timelines %>
