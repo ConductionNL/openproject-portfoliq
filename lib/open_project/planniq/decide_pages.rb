@@ -123,7 +123,10 @@ module OpenProject
         # A project's logs: { "risks" => [rows], ... } with a risk's rating, and the heat map of the risks.
         def logs(project, user)
           settings = Attributes.read
-          wps = ::WorkPackage.visible(user).where(project:).joins(:type).where(types: { name: Decide::LOGS.values })
+          # The logs of the project and the projects under it (9 November 2026): a portfolio's log holds what its
+          # programs and projects keep.
+          wps = ::WorkPackage.visible(user).where(project_id: [project.id] + project.descendants.where(active: true).pluck(:id))
+                             .joins(:type).where(types: { name: Decide::LOGS.values })
                              .includes(:type, :status, :assigned_to).order(:id).to_a
           ratings = risk_values(wps.map(&:id), settings)
           roam = roam_values(wps.map(&:id))
