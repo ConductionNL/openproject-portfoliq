@@ -5,9 +5,9 @@
 <% else %>
   <% s = r[:sprint] %>
   <div class="planniq-report__nav" data-test-selector="planniq-sprint-report">
-    <% if r[:previous] %><%= link_to "‹ #{r[:previous].name}", project_path(@project, tab: "report", sprint: r[:previous].id), class: "button" %><% end %>
+    <% if r[:previous] %><%= link_to "‹ #{r[:previous].name}", project_backlogs_sprints_path(@project, tab: "reports", sprint: r[:previous].id), class: "button" %><% end %>
     <h2 class="planniq-card__title"><%= t("planniq.team_tabs.report_of", name: s.name) %></h2>
-    <% if r[:following] %><%= link_to "#{r[:following].name} ›", project_path(@project, tab: "report", sprint: r[:following].id), class: "button" %><% end %>
+    <% if r[:following] %><%= link_to "#{r[:following].name} ›", project_backlogs_sprints_path(@project, tab: "reports", sprint: r[:following].id), class: "button" %><% end %>
     <span class="planniq-list__meta"><%= planniq_sprint_range(s.start_date, s.finish_date) %> · <%= s.completed? ? t("planniq.team_tabs.completed") : t("planniq.team_tabs.active") %></span>
   </div>
   <% bd = r[:burn]; max = [bd[:total], r[:scope].map(&:last).max.to_i, 1].max %>

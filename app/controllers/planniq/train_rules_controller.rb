@@ -11,7 +11,7 @@ module Planniq
 
       OpenProject::Planniq::TrainTabs.save_rules!(project, Array(params[:rules]) & OpenProject::Planniq::TrainTabs::RULES)
       flash[:notice] = t("planniq.train_tabs.rules_saved")
-      redirect_to project_path(project, tab: "rules")
+      redirect_to planniq_pi_path(project, tab: "rules")
     end
   end
 end

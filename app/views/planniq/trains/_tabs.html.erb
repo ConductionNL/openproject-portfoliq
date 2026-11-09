@@ -7,8 +7,8 @@
     <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.train_tabs.backlog") %> <span class="planniq-tabs__count"><%= b[:rows].length %></span></h2>
       <span class="planniq-list__meta"><%= t("planniq.train_tabs.backlog_note") %></span></div>
     <nav class="planniq-month__layers" aria-label="<%= t("planniq.train_tabs.team") %>">
-      <%= link_to t("planniq.train_tabs.all_teams"), project_path(@project, tab: "backlog"), class: "planniq-notes__tab#{" is-on" unless b[:team_id]}" %>
-      <% b[:teams].each do |team| %><%= link_to team.name, project_path(@project, tab: "backlog", team: team.id), class: "planniq-notes__tab#{" is-on" if b[:team_id].to_s == team.id.to_s}" %><% end %>
+      <%= link_to t("planniq.train_tabs.all_teams"), planniq_pi_path(@project, tab: "backlog"), class: "planniq-notes__tab#{" is-on" unless b[:team_id]}" %>
+      <% b[:teams].each do |team| %><%= link_to team.name, planniq_pi_path(@project, tab: "backlog", team: team.id), class: "planniq-notes__tab#{" is-on" if b[:team_id].to_s == team.id.to_s}" %><% end %>
     </nav>
     <table class="planniq-reports__table">
       <thead><tr><th>#</th><th><%= t("planniq.work_items.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.work_items.columns.project") %></th>

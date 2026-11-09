@@ -18,16 +18,23 @@
 
   <% done = d[:rows].select { |row| row[:sprint].completed? } %>
   <% retros = done.select { |row| row[:retro_action].present? } %>
-  <% tab = %w[reviews retros].include?(params[:tab]) ? params[:tab] : "sprints" %>
+  <%# A Scrum team's Sprint report and Flow are here, tab Reports, not on its Overview (9 November 2026, ADR 0039). %>
+  <% team = OpenProject::Planniq::Attributes.kind_of(@project) == :scrum_team %>
+  <% tab = (team ? %w[reviews retros reports] : %w[reviews retros]).include?(params[:tab]) ? params[:tab] : "sprints" %>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.sprints") %>" data-test-selector="planniq-sprint-tabs">
-    <% [["sprints", d[:rows].length], ["reviews", done.length], ["retros", retros.length]].each do |key, count| %>
+    <% ([["sprints", d[:rows].length], ["reviews", done.length], ["retros", retros.length]] + (team ? [["reports", nil]] : [])).each do |key, count| %>
       <%= link_to project_backlogs_sprints_path(@project, tab: (key unless key == "sprints")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
-        <%= t("planniq.agile.sprint_tabs.#{key}") %> <span class="planniq-tabs__count"><%= count %></span>
+        <%= t("planniq.agile.sprint_tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
       <% end %>
     <% end %>
   </nav>
 
-  <% if tab == "reviews" %>
+  <% if tab == "reports" %>
+    <div data-test-selector="planniq-sprint-reports">
+      <%= render "planniq/teams/report", r: OpenProject::Planniq::TeamReports.report(@project, params[:sprint]) %>
+      <%= render "planniq/teams/flow", f: OpenProject::Planniq::TeamReports.flow(@project) %>
+    </div>
+  <% elsif tab == "reviews" %>
     <% running = d[:current] %>
     <% if running %>
       <section class="planniq-card" data-test-selector="planniq-next-review">

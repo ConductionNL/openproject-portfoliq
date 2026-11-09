@@ -15,18 +15,7 @@
     <% end %>
   <% end %>
 
-  <%# Tabs (9 November 2026, ADR 0039): Overview, Sprint report and Flow, as the twin's team page. %>
-  <% tab = params[:tab].presence_in(%w[report flow]) || "overview" %>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.team_tabs.label") %>" data-test-selector="planniq-team-tabs">
-    <% %w[overview report flow].each do |key| %>
-      <%= link_to t("planniq.team_tabs.#{key}"), project_path(@project, tab: key == "overview" ? nil : key), class: "planniq-tabs__tab#{" is-on" if tab == key}", "aria-current": (tab == key ? "page" : nil) %>
-    <% end %>
-  </nav>
-  <% if tab == "report" %>
-    <%= render "planniq/teams/report", r: OpenProject::Planniq::TeamReports.report(@project, params[:sprint]) %>
-  <% elsif tab == "flow" %>
-    <%= render "planniq/teams/flow", f: OpenProject::Planniq::TeamReports.flow(@project) %>
-  <% else %>
+  <%# An Overview has no tabs (9 November 2026, ADR 0039): the Sprint report and Flow are on the Sprints page, tab Reports. %>
   <div class="planniq-tiles planniq-team__tiles">
     <% if s %>
       <div class="planniq-tile"><span class="planniq-tile__label"><%= s[:sprint].name %></span>
@@ -185,5 +174,4 @@
   </div>
   <%= render "planniq/dependencies/card", project: @project %>
   <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
-  <% end %>
 </div>

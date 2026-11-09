@@ -3063,6 +3063,7 @@ en:
         sprints: "Sprints"
         reviews: "Sprint reviews"
         retros: "Retrospectives"
+        reports: "Reports"
       all_reviews: "All reviews"
       review_on: "Review"
       retro_actions: "Actions of the retrospectives"

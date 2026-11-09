@@ -11,16 +11,20 @@ module Planniq
     helper ::Planniq::AgileHelper
 
     TABS = %w[planning planner changes].freeze
+    # A train's own tabs, here and not on its Overview (9 November 2026, ADR 0039). A solution train has none.
+    TRAIN_TABS = %w[backlog predictability cadence rules].freeze
 
     def index
       return portfolio if OpenProject::Planniq::PiPages.portfolio?(@project)
 
-      @tab = TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "planning"
+      @train_tabs = OpenProject::Planniq::Attributes.kind_of(@project) == :solution_train ? [] : TRAIN_TABS
+      @tab = (TABS + @train_tabs).include?(params[:tab].to_s) ? params[:tab].to_s : "planning"
       @pis = ProgramIncrement.where(project: @project).order(:start_date).to_a
       @pi = @pis.find { |pi| pi.id.to_s == params[:pi].to_s } || ProgramIncrement.current_for(@project)
       pages = OpenProject::Planniq::PiPages
       @data = if @pi.nil? then nil
               elsif @tab == "planner" then pages.planner(@project, User.current, @pi)
+              elsif @train_tabs.include?(@tab) then {}
               elsif @tab == "changes" then { changes: pages.changes(@project, @pi), sprints: change_sprints }
               else pages.planning(@project, User.current, @pi)
               end

@@ -20,9 +20,14 @@
       <% Planniq::PiController::TABS.each do |tab| %>
         <%= link_to t("planniq.pi.tabs.#{tab}"), planniq_pi_path(@project, pi: @pi.id, tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
       <% end %>
+      <% @train_tabs.each do |tab| %>
+        <%= link_to t("planniq.train_tabs.#{tab}"), planniq_pi_path(@project, pi: @pi.id, tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+      <% end %>
     </nav>
     <% d = @data %>
     <% case @tab %>
+    <% when *Planniq::PiController::TRAIN_TABS %>
+      <%= render "planniq/trains/tabs", tab: @tab %>
     <% when "planning" %>
       <section class="planniq-card" data-test-selector="planniq-pi-grid">
         <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.pi.grid") %></h2>
