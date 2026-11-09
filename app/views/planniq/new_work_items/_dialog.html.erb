@@ -9,7 +9,7 @@
 <% here = (defined?(@project) && @project.is_a?(::Project) && projects.include?(@project)) ? @project : nil %>
 <dialog id="planniq-new-wi" class="planniq-nwi" aria-labelledby="planniq-nwi-title" data-options="<%= planniq_new_work_item_options_path %>" data-create="<%= planniq_new_work_item_path %>">
   <form class="planniq-nwi__form" method="dialog" novalidate>
-    <div class="planniq-nwi__head">
+    <div class="planniq-nwi__head" title="<%= t("planniq.new_work_item.move") %>">
       <h2 id="planniq-nwi-title" class="planniq-nwi__title"><%= t("planniq.new_work_item.title") %></h2>
       <button type="button" class="planniq-nwi__close" data-nwi-close aria-label="<%= t("planniq.new_work_item.close") %>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
@@ -30,8 +30,8 @@
       </div>
       <div class="planniq-nwi__row planniq-nwi__row--3">
         <label class="planniq-nwi__field"><%= t("planniq.new_work_item.priority") %><select name="priority_id" class="planniq-nwi__input" data-nwi-priority></select></label>
-        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.start") %><input type="date" name="start_date" class="planniq-nwi__input" value="<%= Date.today.iso8601 %>"></label>
-        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.finish") %><input type="date" name="due_date" class="planniq-nwi__input"></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.start") %><input type="text" name="start_date" class="planniq-nwi__input" data-nwi-date value="<%= Date.today.strftime("%d/%m/%Y") %>"></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.finish") %><input type="text" name="due_date" class="planniq-nwi__input" data-nwi-date></label>
       </div>
     </div>
     <div class="planniq-nwi__foot">
@@ -45,8 +45,77 @@
   (function () {
     if (window.planniqNewWorkItem) return;
     window.planniqNewWorkItem = true;
-    var T = <%= raw({ subject: t("planniq.new_work_item.subject_needed"), none: t("planniq.new_work_item.none"), nobody: t("planniq.new_work_item.nobody"), created: t("planniq.new_work_item.created"), open: t("planniq.new_work_item.open"), failed: t("planniq.new_work_item.failed") }.to_json) %>;
+    var T = <%= raw({ subject: t("planniq.new_work_item.subject_needed"), none: t("planniq.new_work_item.none"), nobody: t("planniq.new_work_item.nobody"), created: t("planniq.new_work_item.created"), open: t("planniq.new_work_item.open"), failed: t("planniq.new_work_item.failed"), date: t("planniq.new_work_item.date"), order: t("planniq.new_work_item.order") }.to_json) %>;
+  // A date field (9 November 2026): type dd/mm/yyyy, or click for a small calendar. Shared by Create work item.
+    function datePicker(input, opts) {
+    opts = opts || {};
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var fmt = function (d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+    function parse(v) {
+      v = String(v || '').trim(); if (!v) return null;
+      var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(v);
+      if (m) { var y = +m[3] < 100 ? 2000 + +m[3] : +m[3], d = new Date(y, +m[2] - 1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? d : undefined; }
+      m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+      m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})$/.exec(v);
+      if (m) { var i = MONTHS.map(function (x) { return x.slice(0, 3).toLowerCase(); }).indexOf(m[2].toLowerCase()); if (i !== -1) return new Date(+m[3], i, +m[1]); }
+      return undefined;
+    }
+    input.setAttribute('placeholder', 'dd/mm/yyyy'); input.setAttribute('autocomplete', 'off'); input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('aria-haspopup', 'dialog');
+    var wrap = input.parentNode; if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+    var pop = document.createElement('div'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a date'); pop.hidden = true;
+    pop.style.cssText = "position:absolute;top:calc(100% + 4px);left:0;z-index:20;width:252px;padding:10px;box-sizing:border-box;background:#ffffff;border:1px solid #d6d9de;border-radius:10px;box-shadow:0 8px 24px rgba(27,28,29,0.18);font:400 13px 'Lato',sans-serif;color:#1b1c1d";
+    wrap.appendChild(pop);
+    var view = null;
+    function render() {
+      var sel = parse(input.value) || null, today = opts.today ? opts.today() : new Date();
+      if (!view) view = new Date((sel || today).getFullYear(), (sel || today).getMonth(), 1);
+      pop.innerHTML = '';
+      var head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700';
+      var btn = function (label, delta) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.textContent = delta < 0 ? '‹' : '›';
+        b.style.cssText = 'width:28px;height:28px;border:0;border-radius:6px;background:transparent;font:700 16px sans-serif;cursor:pointer;color:#3d4047';
+        b.addEventListener('click', function (e) { e.preventDefault(); view = new Date(view.getFullYear(), view.getMonth() + delta, 1); render(); }); return b; };
+      var title = document.createElement('span'); title.textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
+      head.appendChild(btn('Previous month', -1)); head.appendChild(title); head.appendChild(btn('Next month', 1)); pop.appendChild(head);
+      var grid = document.createElement('div'); grid.setAttribute('role', 'grid'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center';
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(function (w) { var h = document.createElement('span'); h.textContent = w; h.style.cssText = 'font-size:11px;font-weight:700;color:#5e6168;padding:2px 0'; grid.appendChild(h); });
+      var first = (view.getDay() + 6) % 7, days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (var i = 0; i < first; i++) grid.appendChild(document.createElement('span'));
+      for (var d = 1; d <= days; d++) {
+        var date = new Date(view.getFullYear(), view.getMonth(), d), b = document.createElement('button');
+        var on = sel && date.toDateString() === sel.toDateString(), now = date.toDateString() === today.toDateString();
+        b.type = 'button'; b.textContent = d; b.setAttribute('aria-label', fmt(date)); if (on) b.setAttribute('aria-pressed', 'true');
+        b.style.cssText = 'height:30px;border:0;border-radius:6px;cursor:pointer;font:' + (on || now ? 700 : 400) + " 13px 'Lato',sans-serif;background:" + (on ? '#234a78' : 'transparent') + ';color:' + (on ? '#ffffff' : now ? '#234a78' : '#1b1c1d') + (now && !on ? ';box-shadow:inset 0 0 0 1px #234a78' : '');
+        (function (date) { b.addEventListener('click', function (e) { e.preventDefault(); input.value = fmt(date); check(); close(); input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); }); })(date);
+        grid.appendChild(b);
+      }
+      pop.appendChild(grid);
+    }
+    function open() { view = null; render(); pop.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    function close() { pop.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    function check() {
+      var v = parse(input.value);
+      if (v === undefined) { input.setAttribute('aria-invalid', 'true'); input.style.borderColor = '#a30000'; input.title = 'Use dd/mm/yyyy'; return false; }
+      input.removeAttribute('aria-invalid'); input.style.borderColor = ''; input.title = '';
+      if (v) input.value = fmt(v);
+      return true;
+    }
+    input.addEventListener('click', open);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); e.preventDefault(); close(); } else if (e.key === 'ArrowDown' && pop.hidden) { e.preventDefault(); open(); } });
+    input.addEventListener('input', function () { if (!pop.hidden) { var v = parse(input.value); if (v) { view = new Date(v.getFullYear(), v.getMonth(), 1); render(); } } });
+    input.addEventListener('blur', function () { setTimeout(function () { if (!pop.contains(document.activeElement)) { close(); check(); } }, 120); });
+    pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); input.focus(); } });
+    pop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    document.addEventListener('pointerdown', function (e) { if (!pop.hidden && e.target !== input && !pop.contains(e.target)) close(); });
+    return { parse: parse, fmt: fmt, check: check, iso: function () { var v = parse(input.value); return v ? v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate()) : ''; } };
+  }
     function dlg() { return document.getElementById('planniq-new-wi'); }
+    var picks = {};
+    function pickers() {
+      var d = dlg(); if (!d || picks.start) return;
+      picks.start = datePicker(d.querySelector('[name=start_date]')); picks.due = datePicker(d.querySelector('[name=due_date]'));
+    }
     function opt(sel, value, text, on) { var o = document.createElement('option'); o.value = value; o.textContent = text; if (on) o.selected = true; sel.appendChild(o); }
     function load(projectId, keepParent) {
       var d = dlg();
@@ -67,6 +136,9 @@
       d.querySelector('[data-nwi-subject]').value = ''; d.querySelector('textarea').value = ''; d.querySelector('[name=due_date]').value = '';
       var m = /\/work_packages\/(?:details\/)?(\d+)/.exec(location.pathname);
       load(d.querySelector('[data-nwi-project]').value, m ? m[1] : null);
+      pickers();
+      d.querySelector('[name=start_date]').value = picks.start.fmt(new Date());
+      d.__dx = 0; d.__dy = 0; d.style.transform = '';
       d.showModal();
       d.querySelector('[data-nwi-subject]').focus();
       return true;
@@ -79,6 +151,23 @@
     }
     // The head's listener (_head) calls this when Work item under the green + is clicked.
     window.planniqOpenNewWorkItem = show;
+    // Movable (9 November 2026): drag the dialog by its title bar; it stays within the window.
+    var drag = null;
+    document.addEventListener('pointerdown', function (e) {
+      var head = e.target.closest && e.target.closest('.planniq-nwi__head');
+      if (!head || e.button !== 0 || e.target.closest('button')) return;
+      var d = dlg(), r = d.getBoundingClientRect();
+      drag = { x: e.clientX, y: e.clientY, dx: d.__dx || 0, dy: d.__dy || 0, left: r.left, top: r.top, w: r.width, head: head };
+      head.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var mx = Math.max(-drag.left, Math.min(window.innerWidth - drag.left - drag.w, e.clientX - drag.x));
+      var my = Math.max(-drag.top, Math.min(window.innerHeight - drag.top - 48, e.clientY - drag.y));
+      var d = dlg(); d.__dx = drag.dx + mx; d.__dy = drag.dy + my;
+      d.style.transform = 'translate(' + d.__dx + 'px,' + d.__dy + 'px)';
+    });
+    document.addEventListener('pointerup', function () { drag = null; });
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('[data-nwi-close]')) { dlg().close(); }
     }, true);
@@ -90,7 +179,12 @@
       var d = dlg(), err = document.getElementById('planniq-nwi-error'), subject = d.querySelector('[data-nwi-subject]');
       if (!subject.value.trim()) { err.textContent = T.subject; err.hidden = false; subject.setAttribute('aria-invalid', 'true'); subject.focus(); return; }
       subject.removeAttribute('aria-invalid');
+      // dates as dd/mm/yyyy in the form, as yyyy-mm-dd to the server; the finish not before the start
+      if (!picks.start.check() || !picks.due.check()) { err.textContent = T.date; err.hidden = false; return; }
+      var startIso = picks.start.iso(), dueIso = picks.due.iso();
+      if (startIso && dueIso && dueIso < startIso) { err.textContent = T.order; err.hidden = false; d.querySelector('[name=due_date]').focus(); return; }
       var data = new FormData(form), token = document.querySelector('meta[name="csrf-token"]');
+      data.set('start_date', startIso); data.set('due_date', dueIso);
       var button = d.querySelector('[data-nwi-create]'); button.disabled = true;
       fetch(d.dataset.create + '?project_id=' + encodeURIComponent(data.get('project_id')), { method: 'POST', body: data, credentials: 'same-origin',
         headers: { Accept: 'application/json', 'X-CSRF-Token': token ? token.content : '' } })

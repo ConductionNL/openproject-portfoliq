@@ -5,6 +5,7 @@ en:
   planniq:
     new_work_item:
       title: "Create work item"
+      move: "Drag to move"
       close: "Close"
       project: "Project"
       type: "Type"
@@ -23,6 +24,8 @@ en:
       created: "%{key} created in %{project}."
       open: "Open it"
       failed: "The work item could not be created. Try again."
+      date: "Write a date as dd/mm/yyyy, or pick one."
+      order: "The finish date is before the start date."
       no_permission: "You may not create work items in this project."
       no_project: "There is no such project."
     head:
