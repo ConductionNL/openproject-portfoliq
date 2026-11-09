@@ -15,13 +15,20 @@ module OpenProject
       # The roadmap runs in weeks (OpTimelines): from the Monday of last week, thirteen weeks; a person moves it by four.
       WEEKS = 13
       WEEK_STEP = 4
+      # The global Timelines page runs to the end of the year two years on (9 November 2026), and scrolls sideways.
+      YEARS_AHEAD = 2
 
       class << self
         def first_of_month(date) = Date.new(date.year, date.month, 1)
 
-        # The scale: { from:, to:, months: [{ date:, left:, width: }] } with left and width in percent.
-        def scale(today: Date.today, offset: 0, months: MONTHS)
+        # The last day the global page shows: 31 December, YEARS_AHEAD years after today's.
+        def horizon(today = Date.today) = Date.new(today.year + YEARS_AHEAD, 12, 31)
+
+        # The scale: { from:, to:, months: [{ date:, left:, width: }] } with left and width in percent. through: a
+        # date the scale runs to instead of a number of months.
+        def scale(today: Date.today, offset: 0, months: MONTHS, through: nil)
           from = first_of_month(today) << (BEFORE - offset.to_i)
+          months = [((through.year * 12) + through.month) - ((from.year * 12) + from.month) + 1, 1].max if through
           to = (from >> months) - 1
           days = (to - from + 1).to_f
           list = Array.new(months) do |i|
@@ -33,8 +40,9 @@ module OpenProject
         end
 
         # The roadmap's scale in weeks, the same shape as scale: { from:, to:, unit: :week, months: [{ date:, left:, width: }] }.
-        def weeks(today: Date.today, offset: 0, weeks: WEEKS)
+        def weeks(today: Date.today, offset: 0, weeks: WEEKS, through: nil)
           from = today - ((today.cwday - 1) + 7) + (offset.to_i * WEEK_STEP * 7)
+          weeks = [((through - from).to_i / 7) + 1, 1].max if through
           to = from + (weeks * 7) - 1
           width = (100.0 / weeks).round(3)
           { from:, to:, unit: :week, months: Array.new(weeks) { |i| { date: from + (i * 7), left: (i * 100.0 / weeks).round(3), width: } } }

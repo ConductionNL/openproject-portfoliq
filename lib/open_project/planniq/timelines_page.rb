@@ -14,7 +14,9 @@ module OpenProject
       class << self
         def load(user:, tab:, offset:, scenario: nil, today: Date.today)
           # The roadmap runs in weeks (OpTimelines); Gantt, Milestones and Capacity keep the months.
-          scale = tab.to_s == "roadmap" ? Timeline.weeks(today:, offset:) : Timeline.scale(today:, offset:)
+          # Both run to the end of the year two years on; the page scrolls sideways (9 November 2026).
+          through = Timeline.horizon(today)
+          scale = tab.to_s == "roadmap" ? Timeline.weeks(today:, offset:, through:) : Timeline.scale(today:, offset:, through:)
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
           ids = rows.map { |row| row[:id] }
           starts = ::WorkPackage.where(project_id: ids).where.not(start_date: nil).group(:project_id).minimum(:start_date)

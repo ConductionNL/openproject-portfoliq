@@ -52,11 +52,13 @@
     </section>
   <% else %>
     <% rows = d[:tab] == "capacity" ? d[:capacity].map { |c| c[:row] } : d[:rows] %>
-    <div class="planniq-timeline" data-test-selector="planniq-timeline">
+    <%# A fixed width per week or month, so the card scrolls sideways to the end of the scale; the names stay. %>
+    <div class="planniq-timeline planniq-timeline--wide" data-test-selector="planniq-timeline" tabindex="0" aria-label="<%= t("planniq.timelines.scroll") %>"
+         style="--planniq-cols: <%= s[:months].length %>; --planniq-col: <%= weeks ? 77 : 120 %>px">
       <div class="planniq-timeline__head" aria-hidden="true">
         <span class="planniq-timeline__corner"><span class="planniq-timeline__id">ID</span><%= t("planniq.timelines.row_head") %></span>
         <span class="planniq-timeline__months">
-          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: weeks ? "%-d %b" : (m[:date].month == 1 ? "%b %Y" : "%b")) %></span><% end %>
+          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: weeks ? (m[:date].month == 1 && m[:date].day <= 7 ? "%-d %b %Y" : "%-d %b") : (m[:date].month == 1 ? "%b %Y" : "%b")) %></span><% end %>
         </span>
       </div>
       <div class="planniq-timeline__body">
