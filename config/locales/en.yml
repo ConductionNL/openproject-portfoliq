@@ -2991,6 +2991,7 @@ en:
         status: "Status"
         assignee: "Assignee"
         priority: "Priority"
+        start: "Start date"
         due: "Due date"
     projects:
       tabs:

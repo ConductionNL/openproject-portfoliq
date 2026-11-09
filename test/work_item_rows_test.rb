@@ -68,7 +68,10 @@ class WorkItemRowsTest < Minitest::Test
     assert_equal "30 Oct", W.due_text(Date.new(2026, 10, 30), today: TODAY)
     assert_equal "15 Jan 2027", W.due_text(Date.new(2027, 1, 15), today: TODAY)
     assert_equal "no date", W.due_text(nil)
-    assert_equal({ "Type" => "Feature", "Status" => "New", "Priority" => "Not set" }, row[:facets])
+    assert_equal({ "Type" => "Feature", "Status" => "New", "Priority" => "Not set", "Start date" => "No start date" }, row[:facets])
+    assert_equal "Started", W.start_group(Date.new(2026, 10, 1), today: TODAY)
+    assert_equal "This week", W.start_group(Date.new(2026, 10, 16), today: TODAY)
+    assert_equal "Later", W.start_group(Date.new(2026, 11, 2), today: TODAY)
   end
   def test_the_release_view_is_the_epic_and_everything_under_it
     entries = [{ id: 1, subject: "Release 16.5 scope", type: "Epic", parent_id: nil },

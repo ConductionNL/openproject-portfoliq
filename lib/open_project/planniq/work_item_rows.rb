@@ -15,7 +15,7 @@ module OpenProject
       # current_sprint: in a sprint that runs now; current_pi: in a train whose PI holds today, due within it or in a
       # running sprint (both set by .load).
       Entry = Struct.new(:id, :subject, :project_id, :parent_id, :type, :status, :assignee_id, :assignee_name, :priority,
-                         :due, :current_sprint, :current_pi, keyword_init: true)
+                         :due, :current_sprint, :current_pi, :start, keyword_init: true)
       Project = Struct.new(:id, :name, :identifier, :label, :way, :portfolio, keyword_init: true)
 
       # The group of work in projects that belong to no portfolio.
@@ -47,7 +47,7 @@ module OpenProject
 
         # projects: Project structs in the order of Projects. Returns { groups: { name => info }, rows: [...] } with rows
         # in tree order per project: { id:, subject:, level:, group:, type:, status:, assignee_id:, assignee_name:,
-        # priority:, due_text:, due_sort:, facets: }.
+        # priority:, start_text:, start_sort:, due_text:, due_sort:, facets: }.
         def build(entries, projects)
           # Top down (8 November 2026): a child sits under its parent also when that parent is in another project, so a
           # chain reads goal, key result, epic, feature, task; the chain stands in the project of its top.
@@ -76,6 +76,14 @@ module OpenProject
             loose.each { |project| walk(tops[project.id] || [], 0, UNCATEGORIZED, nil, children, rows, names) }
           end
           { groups:, rows: }
+        end
+
+        # The Filter's Start date (9 November 2026): started, this week, later, or none.
+        def start_group(date, today: Date.today)
+          return "No start date" if date.nil?
+          return "Started" if date <= today
+
+          date <= today + (7 - today.cwday) ? "This week" : "Later"
         end
 
         def due_text(date, today: Date.today)
@@ -127,7 +135,7 @@ module OpenProject
             in_sprint = running.include?(wp.try(:sprint_id))
             Entry.new(id: wp.id, subject: wp.subject, project_id: wp.project_id, parent_id: wp.parent_id, type: wp.type&.name,
                       status: wp.status&.name, assignee_id: wp.assigned_to_id, assignee_name: wp.assigned_to&.name,
-                      priority: wp.priority&.name, due: wp.due_date, current_sprint: in_sprint,
+                      priority: wp.priority&.name, due: wp.due_date, start: wp.start_date, current_sprint: in_sprint,
                       current_pi: pis.any? { |ids, range| ids.include?(wp.project_id) && (in_sprint || (wp.due_date && range.cover?(wp.due_date))) })
           end
           { entries:, projects: projects_of(records.map(&:project_id).uniq), total: }
@@ -177,8 +185,9 @@ module OpenProject
           {
             id: item.id, subject: item.subject, level:, group:, from:, type: item.type, status: item.status,
             assignee_id: item.assignee_id, assignee_name: item.assignee_name, priority: item.priority,
+            start_text: due_text(item.start), start_sort: item.start&.iso8601,
             due_text: due_text(item.due), due_sort: item.due&.iso8601,
-            facets: { "Type" => item.type || "Not set", "Status" => item.status || "Not set", "Priority" => item.priority || "Not set" }
+            facets: { "Type" => item.type || "Not set", "Status" => item.status || "Not set", "Priority" => item.priority || "Not set", "Start date" => start_group(item.start) }
           }
         end
 

@@ -13,7 +13,7 @@ module Planniq
     def planniq_work_item_columns
       [{ key: :subject, label: t("planniq.work_items.columns.subject") }, { key: :type, label: t("planniq.work_items.columns.type") },
        { key: :status, label: t("planniq.work_items.columns.status") }, { key: :assignee, label: t("planniq.work_items.columns.assignee") },
-       { key: :priority, label: t("planniq.work_items.columns.priority") }, { key: :due, label: t("planniq.work_items.columns.due") }]
+       { key: :priority, label: t("planniq.work_items.columns.priority") }, { key: :start, label: t("planniq.work_items.columns.start") }, { key: :due, label: t("planniq.work_items.columns.due") }]
     end
 
     def planniq_assignee_cell(row, users)
@@ -35,9 +35,9 @@ module Planniq
           cells: { type: tag.span(row[:type], class: "planniq-type", style: planniq_colour_style("type", planniq_type_colours[row[:type]])),
                    status: tag.span(row[:status], class: "planniq-status planniq-status--#{planniq_slug(row[:status])}",
                                                   style: planniq_colour_style("status", planniq_status_colours[row[:status]])),
-                   assignee: planniq_assignee_cell(row, users), priority: row[:priority].to_s.downcase, due: row[:due_text] },
+                   assignee: planniq_assignee_cell(row, users), priority: row[:priority].to_s.downcase, start: row[:start_text], due: row[:due_text] },
           sort: { type: row[:type].to_s, status: row[:status].to_s, assignee: row[:assignee_name].to_s,
-                  priority: row[:priority].to_s, due: row[:due_sort] || "9999" },
+                  priority: row[:priority].to_s, start: row[:start_sort] || "9999", due: row[:due_sort] || "9999" },
           filters: row[:facets] }
       end
     end

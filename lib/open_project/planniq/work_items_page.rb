@@ -9,7 +9,7 @@ module OpenProject
     module WorkItemsPage
       PATH = "/work_packages"
       CORE_PARAMS = %w[query_id query_props columns sortBy filters].freeze
-      FACETS = %w[Type Status Priority].freeze
+      FACETS = ["Type", "Status", "Priority", "Start date"].freeze
 
       def self.install!
         controller = ::WorkPackagesController
