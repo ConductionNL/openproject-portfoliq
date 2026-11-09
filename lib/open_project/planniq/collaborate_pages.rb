@@ -18,8 +18,10 @@ module OpenProject
           install(::NewsController, NewsCallbacks)
         end
 
-        def meetings(user, month: Date.today, now: Time.current)
+        # within: a project, for its own Meetings: its meetings and those of the projects under it (9 November 2026).
+        def meetings(user, month: Date.today, now: Time.current, within: nil)
           scope = ::Meeting.visible(user).not_templated.includes(:project)
+          scope = scope.where(project_id: within.self_and_descendants.select(:id)) if within
           weeks = Collaborate.month(month)
           in_month = scope.where(start_time: weeks.first.first.beginning_of_day..weeks.last.last.end_of_day).order(:start_time).to_a
           upcoming = scope.where(start_time: (now - 3.hours)..).order(:start_time).limit(UPCOMING).to_a
@@ -118,7 +120,8 @@ module OpenProject
         end
       end
 
-      # The global Meetings page; a project's meetings stay OpenProject's.
+      # The global Meetings page, and a project's Meetings as the same page for its own meetings and those of the
+      # projects under it (9 November 2026, ADR 0039). ?classic=1 keeps OpenProject's list.
       module MeetingsCallbacks
         def self.included(base)
           base.before_action :planniq_meetings, only: :index
@@ -127,10 +130,11 @@ module OpenProject
         private
 
         def planniq_meetings
-          return if @project || params[:classic].present? || !request.format.html? || !User.current.logged?
+          return if params[:classic].present? || !request.format.html? || !User.current.logged?
 
           month = params[:month].present? ? (Date.parse("#{params[:month]}-01") rescue Date.today) : Date.today
-          @planniq_meetings = CollaboratePages.meetings(User.current, month:)
+          @planniq_meetings_within = @project
+          @planniq_meetings = CollaboratePages.meetings(User.current, month:, within: @project)
           render "planniq/meetings/index", layout: "base"
         end
       end

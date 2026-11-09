@@ -4,7 +4,9 @@
 <% d = @planniq_meetings %>
 <% c = OpenProject::Planniq::Collaborate %>
 <% tab = %w[past calendar].include?(params[:tab]) ? params[:tab] : "upcoming" %>
-<% html_title t("planniq.meetings.title") %>
+<% within = @planniq_meetings_within %>
+<% mpath = ->(**q) { within ? project_meetings_path(within, q) : meetings_path(q) } %>
+<% if within %><% html_title t("planniq.meetings.title"), within.name %><% else %><% html_title t("planniq.meetings.title") %><% end %>
 <div class="planniq-agile" data-test-selector="planniq-meetings">
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.meetings.title") %></h1>
@@ -12,13 +14,13 @@
       <%= planniq_filter_button("planniq-meetings-filter", "[data-test-selector=planniq-meeting-upcoming]", { t("planniq.work_items.columns.project") => d[:upcoming].map { |m| m.project&.name } }) if tab == "upcoming" %>
       <button type="button" class="button" popovertarget="planniq-subscribe-note"><%= planniq_icon(:calendar) %> <%= t("planniq.meetings.subscribe") %></button>
       <div id="planniq-subscribe-note" popover="auto" class="planniq-popover"><%= t("planniq.meetings.subscribe_note") %></div>
-      <%= link_to new_meeting_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.meetings.new") %><% end %>
+      <%= link_to (within ? new_project_meeting_path(within) : new_meeting_path), class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.meetings.new") %><% end %>
     </div>
   </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.meetings.intro") %></p>
+  <p class="planniq-overview__explanation"><%= within ? t(within.children.active.any? ? "planniq.meetings.intro_tree" : "planniq.meetings.intro_project", name: within.name) : t("planniq.meetings.intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.meetings.title") %>">
     <% [["upcoming", d[:upcoming].length], ["past", d[:past].length], ["calendar", nil]].each do |key, count| %>
-      <%= link_to meetings_path(tab: (key unless key == "upcoming")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
+      <%= link_to mpath.call(tab: (key unless key == "upcoming")), class: "planniq-tabs__tab", "aria-current": (key == tab ? "page" : nil) do %>
         <%= t("planniq.meetings.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
       <% end %>
     <% end %>
@@ -71,9 +73,9 @@
       <div class="planniq-agile__head">
         <h2 class="planniq-card__title"><%= l(d[:month], format: "%B %Y") %></h2>
         <span class="planniq-agile__actions">
-          <%= link_to "‹", meetings_path(tab: "calendar", month: d[:month].prev_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.previous") %>
-          <%= link_to t("planniq.timelines.today"), meetings_path(tab: "calendar"), class: "button -small" %>
-          <%= link_to "›", meetings_path(tab: "calendar", month: d[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
+          <%= link_to "‹", mpath.call(tab: "calendar", month: d[:month].prev_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.previous") %>
+          <%= link_to t("planniq.timelines.today"), mpath.call(tab: "calendar"), class: "button -small" %>
+          <%= link_to "›", mpath.call(tab: "calendar", month: d[:month].next_month.strftime("%Y-%m")), class: "button -small", "aria-label": t("planniq.meetings.next") %>
         </span>
       </div>
       <table class="planniq-month">
@@ -93,5 +95,5 @@
       </table>
     </section>
   <% end %>
-  <p class="planniq-list__meta"><%= link_to t("planniq.meetings.classic"), meetings_path(classic: 1) %></p>
+  <p class="planniq-list__meta"><%= link_to t("planniq.meetings.classic"), mpath.call(classic: 1) %></p>
 </div>

@@ -1742,6 +1742,8 @@ en:
       no_past: "No meetings yet."
       calendar: "Calendar"
       intro: "The meetings of all your projects, with their agenda and minutes."
+      intro_project: "The meetings of %{name}, with their agenda and minutes."
+      intro_tree: "The meetings of %{name} and the projects under it, with their agenda and minutes."
       tomorrow: "Tomorrow"
       from_to: "%{from} to %{to}"
       video_call: "Video call"
