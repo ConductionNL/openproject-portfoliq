@@ -39,6 +39,15 @@ module Planniq
       end
     end
 
+    # A portfolio's row (9 November 2026): #1 and its name, its owner under Owner, no count of its items.
+    def planniq_portfolio_groups(groups)
+      users = ::User.where(id: groups.values.filter_map { |g| g[:owner_id] }).index_by(&:id)
+      planniq_table_groups(groups).to_h do |name, info|
+        owner = { lead_id: groups[name][:owner_id], lead_role: t("planniq.streams.portfolio_owner") }
+        [name, info.merge(kind: nil, owner: nil, count: false, cells: { lead: planniq_lead_cell(owner, users) })]
+      end
+    end
+
     def planniq_backlog_columns
       # Ways of working before the owner (9 November 2026), as OpPortfolios.
       [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :way, label: t("planniq.projects.columns.way") },

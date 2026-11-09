@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Planniq
-  # Resource management (change resources): capacity across projects, Allocate with its fit check, and a person's own
+  # Hours (change resources): capacity across projects, Allocate with its fit check, and a person's own
   # availability and time off. Allocating is for who manages a project's members; availability is each person's own.
   class ResourcesController < ::ApplicationController
     before_action :require_login
@@ -49,7 +49,7 @@ module Planniq
     end
 
     # My hours (OpResources): the calendar of the person's logged and planned hours, the hours per project this month,
-    # and their availability and time off; the tabs of Resource management above it.
+    # and their availability and time off; the tabs of Hours above it.
     def availability
       @availability = Availability.for(User.current)
       @time_off = TimeOff.where(user: User.current).where(to_date: Date.today..).order(:from_date).to_a

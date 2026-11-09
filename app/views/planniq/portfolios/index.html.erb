@@ -47,7 +47,7 @@
     <% elsif defined?(Thematiq::Components::ListTableComponent) %>
       <%= render(Thematiq::Components::ListTableComponent.new(
             id: "planniq-portfolio-backlog", label: t("planniq.portfolios.backlog"), columns: planniq_backlog_columns,
-            rows: planniq_backlog_rows(d[:rows], @planniq_leads), groups: planniq_table_groups(d[:groups]), folded: d[:folded])) %>
+            rows: planniq_backlog_rows(d[:rows], @planniq_leads), groups: planniq_portfolio_groups(d[:groups]), folded: d[:folded])) %>
     <% else %>
       <table id="planniq-portfolio-backlog" class="planniq-subprojects">
         <tbody><% planniq_backlog_rows(d[:rows], @planniq_leads).each do |row| %>

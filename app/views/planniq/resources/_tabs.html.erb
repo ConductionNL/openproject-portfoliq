@@ -1,4 +1,4 @@
-<%# The tabs of Resource management (OpResources), on the index and on My hours. Locals: current, counts. %>
+<%# The tabs of Hours (OpResources), on the index and on My hours. Locals: current, counts. %>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.resources.title") %>">
     <% [["people", counts["people"]], ["teams", counts["teams"]], ["mine", nil], ["unstaffed", counts["unstaffed"]], ["roles", counts["roles"]]].each do |key, count| %>
       <% href = key == "mine" ? planniq_availability_path : planniq_resources_path(tab: (key unless key == "people")) %>

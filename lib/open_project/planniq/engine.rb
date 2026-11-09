@@ -73,7 +73,7 @@ module OpenProject
         # The global Wiki page (change meetings-wiki-news).
         menu :global_menu, :planniq_wiki, { controller: "/planniq/collaborate", action: :wiki },
              caption: :"planniq.wiki.title", after: :news, icon: "book"
-        # Resource management across projects (change resources).
+        # Hours across projects (change resources).
         menu :global_menu, :planniq_resources, { controller: "/planniq/resources", action: :index },
              caption: :"planniq.resources.title", after: :projects, icon: "people"
         # Finances across projects, and a project's hours and budget (change money-and-time).

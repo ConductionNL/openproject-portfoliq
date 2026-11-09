@@ -840,7 +840,7 @@ en:
       title: "People"
       intro: "Everyone in your projects and their roles"
       panel:
-        resources: "Resource management"
+        resources: "Hours"
         profile: "Profile"
         job_title: "Job title"
         line_manager: "Line manager"
@@ -1779,7 +1779,7 @@ en:
           not_found: "these hours are no longer there"
           invalid: "that day is not valid"
           past: "planned hours can only move between today and later"
-      title: "Resource management"
+      title: "Hours"
       tabs:
         people: "People"
         teams: "Teams"
@@ -2294,8 +2294,9 @@ en:
       of: "of %{amount}"
       trains_note: "These trains sit under the portfolio and carry the label %{label}, with long-lived teams under them."
       of_guardrail: "%{spent} of the %{amount} guardrail"
-      resources: "Resource management"
+      resources: "Hours"
       portfolio_kanban: "Portfolio board"
+      portfolio_owner: "Portfolio owner"
       wsjf: "WSJF %{value}"
       label_hint: "A label on trains, epics and features"
       label_view_of: "Label view of"

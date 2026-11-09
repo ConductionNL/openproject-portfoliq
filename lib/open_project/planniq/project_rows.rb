@@ -40,7 +40,7 @@ module OpenProject
           portfolios.sort_by { |p| p.name.to_s.downcase }.each do |portfolio|
             next if portfolio.parent_id && by_id[portfolio.parent_id]&.kind == :portfolio
 
-            groups[portfolio.name] = { id: portfolio.id, kind: "Portfolio", owner: portfolio.owner, identifier: portfolio.identifier }
+            groups[portfolio.name] = { id: portfolio.id, kind: "Portfolio", owner: portfolio.owner, owner_id: portfolio.lead_id, identifier: portfolio.identifier }
             walk(children[portfolio.id] || [], 0, portfolio.name, children, rows)
           end
           loose = others.select { |entry| entry.parent_id.nil? || !by_id.key?(entry.parent_id) }

@@ -4,7 +4,7 @@ require "date"
 
 module OpenProject
   module Planniq
-    # Resource management across projects (change resources, ADRs 0031, 0038; OpResources): each person's capacity per
+    # Hours across projects (change resources, ADRs 0031, 0038; OpResources): each person's capacity per
     # week from their contract and time off, the hours allocated to projects, open roles and whether an allocation
     # fits. OpenProject's own resource planner needs the Enterprise token, so allocations are planniq's. Plain Ruby,
     # tested without Rails; ResourcesPage loads.

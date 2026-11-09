@@ -4,7 +4,7 @@ require "date"
 
 module OpenProject
   module Planniq
-    # Resource management (change resources): people with their capacity and allocations per week, open roles, work
+    # Hours (change resources): people with their capacity and allocations per week, open roles, work
     # nobody is staffed on, a person's own availability, and the fit of a new allocation. The rules are in Resources.
     # Needs Rails.
     module ResourcesPage
