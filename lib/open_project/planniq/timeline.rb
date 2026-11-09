@@ -8,7 +8,7 @@ module OpenProject
     # months on top, where a bar or a milestone sits on it, what a what-if scenario does to dates, and which
     # dependencies are late. Plain Ruby, tested without Rails; TimelinesPage loads from OpenProject.
     module Timeline
-      TABS = %w[roadmap gantt milestones capacity].freeze
+      TABS = %w[roadmap gantt milestones].freeze
       # The scale starts this many months before today and runs this many months; a person moves it by a quarter.
       BEFORE = 3
       MONTHS = 15

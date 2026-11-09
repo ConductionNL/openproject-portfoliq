@@ -92,7 +92,7 @@ test.describe.serial("Timelines", () => {
     await fold.click();
     await expect(fold).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator(`.planniq-timeline__row[data-group="${key}"]`).first()).toBeHidden();
-    for (const tab of ["roadmap", "capacity"]) {
+    for (const tab of ["roadmap"]) {
       await page.goto(`/timelines?tab=${tab}`);
       const rows = page.locator(`.planniq-timeline__row[data-group="${key}"]`);
       if (await rows.count()) await expect(rows.first()).toBeHidden();
@@ -100,23 +100,5 @@ test.describe.serial("Timelines", () => {
     await page.goto("/timelines?tab=gantt");
     await page.locator(`[data-fold="${key}"]`).click();
     await expect(page.locator(`.planniq-timeline__row[data-group="${key}"]`).first()).toBeVisible();
-  });
-
-  test("A what-if scenario moves a milestone without saving it", async ({ page }) => {
-    await page.goto("/timelines?tab=capacity");
-    const form = page.locator('[data-test-selector="planniq-scenarios"]');
-    await form.locator("#scenario-name").fill(`Later ${run}`);
-    await form.locator("#scenario-project").selectOption({ label: "Northwind rollout Lyon" });
-    await form.locator("#scenario-days").fill("14");
-    await form.getByRole("button", { name: "Move" }).click();
-    await expect(page.locator('[data-test-selector="planniq-scenario-on"]')).toContainText(`Later ${run}`);
-    const url = new URL(page.url());
-    await page.goto(`/timelines?tab=milestones&scenario=${url.searchParams.get("scenario")}`);
-    await expect(page.locator('[data-test-selector="planniq-milestone-list"] tr', { hasText: `Gate ${run}` })).toContainText("was");
-    const saved = await api(page, "GET", made.milestone._links.self.href);
-    expect(saved.json.date).toBe(made.milestone.date);
-    await page.goto("/timelines?tab=capacity");
-    await page.locator('[data-test-selector="planniq-scenarios"] li', { hasText: `Later ${run}` }).getByRole("button", { name: "Delete" }).click();
-    await expect(page.locator('[data-test-selector="planniq-scenarios"] li', { hasText: `Later ${run}` })).toHaveCount(0);
   });
 });

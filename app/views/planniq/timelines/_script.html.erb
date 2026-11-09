@@ -1,0 +1,41 @@
+<%# Folding, work item chevrons and the later years of a Timelines chart. Locals: none. %>
+<%= nonced_javascript_tag do %>
+  (function () {
+    var KEY = "planniq-timelines-folded";
+    function read() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+    function write(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* private window */ } }
+    function apply() {
+      var folded = read();
+      document.querySelectorAll(".planniq-timelines [data-fold]").forEach(function (b) { b.setAttribute("aria-expanded", String(folded.indexOf(b.dataset.fold) === -1)); });
+      document.querySelectorAll(".planniq-timelines [data-group]").forEach(function (r) { r.hidden = folded.indexOf(r.dataset.group) !== -1; });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".planniq-timelines [data-fold]");
+      if (!b) return;
+      var folded = read(), i = folded.indexOf(b.dataset.fold);
+      if (i === -1) folded.push(b.dataset.fold); else folded.splice(i, 1);
+      write(folded); apply();
+    });
+    apply();
+    // A project's work items and a work item's children fold under their chevron (9 November 2026).
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".planniq-timelines [data-wi-fold]");
+      if (!b) return;
+      var open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      var shut = Array.prototype.map.call(document.querySelectorAll(".planniq-timelines [data-wi-fold][aria-expanded='false']"), function (x) { return x.dataset.wiFold; });
+      document.querySelectorAll(".planniq-timelines [data-wi-anc]").forEach(function (r) {
+        r.classList.toggle("planniq-timeline__row--folded", r.dataset.wiAnc.split(" ").some(function (k) { return shut.indexOf(k) !== -1; }));
+      });
+    });
+    // 2028 and 2029 (the years after the scale): a click opens a year into its weeks or months, or closes it again.
+    document.addEventListener("click", function (e) {
+      var y = e.target.closest(".planniq-timeline__year-toggle");
+      if (!y) return;
+      var t = y.closest(".planniq-timeline"), open = y.getAttribute("aria-expanded") !== "true";
+      var width = open ? (77 + Number(y.dataset.units) * Number(t.dataset.unit)) + "px" : "77px";
+      t.style.setProperty("--planniq-year-" + y.dataset.year, width);
+      y.setAttribute("aria-expanded", String(open));
+    });
+  })();
+<% end %>

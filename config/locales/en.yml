@@ -2531,6 +2531,12 @@ en:
       gantt: "Gantt"
       calendar: "Calendar"
       to: "to"
+      timeline_intro: "The Gantt chart and the milestones of %{name} and the projects under it, on the scale of Timelines."
+      tabs:
+        roadmap: "Roadmap"
+        gantt: "Gantt"
+        milestones: "Milestones"
+        calendar: "Calendar"
       counts: "%{items}, %{milestones}, %{releases}"
       count_items:
         one: "1 epic or feature"
@@ -2585,7 +2591,6 @@ en:
         roadmap: "Roadmap"
         gantt: "Gantt"
         milestones: "Milestones"
-        capacity: "Capacity and scenarios"
       date: "Date"
       milestone: "Milestone"
       portfolio: "Portfolio"

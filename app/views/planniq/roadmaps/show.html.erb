@@ -17,21 +17,28 @@
     <% else %>
     <h1 class="planniq-overview__title"><%= t("planniq.roadmaps.title") %></h1>
     <% end %>
-    <nav class="planniq-roadmaps__switch" aria-label="<%= t("planniq.roadmaps.title") %>">
-      <%= link_to t("planniq.roadmaps.roadmap"), planniq_roadmaps_path(@project), "aria-current": (@tab == "roadmap" ? "page" : nil) %>
-      <%= link_to t("planniq.roadmaps.gantt"), "#{project_path(@project)}/gantt" %>
-      <%= link_to t("planniq.roadmaps.calendar"), planniq_roadmaps_path(@project, tab: "calendar"), "aria-current": (@tab == "calendar" ? "page" : nil) %>
-    </nav>
     <% unless @tab == "calendar" %><button type="button" class="button" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button><% end %>
   </header>
-  <% if @tab == "calendar" %>
+  <%# The tabs of Timelines (9 November 2026): Roadmap, Gantt and Milestones of this project and the projects under it,
+      and the Calendar of its month. %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.roadmaps.title") %>" data-test-selector="planniq-roadmaps-tabs">
+    <% %w[roadmap gantt milestones calendar].each do |tab| %>
+      <%= link_to t("planniq.roadmaps.tabs.#{tab}"), planniq_roadmaps_path(@project, tab: (tab unless tab == "roadmap")), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <% if @timelines %>
+    <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.timeline_intro", name: @project.name) %></p>
+    <div class="planniq-timelines" data-test-selector="planniq-roadmaps-<%= @tab %>"><%= render "planniq/timelines/body", d: @timelines %></div>
+    <%= render "planniq/timelines/script" %>
+  <% elsif @tab == "calendar" %>
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.calendar_intro") %></p>
   <% else %>
   <p class="planniq-overview__explanation"><%= [l(r[:weeks].first, format: "%-d %b"), t("planniq.roadmaps.to"), l(r[:weeks].last + 6, format: "%-d %b")].join(" ") %>, <%= t("planniq.roadmaps.counts", items: t("planniq.roadmaps.count_items", count: r[:items]), milestones: t("planniq.roadmaps.count_milestones", count: r[:milestones]), releases: t("planniq.roadmaps.count_releases", count: r[:releases])) %></p>
 
   <% end %>
 
-  <% if @tab == "roadmap" %>
+  <% if @timelines %>
+  <% elsif @tab == "roadmap" %>
     <section class="planniq-card planniq-roadmap" data-test-selector="planniq-roadmap">
       <div class="planniq-roadmap__head">
         <h2 class="planniq-card__title"><%= t("planniq.roadmaps.roadmap") %></h2>

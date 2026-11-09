@@ -12,12 +12,17 @@ module OpenProject
       ROW = 36
 
       class << self
-        def load(user:, tab:, offset:, scenario: nil, today: Date.today)
+        # within: a project; only it and the projects under it (a project's Roadmaps, 9 November 2026).
+        def load(user:, tab:, offset:, scenario: nil, today: Date.today, within: nil)
           # The roadmap runs in weeks (OpTimelines); Gantt, Milestones and Capacity keep the months.
           # Both run to the end of next year; the page scrolls sideways (9 November 2026).
           through = Timeline.horizon(today)
           scale = tab.to_s == "roadmap" ? Timeline.weeks(today:, offset:, through:) : Timeline.scale(today:, offset:, through:)
           rows = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
+          if within
+            inside = [within.id] + within.descendants.pluck(:id)
+            rows = rows.select { |row| inside.include?(row[:id]) }
+          end
           ids = rows.map { |row| row[:id] }
           starts = ::WorkPackage.where(project_id: ids).where.not(start_date: nil).group(:project_id).minimum(:start_date)
           ends = ::WorkPackage.where(project_id: ids).where.not(due_date: nil).group(:project_id).maximum(:due_date)
