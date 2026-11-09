@@ -11,9 +11,10 @@ module Planniq
 
     def show
       rows = OpenProject::Planniq::WorkItemRows
-      loaded = rows.load(user: User.current)
+      within = params[:project].presence && ::Project.visible(User.current).find_by(identifier: params[:project])
+      loaded = rows.load(user: User.current, within:)
       view = rows::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
-      built = rows.build(rows.view(loaded[:entries], view, user_id: User.current.id), loaded[:projects])
+      built = rows.build(rows.view(loaded[:entries], view, user_id: User.current.id), loaded[:projects], gather_loose: within.nil?)
       send_data csv(built[:rows]), filename: "work-items.csv", type: "text/csv; charset=utf-8"
     end
 

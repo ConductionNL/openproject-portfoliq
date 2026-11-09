@@ -48,7 +48,8 @@ module OpenProject
         # projects: Project structs in the order of Projects. Returns { groups: { name => info }, rows: [...] } with rows
         # in tree order per project: { id:, subject:, level:, group:, type:, status:, assignee_id:, assignee_name:,
         # priority:, start_text:, start_sort:, due_text:, due_sort:, facets: }.
-        def build(entries, projects)
+        # gather_loose: false on a project's own list (9 November 2026), where every project keeps its own group.
+        def build(entries, projects, gather_loose: true)
           # Top down (8 November 2026): a child sits under its parent also when that parent is in another project, so a
           # chain reads goal, key result, epic, feature, task; the chain stands in the project of its top.
           entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
@@ -60,7 +61,7 @@ module OpenProject
           rows = []
           # Work in no portfolio (8 November 2026) gathers last under Uncategorized, a group like a portfolio's; each of
           # its rows names its project.
-          loose, placed = projects.partition { |project| uncategorized?(project) }
+          loose, placed = gather_loose ? projects.partition { |project| uncategorized?(project) } : [[], projects]
           placed.each do |project|
             items = tops[project.id]
             next if items.nil? || items.empty?
@@ -123,9 +124,10 @@ module OpenProject
         end
 
         # The work items a user can see in a state (open by default), and the projects they are in, from OpenProject.
-        # Needs Rails.
-        def load(user:, state: "open")
+        # within: a project, for its own list: its work items and those of the projects under it. Needs Rails.
+        def load(user:, state: "open", within: nil)
           scope = ::WorkPackage.visible(user).joins(:status)
+          scope = scope.where(project_id: within.self_and_descendants.select(:id)) if within
           scope = scope.where(statuses: { is_closed: state == "closed" }) unless state == "all"
           total = scope.count
           records = scope.includes(:type, :status, :assigned_to, :priority).order(:project_id, :id).limit(LIMIT).to_a

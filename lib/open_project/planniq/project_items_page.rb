@@ -37,6 +37,12 @@ module OpenProject
         def planniq_project_items
           return unless @project && ProjectItemsPage.ours?(format: request.format.symbol, path: request.path, identifier: @project.identifier, params:)
 
+          # Every project's Work items looks like the global list (9 November 2026, ADR 0039): its own work and that of
+          # the projects under it, grouped by project, each child one step in. The views below are no longer used.
+          planniq_render_work_items(within: @project)
+        end
+
+        def planniq_project_items_by_status
           rows = ProjectItemsPage.rows(@project, User.current)
           return planniq_portfolio_items(rows) if @project.workspace_type.to_s == "portfolio"
 

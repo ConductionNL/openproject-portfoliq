@@ -30,7 +30,7 @@ module Planniq
     def planniq_work_item_rows(rows, users)
       rows.map do |row|
         # Every work item shows its key (T-440, F-412): # is for projects and teams (ADR 0035).
-        { id: row[:id], key: OpenProject::Planniq::ItemKeys.of(row[:id]), href: "#{work_packages_path}/details/#{row[:id]}/overview", level: row[:level], group: row[:group],
+        { id: row[:id], key: OpenProject::Planniq::ItemKeys.of(row[:id]), href: "#{planniq_work_items_base}/details/#{row[:id]}/overview", level: row[:level], group: row[:group],
           name: row[:subject], line: row[:from],
           cells: { type: tag.span(row[:type], class: "planniq-type", style: planniq_colour_style("type", planniq_type_colours[row[:type]])),
                    status: tag.span(row[:status], class: "planniq-status planniq-status--#{planniq_slug(row[:status])}",
@@ -64,7 +64,13 @@ module Planniq
     end
 
     def planniq_work_items_url(view:, state:)
-      work_packages_path({ view: (view unless view == "open"), state: (state unless state == "open") }.compact)
+      query = { view: (view unless view == "open"), state: (state unless state == "open") }.compact
+      @planniq_within ? project_work_packages_path(@planniq_within, query) : work_packages_path(query)
+    end
+
+    # The list's own address: the global one, or a project's (9 November 2026).
+    def planniq_work_items_base
+      @planniq_within ? project_work_packages_path(@planniq_within) : work_packages_path
     end
 
     def planniq_work_item_groups(groups)

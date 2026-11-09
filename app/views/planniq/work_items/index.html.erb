@@ -1,7 +1,8 @@
 <%# The global Work items list as the twin's OpAllWorkItems draws it (change work-items): grouped by project, each
     child one step in, the saved views in the Filter. A row opens beside OpenProject's list. Thematiq's
     components draw it; without thematiq a plain table shows the same rows. See OpenProject::Planniq::WorkItemsPage. %>
-<% html_title t("planniq.work_items.title") %>
+<% within = @planniq_within %>
+<% if within %><% html_title t("planniq.work_items.title"), within.name %><% else %><% html_title t("planniq.work_items.title") %><% end %>
 <% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
 
 <div class="planniq-projects planniq-work-items" data-test-selector="planniq-work-items">
@@ -9,11 +10,11 @@
     <div>
       <h1 class="planniq-projects__title"><%= t("planniq.work_items.title") %>
         <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
-      <p class="planniq-projects__lead"><%= t("planniq.work_items.lead") %></p>
+      <p class="planniq-projects__lead"><%= within ? t(within.children.active.any? ? "planniq.work_items.lead_tree" : "planniq.work_items.lead_project", name: within.name) : t("planniq.work_items.lead") %></p>
     </div>
     <div class="planniq-projects__actions">
-      <%= link_to t("planniq.projects.export"), planniq_work_items_export_path(format: :csv, view: @planniq_view), class: "Button Button--secondary Button--medium" %>
-      <%= link_to t("planniq.work_items.new"), new_work_package_path, class: "Button Button--primary Button--medium" %>
+      <%= link_to t("planniq.projects.export"), planniq_work_items_export_path(format: :csv, view: @planniq_view, project: within&.identifier), class: "Button Button--secondary Button--medium" %>
+      <%= link_to t("planniq.work_items.new"), within ? new_project_work_packages_path(within) : new_work_package_path, class: "Button Button--primary Button--medium" %>
     </div>
   </section>
 
@@ -62,7 +63,7 @@
   <% if @planniq_total > @planniq_rows.length && @planniq_view == "open" %>
     <p class="planniq-projects__lead"><%= t("planniq.work_items.limited", shown: @planniq_rows.length, total: @planniq_total) %></p>
   <% end %>
-  <p><%= link_to t("planniq.work_items.advanced"), work_packages_path(query_props: "{}"), data: { turbo: false } %></p>
+  <p><%= link_to t("planniq.work_items.advanced"), within ? project_work_packages_path(within, query_props: "{}") : work_packages_path(query_props: "{}"), data: { turbo: false } %></p>
 </div>
 
 <%= nonced_javascript_tag do %>

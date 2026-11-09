@@ -38,15 +38,22 @@ module OpenProject
         def planniq_work_items_page
           return unless WorkItemsPage.ours?(format: request.format.symbol, path: request.path, params:)
 
+          planniq_render_work_items
+        end
+
+        # within: a project, whose Work items is the same list for its own work and that of the projects under it
+        # (9 November 2026, ADR 0039); nil for the global list.
+        def planniq_render_work_items(within: nil)
+          @planniq_within = within
           state = WorkItemRows::STATES.include?(params[:state].to_s) ? params[:state].to_s : "open"
           @planniq_state = state
-          loaded = WorkItemRows.load(user: User.current, state:)
+          loaded = WorkItemRows.load(user: User.current, state:, within:)
           view = WorkItemRows::VIEWS.include?(params[:view].to_s) ? params[:view].to_s : "open"
           entries = loaded[:entries]
           @planniq_counts = WorkItemRows::VIEWS.to_h { |name| [name, WorkItemRows.view(entries, name, user_id: User.current.id).length] }
           @planniq_release = WorkItemRows.release_epic(entries.map { |e| e.is_a?(WorkItemRows::Entry) ? e : WorkItemRows::Entry.new(**e) })&.subject
           @planniq_counts["open"] = loaded[:total]
-          built = WorkItemRows.build(WorkItemRows.view(entries, view, user_id: User.current.id), loaded[:projects])
+          built = WorkItemRows.build(WorkItemRows.view(entries, view, user_id: User.current.id), loaded[:projects], gather_loose: within.nil?)
           @planniq_view = view
           @planniq_groups = built[:groups]
           @planniq_rows = built[:rows]
@@ -54,10 +61,10 @@ module OpenProject
           @planniq_facets = WorkItemsPage.facets(built[:rows])
           @planniq_assignees = ::User.where(id: built[:rows].filter_map { |row| row[:assignee_id] }.uniq).index_by(&:id)
           # Saved global queries a person may open, without OpenProject's hidden system queries.
-          queries = ::Query.where(project_id: nil).where("public = ? OR user_id = ?", true, User.current.id)
+          queries = ::Query.where(project_id: within&.id).where("public = ? OR user_id = ?", true, User.current.id)
           queries = queries.where(hidden: false) if ::Query.column_names.include?("hidden")
           @planniq_queries = queries.order(:name).to_a
-          render "planniq/work_items/index", layout: "no_menu"
+          render "planniq/work_items/index", layout: within ? "base" : "no_menu"
         end
       end
     end

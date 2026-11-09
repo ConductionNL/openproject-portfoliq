@@ -3118,6 +3118,8 @@ en:
     work_items:
       title: "Work items"
       lead: "All work items across all your projects."
+      lead_project: "All work items of %{name}."
+      lead_tree: "All work items of %{name} and the projects under it."
       new: "New work item"
       search: "Search by ID, subject or assignee"
       grouped: "Grouped by project"
