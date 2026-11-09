@@ -77,7 +77,10 @@
     <% end %>
   <% when "kanban" %>
     <%= render "planniq/portfolios/kanban", cards: d[:kanban], lane_order: d[:kanban_lanes], url: ->(view) { planniq_portfolios_path({ tab: "kanban", view: }.compact) } %>
-  <% when "trains", "programs" %>
+  <% when "trains" %>
+    <%# The program board of every train (9 November 2026), the same as on the global Boards. %>
+    <%= render "planniq/pi/program_board", pb: OpenProject::Planniq::ProgramBoard.load(User.current) %>
+  <% when "programs" %>
     <% list = d[:tab] == "trains" ? d[:trains] : d[:programs] %>
     <% children = d[:rows].group_by { |r| r[:group] } %>
     <section class="planniq-card" data-test-selector="planniq-portfolio-<%= d[:tab] %>">

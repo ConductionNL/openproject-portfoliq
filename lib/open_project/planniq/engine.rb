@@ -142,6 +142,7 @@ module OpenProject
         require "open_project/planniq/project_overview"
         require "open_project/planniq/agile"
         require "open_project/planniq/dependencies"
+        require "open_project/planniq/program_board"
         require "open_project/planniq/roadmap"
         require "open_project/planniq/roadmap_page"
         require "open_project/planniq/preferences"

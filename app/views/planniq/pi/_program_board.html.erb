@@ -1,0 +1,47 @@
+<%# The program board of every train (9 November 2026, ADR 0039), as the twin's OpProgramBoard, on Portfolios
+    (Release trains) and Boards (Program board): bands per train with milestones, rows per team with features in the
+    colours of the twin's board (a feature green, one that waits red, a capability blue), then the dependencies on
+    the board and the PI objectives. Locals: pb (ProgramBoard.load). %>
+<div class="planniq-pb" data-test-selector="planniq-program-board">
+  <div class="planniq-pb__legend">
+    <span><%= pb[:pi] ? t("planniq.program_board.intro", pi: pb[:pi].name, count: pb[:columns].length) : "" %></span>
+    <span class="planniq-pb__key planniq-pb__key--feature"><%= t("planniq.program_board.feature") %></span>
+    <span class="planniq-pb__key planniq-pb__key--dep"><%= t("planniq.program_board.has_dependency") %></span>
+    <span class="planniq-pb__key planniq-pb__key--cap"><%= t("planniq.program_board.capability") %></span>
+    <span class="planniq-pb__key planniq-pb__key--ms"><%= t("planniq.program_board.milestone") %></span>
+  </div>
+  <div class="planniq-pb__scroll">
+    <div class="planniq-pb__grid" style="--pb-cols: <%= pb[:columns].length %>">
+      <div class="planniq-pb__row planniq-pb__row--head"><span class="planniq-pb__name"><%= t("planniq.program_board.title") %></span>
+        <% pb[:iterations].each do |it| %><span class="planniq-pb__cell"><strong><%= it[:name] %></strong><span class="planniq-list__meta"><%= format_date(it[:start]) %> – <%= format_date(it[:finish]) %></span></span><% end %></div>
+      <% pb[:rows].each do |row| %>
+        <% if row[:band] %>
+          <div class="planniq-pb__row planniq-pb__row--band" style="--pb-indent: <%= row[:indent] %>">
+            <span class="planniq-pb__name"><%= link_to row[:project].name, project_path(row[:project]) %><span class="planniq-list__meta"><%= t("planniq.program_board.kinds.#{row[:kind]}") %><%= " · #{row[:pi].name}" if row[:pi] %></span></span>
+            <% row[:cells].each do |ms| %><span class="planniq-pb__cell"><% ms.each do |m| %><span class="planniq-pb__ms"><%= m %></span><% end %></span><% end %>
+          </div>
+        <% else %>
+          <div class="planniq-pb__row" style="--pb-indent: <%= row[:indent] %>">
+            <span class="planniq-pb__name"><%= row[:kind] == :capabilities ? t("planniq.program_board.capabilities") : link_to(row[:project].name, project_path(row[:project])) %></span>
+            <% row[:cells].each do |list| %>
+              <span class="planniq-pb__cell">
+                <% list.each do |wp| %>
+                  <% cls = wp.type&.name == "Capability" ? "cap" : pb[:waiting].include?(wp.id) ? "dep" : "feature" %>
+                  <%= link_to work_package_path(wp), class: "planniq-pb__card planniq-pb__card--#{cls}", title: wp.subject do %><strong><%= OpenProject::Planniq::ItemKeys.of(wp) %></strong><span><%= wp.subject %></span><% end %>
+                <% end %>
+              </span>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+  <section class="planniq-card planniq-card--table">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.program_board.dependencies") %> <span class="planniq-tabs__count"><%= pb[:dependencies].length %></span></h2></div>
+    <%= render "planniq/pi/dependencies", dependencies: pb[:dependencies] %>
+  </section>
+  <section class="planniq-card planniq-card--table">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.program_board.objectives") %></h2></div>
+    <%= render "planniq/pi/objectives", objectives: pb[:objectives] %>
+  </section>
+</div>

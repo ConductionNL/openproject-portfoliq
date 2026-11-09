@@ -329,6 +329,19 @@ en:
       kinds:
         created: "Created"
         changed: "Changed"
+    program_board:
+      title: "Program board"
+      intro: "%{pi} · %{count} iterations · one board for every train, a band per train with its milestones."
+      feature: "Feature"
+      has_dependency: "Has a dependency"
+      capability: "Capability"
+      milestone: "Milestone"
+      capabilities: "Capabilities"
+      dependencies: "Dependencies on the board"
+      objectives: "PI objectives"
+      kinds:
+        solution_train: "Solution train"
+        release_train: "Release train"
     dependencies:
       title: "Dependencies"
       late_count: "%{count} late"
