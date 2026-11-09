@@ -2451,6 +2451,7 @@ en:
       all_mine: "All my projects (%{count})"
       led_by_me: "Led by me"
       scroll: "Timeline, scroll sideways for later dates"
+      open_year: "Open or close %{year}"
       row_head: "Project, with its releases, stages or iterations"
       title: "Timelines"
       intro: "All timelines across your projects."

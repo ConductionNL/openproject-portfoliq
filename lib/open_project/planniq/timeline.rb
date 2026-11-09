@@ -15,14 +15,33 @@ module OpenProject
       # The roadmap runs in weeks (OpTimelines): from the Monday of last week, thirteen weeks; a person moves it by four.
       WEEKS = 13
       WEEK_STEP = 4
-      # The global Timelines page runs to the end of the year two years on (9 November 2026), and scrolls sideways.
-      YEARS_AHEAD = 2
+      # The global Timelines page runs to the end of next year and scrolls sideways; the two years after it are
+      # collapsed columns that open in the browser (9 November 2026).
+      YEARS_AHEAD = 1
+      LATER_YEARS = 2
 
       class << self
         def first_of_month(date) = Date.new(date.year, date.month, 1)
 
         # The last day the global page shows: 31 December, YEARS_AHEAD years after today's.
         def horizon(today = Date.today) = Date.new(today.year + YEARS_AHEAD, 12, 31)
+
+        # The collapsed years after the horizon: [{ year:, units: [dates] }], the units in weeks (Mondays, going on
+        # from the scale's last week) or months.
+        def later_years(scale, today = Date.today)
+          last = scale[:months].last[:date]
+          (1..LATER_YEARS).map do |i|
+            year = today.year + YEARS_AHEAD + i
+            units = if scale[:unit] == :week
+                      first = last + 7
+                      first += 7 while first.year < year
+                      (0..).lazy.map { |k| first + (k * 7) }.take_while { |d| d.year == year }.to_a
+                    else
+                      (0..11).map { |k| Date.new(year, 1, 1) >> k }
+                    end
+            { year:, units: }
+          end
+        end
 
         # The scale: { from:, to:, months: [{ date:, left:, width: }] } with left and width in percent. through: a
         # date the scale runs to instead of a number of months.

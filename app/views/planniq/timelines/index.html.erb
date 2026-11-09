@@ -52,14 +52,26 @@
     </section>
   <% else %>
     <% rows = d[:tab] == "capacity" ? d[:capacity].map { |c| c[:row] } : d[:rows] %>
-    <%# A fixed width per week or month, so the card scrolls sideways to the end of the scale; the names stay. %>
+    <%# A fixed width per week or month, so the card scrolls sideways to the end of next year; the names stay. The two
+        years after it are collapsed columns that open in the browser. Every date says its year, short (’26). %>
+    <% later = OpenProject::Planniq::Timeline.later_years(s, d[:today_date] || Date.today) %>
+    <% col = weeks ? 77 : 120 %>
+    <% short = ->(date) { l(date, format: weeks ? "%-d %b ’%y" : "%b ’%y") } %>
+    <% later_cells = capture do %><% later.each do |y| %><span class="planniq-timeline__later" style="width: var(--planniq-year-<%= y[:year] %>, 77px)" aria-hidden="true"></span><% end %><% end %>
     <div class="planniq-timeline planniq-timeline--wide" data-test-selector="planniq-timeline" tabindex="0" aria-label="<%= t("planniq.timelines.scroll") %>"
-         style="--planniq-cols: <%= s[:months].length %>; --planniq-col: <%= weeks ? 77 : 120 %>px">
+         data-unit="<%= col %>" style="--planniq-cols: <%= s[:months].length %>; --planniq-col: <%= col %>px; --planniq-tail: <%= (["max-content"] * later.length).join(" ") %>">
       <div class="planniq-timeline__head" aria-hidden="true">
         <span class="planniq-timeline__corner"><span class="planniq-timeline__id">ID</span><%= t("planniq.timelines.row_head") %></span>
         <span class="planniq-timeline__months">
-          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= l(m[:date], format: weeks ? (m[:date].month == 1 && m[:date].day <= 7 ? "%-d %b %Y" : "%-d %b") : (m[:date].month == 1 ? "%b %Y" : "%b")) %></span><% end %>
+          <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= short.call(m[:date]) %></span><% end %>
         </span>
+        <% later.each do |y| %>
+          <span class="planniq-timeline__year" style="width: var(--planniq-year-<%= y[:year] %>, 77px)">
+            <button type="button" class="planniq-timeline__year-toggle" data-year="<%= y[:year] %>" data-units="<%= y[:units].length %>" aria-expanded="false"
+                    aria-label="<%= t("planniq.timelines.open_year", year: y[:year]) %>"><%= y[:year] %></button>
+            <% y[:units].each do |u| %><span class="planniq-timeline__unit"><%= short.call(u) %></span><% end %>
+          </span>
+        <% end %>
       </div>
       <div class="planniq-timeline__body">
         <% group = nil %>
@@ -68,6 +80,7 @@
             <% group = row[:group] %>
             <div class="planniq-timeline__group" role="row">
               <button type="button" class="planniq-timeline__fold" aria-expanded="true" data-fold="<%= group.to_s.parameterize %>"><%= group %></button>
+              <span aria-hidden="true"></span><%= later_cells %>
             </div>
           <% end %>
           <div class="planniq-timeline__row" data-group="<%= row[:group].to_s.parameterize %>" data-test-selector="planniq-timeline-row" style="--tq-level: <%= row[:level] %>" <%= planniq_filter_attrs(t("planniq.timelines.portfolio") => row[:group], t("planniq.projects.columns.status") => row[:status]) %>>
@@ -100,7 +113,7 @@
                         title="<%= sp[:name] %>"><%= sp[:capacity] ? t("planniq.timelines.of", planned: sp[:planned], capacity: sp[:capacity]) : sp[:planned] %></span>
                 <% end %>
               <% end %>
-            </span>
+            </span><%= later_cells %>
           </div>
         <% end %>
         <% if d[:tab] == "gantt" && d[:dependencies].any? %>
@@ -175,5 +188,14 @@
       write(folded); apply();
     });
     apply();
+    // 2028 and 2029 (the years after the scale): a click opens a year into its weeks or months, or closes it again.
+    document.addEventListener("click", function (e) {
+      var y = e.target.closest(".planniq-timeline__year-toggle");
+      if (!y) return;
+      var t = y.closest(".planniq-timeline"), open = y.getAttribute("aria-expanded") !== "true";
+      var width = open ? (77 + Number(y.dataset.units) * Number(t.dataset.unit)) + "px" : "77px";
+      t.style.setProperty("--planniq-year-" + y.dataset.year, width);
+      y.setAttribute("aria-expanded", String(open));
+    });
   })();
 <% end %>

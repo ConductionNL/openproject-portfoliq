@@ -32,15 +32,20 @@ class TimelineTest < Minitest::Test
     assert_equal w[:from] + 28, T.weeks(today: TODAY, offset: 1)[:from]
   end
 
-  def test_the_global_page_runs_to_the_end_of_the_year_two_years_on
+  def test_the_global_page_runs_to_the_end_of_next_year_and_folds_the_two_after
     through = T.horizon(TODAY)
-    assert_equal Date.new(2028, 12, 31), through
+    assert_equal Date.new(2027, 12, 31), through
     w = T.weeks(today: TODAY, through:)
     assert_operator w[:to], :>=, through
     assert_operator w[:to] - 7, :<, through
     m = T.scale(today: TODAY, through:)
-    assert_equal Date.new(2028, 12, 31), m[:to]
-    assert_equal 30, m[:months].length
+    assert_equal Date.new(2027, 12, 31), m[:to]
+    assert_equal 18, m[:months].length
+    later = T.later_years(w, TODAY)
+    assert_equal [2028, 2029], later.map { |y| y[:year] }
+    assert_equal Date.new(2028, 1, 3), later.first[:units].first
+    assert(later.first[:units].all? { |d| d.year == 2028 && d.monday? })
+    assert_equal 12, T.later_years(m, TODAY).last[:units].length
   end
 
   def test_a_bar_is_cut_at_the_edges
