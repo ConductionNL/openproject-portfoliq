@@ -19,23 +19,105 @@
   function h(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text !== undefined && text !== null) e.textContent = text; return e; }
   function close() { if (pane) { pane.remove(); pane = null; } }
   function api(path, opts) { return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }, opts || {})).then(function (r) { return r.json(); }); }
+  var IC = {
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'
+  };
+  function svg(n) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
+  var me = null;
+  function whoAmI() { return me ? Promise.resolve(me) : api('/api/v3/users/me').then(function (u) { me = u; return u; }); }
   function open(id) {
     if (!pane) {
       pane = h('aside', ''); pane.id = 'planniq-wi-pane'; pane.className = 'planniq-wi-pane'; pane.setAttribute('aria-label', 'Work item');
       document.body.appendChild(pane);
     }
     pane.innerHTML = '<p class="planniq-wi-pane__loading">…</p>';
-    Promise.all([api('/api/v3/work_packages/' + id), api('/api/v3/work_packages/' + id + '/available_projects').catch(function () { return null; })]).then(function (res) {
+    Promise.all([api('/api/v3/work_packages/' + id), whoAmI().catch(function () { return null; })]).then(function (res) {
       var wp = res[0]; if (!wp || wp._type === 'Error') { pane.innerHTML = '<p class="planniq-wi-pane__loading">' + ((wp && wp.message) || 'Not found') + '</p>'; return; }
-      var L = wp._links || {};
+      var L = wp._links || {}, schema = null, people = null;
       pane.innerHTML = '';
       var bar = h('div', ''); bar.className = 'planniq-wi-pane__bar';
-      var tabs = ['Overview', 'Relations'], current = 'Overview', body = h('div', ''); body.className = 'planniq-wi-pane__body';
+      var tabs = ['Overview', 'Activity', 'Relations'], current = 'Overview', body = h('div', ''); body.className = 'planniq-wi-pane__body';
       tabs.forEach(function (t) { var b = h('button', '', t); b.type = 'button'; b.className = 'planniq-wi-pane__tab'; b.dataset.tab = t; b.addEventListener('click', function () { current = t; draw(); }); bar.appendChild(b); });
       bar.appendChild(h('span', 'flex:1'));
       var full = h('a', '', 'Open full page'); full.href = '/work_packages/' + id; full.className = 'planniq-wi-pane__full'; bar.appendChild(full);
       var x = h('button', '', '×'); x.type = 'button'; x.className = 'planniq-wi-pane__close'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', close); bar.appendChild(x);
       pane.appendChild(bar); pane.appendChild(body);
+
+      // ---- the foot: Watch, Share, Reminder and More, and a line that says what happened
+      var foot = h('div', ''); foot.className = 'planniq-wi-pane__foot';
+      var note = h('span', ''); note.className = 'planniq-wi-pane__note';
+      function say(t) { note.textContent = t; note.style.opacity = '1'; clearTimeout(say.t); say.t = setTimeout(function () { note.style.opacity = '0'; }, 2200); }
+      function fbtn(icon, label) { var b = h('button', ''); b.type = 'button'; b.className = 'planniq-wi-pane__icon'; b.innerHTML = svg(icon); b.title = label; b.setAttribute('aria-label', label); foot.appendChild(b); return b; }
+      var popup = null;
+      function popClose() { if (popup) { popup.remove(); popup = null; } }
+      function pop(anchor, entries) {
+        if (popup) { var was = popup.anchor; popClose(); if (was === anchor) return; }
+        popup = h('div', ''); popup.className = 'planniq-wi-pane__menu'; popup.anchor = anchor; popup.setAttribute('role', 'menu'); popup.style.left = anchor.offsetLeft + 'px';
+        entries.forEach(function (en) { var b = h('button', '', en[0]); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (en[2]) b.className = 'is-danger'; b.addEventListener('click', function () { popClose(); en[1](); }); popup.appendChild(b); });
+        foot.appendChild(popup);
+      }
+      function copy(t, done) { try { navigator.clipboard.writeText(t).then(function () { say(done); }, function () { say(done); }); } catch (e) { say(done); } }
+      var url = location.origin + '/work_packages/' + id;
+      var bWatch = fbtn('eye', 'Watch'), bShare = fbtn('share', 'Share'), bRemind = fbtn('alarm', 'Set a reminder'), bMore = fbtn('more', 'More');
+      foot.appendChild(note); pane.appendChild(foot);
+      function watchState() { var w = !!L.unwatch; bWatch.innerHTML = svg(w ? 'eyeOff' : 'eye'); bWatch.title = w ? 'Unwatch' : 'Watch'; bWatch.setAttribute('aria-label', bWatch.title); bWatch.setAttribute('aria-pressed', String(w)); bWatch.classList.toggle('is-on', w); }
+      function reload() { return api('/api/v3/work_packages/' + id).then(function (r) { if (r && r.id) { wp = r; L = wp._links; } }); }
+      bWatch.addEventListener('click', function () {
+        var req = L.unwatch ? api(L.unwatch.href, { method: 'DELETE' }).catch(function () {}) : api(L.watch.href, { method: 'POST', body: JSON.stringify((L.watch && L.watch.payload) || { user: { href: me && me._links.self.href } }) });
+        req.then(reload).then(function () { watchState(); say(L.unwatch ? 'You now watch it: changes reach you' : 'You no longer watch it'); });
+      });
+      bShare.addEventListener('click', function () { copy(url, 'Link copied'); });
+      function at(days, monday) { var d = new Date(); if (monday) d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); else d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); return d; }
+      function remind(d) {
+        api('/api/v3/work_packages/' + id + '/reminders', { method: 'POST', body: JSON.stringify({ remindAt: d.toISOString(), note: '' }) }).then(function (r) {
+          if (r && r._type === 'Error') { say(r.message); return; }
+          bRemind.classList.add('is-on'); say('Reminder ' + d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', 9:00');
+        });
+      }
+      bRemind.addEventListener('click', function () { pop(bRemind, [['Tomorrow, 9:00', function () { remind(at(1)); }], ['Next Monday, 9:00', function () { remind(at(0, true)); }], ['In a week, 9:00', function () { remind(at(7)); }]]); });
+      function assignMe() { if (!me) return; save({ _links: { assignee: { href: me._links.self.href } } }, 'Assigned to you'); }
+      bMore.addEventListener('click', function () { pop(bMore, [['Open full page', function () { location.href = url; }], ['Copy link', function () { copy(url, 'Link copied'); }], ['Assign to me', assignMe]]); });
+      api('/api/v3/work_packages/' + id + '/reminders').then(function (r) { if (r && r.count) bRemind.classList.add('is-on'); }).catch(function () {});
+      watchState();
+
+      // ---- saving: one PATCH through OpenProject's API, so its permissions and checks hold
+      function save(change, done) {
+        change.lockVersion = wp.lockVersion;
+        return api('/api/v3/work_packages/' + id, { method: 'PATCH', body: JSON.stringify(change) }).then(function (r) {
+          if (r && r._type === 'Error') { say(r.message); draw(); return; }
+          wp = r; L = wp._links; say(done); if (current === 'Overview') draw();
+        });
+      }
+      function live(el) { el.classList.add('planniq-wi-pane__field'); return el; }
+      function linkField(name, label, options) {
+        var el = live(h('select', '')); el.setAttribute('aria-label', label);
+        var cur = L[name] && L[name].href;
+        var none = h('option', '', '–'); none.value = ''; el.appendChild(none);
+        var seen = false;
+        (options || []).forEach(function (o) { var op = h('option', '', o.title); op.value = o.href; if (o.href === cur) { op.selected = true; seen = true; } el.appendChild(op); });
+        if (cur && !seen) { var op = h('option', '', L[name].title); op.value = cur; op.selected = true; el.appendChild(op); }
+        el.addEventListener('change', function () { var c = { _links: {} }; c._links[name] = { href: el.value || null }; save(c, label + ' saved'); });
+        return el;
+      }
+      function valueField(prop, label, type) {
+        var el = live(h('input', '')); el.type = type || 'text'; el.value = wp[prop] == null ? '' : wp[prop]; el.placeholder = '–'; el.setAttribute('aria-label', label);
+        el.addEventListener('change', function () { var c = {}; c[prop] = el.value === '' ? null : (type === 'number' ? Number(el.value) : el.value); save(c, label + ' saved'); });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') el.blur(); });
+        return el;
+      }
+      function allowed(name) { var f = schema && schema[name]; if (!f) return []; var list = (f._embedded && f._embedded.allowedValues) || []; return list.map(function (v) { return { href: v._links.self.href, title: v.name }; }); }
+      function loadSchema() {
+        return api('/api/v3/work_packages/' + id + '/form', { method: 'POST', body: JSON.stringify({ lockVersion: wp.lockVersion }) }).then(function (f) {
+          schema = (((f || {})._embedded || {}).schema) || {};
+          var a = schema.assignee && schema.assignee._links && schema.assignee._links.allowedValues;
+          return a && a.href ? api(a.href + (a.href.indexOf('?') < 0 ? '?' : '&') + 'pageSize=200').then(function (r) { people = (((r || {})._embedded || {}).elements || []).map(function (u) { return { href: u._links.self.href, title: u.name }; }); }) : null;
+        }).catch(function () { schema = {}; });
+      }
+
       function row(label, value) { var d = h('div', ''); d.className = 'planniq-wi-pane__row'; d.appendChild(h('span', '', label)); var v = h('span', ''); if (value && value.nodeType) v.appendChild(value); else v.textContent = value || '–'; d.appendChild(v); return d; }
       function link(l) { if (!l || !l.href) return null; var a = h('a', '', l.title); var m = RE.exec(l.href); a.href = m ? '/work_packages/' + m[1] : l.href.replace('/api/v3', ''); return a; }
       function section(title, rows) { var s = h('section', ''); s.className = 'planniq-wi-pane__section'; s.appendChild(h('h3', '', title)); rows.forEach(function (r) { s.appendChild(r); }); return s; }
@@ -44,25 +126,54 @@
         body.innerHTML = '';
         if (L.parent && L.parent.href) { var crumbs = h('div', ''); crumbs.className = 'planniq-wi-pane__parent'; crumbs.appendChild(link(L.parent)); body.appendChild(crumbs); }
         var title = h('h2', ''); title.className = 'planniq-wi-pane__title';
-        title.appendChild(h('span', '', (L.type && L.type.title || '') + ' #' + wp.id)); title.appendChild(document.createTextNode(' ' + wp.subject)); body.appendChild(title);
+        title.appendChild(h('span', '', (L.type && L.type.title || '') + ' #' + wp.id));
+        var subj = h('span', '', wp.subject); subj.className = 'planniq-wi-pane__subject'; subj.contentEditable = 'true'; subj.setAttribute('role', 'textbox'); subj.setAttribute('aria-label', 'Subject'); subj.spellcheck = false;
+        subj.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); subj.blur(); } });
+        subj.addEventListener('blur', function () { var v = subj.textContent.trim(); if (v && v !== wp.subject) save({ subject: v }, 'Subject saved'); else subj.textContent = wp.subject; });
+        title.appendChild(subj); body.appendChild(title);
         var line = h('div', ''); line.className = 'planniq-wi-pane__line';
         var sel = h('select', ''); sel.className = 'planniq-wi-pane__status'; sel.setAttribute('aria-label', 'Status');
         var cur = h('option', '', L.status && L.status.title); cur.value = L.status && L.status.href; cur.selected = true; sel.appendChild(cur);
-        api('/api/v3/work_packages/' + id + '/form', { method: 'POST', body: JSON.stringify({ lockVersion: wp.lockVersion }) }).then(function (f) {
-          var allowed = (((f || {})._embedded || {}).schema || {}).status; allowed = allowed && allowed._embedded && allowed._embedded.allowedValues || [];
-          allowed.forEach(function (s) { if (s._links.self.href === cur.value) return; var o = h('option', '', s.name); o.value = s._links.self.href; sel.appendChild(o); });
-        }).catch(function () {});
-        sel.addEventListener('change', function () {
-          api('/api/v3/work_packages/' + id, { method: 'PATCH', body: JSON.stringify({ lockVersion: wp.lockVersion, _links: { status: { href: sel.value } } }) }).then(function (r) { if (r && r.lockVersion !== undefined) { wp = r; L = wp._links; draw(); } });
-        });
+        allowed('status').forEach(function (s) { if (s.href === cur.value) return; var o = h('option', '', s.title); o.value = s.href; sel.appendChild(o); });
+        sel.addEventListener('change', function () { save({ _links: { status: { href: sel.value } } }, 'Status saved'); });
         line.appendChild(sel); if (L.project) { line.appendChild(document.createTextNode('in ')); line.appendChild(h('a', '', L.project.title)).href = L.project.href.replace('/api/v3', ''); }
+        if (me && (!L.assignee || L.assignee.href !== me._links.self.href)) { var mine = h('button', '', 'Assign to me'); mine.type = 'button'; mine.className = 'planniq-wi-pane__mine'; mine.addEventListener('click', assignMe); line.appendChild(mine); }
         body.appendChild(line);
         if (current === 'Overview') {
-          var d = h('div', ''); d.className = 'planniq-wi-pane__desc'; d.innerHTML = (wp.description && wp.description.html) || '<p class="planniq-list__meta">No description yet.</p>'; body.appendChild(d);
-          body.appendChild(section('People', [row('Assignee', L.assignee && L.assignee.title), row('Accountable', L.responsible && L.responsible.title)]));
-          body.appendChild(section('Details', [row('Priority', L.priority && L.priority.title), row('Start', wp.startDate), row('Finish', wp.dueDate), row('Story points', wp.storyPoints), row('Version', L.version && L.version.title)]));
+          var ta = h('textarea', ''); ta.className = 'planniq-wi-pane__desc'; ta.placeholder = 'Add a description'; ta.setAttribute('aria-label', 'Description');
+          ta.value = (wp.description && wp.description.raw) || '';
+          ta.addEventListener('change', function () { save({ description: { raw: ta.value } }, 'Description saved'); });
+          var grow = function () { ta.style.height = 'auto'; ta.style.height = Math.max(110, ta.scrollHeight + 2) + 'px'; }; ta.addEventListener('input', grow);
+          body.appendChild(ta); grow();
+          body.appendChild(section('People', [row('Assignee', linkField('assignee', 'Assignee', people)), row('Accountable', linkField('responsible', 'Accountable', people))]));
+          var details = [row('Priority', linkField('priority', 'Priority', allowed('priority'))), row('Start', valueField('startDate', 'Start', 'date')), row('Finish', valueField('dueDate', 'Finish', 'date'))];
+          if (schema && schema.storyPoints) details.push(row('Story points', valueField('storyPoints', 'Story points', 'number')));
+          if (L.version || allowed('version').length) details.push(row('Version', linkField('version', 'Version', allowed('version'))));
+          body.appendChild(section('Details', details));
           var kids = (L.children || []).map(function (c) { var r = h('div', ''); r.className = 'planniq-wi-pane__child'; r.appendChild(link(c)); return r; });
           if (kids.length) body.appendChild(section('Children (' + kids.length + ')', kids));
+        } else if (current === 'Activity') {
+          var cbox = h('div', ''); cbox.className = 'planniq-wi-pane__comment';
+          var ct = h('textarea', ''); ct.className = 'planniq-wi-pane__desc'; ct.placeholder = 'Add a comment'; ct.setAttribute('aria-label', 'Comment');
+          var cb = h('button', '', 'Comment'); cb.type = 'button'; cb.className = 'button -primary';
+          cb.addEventListener('click', function () {
+            var tx = ct.value.trim(); if (!tx) { ct.focus(); return; }
+            api(L.addComment.href, { method: 'POST', body: JSON.stringify({ comment: { raw: tx } }) }).then(function (r) { if (r && r._type === 'Error') { say(r.message); return; } say('Comment added'); draw(); });
+          });
+          cbox.appendChild(ct); if (L.addComment) cbox.appendChild(cb); body.appendChild(cbox);
+          var list = section('Activity', []); body.appendChild(list);
+          api(L.activities.href).then(function (r) {
+            var els = (((r || {})._embedded || {}).elements || []).slice().reverse();
+            els.forEach(function (a) {
+              var who = h('span', (a._links.user && a._links.user.title) || 'Someone'), when = new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+              var v = h('span', '');
+              if (a.comment && a.comment.raw) { v.innerHTML = a.comment.html; }
+              else { v.textContent = (a.details || []).map(function (d) { return d.raw; }).join('; ') || 'Created'; v.className = 'planniq-list__meta'; }
+              if (a._links.user && a._links.user.href && !a._links.user.title) api(a._links.user.href).then(function (u) { if (u && u.name) who.textContent = u.name; }).catch(function () {});
+              var lab = h('span', ''); lab.appendChild(who); lab.appendChild(document.createTextNode(', ' + when)); var rw = row('', v); rw.replaceChild(lab, rw.firstChild); list.appendChild(rw);
+            });
+            if (!els.length) list.appendChild(row('None', ''));
+          });
         } else {
           api('/api/v3/work_packages/' + id + '/relations').then(function (r) {
             var list = ((r || {})._embedded || {}).elements || [];
@@ -72,6 +183,7 @@
         }
       }
       draw();
+      loadSchema().then(function () { if (current === 'Overview') draw(); });
       x.focus();
     });
   }
