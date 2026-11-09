@@ -59,7 +59,7 @@ module OpenProject
         menu :project_menu, :planniq_project_delivery, { controller: "/planniq/delivery", action: :show }, param: :project_id,
              caption: :"planniq.delivery.title", after: :work_packages, icon: "git-branch", skip_permissions_check: true,
              if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) &&
-                               !%i[portfolio program solution_train].include?(OpenProject::Planniq::Attributes.kind_of(project)&.to_sym) }
+                               !%i[program solution_train].include?(OpenProject::Planniq::Attributes.kind_of(project)&.to_sym) }
         # The service desk and its request portal (change service-desk).
         menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
              caption: :"planniq.desk.title", after: :projects, icon: "inbox"
