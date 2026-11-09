@@ -1025,6 +1025,7 @@ en:
       none_yet: "None yet"
       title: "Delivery"
       intro: "Code, pipelines, packages, tests and releases next to the plan. Delivery reads Forgejo; deploys to production wait for approval in Decisions."
+      intro_parent: "Code, pipelines, packages, tests and releases of the release trains, Scrum teams and projects of %{name}, from Forgejo next to the plan. Each row opens that project's own Delivery."
       filter: "Train or program"
       project: "Project"
       no_projects: "No project has a repository, deploys or test runs yet."

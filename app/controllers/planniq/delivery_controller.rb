@@ -17,16 +17,21 @@ module Planniq
     def index
       @parents = ::Project.visible.where(workspace_type: %w[program portfolio]).order(:name).to_a
       @parent = @parents.find { |p| p.id == params[:parent].to_i }
-      @tab = OpenProject::Planniq::Delivery::GLOBAL_TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
-      @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
-      @counts = OpenProject::Planniq::DeliveryPages.global_counts(@overview[:rows])
-      @global = OpenProject::Planniq::DeliveryPages.global(@tab, @overview[:rows])
-      @runs = @tab == "pipelines" ? OpenProject::Planniq::DeliveryPages.global_runs(@overview[:rows]) : []
+      load_overview
       render layout: "base"
     end
 
     def show
       return deny_access unless User.current.allowed_in_project?(:view_work_packages, @project)
+
+      # A portfolio or program delivers through its trains, teams and projects: its Delivery is the global one for
+      # them, in its own menu (9 November 2026, ADR 0039).
+      if %w[portfolio program].include?(@project.workspace_type)
+        @parent = @project
+        @in_project = true
+        load_overview
+        return render(:index, layout: "base")
+      end
 
       @tab = OpenProject::Planniq::Delivery::TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "code"
       @data = OpenProject::Planniq::DeliveryPages.tab(@project, @tab, User.current)
@@ -114,6 +119,15 @@ module Planniq
     end
 
     private
+
+    # The global Delivery's figures, for all projects or those under @parent.
+    def load_overview
+      @tab = OpenProject::Planniq::Delivery::GLOBAL_TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
+      @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
+      @counts = OpenProject::Planniq::DeliveryPages.global_counts(@overview[:rows])
+      @global = OpenProject::Planniq::DeliveryPages.global(@tab, @overview[:rows])
+      @runs = @tab == "pipelines" ? OpenProject::Planniq::DeliveryPages.global_runs(@overview[:rows]) : []
+    end
 
     def find_project
       @project = ::Project.visible.find(params[:project_id])

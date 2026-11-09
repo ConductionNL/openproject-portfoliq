@@ -1,7 +1,8 @@
 <%# Global Delivery as OpDelivery draws it (change delivery): Insights, a filter per train or program, and per project its
     repository, the version in each environment, deploys waiting for approval and its last test run. %>
 <% o = @overview %>
-<% html_title t("planniq.delivery.title") %>
+<%# A portfolio or program shows the same page in its own menu, for its trains, teams and projects (@in_project). %>
+<% if @in_project %><% html_title t("planniq.delivery.title"), @project.name %><% else %><% html_title t("planniq.delivery.title") %><% end %>
 <div class="planniq-agile" data-test-selector="planniq-delivery-overview">
   <header class="planniq-agile__head planniq-delivery-all__head">
     <div class="planniq-reports__title"><h1 class="planniq-overview__title"><%= t("planniq.delivery.title") %></h1>
@@ -13,10 +14,10 @@
       <% if releasing %><%= planniq_icon_button(:plus, t("planniq.delivery.new_release"), new_project_version_path(releasing), class: "button -primary") %><% end %>
     </div>
   </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.delivery.intro") %></p>
+  <p class="planniq-overview__explanation"><%= @in_project ? t("planniq.delivery.intro_parent", name: @project.name) : t("planniq.delivery.intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.delivery.title") %>" data-test-selector="planniq-delivery-global-tabs">
     <% OpenProject::Planniq::Delivery::GLOBAL_TABS.each do |tab| %>
-      <%= link_to planniq_delivery_path(tab: (tab unless tab == "overview"), parent: @parent&.id), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
+      <%= link_to (@in_project ? planniq_project_delivery_path(@project, tab: (tab unless tab == "overview")) : planniq_delivery_path(tab: (tab unless tab == "overview"), parent: @parent&.id)), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
         <%= t("planniq.delivery.tabs.#{tab}") %><% if @counts[tab] %> <span class="planniq-tabs__count"><%= @counts[tab] %></span><% end %>
       <% end %>
     <% end %>
