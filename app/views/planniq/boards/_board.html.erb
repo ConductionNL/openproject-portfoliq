@@ -44,7 +44,8 @@
           <% columns.each do |column| %>
             <ol class="planniq-board__cell" data-status-id="<%= board[:status_ids][column[:status]] %>" aria-label="<%= column[:status] %>">
               <% lane[:cards].select { |c| c.status == column[:status] }.each do |c| %>
-                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type) %>
+                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set")) %>
+                    data-search="<%= "#{OpenProject::Planniq::ItemKeys.of(c)} #{c.subject} #{c.assignee_name}".downcase %>"
                     style="<%= planniq_colour_style("type", planniq_type_colours[c.type.to_s]) %>" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
                   <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span><%= OpenProject::Planniq::ItemKeys.of(c) %></span>
                     <% if board[:show_project] && board[:lanes] != "project" %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>

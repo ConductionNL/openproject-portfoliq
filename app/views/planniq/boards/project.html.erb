@@ -19,11 +19,27 @@
           <% end %>
         </ul>
       </details>
-      <div class="planniq-head__actions"><%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %>
-        <%= planniq_filter_button("planniq-board-filter", "[data-test-selector=planniq-board]", { t("planniq.work_items.columns.type") => b[:all].map(&:type) }) %>
+      <div class="planniq-head__actions">
+        <%# Search on key, subject and assignee (9 November 2026), in the browser, as on the twin's board. %>
+        <input type="search" class="planniq-board__search" data-planniq-board-search placeholder="<%= t("planniq.agile.search_board") %>" aria-label="<%= t("planniq.agile.search_board") %>">
+        <%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %>
+        <%= planniq_filter_button("planniq-board-filter", "[data-test-selector=planniq-board]", { t("planniq.work_items.columns.type") => b[:all].map(&:type), t("planniq.work_items.columns.project") => b[:all].map(&:project_name),
+                                                                                                 t("planniq.work_items.columns.assignee") => b[:all].map { |c| c.assignee_name.presence || t("planniq.agile.not_set") } }) %>
         <% if User.current.allowed_in_project?(:manage_board_views, @project) %><%= planniq_icon_button(:save, t("planniq.agile.save_board"), new_project_work_package_board_path(@project), class: "button") %><% end %></div>
     </div>
     <div class="planniq-head__description"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></div>
   </header>
   <%= render "planniq/boards/board", cards: b[:all], board: b.merge(show_project: false) %>
 </div>
+<%= nonced_javascript_tag do %>
+  (function () {
+    var input = document.querySelector("[data-planniq-board-search]");
+    if (!input) return;
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      document.querySelectorAll("[data-test-selector=planniq-bcard]").forEach(function (card) {
+        card.classList.toggle("planniq-bcard--nomatch", !!q && (card.dataset.search || "").indexOf(q) === -1);
+      });
+    });
+  })();
+<% end %>

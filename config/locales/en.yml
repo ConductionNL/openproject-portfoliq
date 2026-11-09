@@ -3003,6 +3003,7 @@ en:
       by_epic: "By epic and feature"
       no_parent: "Without a parent"
       save_board: "Save board"
+      search_board: "Search this board"
       points_per_sprint: "Points done per sprint"
       planned_bar: "planned"
       velocity_summary: "%{name} is planned at %{planned} points; the average is %{average}."
