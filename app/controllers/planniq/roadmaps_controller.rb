@@ -20,6 +20,8 @@ module Planniq
         return render(layout: "base")
       end
       @roadmap = OpenProject::Planniq::RoadmapPage.lanes(@project, User.current)
+      # A portfolio's Roadmap is by program increment, its trains' roadmaps under its own (9 November 2026).
+      @pi_roadmap = OpenProject::Planniq::PiRoadmap.for(@project, User.current) if @tab == "roadmap" && OpenProject::Planniq::PiPages.portfolio?(@project)
       layers = %w[items meetings] - Array(params[:hide])
       @month = OpenProject::Planniq::RoadmapPage.month(@project, User.current, month_of(params[:month]), layers:, mine: params[:mine].present?)
       render layout: "base"

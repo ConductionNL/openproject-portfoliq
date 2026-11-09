@@ -116,6 +116,7 @@ module OpenProject
             seed_billing(report)
             seed_report_extras(report)
             seed_decision_dates(report)
+            seed_roadmap_dates(report)
             seed_release_scope(report)
             seed_shipping(report)
             seed_packages(report)
@@ -1557,6 +1558,26 @@ module OpenProject
           ::TimeEntry.where("created_at::date > spent_on + 10").update_all("created_at = spent_on + interval '17 hours'")
           ::TimeEntry.where(spent_on: ..(Date.current << 2)).order(spent_on: :desc).limit(4).each do |entry|
             entry.update_columns(created_at: entry.spent_on.end_of_month + 12)
+          end
+          report
+        end
+
+        # The portfolio Roadmap by program increment (OpPortfolioRoadmaps, 9 November 2026): the epics and capabilities
+        # of the Workplace solution train without dates get the increments the board gives them. Only where none is set.
+        ROADMAP_DATES = {
+          "Nextcloud folders for every project" => ["2027-01-11", "2027-06-25"],
+          "Federated sign-on for all 11 districts" => ["2026-10-12", "2027-06-25"],
+          "Project folders that follow the project" => ["2026-10-12", "2026-12-18"],
+          "Federated sign-on, by group of districts" => ["2026-11-09", "2027-04-02"],
+          "Shared audit log for both products" => ["2027-01-11", "2027-04-02"],
+          "Mail archive linked to work items" => ["2027-04-12", "2027-06-25"],
+          "Move the state services to hall B" => ["2026-11-02", "2027-03-26"]
+        }.freeze
+
+        def seed_roadmap_dates(report)
+          ROADMAP_DATES.each do |subject, (from, to)|
+            ::WorkPackage.joins(:type).where(subject:, start_date: nil, due_date: nil, types: { name: %w[Epic Capability] })
+                         .update_all(start_date: Date.parse(from), due_date: Date.parse(to))
           end
           report
         end

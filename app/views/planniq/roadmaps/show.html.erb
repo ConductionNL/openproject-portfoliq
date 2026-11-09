@@ -30,6 +30,8 @@
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.timeline_intro", name: @project.name) %></p>
     <div class="planniq-timelines" data-test-selector="planniq-roadmaps-<%= @tab %>"><%= render "planniq/timelines/body", d: @timelines %></div>
     <%= render "planniq/timelines/script" %>
+  <% elsif @pi_roadmap %>
+    <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.pi.intro", name: @project.name) %></p>
   <% elsif @tab == "calendar" %>
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.calendar_intro") %></p>
   <% else %>
@@ -38,6 +40,8 @@
   <% end %>
 
   <% if @timelines %>
+  <% elsif @pi_roadmap %>
+    <%= render "planniq/roadmaps/pi_roadmap", pr: @pi_roadmap %>
   <% elsif @tab == "roadmap" %>
     <section class="planniq-card planniq-roadmap" data-test-selector="planniq-roadmap">
       <div class="planniq-roadmap__head">

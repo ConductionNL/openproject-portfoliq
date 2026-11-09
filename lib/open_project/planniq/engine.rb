@@ -147,6 +147,7 @@ module OpenProject
         require "open_project/planniq/train_tabs"
         require "open_project/planniq/roadmap"
         require "open_project/planniq/roadmap_page"
+        require "open_project/planniq/pi_roadmap"
         require "open_project/planniq/preferences"
         require "open_project/planniq/account_page"
         require "open_project/planniq/members_page"
