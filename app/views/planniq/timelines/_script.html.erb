@@ -39,3 +39,35 @@
     });
   })();
 <% end %>
+
+<%# Zoom (9 November 2026, ADR 0039): − and + beside Export PDF make the chart smaller, to see more time, or larger;
+    the whole chart scales, so rows and columns stay in line. Kept in this browser. %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const LEVELS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
+    const KEY = 'planniq-timeline-zoom';
+    const charts = () => Array.from(document.querySelectorAll('.planniq-timeline'));
+    const exp = document.querySelector('.planniq-agile__actions [data-thematiq-print]');
+    if (!exp || !charts().length || document.querySelector('[data-planniq-zoom]')) return;
+    let level = 1;
+    try { level = parseFloat(window.localStorage.getItem(KEY)) || 1; } catch (e) { /* blocked */ }
+    const box = document.createElement('span');
+    box.className = 'planniq-zoom'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '<%= j t("planniq.timelines.zoom") %>'); box.dataset.planniqZoom = '';
+    const button = (label, text, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.textContent = text; box.appendChild(b); return b; };
+    const out = button('<%= j t("planniq.timelines.zoom_out") %>', '\u2212', 'planniq-zoom__step');
+    const value = button('<%= j t("planniq.timelines.zoom_reset") %>', '100 %', 'planniq-zoom__value');
+    const inn = button('<%= j t("planniq.timelines.zoom_in") %>', '+', 'planniq-zoom__step');
+    const apply = () => {
+      charts().forEach((c) => { c.style.zoom = level === 1 ? '' : String(level); });
+      value.textContent = `${Math.round(level * 100)} %`;
+      out.disabled = level <= LEVELS[0]; inn.disabled = level >= LEVELS[LEVELS.length - 1];
+      try { window.localStorage.setItem(KEY, String(level)); } catch (e) { /* blocked */ }
+    };
+    const step = (d) => { let i = LEVELS.indexOf(level); if (i < 0) i = 3; level = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, i + d))]; apply(); };
+    out.addEventListener('click', () => step(-1));
+    inn.addEventListener('click', () => step(1));
+    value.addEventListener('click', () => { level = 1; apply(); });
+    exp.parentNode.insertBefore(box, exp);
+    apply();
+  })();
+<% end %>

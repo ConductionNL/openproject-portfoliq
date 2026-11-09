@@ -2594,6 +2594,10 @@ en:
       today: "Today"
     timelines:
       apply: "Apply scenario"
+      zoom: "Zoom"
+      zoom_in: "Zoom in"
+      zoom_out: "Zoom out, to see more time"
+      zoom_reset: "Back to 100 %"
       apply_confirm: "Move the open work items of these projects by these days? The scenario then ends."
       applied:
         one: "%{name} is applied: 1 work item moved."
