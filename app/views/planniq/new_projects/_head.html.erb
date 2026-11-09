@@ -28,7 +28,8 @@
       if (!drag) return;
       var mx = Math.max(-drag.left, Math.min(window.innerWidth - drag.left - drag.w, e.clientX - drag.x));
       var my = Math.max(-drag.top, Math.min(window.innerHeight - drag.top - 48, e.clientY - drag.y));
-      drag.d.__dx = drag.dx + mx; drag.d.__dy = drag.dy + my;
+      var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; // the page may be zoomed (thematiq)
+      drag.d.__dx = drag.dx + mx / z; drag.d.__dy = drag.dy + my / z;
       drag.d.style.transform = 'translate(' + drag.d.__dx + 'px,' + drag.d.__dy + 'px)';
     });
     document.addEventListener('pointerup', function () { drag = null; });

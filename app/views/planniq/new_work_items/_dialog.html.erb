@@ -164,7 +164,8 @@
       if (!drag) return;
       var mx = Math.max(-drag.left, Math.min(window.innerWidth - drag.left - drag.w, e.clientX - drag.x));
       var my = Math.max(-drag.top, Math.min(window.innerHeight - drag.top - 48, e.clientY - drag.y));
-      var d = dlg(); d.__dx = drag.dx + mx; d.__dy = drag.dy + my;
+      var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; // the page may be zoomed (thematiq)
+      var d = dlg(); d.__dx = drag.dx + mx / z; d.__dy = drag.dy + my / z;
       d.style.transform = 'translate(' + d.__dx + 'px,' + d.__dy + 'px)';
     });
     document.addEventListener('pointerup', function () { drag = null; });
