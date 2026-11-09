@@ -49,7 +49,7 @@
     <%# Add widget as OpHome's picker: a dialog with search and a chip per category over cards in groups; a widget on
         the page cannot be chosen; the footer counts the choice. Without script the cards are plain checkboxes. %>
     <%= render "planniq/home/picker", url: planniq_home_widgets_path, groups: home.by_category, on_page: h[:layout].map { |w| w["key"] },
-               categories: "planniq.home.categories", intro: t("planniq.home.add_intro") %>
+               categories: "planniq.home.categories", intro: t("planniq.home.toggle_intro"), toggle: true %>
 </div>
 <%# How are we feeling today?: a face posts the mood and the widget comes back in place (9 November 2026). %>
 <%= nonced_javascript_tag do %>

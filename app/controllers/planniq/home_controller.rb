@@ -17,7 +17,11 @@ module Planniq
     def add
       record = HomeLayout.for(User.current)
       current = record.layout.presence || OpenProject::Planniq::HomePage.layout_for(User.current)[:layout]
-      record.layout = OpenProject::Planniq::Home.add(current, Array(params[:keys]))
+      keys = Array(params[:keys]).map(&:to_s)
+      # mode=set (9 November 2026): a click on a card puts its widget on the page or takes it off; Close keeps exactly
+      # the ticked widgets, in their place, and adds the new ones at the top.
+      current = OpenProject::Planniq::Home.normalise(current).select { |w| keys.include?(w["key"]) } if params[:mode] == "set"
+      record.layout = OpenProject::Planniq::Home.add(current, keys)
       record.simple = false
       record.save!
       redirect_to home_path

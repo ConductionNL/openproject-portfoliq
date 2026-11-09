@@ -2656,6 +2656,7 @@ en:
         hours_advice: "Log your hours on the day: by Friday 17:00 they count for the week's budgets."
       add_widget: "Add widget"
       add_intro: "Widgets from the other OpenProject pages. Choose one or more; you can move and resize them on your page."
+      toggle_intro: "Widgets from the other OpenProject pages. Click a widget to put it on your page or take it off; Close keeps your choice. You can move and resize them on your page."
       reset: "Back to the start of my role"
       move: "Move %{title}"
       resize: "Resize %{title}"
