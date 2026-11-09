@@ -1,0 +1,86 @@
+<%# The work item pane (9 November 2026, ADR 0039), as the twin's: on planniq's pages one click on a work item (a link
+    to it, a card, a row of a list) opens it on the right with its status, people, details, children and relations,
+    from OpenProject's API; a double click opens its own page. OpenProject's own work package table keeps its split
+    view. The status changes through the API, as on the boards. %>
+<% if User.current.logged? %>
+<%= nonced_javascript_tag do %>
+(function () {
+  var RE = /\/work_packages\/(?:details\/)?(\d+)(?:[\/?#]|$)/;
+  var pane = null;
+  function idOf(t) {
+    if (!t || !t.closest) return null;
+    if (t.closest('#planniq-wi-pane, header, #main-menu, #menu-sidebar, [role="dialog"], dialog, [popover], button, select, input, textarea, label, wp-table, .work-package-table--container, .wp-table--row, .op-app-header')) return null;
+    if (!t.closest('#content, main')) return null;
+    var a = t.closest('a[href*="/work_packages/"]'), m = a && RE.exec(a.getAttribute('href'));
+    if (m && !/\/(new|edit|copy)/.test(a.getAttribute('href'))) return { id: m[1], el: a };
+    var c = t.closest('[data-wp-id]'); if (c) return { id: c.getAttribute('data-wp-id'), el: c };
+    return null;
+  }
+  function h(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  function close() { if (pane) { pane.remove(); pane = null; } }
+  function api(path, opts) { return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }, opts || {})).then(function (r) { return r.json(); }); }
+  function open(id) {
+    if (!pane) {
+      pane = h('aside', ''); pane.id = 'planniq-wi-pane'; pane.className = 'planniq-wi-pane'; pane.setAttribute('aria-label', 'Work item');
+      document.body.appendChild(pane);
+    }
+    pane.innerHTML = '<p class="planniq-wi-pane__loading">…</p>';
+    Promise.all([api('/api/v3/work_packages/' + id), api('/api/v3/work_packages/' + id + '/available_projects').catch(function () { return null; })]).then(function (res) {
+      var wp = res[0]; if (!wp || wp._type === 'Error') { pane.innerHTML = '<p class="planniq-wi-pane__loading">' + ((wp && wp.message) || 'Not found') + '</p>'; return; }
+      var L = wp._links || {};
+      pane.innerHTML = '';
+      var bar = h('div', ''); bar.className = 'planniq-wi-pane__bar';
+      var tabs = ['Overview', 'Relations'], current = 'Overview', body = h('div', ''); body.className = 'planniq-wi-pane__body';
+      tabs.forEach(function (t) { var b = h('button', '', t); b.type = 'button'; b.className = 'planniq-wi-pane__tab'; b.dataset.tab = t; b.addEventListener('click', function () { current = t; draw(); }); bar.appendChild(b); });
+      bar.appendChild(h('span', 'flex:1'));
+      var full = h('a', '', 'Open full page'); full.href = '/work_packages/' + id; full.className = 'planniq-wi-pane__full'; bar.appendChild(full);
+      var x = h('button', '', '×'); x.type = 'button'; x.className = 'planniq-wi-pane__close'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', close); bar.appendChild(x);
+      pane.appendChild(bar); pane.appendChild(body);
+      function row(label, value) { var d = h('div', ''); d.className = 'planniq-wi-pane__row'; d.appendChild(h('span', '', label)); var v = h('span', ''); if (value && value.nodeType) v.appendChild(value); else v.textContent = value || '–'; d.appendChild(v); return d; }
+      function link(l) { if (!l || !l.href) return null; var a = h('a', '', l.title); var m = RE.exec(l.href); a.href = m ? '/work_packages/' + m[1] : l.href.replace('/api/v3', ''); return a; }
+      function section(title, rows) { var s = h('section', ''); s.className = 'planniq-wi-pane__section'; s.appendChild(h('h3', '', title)); rows.forEach(function (r) { s.appendChild(r); }); return s; }
+      function draw() {
+        Array.prototype.forEach.call(bar.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('is-on', b.dataset.tab === current); });
+        body.innerHTML = '';
+        if (L.parent && L.parent.href) { var crumbs = h('div', ''); crumbs.className = 'planniq-wi-pane__parent'; crumbs.appendChild(link(L.parent)); body.appendChild(crumbs); }
+        var title = h('h2', ''); title.className = 'planniq-wi-pane__title';
+        title.appendChild(h('span', '', (L.type && L.type.title || '') + ' #' + wp.id)); title.appendChild(document.createTextNode(' ' + wp.subject)); body.appendChild(title);
+        var line = h('div', ''); line.className = 'planniq-wi-pane__line';
+        var sel = h('select', ''); sel.className = 'planniq-wi-pane__status'; sel.setAttribute('aria-label', 'Status');
+        var cur = h('option', '', L.status && L.status.title); cur.value = L.status && L.status.href; cur.selected = true; sel.appendChild(cur);
+        api('/api/v3/work_packages/' + id + '/form', { method: 'POST', body: JSON.stringify({ lockVersion: wp.lockVersion }) }).then(function (f) {
+          var allowed = (((f || {})._embedded || {}).schema || {}).status; allowed = allowed && allowed._embedded && allowed._embedded.allowedValues || [];
+          allowed.forEach(function (s) { if (s._links.self.href === cur.value) return; var o = h('option', '', s.name); o.value = s._links.self.href; sel.appendChild(o); });
+        }).catch(function () {});
+        sel.addEventListener('change', function () {
+          api('/api/v3/work_packages/' + id, { method: 'PATCH', body: JSON.stringify({ lockVersion: wp.lockVersion, _links: { status: { href: sel.value } } }) }).then(function (r) { if (r && r.lockVersion !== undefined) { wp = r; L = wp._links; draw(); } });
+        });
+        line.appendChild(sel); if (L.project) { line.appendChild(document.createTextNode('in ')); line.appendChild(h('a', '', L.project.title)).href = L.project.href.replace('/api/v3', ''); }
+        body.appendChild(line);
+        if (current === 'Overview') {
+          var d = h('div', ''); d.className = 'planniq-wi-pane__desc'; d.innerHTML = (wp.description && wp.description.html) || '<p class="planniq-list__meta">No description yet.</p>'; body.appendChild(d);
+          body.appendChild(section('People', [row('Assignee', L.assignee && L.assignee.title), row('Accountable', L.responsible && L.responsible.title)]));
+          body.appendChild(section('Details', [row('Priority', L.priority && L.priority.title), row('Start', wp.startDate), row('Finish', wp.dueDate), row('Story points', wp.storyPoints), row('Version', L.version && L.version.title)]));
+          var kids = (L.children || []).map(function (c) { var r = h('div', ''); r.className = 'planniq-wi-pane__child'; r.appendChild(link(c)); return r; });
+          if (kids.length) body.appendChild(section('Children (' + kids.length + ')', kids));
+        } else {
+          api('/api/v3/work_packages/' + id + '/relations').then(function (r) {
+            var list = ((r || {})._embedded || {}).elements || [];
+            var rows = list.map(function (rel) { var other = rel._links.from.href.indexOf('/' + id) === rel._links.from.href.length - String(id).length - 1 ? rel._links.to : rel._links.from; return row(rel.name || rel.type, link(other)); });
+            body.appendChild(section('Relations', rows.length ? rows : [row('None', '')]));
+          });
+        }
+      }
+      draw();
+      x.focus();
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var hit = idOf(e.target); if (!hit || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); e.stopPropagation(); open(hit.id);
+  }, true);
+  document.addEventListener('dblclick', function (e) { var hit = idOf(e.target); if (!hit) return; e.preventDefault(); location.href = '/work_packages/' + hit.id; }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pane) close(); });
+})();
+<% end %>
+<% end %>
