@@ -42,8 +42,11 @@
       <table class="planniq-subprojects">
         <thead><tr><th><%= t("planniq.people.columns.id") %></th><th><%= t("planniq.timelines.date") %></th><th><%= t("planniq.timelines.milestone") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.timelines.portfolio") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
         <tbody>
-          <% d[:milestones].each do |m| %>
-            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td class="planniq-milestones__id"><%= link_to OpenProject::Planniq::ItemKeys.of(m[:id]), work_package_path(m[:id]) %></td><td><%= l(m[:due], format: "%-d %b %Y") %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
+          <% d[:milestones].each_with_index do |m, i| %>
+            <% if i.zero? || d[:milestones][i - 1][:due].year != m[:due].year %>
+              <tr class="planniq-timelines__year-row"><th scope="rowgroup" colspan="6"><%= m[:due].year %></th></tr>
+            <% end %>
+            <tr data-group="<%= m[:portfolio].to_s.parameterize %>"><td class="planniq-milestones__id"><%= link_to OpenProject::Planniq::ItemKeys.of(m[:id]), work_package_path(m[:id]) %></td><td><%= l(m[:due], format: "%a %-d %b") %><% if m[:due] != m[:original] %> <span class="planniq-list__meta"><%= t("planniq.timelines.was", date: format_date(m[:original])) %></span><% end %></td>
               <td><%= link_to m[:subject], work_package_path(m[:id]) %></td><td><%= m[:project] %></td><td><%= m[:portfolio] %></td><td><%= planniq_status_pill(m[:status]) %></td></tr>
           <% end %>
         </tbody>
@@ -53,23 +56,28 @@
   <% else %>
     <% rows = d[:tab] == "capacity" ? d[:capacity].map { |c| c[:row] } : d[:rows] %>
     <%# A fixed width per week or month, so the card scrolls sideways to the end of next year; the names stay. The two
-        years after it are collapsed columns that open in the browser. Every date says its year, short (’26). %>
+        years after it are collapsed columns that open in the browser. A bar above the dates names the year. %>
     <% later = OpenProject::Planniq::Timeline.later_years(s, d[:today_date] || Date.today) %>
     <% col = weeks ? 77 : 120 %>
-    <% short = ->(date) { l(date, format: weeks ? "%-d %b ’%y" : "%b ’%y") } %>
+    <% short = ->(date) { l(date, format: weeks ? "%-d %b" : "%b") } %>
+    <% bands = s[:months].chunk_while { |a, b| a[:date].year == b[:date].year }.map { |list| { year: list.first[:date].year, left: list.first[:left], width: list.sum { |m| m[:width] }.round(3) } } %>
     <% later_cells = capture do %><% later.each do |y| %><span class="planniq-timeline__later" style="width: var(--planniq-year-<%= y[:year] %>, 77px)" aria-hidden="true"></span><% end %><% end %>
     <div class="planniq-timeline planniq-timeline--wide" data-test-selector="planniq-timeline" tabindex="0" aria-label="<%= t("planniq.timelines.scroll") %>"
          data-unit="<%= col %>" style="--planniq-cols: <%= s[:months].length %>; --planniq-col: <%= col %>px; --planniq-tail: <%= (["max-content"] * later.length).join(" ") %>">
       <div class="planniq-timeline__head" aria-hidden="true">
         <span class="planniq-timeline__corner"><span class="planniq-timeline__id">ID</span><%= t("planniq.timelines.row_head") %></span>
         <span class="planniq-timeline__months">
+          <% bands.each do |b| %><span class="planniq-timeline__yearband" style="left: <%= b[:left] %>%; width: <%= b[:width] %>%"><span><%= b[:year] %></span></span><% end %>
           <% s[:months].each do |m| %><span class="planniq-timeline__month" style="left: <%= m[:left] %>%; width: <%= m[:width] %>%"><%= short.call(m[:date]) %></span><% end %>
         </span>
         <% later.each do |y| %>
           <span class="planniq-timeline__year" style="width: var(--planniq-year-<%= y[:year] %>, 77px)">
-            <button type="button" class="planniq-timeline__year-toggle" data-year="<%= y[:year] %>" data-units="<%= y[:units].length %>" aria-expanded="false"
-                    aria-label="<%= t("planniq.timelines.open_year", year: y[:year]) %>"><%= y[:year] %></button>
-            <% y[:units].each do |u| %><span class="planniq-timeline__unit"><%= short.call(u) %></span><% end %>
+            <span class="planniq-timeline__yearband planniq-timeline__yearband--later"><span><%= y[:year] %></span></span>
+            <span class="planniq-timeline__year-units">
+              <button type="button" class="planniq-timeline__year-toggle" data-year="<%= y[:year] %>" data-units="<%= y[:units].length %>" aria-expanded="false"
+                      aria-label="<%= t("planniq.timelines.open_year", year: y[:year]) %>"><%= t("planniq.timelines.open") %></button>
+              <% y[:units].each do |u| %><span class="planniq-timeline__unit"><%= short.call(u) %></span><% end %>
+            </span>
           </span>
         <% end %>
       </div>
