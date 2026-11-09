@@ -76,7 +76,7 @@
       </section>
     <% end %>
   <% when "kanban" %>
-    <%= render "planniq/portfolios/kanban", cards: d[:kanban], url: ->(view) { planniq_portfolios_path({ tab: "kanban", view: }.compact) } %>
+    <%= render "planniq/portfolios/kanban", cards: d[:kanban], lane_order: d[:kanban_lanes], url: ->(view) { planniq_portfolios_path({ tab: "kanban", view: }.compact) } %>
   <% when "trains", "programs" %>
     <% list = d[:tab] == "trains" ? d[:trains] : d[:programs] %>
     <% children = d[:rows].group_by { |r| r[:group] } %>

@@ -79,7 +79,9 @@ module OpenProject
             trains: rows.select { |row| TRAINS.include?(row[:kind]) },
             programs: rows.select { |row| row[:kind] == :program },
             by_dg: dg_groups(rows, by_portfolio),
-            kanban: tab == "kanban" ? kanban(user, by_portfolio, rows, view:) : nil
+            kanban: tab == "kanban" ? kanban(user, by_portfolio, rows, view:) : nil,
+            # The portfolio board's lanes: every portfolio, in the order of the list (9 November 2026).
+            kanban_lanes: by_portfolio.keys
           }
         end
 
@@ -91,7 +93,7 @@ module OpenProject
         def kanban(user, groups, rows, view: nil)
           ids = groups.values.map { |g| g[:id] } + rows.map { |r| r[:id] }
           group_of = rows.to_h { |r| [r[:id], r[:group]] }.merge(groups.to_h { |name, g| [g[:id], name] })
-          epics = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: "Epic" }).includes(:status, :type, :project, :assigned_to)
+          epics = ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: %w[Epic Mandate] }).includes(:status, :type, :project, :assigned_to)
                        .to_a
           kanban_view(epics, user, rows, view).map do |wp|
             Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: wp.status&.is_closed,

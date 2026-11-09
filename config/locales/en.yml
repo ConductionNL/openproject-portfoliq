@@ -2353,7 +2353,7 @@ en:
       expand_all: "Expand all"
       none: "No portfolio items yet."
       no_goals: "No strategic goals yet. A goal is a work item of type Goal in the portfolio project, with its key results as children."
-      kanban_intro: "The epics of every portfolio and its trains from funnel to done, a lane per portfolio; a column shows its count against its WIP limit. Drag a card to another column to change its status."
+      kanban_intro: "A lane per portfolio with its portfolio items, the epics and mandates of the portfolio and everything under it, from funnel to done; a column shows its count against its WIP limit. Drag a card to another column to change its status."
       by_dg: "Grouped by the DG that owns them"
       owner: "Owner"
       owner_named: "owner %{name}"

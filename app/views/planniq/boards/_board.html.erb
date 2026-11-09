@@ -7,7 +7,7 @@
 <%# Steps are columns even when empty; statuses only when a card is in them. %>
 <% statuses = (board[:titles].keys + statuses).uniq if board[:titles] %>
 <% columns = agile.columns(cards, statuses:, limits: board[:limits]) %>
-<% lanes = agile.lanes(cards, by: board[:lanes]) %>
+<% lanes = agile.lanes(cards, by: board[:lanes], order: board[:lane_order]) %>
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
 <% if cards.empty? %>
   <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>

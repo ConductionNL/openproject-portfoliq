@@ -58,12 +58,18 @@ module OpenProject
 
         # Lanes by an attribute: [{ key:, title:, count:, counts: { status => n }, cards: }], biggest first, the lane
         # without a value last. "none" is one lane with everything.
-        def lanes(cards, by:)
+        # order: lane values to show first and in that order, also when empty (the portfolio board shows every portfolio).
+        def lanes(cards, by:, order: nil)
           cards = cards.map { |c| card(c) }
           by = "none" unless LANES.include?(by.to_s)
           return [lane("all", nil, cards)] if by.to_s == "none"
 
           groups = cards.group_by { |c| lane_value(c, by.to_s) }
+          if order
+            fixed = order.map { |key| lane(key, key, groups[key] || []) }
+            rest = groups.reject { |key, _| key.nil? || order.include?(key) }.sort_by { |key, items| [-items.length, key.to_s] }
+            return fixed + rest.map { |key, items| lane(key, key, items) } + (groups[nil] ? [lane("unset", nil, groups[nil])] : [])
+          end
           named = groups.reject { |key, _| key.nil? }.sort_by { |key, items| [-items.length, key.to_s] }
           lanes = named.map { |key, items| lane(key, key, items) }
           lanes << lane("unset", nil, groups[nil]) if groups[nil]
