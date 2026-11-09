@@ -1,0 +1,42 @@
+<%# How are we feeling today? as OpHome draws it (9 November 2026, ADR 0039): five faces; after an answer the team's
+    mood of today, anonymous, and the average of the last five working days. A pick posts to Home and comes back as this
+    widget, so the page does not move. %>
+<% moods = Planniq::Mood::MOODS %>
+<div class="planniq-mood" data-planniq-mood>
+  <p class="planniq-mood__lead"><%= d[:mine] ? t("planniq.home.mood.thanks_html", mood: t("planniq.home.mood.moods.#{d[:mine]}").downcase) : t("planniq.home.mood.ask") %></p>
+  <%= form_with url: planniq_home_mood_path, method: :post, class: "planniq-mood__faces", data: { turbo: false, planniq_mood_form: true } do %>
+    <div role="radiogroup" aria-label="<%= t("planniq.home.mood.question") %>" class="planniq-mood__row">
+      <% moods.each do |m| %>
+        <button type="submit" name="mood" value="<%= m %>" role="radio" aria-checked="<%= d[:mine] == m %>"
+                class="planniq-mood__face planniq-mood--<%= m %><%= " is-on" if d[:mine] == m %><%= " is-other" if d[:mine] && d[:mine] != m %>" title="<%= t("planniq.home.mood.moods.#{m}") %>">
+          <%= render "planniq/home/mood_face", mood: m %>
+          <span><%= t("planniq.home.mood.moods.#{m}") %></span>
+        </button>
+      <% end %>
+    </div>
+  <% end %>
+  <% if d[:mine] %>
+    <div class="planniq-mood__block">
+      <div class="planniq-mood__head"><strong><%= t("planniq.home.mood.team_today") %></strong><span class="planniq-list__meta"><%= t("planniq.home.mood.answered", count: d[:total], people: d[:people]) %></span></div>
+      <div class="planniq-mood__bar" role="img" aria-label="<%= moods.map { |m| "#{d[:counts][m]} #{t("planniq.home.mood.moods.#{m}").downcase}" }.join(", ") %>">
+        <% moods.each do |m| %><% next if d[:counts][m].zero? %><span class="planniq-mood--<%= m %>" style="flex: <%= d[:counts][m] %> 1 0" title="<%= t("planniq.home.mood.moods.#{m}") %>: <%= d[:counts][m] %>"></span><% end %>
+      </div>
+      <div class="planniq-mood__key"><% moods.each do |m| %><span class="planniq-mood--<%= m %>"><i aria-hidden="true"></i><%= t("planniq.home.mood.moods.#{m}") %> <%= d[:counts][m] %></span><% end %></div>
+    </div>
+    <div class="planniq-mood__block">
+      <div class="planniq-mood__head"><strong><%= t("planniq.home.mood.last_days") %></strong><span class="planniq-list__meta"><%= t("planniq.home.mood.scale") %></span></div>
+      <div class="planniq-mood__trend">
+        <% d[:trend].each_with_index do |(day, avg), i| %>
+          <% mood = avg ? moods[[[5 - avg.round, 0].max, 4].min] : nil %>
+          <span class="planniq-mood__day<%= " is-today" if i == d[:trend].length - 1 %>">
+            <strong><%= avg ? format("%.1f", avg) : "–" %></strong>
+            <i class="<%= "planniq-mood--#{mood}" if mood %>" style="height: <%= avg ? ((avg - 1) / 4.0 * 34 + 4).round : 2 %>px"></i>
+            <%= i == d[:trend].length - 1 ? t("planniq.overview.today") : l(day, format: "%a") %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <p class="planniq-list__meta"><%= t("planniq.home.mood.before", count: d[:total], people: d[:people]) %></p>
+  <% end %>
+</div>

@@ -2704,6 +2704,26 @@ en:
       no_news: "No news."
       today_at: "Today, %{time}"
       from_admin: "From the administrator"
+      mood:
+        note: "Team mood"
+        question: "How do you feel today?"
+        ask: "One click, anonymous. Your team sees how the team feels, never who said what."
+        thanks_html: "Thanks! You feel <strong>%{mood}</strong> today. Pick another face to change it."
+        team_today: "The team today"
+        last_days: "Last five working days"
+        scale: "1 stressed to 5 great"
+        answered:
+          one: "1 of %{people} answered"
+          other: "%{count} of %{people} answered"
+        before:
+          one: "1 of %{people} colleagues answered today. Answer to see how the team feels."
+          other: "%{count} of %{people} colleagues answered today. Answer to see how the team feels."
+        moods:
+          great: "Great"
+          good: "Good"
+          okay: "Okay"
+          low: "Low"
+          stressed: "Stressed"
       from_files: "From Nextcloud Files"
       from_mail: "From Nextcloud Mail"
       open_count: "%{count} open"
@@ -2844,6 +2864,7 @@ en:
         wiki_page: { name: "Wiki page", desc: "One wiki page, such as the working agreements", from: "From Wiki" }
         activity: { name: "Latest activity", desc: "What changed in your projects", from: "From Project overview" }
         welcome: { name: "Custom text", desc: "A text of your own, like the welcome message", from: "From the administrator" }
+        mood: { name: "How are we feeling today?", desc: "One click for your mood, then the team mood of today, anonymous", from: "From your team" }
         files: { name: "Recent files", desc: "Files changed in your project folders", from: "From Nextcloud Files" }
         mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items", from: "From Nextcloud Mail" }
         ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working", from: "From Projects" }

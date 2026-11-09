@@ -21,15 +21,15 @@ module OpenProject
         "projects" => %w[projects third], "project_status" => %w[projects half], "project_requests" => %w[projects third], "milestones" => %w[projects third], "members" => %w[projects third], "ways_of_working" => %w[projects half], "directorates" => %w[projects full],
         "board" => %w[planning full], "roadmap" => %w[planning half], "timelines" => %w[planning two_thirds], "team_capacity" => %w[planning half], "sprint_backlog" => %w[planning third], "calendar" => %w[planning half], "today_tomorrow" => %w[planning third],
         "time_week" => %w[time third], "log_time" => %w[time third], "budget_per_project" => %w[time half],
-        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third], "activity" => %w[collaborate half], "welcome" => %w[collaborate third],
+        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third], "activity" => %w[collaborate half], "welcome" => %w[collaborate third], "mood" => %w[collaborate third],
         "files" => %w[nextcloud third], "mail" => %w[nextcloud third]
       }.freeze
 
       ROLE_STARTS = {
-        member: %w[assigned due_week projects time_week today_tomorrow news welcome files mail],
-        product_owner: %w[current_sprint velocity team_backlog assigned due_week projects news],
-        program_manager: %w[project_status milestones status_per_project overdue projects news activity],
-        portfolio_manager: %w[project_status status_per_project ways_of_working directorates milestones overdue activity]
+        member: %w[mood assigned due_week projects time_week today_tomorrow news welcome files mail],
+        product_owner: %w[current_sprint velocity team_backlog mood assigned due_week projects news],
+        program_manager: %w[project_status milestones status_per_project mood overdue projects news activity],
+        portfolio_manager: %w[project_status status_per_project ways_of_working mood directorates milestones overdue activity]
       }.freeze
 
       # The role names in OpenProject that give a start; the first that matches wins, in this order.

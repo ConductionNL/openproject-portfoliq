@@ -35,7 +35,7 @@
     <% h[:layout].each do |w| %>
       <% d = @planniq_data[w["key"]] || {} %>
       <% title = (w["key"] == "welcome" && d[:title]) || t("planniq.home.widgets.#{w["key"]}.name") %>
-      <% note = { "welcome" => t("planniq.home.from_admin"), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail") }[w["key"]] %>
+      <% note = { "welcome" => t("planniq.home.from_admin"), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail"), "mood" => t("planniq.home.mood.note") }[w["key"]] %>
       <%= planniq_widget(w["key"], w["size"], title:, note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: true) do %>
         <% if d[:error] %>
           <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
@@ -51,3 +51,22 @@
     <%= render "planniq/home/picker", url: planniq_home_widgets_path, groups: home.by_category, on_page: h[:layout].map { |w| w["key"] },
                categories: "planniq.home.categories", intro: t("planniq.home.add_intro") %>
 </div>
+<%# How are we feeling today?: a face posts the mood and the widget comes back in place (9 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-planniq-mood-form]');
+    if (!form) { return; }
+    event.preventDefault();
+    const body = new FormData(form);
+    if (event.submitter && event.submitter.name) { body.set(event.submitter.name, event.submitter.value); }
+    fetch(form.action, { method: 'POST', body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => r.ok ? r.text() : Promise.reject(r.status))
+      .then((html) => {
+        const box = form.closest('[data-planniq-mood]');
+        const wrap = document.createElement('div'); wrap.innerHTML = html;
+        const fresh = wrap.querySelector('[data-planniq-mood]');
+        if (box && fresh) { box.replaceWith(fresh); const on = fresh.querySelector('.planniq-mood__face.is-on'); if (on) on.focus(); }
+      })
+      .catch(() => form.submit());
+  });
+<% end %>

@@ -138,8 +138,26 @@ module OpenProject
             ids = ::WorkPackage.visible(user).where(project_id: my_project_ids(user)).select(:id)
             { items: ::Journal.where(journable_type: "WorkPackage", journable_id: ids).includes(:user, :journable).order(created_at: :desc).limit(LIST).to_a }
           when "welcome" then { title: Setting.welcome_title.presence, text: Setting.welcome_text.presence }
+          when "mood" then mood(user, today)
           when "files", "mail" then { connected: nextcloud? }
           end
+        end
+
+        # How are we feeling today? (9 November 2026): the person's own mood of today, the counts of today, how many
+        # people answered these days, and the average of the last five working days, today last. Who said what never leaves here.
+        def mood(user, today)
+          moods = ::Planniq::Mood::MOODS
+          of_day = ::Planniq::Mood.where(day: today).group(:mood).count
+          days = []
+          d = today
+          while days.length < 5
+            days.unshift(d) unless d.saturday? || d.sunday?
+            d -= 1
+          end
+          scores = ::Planniq::Mood.where(day: days).pluck(:day, :mood).group_by(&:first)
+          trend = days.map { |day| list = scores[day]; [day, list ? (list.sum { |_, m| ::Planniq::Mood.score(m) }.to_f / list.length).round(1) : nil] }
+          { mine: ::Planniq::Mood.find_by(user_id: user.id, day: today)&.mood, counts: moods.to_h { |m| [m, of_day[m].to_i] },
+            total: of_day.values.sum, people: [::Planniq::Mood.where(day: days).distinct.count(:user_id), of_day.values.sum].max, trend: }
         end
 
         def status_per_project(user)

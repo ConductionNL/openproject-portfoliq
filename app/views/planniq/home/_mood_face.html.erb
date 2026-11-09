@@ -1,0 +1,4 @@
+<%# One face of the mood widget: a circle in the mood's colour, eyes, and a mouth from a smile to a frown. %>
+<% mouth = { "great" => "M10 18.5c1.6 3.6 10.4 3.6 12 0", "good" => "M11 19.5q5 3.5 10 0", "okay" => "M11.5 20.5h9", "low" => "M11 21.5q5-3.5 10 0", "stressed" => "M11 22q5-4.5 10 0" }[mood] %>
+<% brows = { "great" => "M9.5 12.5q1.5-2 3 0M19.5 12.5q1.5-2 3 0", "stressed" => "M9.5 11l3 1.5M22.5 11l-3 1.5" }[mood] %>
+<svg class="planniq-mood__svg" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><% if brows %><path class="planniq-mood__line" d="<%= brows %>"/><% end %><circle class="planniq-mood__eye" cx="11.5" cy="13.5" r="1.6"/><circle class="planniq-mood__eye" cx="20.5" cy="13.5" r="1.6"/><path class="planniq-mood__line planniq-mood__mouth" d="<%= mouth %>"/></svg>

@@ -117,6 +117,7 @@ module OpenProject
             seed_report_extras(report)
             seed_decision_dates(report)
             seed_roadmap_dates(report)
+            seed_moods(report)
             seed_release_scope(report)
             seed_shipping(report)
             seed_packages(report)
@@ -1578,6 +1579,27 @@ module OpenProject
           ROADMAP_DATES.each do |subject, (from, to)|
             ::WorkPackage.joins(:type).where(subject:, start_date: nil, due_date: nil, types: { name: %w[Epic Capability] })
                          .update_all(start_date: Date.parse(from), due_date: Date.parse(to))
+          end
+          report
+        end
+
+        # How are we feeling today?: the team answered the last five working days (9 November 2026); the demo person
+        # has not answered today yet. Only days without answers are filled.
+        def seed_moods(report, today: Date.today)
+          users = ::User.active.where(type: "User").where.not(login: %w[admin]).order(:id).limit(24).to_a
+          demo_login = ::User.find_by(firstname: "Olivia", lastname: "Brandt")&.login
+          day = today
+          5.times do |i|
+            day -= 1 while day.saturday? || day.sunday?
+            if ::Planniq::Mood.where(day:).none?
+              users.each_with_index do |user, n|
+                next if (n + i) % 5 == 4 || (i.zero? && (n.even? || user.login == demo_login))
+
+                pick = ::Planniq::Mood::MOODS[[0, 1, 1, 2, 1, 0, 2, 3, 1, 4][(n * 7 + i * 3) % 10]]
+                ::Planniq::Mood.create!(user:, day:, mood: pick)
+              end
+            end
+            day -= 1
           end
           report
         end

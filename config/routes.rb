@@ -49,6 +49,7 @@ Rails.application.routes.draw do
   patch "finances/reports/:report", to: "planniq/money#report_setting", as: :planniq_report_setting
   post "home/widgets", to: "planniq/home#add", as: :planniq_home_widgets
   post "home/reset", to: "planniq/home#reset", as: :planniq_home_reset
+  post "home/mood", to: "planniq/home#mood", as: :planniq_home_mood
   # A person's widgets on a project's Overview (OpProjectOverview).
   put "projects/:project_id/overview_widgets/layout", to: "planniq/project_widgets#layout", as: :planniq_project_widgets_layout
   post "projects/:project_id/overview_widgets", to: "planniq/project_widgets#add", as: :planniq_project_widgets

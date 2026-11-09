@@ -5,7 +5,7 @@ module Planniq
   # widget, Simple mode on and off, and back to the start of their role. Only their own layout.
   class HomeController < ::ApplicationController
     before_action :require_login
-    no_authorization_required! :layout, :add, :reset
+    no_authorization_required! :layout, :add, :reset, :mood
 
     def layout
       record = HomeLayout.for(User.current)
@@ -21,6 +21,19 @@ module Planniq
       record.simple = false
       record.save!
       redirect_to home_path
+    end
+
+    # How are we feeling today? One mood a day, which can change that day. Answers the widget's body for the page's
+    # script, or goes back to Home.
+    def mood
+      pick = params[:mood].to_s
+      if Mood::MOODS.include?(pick)
+        record = Mood.find_or_initialize_by(user_id: User.current.id, day: Date.today)
+        record.update!(mood: pick)
+      end
+      return redirect_to(home_path) unless request.xhr?
+
+      render partial: "planniq/home/widgets/mood", locals: { d: OpenProject::Planniq::HomePage.data(User.current, ["mood"])["mood"] }
     end
 
     def reset
