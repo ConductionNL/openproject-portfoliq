@@ -1,0 +1,15 @@
+<%# The portfolio board (OpPortfolioBoard): the epics of every portfolio on a status board with WIP limits and the
+    quick filters as saved views. On Portfolios and on Boards, so both show the same board. url: the address of a view
+    (nil for none). %>
+<section class="planniq-card" data-test-selector="planniq-portfolio-kanban">
+  <p class="planniq-list__meta"><%= t("planniq.portfolios.kanban_intro") %></p>
+  <nav class="planniq-month__layers" aria-label="<%= t("planniq.portfolios.tabs.kanban") %>" data-test-selector="planniq-kanban-views">
+    <% %w[mine high blocked classic].each do |key| %>
+      <% on = params[:view] == key %>
+      <%= link_to t("planniq.portfolios.kanban_views.#{key}"), url.call(on ? nil : key), class: "planniq-notes__tab#{" is-on" if on}", "aria-pressed": on %>
+    <% end %>
+  </nav>
+  <%= render "planniq/boards/board", cards: cards,
+             board: { lanes: "portfolio", statuses: OpenProject::Planniq::AgilePages.status_order, limits: OpenProject::Planniq::AgilePages.wip_limits,
+                      status_ids: OpenProject::Planniq::AgilePages.status_ids, show_project: true } %>
+</section>

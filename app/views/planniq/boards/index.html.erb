@@ -1,5 +1,5 @@
 <%# The global Boards page as OpAllBoards draws it (change boards-backlogs-teams, ADR 0022): tabs All projects, My
-    work, All boards and Program board; On hold and Overdue are filters on the board, not tabs. See
+    work, All boards, Program board and Portfolio board (as on Portfolios); On hold and Overdue are filters on the board, not tabs. See
     OpenProject::Planniq::AgilePages::BoardsCallbacks. %>
 <% b = @planniq_board %>
 <% agile = OpenProject::Planniq::Agile %>
@@ -30,8 +30,8 @@
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.boards") %>" data-test-selector="planniq-board-tabs">
-    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length], ["program", nil]].each do |key, count| %>
-      <%= link_to planniq_agile_url(tab: key, filter: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
+    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
+      <%= link_to planniq_agile_url(tab: key, filter: nil, view: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
         <%= t("planniq.agile.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
       <% end %>
     <% end %>
@@ -65,6 +65,8 @@
         </tbody>
       </table>
     </section>
+  <% when "portfolio" %>
+    <%= render "planniq/portfolios/kanban", cards: b[:portfolio] || [], url: ->(view) { planniq_agile_url(tab: "portfolio", filter: nil, view:) } %>
   <% when "program" %>
     <section class="planniq-card" data-test-selector="planniq-program-board">
       <h2 class="planniq-card__title"><%= t("planniq.agile.tabs.program") %></h2>

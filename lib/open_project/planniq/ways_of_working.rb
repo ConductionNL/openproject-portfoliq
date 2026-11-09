@@ -29,7 +29,7 @@ module OpenProject
       WAYS = [
         Way.new(key: :safe, family: "Scaled agile", label: "SAFe", choices: %i[portfolio],
                 help: "Release trains and program increments, a lean budget with guardrails per value stream label.",
-                summary: ["Strategic goals", "Portfolio backlog", "Portfolio kanban", "PI planner", "Roadmaps by PI", "Lean budget"],
+                summary: ["Strategic goals", "Portfolio backlog", "Portfolio board", "PI planner", "Roadmaps by PI", "Lean budget"],
                 modules: %w[work_package_tracking board_view gantt budgets wiki news]),
         Way.new(key: :classic, family: "Classic", label: "Project portfolio or program", choices: %i[portfolio],
                 help: "Projects grouped by portfolio or program, with status, budget and milestones.",

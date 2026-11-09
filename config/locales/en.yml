@@ -1702,13 +1702,13 @@ en:
       due: "Due"
       epics: "Epics and capabilities"
       risks: "Risks between the trains"
-      portfolio_lead: "The portfolio's own work items: its strategic goals with their key results, the epics on the portfolio kanban, the requests waiting for the portfolio board, and the risks the board owns."
+      portfolio_lead: "The portfolio's own work items: its strategic goals with their key results, the epics on the portfolio board, the requests waiting for the portfolio board, and the risks the board owns."
       portfolio_foot: "Features live in the release trains, stories and tasks in the teams, work packages in the projects."
       search: "Search by ID, subject or person"
       saved_views: "Saved views"
       portfolio_groups:
         goals: "Strategic goals and key results"
-        epics: "Epics on the portfolio kanban"
+        epics: "Epics on the portfolio board"
         requests: "Requests for the portfolio board"
         risks: "Risks and decisions of the portfolio board"
         other: "Other work of the portfolio"
@@ -2273,7 +2273,7 @@ en:
       trains_note: "These trains sit under the portfolio and carry the label %{label}, with long-lived teams under them."
       of_guardrail: "%{spent} of the %{amount} guardrail"
       resources: "Resource management"
-      portfolio_kanban: "Portfolio kanban"
+      portfolio_kanban: "Portfolio board"
       wsjf: "WSJF %{value}"
       label_hint: "A label on trains, epics and features"
       label_view_of: "Label view of"
@@ -2306,7 +2306,7 @@ en:
     portfolios:
       release_trains: "Release trains"
       no_stream: "No value stream"
-      epics: "Epics on the portfolio kanban"
+      epics: "Epics on the portfolio board"
       title: "Portfolios"
       intro: "Every portfolio with its items and projectmanagement method."
       export: "Export"
@@ -2315,7 +2315,7 @@ en:
       tabs:
         all: "All"
         goals: "Strategic goals"
-        kanban: "Portfolio kanban"
+        kanban: "Portfolio board"
         trains: "Release trains"
         programs: "Programs"
       requests:
@@ -2646,7 +2646,7 @@ en:
         dependencies: { name: "Dependencies", desc: "What a work item waits for and what waits for it", from: "From Work item" }
         strategic_goals: { name: "Strategic goals", desc: "Goals and key results with their progress", from: "From Portfolios" }
         portfolio_backlog: { name: "Portfolio backlog", desc: "Trains, programs and projects with their hierarchy", from: "From Portfolios" }
-        portfolio_kanban: { name: "Portfolio kanban", desc: "Epics and classic work from funnel to done, with WIP limits", from: "From Portfolios" }
+        portfolio_kanban: { name: "Portfolio board", desc: "Epics and classic work from funnel to done, with WIP limits", from: "From Portfolios" }
         lean_budget: { name: "Lean budget", desc: "Spent against the portfolio lean budget, per release train", from: "From Finances" }
         guardrails: { name: "Guardrails", desc: "The lean budget guardrail per value stream label and how it holds", from: "From Finances" }
         flow_metrics: { name: "Flow metrics", desc: "Flow velocity, time, load and predictability per PI", from: "From Portfolio overview" }
@@ -2767,6 +2767,7 @@ en:
         mine: "My work"
         boards: "All boards"
         program: "Program board"
+        portfolio: "Portfolio board"
       filters:
         on_hold: "On hold"
         overdue: "Overdue"

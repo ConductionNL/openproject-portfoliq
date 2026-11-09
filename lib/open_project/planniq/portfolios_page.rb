@@ -83,9 +83,9 @@ module OpenProject
           }
         end
 
-        # The portfolio kanban across trains (change trains-and-pi, OpEcBoards): the epics of every portfolio and what
+        # The portfolio board across trains (change trains-and-pi, OpEcBoards): the epics of every portfolio and what
         # is under it, as cards with their portfolio, on a status board with WIP limits.
-        # The saved views of the portfolio kanban (OpPortfolios). Classic work is everything in a way that is not agile.
+        # The saved views of the portfolio board (OpPortfolios). Classic work is everything in a way that is not agile.
         BLOCKED = ["At risk", "On hold"].freeze
 
         def kanban(user, groups, rows, view: nil)

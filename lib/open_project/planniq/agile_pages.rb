@@ -250,12 +250,14 @@ module OpenProject
         def planniq_boards
           return if params[:classic].present? || !request.format.html?
 
-          tab = %w[all mine boards program].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
+          tab = %w[all mine boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
           lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
-                             limits: AgilePages.wip_limits, boards: board_grids, trains: board_trains }
+                             limits: AgilePages.wip_limits, boards: board_grids, trains: board_trains,
+                             # The portfolio board, as on Portfolios (9 November 2026).
+                             portfolio: (tab == "portfolio" && !@project ? PortfoliosPage.load(user: User.current, tab: "kanban", view: params[:view].presence)[:kanban] : nil) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
         end
 
