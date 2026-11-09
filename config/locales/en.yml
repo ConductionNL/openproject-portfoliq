@@ -329,6 +329,26 @@ en:
       kinds:
         created: "Created"
         changed: "Changed"
+    dependencies:
+      title: "Dependencies"
+      late_count: "%{count} late"
+      counts: "%{need} we need · %{give} others need from us"
+      we_need: "We need"
+      others_need: "Others need from us"
+      none: "None."
+      needs: "needs"
+      needed_by: "is needed by"
+      delivers: "%{name} delivers"
+      waits: "%{name} waits"
+      agree: "Agree"
+      agreed: "The dependency is agreed."
+      agreed_state: "Agreed"
+      requested: "Requested"
+      states:
+        late: "Late"
+        tight: "At risk"
+        planned: "Planned"
+        delivered: "Delivered"
     pi:
       solution_roles: "Solution roles"
       between_trains: "Dependencies between the trains"

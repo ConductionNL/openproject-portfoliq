@@ -1,0 +1,40 @@
+<%# The Dependencies card of a project, team or train (9 November 2026, ADR 0039), as the twin's: what we need and
+    what others need from us, with the date, the slack and the state; the delivering side agrees to a request.
+    Locals: project. %>
+<% deps = OpenProject::Planniq::Dependencies.for(project, User.current) %>
+<% state_class = { late: "off-track", tight: "at-risk", planned: "on-track", delivered: "on-track" } %>
+<% late = (deps[:need] + deps[:give]).count { |d| d[:state] == :late } %>
+<section class="planniq-card planniq-card--table planniq-deps" data-test-selector="planniq-dependencies" id="dependencies">
+  <div class="planniq-card__head">
+    <h2 class="planniq-card__title"><%= t("planniq.dependencies.title") %>
+      <% if late.positive? %><span class="planniq-status planniq-status--off-track"><%= t("planniq.dependencies.late_count", count: late) %></span><% end %></h2>
+    <span class="planniq-list__meta"><%= t("planniq.dependencies.counts", need: deps[:need].length, give: deps[:give].length) %></span>
+  </div>
+  <% { need: t("planniq.dependencies.we_need"), give: t("planniq.dependencies.others_need") }.each do |side, heading| %>
+    <h3 class="planniq-deps__side"><%= heading %> (<%= deps[side].length %>)</h3>
+    <% if deps[side].empty? %>
+      <p class="planniq-card__empty"><%= t("planniq.dependencies.none") %></p>
+    <% else %>
+      <table class="planniq-reports__table"><tbody>
+        <% deps[side].each do |d| %>
+          <% mine, other = side == :need ? [d[:needer], d[:provider]] : [d[:provider], d[:needer]] %>
+          <tr data-test-selector="planniq-dependency-row">
+            <td><%= link_to "#{OpenProject::Planniq::ItemKeys.of(mine)} #{mine.subject}", work_package_path(mine) %>
+              <%= side == :need ? t("planniq.dependencies.needs") : t("planniq.dependencies.needed_by") %>
+              <%= link_to "#{OpenProject::Planniq::ItemKeys.of(other)} #{other.subject}", work_package_path(other) %>
+              <br><span class="planniq-list__meta"><%= t("planniq.pi.slack", ends: d[:provider_end] ? format_date(d[:provider_end]) : "–", needed: d[:needed_by] ? format_date(d[:needed_by]) : "–", days: d[:slack] || "–") %></span></td>
+            <td><%= side == :need ? t("planniq.dependencies.delivers", name: d[:provider].project&.name) : t("planniq.dependencies.waits", name: d[:needer].project&.name) %></td>
+            <td><span class="planniq-status planniq-status--<%= state_class[d[:state]] %>"><%= t("planniq.dependencies.states.#{d[:state]}") %></span></td>
+            <td class="planniq-deps__agree">
+              <% if d[:agreement] == "requested" && d[:state] != :delivered %>
+                <% if side == :give && OpenProject::Planniq::Dependencies.may_agree?(d[:relation], User.current) %>
+                  <%= button_to t("planniq.dependencies.agree"), planniq_dependency_agree_path(d[:relation].id), class: "Button Button--primary Button--small", form: { "data-turbo": false } %>
+                <% else %><span class="planniq-list__meta"><%= t("planniq.dependencies.requested") %></span><% end %>
+              <% else %><span class="planniq-list__meta"><%= t("planniq.dependencies.agreed_state") %></span><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody></table>
+    <% end %>
+  <% end %>
+</section>

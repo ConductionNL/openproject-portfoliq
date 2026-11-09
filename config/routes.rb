@@ -31,6 +31,8 @@ Rails.application.routes.draw do
     post "pi/changes/:id/approve", to: "planniq/pi#approve", as: :pi_change_approve
     post "pi/changes/:id/decline", to: "planniq/pi#decline", as: :pi_change_decline
   end
+  # The delivering side agrees to a dependency (9 November 2026, ADR 0039).
+  post "dependencies/:id/agree", to: "planniq/dependencies#agree", as: :planniq_dependency_agree
   # A person's Home (change home).
   put "home/layout", to: "planniq/home#layout", as: :planniq_home_layout
   put "widget_sizes", to: "planniq/widget_sizes#update"
