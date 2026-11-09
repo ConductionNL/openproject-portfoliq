@@ -13,8 +13,7 @@
       <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %>
         <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
       <p class="planniq-home__summary" data-test-selector="planniq-home-summary">
-        <%= l(Date.today, format: "%A %-d %B %Y") %> ·
-        <%= t("planniq.home.summary", open: s[:open], due: s[:due], mentions: s[:mentions], hours: format("%g", s[:hours].round(1))) %>
+        <%= l(Date.today, format: "%A %-d %B %Y") %>
       </p>
     </div>
   </header>
