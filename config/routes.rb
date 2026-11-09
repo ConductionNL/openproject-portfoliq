@@ -113,6 +113,10 @@ Rails.application.routes.draw do
   get "portal", to: "planniq/service_desk#portal", as: :planniq_portal
   post "portal", to: "planniq/service_desk#file"
 
+  # Create work item, the dialog under the green + (ADR 0039).
+  get "new_work_item/options", to: "planniq/new_work_items#options", as: :planniq_new_work_item_options
+  post "new_work_item", to: "planniq/new_work_items#create", as: :planniq_new_work_item
+
   # A work item by its key (ADR 0035).
   get "item_keys/lookup", to: "planniq/item_keys#lookup"
   get "item_keys/:id", to: "planniq/item_keys#show"

@@ -3,6 +3,28 @@ en:
     name: "Planning and delivery"
     description: "Scaled agile, goals and delivery for OpenProject."
   planniq:
+    new_work_item:
+      title: "Create work item"
+      close: "Close"
+      project: "Project"
+      type: "Type"
+      subject: "Subject"
+      description: "Description"
+      parent: "Parent"
+      assignee: "Assignee"
+      priority: "Priority"
+      start: "Start date"
+      finish: "Finish date"
+      cancel: "Cancel"
+      create: "Create work item"
+      none: "None"
+      nobody: "Nobody"
+      subject_needed: "Give the work item a subject."
+      created: "%{key} created in %{project}."
+      open: "Open it"
+      failed: "The work item could not be created. Try again."
+      no_permission: "You may not create work items in this project."
+      no_project: "There is no such project."
     head:
       trail: "Where this is"
     attributes:

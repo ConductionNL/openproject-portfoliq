@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+module OpenProject
+  module Planniq
+    # Create work item as a dialog over every page: the dialog sits at the bottom of the page, hidden until Work item
+    # under the green + opens it (9 November 2026, ADR 0039).
+    class NewWorkItemHooks < OpenProject::Hook::ViewListener
+      render_on :view_layouts_base_body_bottom, partial: "planniq/new_work_items/dialog"
+      # In the head, so it hears the click before OpenProject's own create dialog does.
+      render_on :view_layouts_base_html_head, partial: "planniq/new_work_items/head"
+    end
+  end
+end

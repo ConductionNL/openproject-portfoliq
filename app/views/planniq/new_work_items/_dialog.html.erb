@@ -1,0 +1,106 @@
+<%# Create work item, from the green + in the top bar (9 November 2026, ADR 0039): a dialog over the page you are on,
+    as the twin's op-twin.js draws it. Project, type, subject, description, parent, assignee, priority, start and
+    finish; no Nextcloud folder. The script fills the choices of the project you pick from planniq/new_work_item/options
+    and creates the work item through planniq/new_work_item, which uses OpenProject's own service. Without the script
+    the + still opens OpenProject's own form. %>
+<% return unless User.current.logged? %>
+<% projects = ::Project.visible.active.allowed_to(User.current, :add_work_packages).order(:name).to_a %>
+<% return if projects.empty? %>
+<% here = (defined?(@project) && @project.is_a?(::Project) && projects.include?(@project)) ? @project : nil %>
+<dialog id="planniq-new-wi" class="planniq-nwi" aria-labelledby="planniq-nwi-title" data-options="<%= planniq_new_work_item_options_path %>" data-create="<%= planniq_new_work_item_path %>">
+  <form class="planniq-nwi__form" method="dialog" novalidate>
+    <div class="planniq-nwi__head">
+      <h2 id="planniq-nwi-title" class="planniq-nwi__title"><%= t("planniq.new_work_item.title") %></h2>
+      <button type="button" class="planniq-nwi__close" data-nwi-close aria-label="<%= t("planniq.new_work_item.close") %>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="planniq-nwi__body">
+      <div class="planniq-nwi__row planniq-nwi__row--2">
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.project") %>
+          <select name="project_id" class="planniq-nwi__input" data-nwi-project>
+            <% projects.each do |p| %><option value="<%= p.id %>" <%= "selected" if p == here %>><%= p.name %></option><% end %>
+          </select></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.type") %><select name="type_id" class="planniq-nwi__input" data-nwi-type></select></label>
+      </div>
+      <label class="planniq-nwi__field"><%= t("planniq.new_work_item.subject") %><input type="text" name="subject" class="planniq-nwi__input" data-nwi-subject required aria-describedby="planniq-nwi-error"></label>
+      <span id="planniq-nwi-error" class="planniq-nwi__error" role="alert" hidden></span>
+      <label class="planniq-nwi__field"><%= t("planniq.new_work_item.description") %><textarea name="description" rows="3" class="planniq-nwi__input planniq-nwi__text"></textarea></label>
+      <div class="planniq-nwi__row planniq-nwi__row--2">
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.parent") %><select name="parent_id" class="planniq-nwi__input" data-nwi-parent></select></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.assignee") %><select name="assigned_to_id" class="planniq-nwi__input" data-nwi-assignee></select></label>
+      </div>
+      <div class="planniq-nwi__row planniq-nwi__row--3">
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.priority") %><select name="priority_id" class="planniq-nwi__input" data-nwi-priority></select></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.start") %><input type="date" name="start_date" class="planniq-nwi__input" value="<%= Date.today.iso8601 %>"></label>
+        <label class="planniq-nwi__field"><%= t("planniq.new_work_item.finish") %><input type="date" name="due_date" class="planniq-nwi__input"></label>
+      </div>
+    </div>
+    <div class="planniq-nwi__foot">
+      <button type="button" class="button" data-nwi-close><%= t("planniq.new_work_item.cancel") %></button>
+      <button type="submit" class="button -primary" data-nwi-create><%= t("planniq.new_work_item.create") %></button>
+    </div>
+  </form>
+</dialog>
+<div id="planniq-nwi-toast" class="planniq-nwi__toast" role="status" hidden></div>
+<%= nonced_javascript_tag do %>
+  (function () {
+    if (window.planniqNewWorkItem) return;
+    window.planniqNewWorkItem = true;
+    var T = <%= raw({ subject: t("planniq.new_work_item.subject_needed"), none: t("planniq.new_work_item.none"), nobody: t("planniq.new_work_item.nobody"), created: t("planniq.new_work_item.created"), open: t("planniq.new_work_item.open"), failed: t("planniq.new_work_item.failed") }.to_json) %>;
+    function dlg() { return document.getElementById('planniq-new-wi'); }
+    function opt(sel, value, text, on) { var o = document.createElement('option'); o.value = value; o.textContent = text; if (on) o.selected = true; sel.appendChild(o); }
+    function load(projectId, keepParent) {
+      var d = dlg();
+      return fetch(d.dataset.options + '?project_id=' + encodeURIComponent(projectId), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          var type = d.querySelector('[data-nwi-type]'), parent = d.querySelector('[data-nwi-parent]'), who = d.querySelector('[data-nwi-assignee]'), prio = d.querySelector('[data-nwi-priority]');
+          [type, parent, who, prio].forEach(function (s) { s.innerHTML = ''; });
+          (o.types || []).forEach(function (t) { opt(type, t.id, t.name, t.name === 'Task'); });
+          opt(parent, '', T.none); (o.parents || []).forEach(function (p) { opt(parent, p.id, p.label, String(p.id) === String(keepParent)); });
+          opt(who, '', T.nobody); (o.assignees || []).forEach(function (u) { opt(who, u.id, u.name, u.id === o.lead); });
+          (o.priorities || []).forEach(function (p) { opt(prio, p.id, p.name, p.default); });
+        });
+    }
+    function show() {
+      var d = dlg(); if (!d) return false;
+      var err = document.getElementById('planniq-nwi-error'); err.hidden = true;
+      d.querySelector('[data-nwi-subject]').value = ''; d.querySelector('textarea').value = ''; d.querySelector('[name=due_date]').value = '';
+      var m = /\/work_packages\/(?:details\/)?(\d+)/.exec(location.pathname);
+      load(d.querySelector('[data-nwi-project]').value, m ? m[1] : null);
+      d.showModal();
+      d.querySelector('[data-nwi-subject]').focus();
+      return true;
+    }
+    function toast(r) {
+      var t = document.getElementById('planniq-nwi-toast'); t.innerHTML = '';
+      t.appendChild(document.createTextNode(T.created.replace('%{key}', r.key).replace('%{project}', r.project) + ' '));
+      var a = document.createElement('a'); a.href = r.url; a.textContent = T.open; t.appendChild(a);
+      t.hidden = false; clearTimeout(t.__h); t.__h = setTimeout(function () { t.hidden = true; }, 9000);
+    }
+    // The head's listener (_head) calls this when Work item under the green + is clicked.
+    window.planniqOpenNewWorkItem = show;
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-nwi-close]')) { dlg().close(); }
+    }, true);
+    document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-nwi-project]')) load(e.target.value); });
+    document.addEventListener('click', function (e) { var d = dlg(); if (d && e.target === d) d.close(); });
+    document.addEventListener('submit', function (e) {
+      var form = e.target.closest && e.target.closest('.planniq-nwi__form'); if (!form) return;
+      e.preventDefault();
+      var d = dlg(), err = document.getElementById('planniq-nwi-error'), subject = d.querySelector('[data-nwi-subject]');
+      if (!subject.value.trim()) { err.textContent = T.subject; err.hidden = false; subject.setAttribute('aria-invalid', 'true'); subject.focus(); return; }
+      subject.removeAttribute('aria-invalid');
+      var data = new FormData(form), token = document.querySelector('meta[name="csrf-token"]');
+      var button = d.querySelector('[data-nwi-create]'); button.disabled = true;
+      fetch(d.dataset.create + '?project_id=' + encodeURIComponent(data.get('project_id')), { method: 'POST', body: data, credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-CSRF-Token': token ? token.content : '' } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          button.disabled = false;
+          if (!x.ok) { err.textContent = (x.j.errors || [T.failed]).join(' '); err.hidden = false; return; }
+          d.close(); toast(x.j);
+        })
+        .catch(function () { button.disabled = false; err.textContent = T.failed; err.hidden = false; });
+    });
+  })();
+<% end %>

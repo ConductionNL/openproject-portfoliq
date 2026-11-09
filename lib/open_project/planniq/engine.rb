@@ -198,6 +198,7 @@ module OpenProject
         require "open_project/planniq/demo_clock"
         require "open_project/planniq/simulation_runs"
         require "open_project/planniq/simulation_hooks"
+        require "open_project/planniq/new_work_item_hooks"
         require "open_project/planniq/report_round"
         require "open_project/planniq/widget_size_hooks"
 
