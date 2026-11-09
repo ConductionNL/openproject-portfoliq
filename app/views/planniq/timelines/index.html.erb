@@ -15,7 +15,7 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.timelines.title") %></h1>
     <div class="planniq-agile__actions">
-      <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.portfolio") => all_rows.map { |r| r[:group] }, t("planniq.projects.columns.status") => all_rows.map { |r| r[:status] } }) unless d[:tab] == "milestones" %>
+      <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.show") => [t("planniq.timelines.show_projects"), t("planniq.timelines.show_items")], t("planniq.timelines.portfolio") => all_rows.map { |r| r[:group] }, t("planniq.projects.columns.status") => all_rows.map { |r| r[:status] }, t("planniq.work_items.columns.type") => (d[:items] || {}).values.flatten.map { |i| i[:type] }.uniq.sort }) unless d[:tab] == "milestones" %>
       <span class="planniq-segments">
         <%= link_to t("planniq.timelines.all_mine", count: all_rows.length), planniq_timelines_path(keep.except(:projects)), "aria-current": (led ? nil : "page") %>
         <%= link_to t("planniq.timelines.led_by_me"), planniq_timelines_path(keep.merge(projects: "led")), "aria-current": (led ? "page" : nil) %>
@@ -91,8 +91,10 @@
               <span aria-hidden="true"></span><%= later_cells %>
             </div>
           <% end %>
-          <div class="planniq-timeline__row" data-group="<%= row[:group].to_s.parameterize %>" data-test-selector="planniq-timeline-row" style="--tq-level: <%= row[:level] %>" <%= planniq_filter_attrs(t("planniq.timelines.portfolio") => row[:group], t("planniq.projects.columns.status") => row[:status]) %>>
+          <% witems = (d[:items] || {})[row[:id]] || [] %>
+          <div class="planniq-timeline__row" data-group="<%= row[:group].to_s.parameterize %>" data-test-selector="planniq-timeline-row" style="--tq-level: <%= row[:level] %>" <%= planniq_filter_attrs(t("planniq.timelines.show") => t("planniq.timelines.show_projects"), t("planniq.timelines.portfolio") => row[:group], t("planniq.projects.columns.status") => row[:status]) %>>
             <span class="planniq-timeline__name"><span class="planniq-timeline__id">#<%= row[:id] %></span>
+              <% if witems.any? %><button type="button" class="planniq-timeline__wifold" aria-expanded="true" data-wi-fold="p<%= row[:id] %>" aria-label="<%= t("planniq.timelines.fold_items", name: row[:name]) %>"></button><% end %>
               <span class="planniq-timeline__title"><%= link_to row[:name], project_path(row[:identifier]) %><% if row[:status_key] %><span class="planniq-timeline__dot planniq-timeline__dot--<%= row[:status_key].to_s.tr("_", "-") %>" title="<%= row[:status] %>"></span><% end %></span>
               <%= planniq_kind_cell(row) %></span>
             <span class="planniq-timeline__lane">
@@ -123,15 +125,41 @@
               <% end %>
             </span><%= later_cells %>
           </div>
+          <%# Its work items, top down (9 November 2026): they hide with their project's portfolio, fold under the
+              project and their parent, and the Filter's Show and Type hide them. %>
+          <% witems.each do |wi| %>
+            <div class="planniq-timeline__row planniq-timeline__row--item" data-group="<%= row[:group].to_s.parameterize %>" data-wi-anc="<%= (["p#{row[:id]}"] + wi[:anc].map { |id| "w#{id}" }).join(" ") %>"
+                 style="--tq-level: <%= row[:level].to_i + 1 + wi[:depth] %>" <%= planniq_filter_attrs(t("planniq.timelines.show") => t("planniq.timelines.show_items"), t("planniq.timelines.portfolio") => row[:group], t("planniq.projects.columns.status") => row[:status], t("planniq.work_items.columns.type") => wi[:type]) %>>
+              <span class="planniq-timeline__name"><span class="planniq-timeline__id"><%= link_to wi[:key], work_package_path(wi[:id]) %></span>
+                <% if wi[:kids] %><button type="button" class="planniq-timeline__wifold" aria-expanded="true" data-wi-fold="w<%= wi[:id] %>" aria-label="<%= t("planniq.timelines.fold_items", name: wi[:subject]) %>"></button><% end %>
+                <span class="planniq-timeline__title"><%= link_to wi[:subject], work_package_path(wi[:id]), title: "#{wi[:key]} #{wi[:subject]}" %></span>
+                <span class="planniq-type planniq-timeline__wtype"><%= wi[:type] %></span></span>
+              <span class="planniq-timeline__lane">
+                <% if d[:today] %><span class="planniq-timeline__today" style="left: <%= d[:today] %>%"></span><% end %>
+                <% if wi[:milestone] && wi[:point] %>
+                  <span class="planniq-timeline__milestone" style="left: <%= wi[:point] %>%" title="<%= "#{wi[:key]} #{wi[:subject]}" %>"></span>
+                <% elsif (b = wi[:spot]) %>
+                  <%= link_to "#{wi[:key]} #{wi[:subject]}", work_package_path(wi[:id]), class: "planniq-timeline__wbar#{" planniq-timeline__wbar--thin" if d[:tab] == "gantt"}", style: "left: #{b[:left]}%; width: #{b[:width]}%", title: "#{wi[:key]} #{wi[:subject]}" %>
+                <% elsif wi[:outside] == :before %>
+                  <span class="planniq-timeline__nodates"><%= t("planniq.timelines.before_view", date: l(wi[:finish], format: "%-d %b %Y")) %></span>
+                <% elsif wi[:outside] == :after %>
+                  <span class="planniq-timeline__nodates planniq-timeline__nodates--later"><%= t("planniq.timelines.after_view") %></span>
+                <% else %>
+                  <span class="planniq-timeline__nodates"><%= t("planniq.timelines.no_dates") %></span>
+                <% end %>
+              </span><%= later_cells %>
+            </div>
+          <% end %>
         <% end %>
         <% if d[:tab] == "gantt" && d[:dependencies].any? %>
-          <% index = rows.each_with_index.to_h { |row, i| [row[:index], i] } %>
-          <% groups_before = ->(i) { rows.first(i + 1).map { |r| r[:group] }.uniq.length } %>
-          <svg class="planniq-timeline__arrows" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 <%= (rows.length + rows.map { |r| r[:group] }.uniq.length) * 36 %>">
+          <%# The line of each project row, counting the portfolio rows and the work items shown under each project. %>
+          <% line = 0; seen = nil; ypos = {} %>
+          <% rows.each { |r| (line += 1; seen = r[:group]) if r[:group] != seen; ypos[r[:index]] = line; line += 1 + ((d[:items] || {})[r[:id]] || []).length } %>
+          <svg class="planniq-timeline__arrows" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 <%= line * 36 %>">
             <% d[:dependencies].each do |dep| %>
-              <% next unless dep[:x1] && dep[:x2] && index[dep[:y1]] && index[dep[:y2]] %>
-              <% y1 = (index[dep[:y1]] + groups_before.call(index[dep[:y1]])) * 36 + 18 %>
-              <% y2 = (index[dep[:y2]] + groups_before.call(index[dep[:y2]])) * 36 + 18 %>
+              <% next unless dep[:x1] && dep[:x2] && ypos[dep[:y1]] && ypos[dep[:y2]] %>
+              <% y1 = ypos[dep[:y1]] * 36 + 18 %>
+              <% y2 = ypos[dep[:y2]] * 36 + 18 %>
               <path class="planniq-timeline__arrow <%= "planniq-timeline__arrow--late" if dep[:late] %>" vector-effect="non-scaling-stroke"
                     d="M <%= dep[:x1] %> <%= y1 %> C <%= dep[:x1] + 1.5 %> <%= y1 %>, <%= dep[:x2] - 1.5 %> <%= y2 %>, <%= dep[:x2] %> <%= y2 %>"></path>
             <% end %>
@@ -196,6 +224,17 @@
       write(folded); apply();
     });
     apply();
+    // A project's work items and a work item's children fold under their chevron (9 November 2026).
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".planniq-timelines [data-wi-fold]");
+      if (!b) return;
+      var open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      var shut = Array.prototype.map.call(document.querySelectorAll(".planniq-timelines [data-wi-fold][aria-expanded='false']"), function (x) { return x.dataset.wiFold; });
+      document.querySelectorAll(".planniq-timelines [data-wi-anc]").forEach(function (r) {
+        r.classList.toggle("planniq-timeline__row--folded", r.dataset.wiAnc.split(" ").some(function (k) { return shut.indexOf(k) !== -1; }));
+      });
+    });
     // 2028 and 2029 (the years after the scale): a click opens a year into its weeks or months, or closes it again.
     document.addEventListener("click", function (e) {
       var y = e.target.closest(".planniq-timeline__year-toggle");

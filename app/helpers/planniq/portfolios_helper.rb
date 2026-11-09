@@ -49,8 +49,9 @@ module Planniq
     end
 
     def planniq_backlog_columns
-      # Ways of working before the owner (9 November 2026), as OpPortfolios.
-      [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :way, label: t("planniq.projects.columns.way") },
+      # A Label column, and ways of working before the owner (9 November 2026), as OpPortfolios.
+      [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :label, label: t("planniq.projects.columns.label") },
+       { key: :way, label: t("planniq.projects.columns.way") },
        { key: :lead, label: t("planniq.portfolios.owner") }, { key: :budget, label: t("planniq.portfolios.budget") },
        { key: :status, label: t("planniq.projects.columns.status") }, { key: :goals, label: t("planniq.portfolios.goals") }]
     end

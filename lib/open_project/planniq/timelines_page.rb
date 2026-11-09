@@ -35,11 +35,41 @@ module OpenProject
           data[:milestones] = milestones(user, ids, rows, scale, shifts) if %w[gantt milestones].include?(tab)
           data[:dependencies] = dependencies(user, ids, rows, scale) if tab == "gantt"
           data[:frames] = frames(rows, scale) if tab == "roadmap"
+          data[:items] = work_items(user, ids, scale) if %w[roadmap gantt].include?(tab)
           data[:capacity] = capacity(rows, scale) if tab == "capacity"
           data
         end
 
         private
+
+        # The open work items of each project, top down (9 November 2026): { project_id => [{ id:, key:, subject:,
+        # type:, depth:, parent_id:, kids:, closed:, spot:, milestone: }] } in tree order, a child under its parent
+        # when that parent is in the same project. Without a start a bar starts the usual length of its type earlier.
+        LENGTH = { "Epic" => 42, "Capability" => 35, "Feature" => 14, "User story" => 7, "Task" => 4, "Bug" => 3, "Deliverable" => 21 }.freeze
+        LEFT_OUT = ["Retro action", "Impediment", "Service request", "Sprint change"].freeze
+
+        def work_items(user, ids, scale)
+          records = ::WorkPackage.visible(user).where(project_id: ids).joins(:status).where(statuses: { is_closed: false })
+                                 .includes(:type).order(:id).limit(1500).to_a
+                                 .reject { |wp| LEFT_OUT.include?(wp.type&.name) }
+          records.group_by(&:project_id).transform_values do |list|
+            here = list.index_by(&:id)
+            kids = list.group_by(&:parent_id)
+            out = []
+            walk = lambda do |wp, depth, anc|
+              finish = wp.due_date || wp.start_date
+              start = wp.start_date || (finish && (finish - LENGTH.fetch(wp.type&.name, 0)))
+              out << { id: wp.id, key: ItemKeys.of(wp), subject: wp.subject, type: wp.type&.name, depth:, anc:, parent_id: (wp.parent_id if here[wp.parent_id]),
+                       kids: (kids[wp.id] || []).any?, milestone: wp.type&.name == "Milestone" || (start == finish && !LENGTH.key?(wp.type&.name)),
+                       spot: Timeline.place(start, finish, scale), point: finish && Timeline.spot(finish, scale),
+                       # dates outside the scale: before it or after it, not "no dates"
+                       outside: (finish && finish < scale[:from] ? :before : (start && start > scale[:to] ? :after : nil)), finish: }
+              (kids[wp.id] || []).each { |child| walk.call(child, depth + 1, anc + [wp.id]) }
+            end
+            list.reject { |wp| here[wp.parent_id] }.each { |wp| walk.call(wp, 0, []) }
+            out
+          end
+        end
 
         # Moves the dates of the open work items by the scenario and removes the scenario: how many moved.
         public def apply!(scenario, user)
