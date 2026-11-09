@@ -27,6 +27,8 @@ Rails.application.routes.draw do
     # PI planning of a train (change trains-and-pi).
     get "pi", to: "planniq/pi#index", as: :pi
     post "pi/vote", to: "planniq/pi#vote", as: :pi_vote
+    # The rules a train switches on (9 November 2026).
+    post "train_rules", to: "planniq/train_rules#update", as: :train_rules
     post "pi/changes", to: "planniq/pi#create_change", as: :pi_changes
     post "pi/changes/:id/approve", to: "planniq/pi#approve", as: :pi_change_approve
     post "pi/changes/:id/decline", to: "planniq/pi#decline", as: :pi_change_decline

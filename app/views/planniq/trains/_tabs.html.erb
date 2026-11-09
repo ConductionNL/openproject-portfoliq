@@ -1,0 +1,69 @@
+<%# A train's tabs (9 November 2026, ADR 0039): ART backlog, Predictability, Team cadence and Rules. Locals: tab. %>
+<% tt = OpenProject::Planniq::TrainTabs %>
+<% case tab %>
+<% when "backlog" %>
+  <% b = tt.backlog(@project, User.current, team_id: params[:team]) %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-train-backlog">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.train_tabs.backlog") %> <span class="planniq-tabs__count"><%= b[:rows].length %></span></h2>
+      <span class="planniq-list__meta"><%= t("planniq.train_tabs.backlog_note") %></span></div>
+    <nav class="planniq-month__layers" aria-label="<%= t("planniq.train_tabs.team") %>">
+      <%= link_to t("planniq.train_tabs.all_teams"), project_path(@project, tab: "backlog"), class: "planniq-notes__tab#{" is-on" unless b[:team_id]}" %>
+      <% b[:teams].each do |team| %><%= link_to team.name, project_path(@project, tab: "backlog", team: team.id), class: "planniq-notes__tab#{" is-on" if b[:team_id].to_s == team.id.to_s}" %><% end %>
+    </nav>
+    <table class="planniq-reports__table">
+      <thead><tr><th>#</th><th><%= t("planniq.work_items.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.work_items.columns.project") %></th>
+        <th class="planniq-people__num">BV</th><th class="planniq-people__num">TC</th><th class="planniq-people__num">RR|OE</th><th class="planniq-people__num"><%= t("planniq.train_tabs.size") %></th><th class="planniq-people__num">WSJF</th><th><%= t("planniq.projects.columns.status") %></th></tr></thead>
+      <tbody><% b[:rows].each_with_index do |r, i| %>
+        <tr><td><%= i + 1 %></td><td><%= link_to OpenProject::Planniq::ItemKeys.of(r[:wp]), work_package_path(r[:wp]) %></td><td><%= r[:wp].subject %></td><td><%= r[:wp].project&.name %></td>
+          <td class="planniq-people__num"><%= r[:value] || "–" %></td><td class="planniq-people__num"><%= r[:time] || "–" %></td><td class="planniq-people__num"><%= r[:risk] || "–" %></td><td class="planniq-people__num"><%= r[:size] || "–" %></td>
+          <td class="planniq-people__num"><strong><%= r[:score] || "–" %></strong></td><td><%= r[:wp].status&.name %></td></tr>
+      <% end %></tbody>
+    </table>
+  </section>
+<% when "predictability" %>
+  <% pr = tt.predictability(@project, User.current) %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-train-predictability">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.train_tabs.predictability") %></h2><span class="planniq-list__meta"><%= t("planniq.train_tabs.predictability_note") %></span></div>
+    <% if pr[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_pi_short") %></p><% else %>
+      <table class="planniq-reports__table">
+        <thead><tr><th>PI</th><th class="planniq-people__num"><%= t("planniq.train_tabs.train") %></th><% pr[:teams].each do |team| %><th class="planniq-people__num"><%= team %></th><% end %></tr></thead>
+        <tbody><% pr[:rows].each do |r| %>
+          <tr><td><%= r[:pi].name %><br><span class="planniq-list__meta"><%= planniq_date_range(r[:pi].start_date, r[:pi].end_date) %></span></td>
+            <% ([r[:all]] + pr[:teams].map { |team| r[:teams][team] }).each do |v| %>
+              <td class="planniq-people__num"><% if v %><span class="planniq-train-tabs__pct planniq-train-tabs__pct--<%= v >= 80 ? "ok" : "low" %>"><%= v %> %</span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= [v, 100].min %>%"></span></span><% else %>–<% end %></td>
+            <% end %></tr>
+        <% end %></tbody>
+      </table>
+    <% end %>
+  </section>
+  <section class="planniq-card planniq-card--table">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.program_board.objectives") %></h2></div>
+    <%= render "planniq/pi/objectives", objectives: pr[:objectives] %>
+  </section>
+<% when "cadence" %>
+  <% c = tt.cadence(@project) %>
+  <section class="planniq-card" data-test-selector="planniq-train-cadence">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.train_tabs.cadence") %></h2><span class="planniq-list__meta"><%= t("planniq.train_tabs.cadence_note") %></span></div>
+    <% if c[:pi].nil? %><p class="planniq-card__empty"><%= t("planniq.pi.no_pi_short") %></p><% else %>
+      <div class="planniq-cadence">
+        <div class="planniq-cadence__row planniq-cadence__row--head"><span class="planniq-cadence__name"><%= c[:pi].name %></span>
+          <span class="planniq-cadence__lane"><% c[:iterations].each do |it| %><% sp = OpenProject::Planniq::Timeline.place(it[:start], it[:finish], c[:scale]) %><% if sp %><span class="planniq-cadence__it" style="left: <%= sp[:left] %>%; width: <%= sp[:width] %>%"><%= it[:name] %></span><% end %><% end %></span></div>
+        <% c[:rows].each do |r| %>
+          <div class="planniq-cadence__row"><span class="planniq-cadence__name"><%= link_to r[:team].name, project_path(r[:team]) %><% if r[:off] %> <span class="planniq-status planniq-status--at-risk"><%= t("planniq.train_tabs.off_cadence") %></span><% end %></span>
+            <span class="planniq-cadence__lane"><% r[:sprints].each do |s| %><% sp = OpenProject::Planniq::Timeline.place(s[:start], s[:finish], c[:scale]) %><% if sp %><span class="planniq-cadence__sprint<%= " planniq-cadence__sprint--off" if s[:off] %>" style="left: <%= sp[:left] %>%; width: <%= sp[:width] %>%" title="<%= s[:name] %>: <%= format_date(s[:start]) %> – <%= format_date(s[:finish]) %>"><%= s[:name] %></span><% end %><% end %></span></div>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+<% when "rules" %>
+  <% on = tt.rules(@project) %>
+  <section class="planniq-card" data-test-selector="planniq-train-rules">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.train_tabs.rules") %></h2><span class="planniq-list__meta"><%= t("planniq.train_tabs.rules_note") %></span></div>
+    <%= form_tag planniq_train_rules_path(@project), method: :post, data: { turbo: false } do %>
+      <ul class="planniq-list"><% tt::RULES.each do |r| %>
+        <li><label class="planniq-train-tabs__rule"><%= check_box_tag "rules[]", r, on[r] %> <span><%= t("planniq.train_tabs.rule.#{r}") %></span></label></li>
+      <% end %></ul>
+      <% if User.current.allowed_in_project?(:edit_project, @project) %><div class="planniq-card__foot"><%= submit_tag t("planniq.train_tabs.save_rules"), class: "button -primary" %></div><% end %>
+    <% end %>
+  </section>
+<% end %>

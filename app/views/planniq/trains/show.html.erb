@@ -19,6 +19,18 @@
     <% end %>
   <% end %>
 
+  <%# Tabs (9 November 2026, ADR 0039): Overview, ART backlog, Predictability, Team cadence and Rules. %>
+  <% tab = params[:tab].presence_in(%w[backlog predictability cadence rules]) || "overview" %>
+  <% unless solution %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.train_tabs.label") %>" data-test-selector="planniq-train-tabs">
+    <% %w[overview backlog predictability cadence rules].each do |key| %>
+      <%= link_to t("planniq.train_tabs.#{key}"), project_path(@project, tab: key == "overview" ? nil : key), class: "planniq-tabs__tab#{" is-on" if tab == key}", "aria-current": (tab == key ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <% end %>
+  <% if tab != "overview" %>
+    <%= render "planniq/trains/tabs", tab: %>
+  <% else %>
   <% done = d[:features].count { |f| f[:wp].status&.is_closed } %>
   <% predictability = pi.predictability(d[:objectives]) %>
   <% people = d[:teams].sum { |c| c[:member_count] } %>
@@ -184,4 +196,5 @@
   </div>
   <%= render "planniq/dependencies/card", project: @project %>
   <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
+  <% end %>
 </div>
