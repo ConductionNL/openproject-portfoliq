@@ -116,6 +116,7 @@
   <% end %>
 </div>
 
+<% content_for :planniq_np_dialog, "1" %>
 <dialog id="planniq-new-project-dialog" class="planniq-np-dialog" aria-label="<%= t("planniq.new_project.title") %>"
         <%= "data-planniq-open-now" if params[:new].present? %>>
   <%= render partial: "planniq/new_projects/chooser", locals: { dialog_id: "planniq-new-project-dialog" } %>

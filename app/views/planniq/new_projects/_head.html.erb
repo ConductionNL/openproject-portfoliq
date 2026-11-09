@@ -1,0 +1,42 @@
+<%# Before OpenProject's own scripts: Project under the green + opens planniq's New project dialog (_global, or the
+    Projects page's own) over the page you are on, with the parent the menu link names; the dialog moves by its title
+    bar (9 November 2026, ADR 0039). Without the dialog the link goes to OpenProject's page as before. %>
+<% if User.current.logged? %>
+<%= nonced_javascript_tag do %>
+  window.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#op-app-header--quick-add-menu-list a[href*="/projects/new"]');
+    var d = document.getElementById('planniq-new-project-dialog');
+    if (!a || !d || !d.showModal) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var pop = a.closest('[popover]'); if (pop && pop.hidePopover) { try { pop.hidePopover(); } catch (x) {} }
+    var parent = new URL(a.href, location.href).searchParams.get('parent_id');
+    var sel = d.querySelector('select[name="parent_id"]');
+    if (sel && parent && sel.querySelector('option[value="' + parent + '"]')) sel.value = parent;
+    d.style.transform = ''; d.__dx = 0; d.__dy = 0;
+    if (!d.open) d.showModal();
+  }, true);
+  (function () {
+    var drag = null;
+    document.addEventListener('pointerdown', function (e) {
+      var head = e.target.closest && e.target.closest('.planniq-np-dialog .planniq-np__head');
+      if (!head || e.button !== 0 || e.target.closest('button, a')) return;
+      var d = head.closest('dialog'), r = d.getBoundingClientRect();
+      drag = { d: d, head: head, x: e.clientX, y: e.clientY, dx: d.__dx || 0, dy: d.__dy || 0, left: r.left, top: r.top, w: r.width };
+      head.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var mx = Math.max(-drag.left, Math.min(window.innerWidth - drag.left - drag.w, e.clientX - drag.x));
+      var my = Math.max(-drag.top, Math.min(window.innerHeight - drag.top - 48, e.clientY - drag.y));
+      drag.d.__dx = drag.dx + mx; drag.d.__dy = drag.dy + my;
+      drag.d.style.transform = 'translate(' + drag.d.__dx + 'px,' + drag.d.__dy + 'px)';
+    });
+    document.addEventListener('pointerup', function () { drag = null; });
+    // Escape closes it, also when OpenProject's own keys would keep it open.
+    document.addEventListener('keydown', function (e) {
+      var d = document.getElementById('planniq-new-project-dialog');
+      if (e.key === 'Escape' && d && d.open) { e.preventDefault(); d.close(); }
+    }, true);
+  })();
+<% end %>
+<% end %>

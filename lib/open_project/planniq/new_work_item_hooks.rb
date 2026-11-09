@@ -8,6 +8,9 @@ module OpenProject
       render_on :view_layouts_base_body_bottom, partial: "planniq/new_work_items/dialog"
       # In the head, so it hears the click before OpenProject's own create dialog does.
       render_on :view_layouts_base_html_head, partial: "planniq/new_work_items/head"
+      # New project the same way (9 November 2026): the chooser as a dialog over every page, moved by its title bar.
+      render_on :view_layouts_base_body_bottom, partial: "planniq/new_projects/global"
+      render_on :view_layouts_base_html_head, partial: "planniq/new_projects/head"
     end
   end
 end
