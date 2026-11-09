@@ -14,10 +14,10 @@
       <% if releasing %><%= planniq_icon_button(:plus, t("planniq.delivery.new_release"), new_project_version_path(releasing), class: "button -primary") %><% end %>
     </div>
   </header>
-  <p class="planniq-overview__explanation"><%= @in_project ? t("planniq.delivery.intro_parent", name: @project.name) : t("planniq.delivery.intro") %></p>
+  <p class="planniq-overview__explanation"><%= @in_project ? t(@project.children.active.any? ? "planniq.delivery.intro_parent" : "planniq.delivery.intro_project", name: @project.name) : t("planniq.delivery.intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.delivery.title") %>" data-test-selector="planniq-delivery-global-tabs">
     <% OpenProject::Planniq::Delivery::GLOBAL_TABS.each do |tab| %>
-      <%= link_to (@in_project ? planniq_project_delivery_path(@project, tab: (tab unless tab == "overview")) : planniq_delivery_path(tab: (tab unless tab == "overview"), parent: @parent&.id)), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
+      <%= link_to (@in_project ? planniq_project_delivery_path(@project, part: (tab unless tab == "overview")) : planniq_delivery_path(tab: (tab unless tab == "overview"), parent: @parent&.id)), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) do %>
         <%= t("planniq.delivery.tabs.#{tab}") %><% if @counts[tab] %> <span class="planniq-tabs__count"><%= @counts[tab] %></span><% end %>
       <% end %>
     <% end %>
@@ -52,7 +52,7 @@
             <tr data-test-selector="planniq-delivery-row" <%= planniq_filter_attrs(t("planniq.projects.columns.label") => row[:label], t("planniq.delivery.pipelines_head") => t("planniq.delivery.pipeline_states.#{r[:pipeline][:state]}", count: r[:pipeline][:count].to_i)) %>><td class="planniq-finance__id">#<%= r[:project].id %></td>
               <td><span class="planniq-finance__name" style="--planniq-level: <%= [row[:level].to_i - 1, 0].max %>">
                 <span class="planniq-finance__badge planniq-month__meeting--<%= (r[:project].id % 8) + 1 %>" aria-hidden="true"><%= r[:project].name.split.first(2).map { |w| w[0] }.join.upcase %></span>
-                <span class="planniq-finance__text"><%= link_to r[:project].name, planniq_project_delivery_path(r[:project]) %>
+                <span class="planniq-finance__text"><%= link_to r[:project].name, planniq_project_delivery_path(r[:project], tab: "code") %>
                   <span class="planniq-list__meta"><%= [row[:label], row[:way]].compact_blank.join(" · ") %></span></span></span>
                 <% if r[:waiting].positive? %><span class="planniq-chip planniq-chip--waiting"><%= t("planniq.delivery.waiting", count: r[:waiting]) %></span><% end %></td>
               <td><%= r[:next_release] ? "#{r[:next_release].name} · #{l(r[:next_release].effective_date, format: "%a %-d %b")}" : "–" %></td>

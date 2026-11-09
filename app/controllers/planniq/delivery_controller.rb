@@ -24,9 +24,9 @@ module Planniq
     def show
       return deny_access unless User.current.allowed_in_project?(:view_work_packages, @project)
 
-      # A portfolio or program delivers through its trains, teams and projects: its Delivery is the global one for
-      # them, in its own menu (9 November 2026, ADR 0039).
-      if %w[portfolio program].include?(@project.workspace_type)
+      # Every project's Delivery is the global one for the project and the projects under it, in its own menu
+      # (9 November 2026, ADR 0039); its overview's tabs are ?part=. A project's own repository pages are ?tab=.
+      if params[:tab].blank?
         @parent = @project
         @in_project = true
         load_overview
@@ -122,7 +122,8 @@ module Planniq
 
     # The global Delivery's figures, for all projects or those under @parent.
     def load_overview
-      @tab = OpenProject::Planniq::Delivery::GLOBAL_TABS.include?(params[:tab].to_s) ? params[:tab].to_s : "overview"
+      key = @in_project ? params[:part] : params[:tab]
+      @tab = OpenProject::Planniq::Delivery::GLOBAL_TABS.include?(key.to_s) ? key.to_s : "overview"
       @overview = OpenProject::Planniq::DeliveryPages.overview(User.current, parent: @parent)
       @counts = OpenProject::Planniq::DeliveryPages.global_counts(@overview[:rows])
       @global = OpenProject::Planniq::DeliveryPages.global(@tab, @overview[:rows])

@@ -8,6 +8,7 @@
       <% if d[:web] %><%= link_to t("planniq.delivery.open_in_forgejo"), d[:web], class: "button", target: "_blank", rel: "noopener" %><% end %>
     </div></header>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.delivery.title") %>" data-test-selector="planniq-delivery-tabs">
+    <%= link_to t("planniq.delivery.tabs.overview"), planniq_project_delivery_path(@project), class: "planniq-tabs__tab" %>
     <% OpenProject::Planniq::Delivery::TABS.each do |tab| %>
       <%= link_to t("planniq.delivery.tabs.#{tab}"), planniq_project_delivery_path(@project, tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
     <% end %>
