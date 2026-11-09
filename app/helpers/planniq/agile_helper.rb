@@ -85,7 +85,8 @@ module Planniq
     def planniq_page_head(title, kind: nil, chips: [], description: nil, crumbs: true, trail: nil, number: nil, test_selector: nil, &actions)
       render(partial: "planniq/shared/page_head",
              locals: { title:, kind:, chips: Array(chips).compact_blank, description:, test_selector:, number:,
-                       trail: trail || (crumbs && @project&.persisted? ? planniq_trail(@project, title) : []),
+                       # No breadcrumbs on a project's pages (9 November 2026, ADR 0039): its menu says where you are.
+                       trail: @project&.persisted? ? [] : (trail || []),
                        actions: actions ? capture(&actions) : nil })
     end
 
