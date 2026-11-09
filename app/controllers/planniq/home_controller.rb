@@ -5,7 +5,7 @@ module Planniq
   # widget, Simple mode on and off, and back to the start of their role. Only their own layout.
   class HomeController < ::ApplicationController
     before_action :require_login
-    no_authorization_required! :layout, :add, :reset, :mood
+    no_authorization_required! :layout, :add, :reset, :mood, :text
 
     def layout
       record = HomeLayout.for(User.current)
@@ -38,6 +38,21 @@ module Planniq
       return redirect_to(home_path) unless request.xhr?
 
       render partial: "planniq/home/widgets/mood", locals: { d: OpenProject::Planniq::HomePage.data(User.current, ["mood"])["mood"] }
+    end
+
+    # The welcome widget's title and text are each person's own (9 November 2026); empty, or Use the administrator's
+    # text, brings the administrator's welcome back.
+    def text
+      record = HomeLayout.for(User.current)
+      if params[:reset].present?
+        record.text_title = nil
+        record.text_body = nil
+      else
+        record.text_title = params[:title].to_s.strip.presence&.first(200)
+        record.text_body = params[:body].to_s.strip.presence&.first(20_000)
+      end
+      record.save!
+      redirect_to home_path(anchor: "planniq-widget-welcome")
     end
 
     def reset

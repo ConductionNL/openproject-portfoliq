@@ -2709,6 +2709,12 @@ en:
       no_news: "No news."
       today_at: "Today, %{time}"
       from_admin: "From the administrator"
+      text_own: "Your own text"
+      text_edit: "Edit"
+      text_title: "Title"
+      text_body: "Text, in Markdown"
+      text_save: "Save"
+      text_reset: "Use the administrator's text"
       mood:
         note: "Team mood"
         question: "How do you feel today?"

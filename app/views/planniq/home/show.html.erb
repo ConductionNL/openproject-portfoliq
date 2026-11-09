@@ -34,7 +34,7 @@
     <% h[:layout].each do |w| %>
       <% d = @planniq_data[w["key"]] || {} %>
       <% title = (w["key"] == "welcome" && d[:title]) || t("planniq.home.widgets.#{w["key"]}.name") %>
-      <% note = { "welcome" => t("planniq.home.from_admin"), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail"), "mood" => t("planniq.home.mood.note") }[w["key"]] %>
+      <% note = { "welcome" => (d[:own] ? t("planniq.home.text_own") : t("planniq.home.from_admin")), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail"), "mood" => t("planniq.home.mood.note") }[w["key"]] %>
       <%= planniq_widget(w["key"], w["size"], title:, note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: true) do %>
         <% if d[:error] %>
           <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
@@ -67,5 +67,18 @@
         if (box && fresh) { box.replaceWith(fresh); const on = fresh.querySelector('.planniq-mood__face.is-on'); if (on) on.focus(); }
       })
       .catch(() => form.submit());
+  });
+<% end %>
+<%# The welcome widget's Edit shows its form in place of the text, Cancel the text again (9 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('click', (event) => {
+    const open = event.target.closest('[data-planniq-welcome-edit]');
+    const cancel = event.target.closest('[data-planniq-welcome-cancel]');
+    if (!open && !cancel) { return; }
+    const box = (open || cancel).closest('.planniq-widget');
+    box.querySelectorAll('[data-planniq-welcome-view]').forEach((el) => { el.hidden = !!open; });
+    const form = box.querySelector('[data-planniq-welcome-form]');
+    form.hidden = !open;
+    if (open) { form.querySelector('textarea').focus(); }
   });
 <% end %>

@@ -137,7 +137,10 @@ module OpenProject
           when "activity"
             ids = ::WorkPackage.visible(user).where(project_id: my_project_ids(user)).select(:id)
             { items: ::Journal.where(journable_type: "WorkPackage", journable_id: ids).includes(:user, :journable).order(created_at: :desc).limit(LIST).to_a }
-          when "welcome" then { title: Setting.welcome_title.presence, text: Setting.welcome_text.presence }
+          when "welcome"
+            own = ::Planniq::HomeLayout.find_by(user_id: user.id)
+            { title: own&.text_title.presence || Setting.welcome_title.presence, text: own&.text_body.presence || Setting.welcome_text.presence,
+              own: own&.text_body.present? || own&.text_title.present? }
           when "mood" then mood(user, today)
           when "files", "mail" then { connected: nextcloud? }
           end
