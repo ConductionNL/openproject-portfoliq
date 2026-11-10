@@ -3271,6 +3271,9 @@ en:
       search: "Search by name, key or lead"
       advanced: "Advanced list: OpenProject's own project list"
       grouped: "Grouped by portfolio"
+      portfolios_toggle:
+        name: "Portfolios"
+        without: "Without portfolios"
       owner: "owner %{name}"
       views:
         all: "All projects"

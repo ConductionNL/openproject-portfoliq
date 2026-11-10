@@ -59,12 +59,14 @@
       <% if thematiq %>
         <%= render(Thematiq::Components::FilterComponent.new(
               id: "planniq-projects-filter", target: "#planniq-projects-list", facets: @planniq_facets,
-              mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {})) %>
+              mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {},
+              toggle: { key: "portfolios", name: t("planniq.projects.portfolios_toggle.name"), on: t("planniq.projects.grouped"),
+                        off: t("planniq.projects.portfolios_toggle.without"), hides: "#planniq-projects-list .thematiq-list__group" })) %>
       <% end %>
       <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
     </div>
     <div class="planniq-projects__tools">
-      <span class="planniq-projects__grouped"><%= t("planniq.projects.grouped") %></span>
+      <span class="planniq-projects__grouped" data-thematiq-show-label="portfolios" data-on="<%= t("planniq.projects.grouped") %>" data-off="<%= t("planniq.projects.portfolios_toggle.without") %>"><%= t("planniq.projects.grouped") %></span>
       <% saved = params[:view].present? ? @planniq_my_views[params[:view].to_i] : nil %>
       <% if thematiq %>
         <details class="planniq-menu planniq-projects__save" data-test-selector="planniq-save-view">
