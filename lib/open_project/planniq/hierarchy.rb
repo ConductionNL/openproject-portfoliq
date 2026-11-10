@@ -7,10 +7,10 @@ module OpenProject
     # itself already refuses a portfolio under anything and a program under anything but a portfolio; these rules add
     # the levels. Plain Ruby, tested without Rails.
     module Hierarchy
-      LEVELS = %i[solution_train release_train scrum_team kanban_team project subproject].freeze
+      LEVELS = %i[solution_train release_train scrum_team kanban_team project subproject simple_project].freeze
       LABELS = {
         solution_train: "Solution train", release_train: "Release train", scrum_team: "Scrum team",
-        kanban_team: "Kanban team", project: "Project", subproject: "Subproject",
+        kanban_team: "Kanban team", project: "Project", subproject: "Subproject", simple_project: "Simple project",
         portfolio: "Portfolio", program: "Program"
       }.freeze
 
@@ -21,7 +21,10 @@ module OpenProject
         scrum_team: [nil, :release_train],
         kanban_team: [nil, :release_train],
         project: [nil, :portfolio, :program, :project],
-        subproject: %i[project subproject]
+        subproject: %i[project subproject],
+        # A simple project only holds work items, like a task list (10 November 2026): on its own or in a portfolio,
+        # program or project.
+        simple_project: [nil, :portfolio, :program, :project]
       }.freeze
 
       # nil when the kind may sit under the parent kind, else the key of the message (config/locales/en.yml,

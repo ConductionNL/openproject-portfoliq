@@ -118,6 +118,7 @@ module OpenProject
             seed_decision_dates(report)
             seed_roadmap_dates(report)
             seed_moods(report)
+            seed_ginas_project(report)
             seed_more_wikis(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -2235,6 +2236,39 @@ module OpenProject
           request!(project, row["lead"]) if row["status"] == "requested"
           project.update_columns(active: false) if row["status"] == "archived"
           project
+        end
+
+        # Gina's project (10 November 2026): a simple project in no portfolio, so it stands under Uncategorized on
+        # Projects and Portfolios, holding only work items, like a task list. Made once.
+        GINA = { name: "Gina's project", identifier: "ginas-project", lead: "Olivia Brandt",
+                 note: "My own list: the team day in December",
+                 tasks: [["Book the venue for the team day", "Closed", -6], ["Write the agenda", "In progress", 3],
+                         ["Send the invitations", "New", 5], ["Order lunch for 24 people", "New", 12],
+                         ["Plan the afternoon workshop", "New", 14], ["Collect feedback after the day", "New", 30]] }.freeze
+
+        def seed_ginas_project(report, today: Date.today)
+          return report if ::Project.exists?(identifier: GINA[:identifier])
+
+          settings = Attributes.read
+          lead = person(GINA[:lead])
+          project = ::Project.new(name: GINA[:name], identifier: GINA[:identifier], workspace_type: "project", public: false, active: true)
+          project.enabled_module_names = %w[work_package_tracking]
+          Attributes.assign(project, :level, :simple_project, settings)
+          Attributes.assign(project, :way, :task_list, settings)
+          project.custom_field_values = { settings["lead_field"] => lead.id.to_s } if lead && settings["lead_field"]
+          project.status_code = "on_track" if ::Project.status_codes.key?("on_track")
+          project.status_explanation = GINA[:note]
+          project.save!
+          attach_types(project)
+          add_member(project, lead, role("Project admin")) if lead
+          type = ::Type.find_by(name: "Task") || ::Type.order(:position).first
+          GINA[:tasks].each do |subject, status, days|
+            wp = ::WorkPackage.new(project:, type:, subject:, author: lead || ::User.system, assigned_to: lead,
+                                   status: ::Status.find_by(name: status) || ::Status.default, priority: ::IssuePriority.default,
+                                   start_date: today + days - 2, due_date: today + days)
+            wp.save!(validate: false)
+          end
+          report << "Gina's project: a simple project with #{GINA[:tasks].length} work items"
         end
 
         # The project menu of the twin's OpNav on every demo project: Activity under Communication, no Documents

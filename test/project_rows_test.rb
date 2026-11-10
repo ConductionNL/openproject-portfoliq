@@ -28,7 +28,7 @@ class ProjectRowsTest < Minitest::Test
   def test_portfolios_are_groups_and_levels_go_one_step_in
     result = tree
 
-    assert_equal ["Customer rollouts", "Digital Schleswig-Holstein", "No portfolio"], result[:groups].keys
+    assert_equal ["Customer rollouts", "Digital Schleswig-Holstein", "Uncategorized"], result[:groups].keys
     assert_equal "Anke Petersen", result[:groups]["Digital Schleswig-Holstein"][:owner]
     names = result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
     assert_equal [["Northwind rollout Lyon", 0, "Customer rollouts"],
@@ -37,7 +37,7 @@ class ProjectRowsTest < Minitest::Test
                   ["Workplace ART", 1, "Digital Schleswig-Holstein"],
                   ["Team Core", 2, "Digital Schleswig-Holstein"],
                   ["Team Lyon", 2, "Digital Schleswig-Holstein"],
-                  ["Loose project", 0, "No portfolio"]], names
+                  ["Loose project", 0, "Uncategorized"]], names
   end
 
   def test_labels_and_ways

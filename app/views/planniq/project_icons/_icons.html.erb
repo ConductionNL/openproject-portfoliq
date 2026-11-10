@@ -12,6 +12,7 @@
       kind = %w[portfolio program].include?(p.workspace_type.to_s) ? p.workspace_type.to_s : values.dig(p.id, :level).to_s
       way = values.dig(p.id, :way).to_s
       key = if kind == "portfolio" then "portfolio"
+            elsif kind.include?("simple") then "simple"
             elsif kind.include?("solution") then "solution"
             elsif kind.include?("train") then "train"
             elsif kind.include?("kanban") || (kind.include?("team") && way.include?("kanban")) then "kanban"
@@ -47,6 +48,7 @@
     pm2: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z', 'blue'],
     pm2agile: ['M3 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM7 19h5a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h1', 'blue'],
     agifall: ['M4 18h5v-5h5V8h6M17 5l3 3-3 3', 'blue'],
+    simple: ['M9 6h11M9 12h11M9 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17', 'gray'],
     project: ['M4 6h6l2 2h8v10H4z', 'gray']
   };
   var names = Object.keys(KINDS).sort(function (a, b) { return b.length - a.length; });

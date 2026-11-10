@@ -29,7 +29,8 @@ module OpenProject
       # The start per kind of project: what it is about first.
       DEFAULTS = {
         portfolio: %w[project_health strategic_goals lean_budget], train: %w[project_health pi_objectives pi_features],
-        team: %w[project_health current_sprint burndown], staged: %w[project_health stages earned_value], other: DEFAULT
+        team: %w[project_health current_sprint burndown], staged: %w[project_health stages earned_value], other: DEFAULT,
+        simple: %w[work_table overdue members]
       }.freeze
       KIND_ONLY = {
         portfolio: %w[strategic_goals portfolio_backlog portfolio_kanban lean_budget guardrails flow_metrics epics],
@@ -93,6 +94,7 @@ module OpenProject
         kind = if kind == :portfolio || project.workspace_type.to_s == "portfolio" then :portfolio
                elsif %i[release_train solution_train].include?(kind) then :train
                elsif %i[scrum_team kanban_team].include?(kind) then :team
+               elsif kind == :simple_project then :simple
                else :project
                end
         { kind:, staged: kind == :project && ::Planniq::Stage.of(project).exists?,

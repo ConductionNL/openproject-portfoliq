@@ -14,7 +14,7 @@ module OpenProject
       Entry = Struct.new(:id, :identifier, :name, :parent_id, :kind, :way, :lead_id, :lead_name, :lead_role, :members, :explanation,
                          :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, keyword_init: true)
 
-      NO_PORTFOLIO = "No portfolio"
+      NO_PORTFOLIO = "Uncategorized"
       # Work item types that steer a project instead of doing its work; they do not count for its progress.
       NOT_WORK = ["Decision", "Change request", "Sprint change", "Request", "Risk", "Issue", "Goal", "Key result", "PI objective"].freeze
       LONG_LIVED_KINDS = %i[solution_train release_train scrum_team kanban_team].freeze
@@ -45,7 +45,8 @@ module OpenProject
           end
           loose = others.select { |entry| entry.parent_id.nil? || !by_id.key?(entry.parent_id) }
           if loose.any?
-            groups[NO_PORTFOLIO] = { id: nil, kind: nil, owner: nil, identifier: nil }
+            # Work in no portfolio gathers last under Uncategorized (10 November 2026), as on Work items.
+            groups[NO_PORTFOLIO] = { id: nil, kind: nil, owner: "not in a portfolio", identifier: nil }
             walk(loose, 0, NO_PORTFOLIO, children, rows)
           end
           { groups:, rows: }

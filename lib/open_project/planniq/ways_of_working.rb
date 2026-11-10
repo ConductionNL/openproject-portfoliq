@@ -22,7 +22,11 @@ module OpenProject
                    help: "A long-lived, multidisciplinary team in a release train, with people from any team. No finish date, no budget."),
         Choice.new(key: :subproject, icon: "M6 3v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9",
                    label: "Subproject",
-                   help: "A project under a parent, such as a release train under a portfolio or a part of a project.")
+                   help: "A project under a parent, such as a release train under a portfolio or a part of a project."),
+        # A simple project (10 November 2026): only work items, like a task list.
+        Choice.new(key: :simple, icon: "M9 6h11M9 12h11M9 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17",
+                   label: "Simple project",
+                   help: "Only work items, like a task list: no phases, budget, board or sprints. On its own or in a portfolio.")
       ].freeze
 
       # The modules are OpenProject's module names; the summary is the list the twin shows.
@@ -72,6 +76,10 @@ module OpenProject
                 help: "A continuous flow on a board, with WIP limits and quick filters.",
                 summary: ["Kanban board", "WIP limits", "Quick filters", "Flow metrics", "Meetings"],
                 modules: %w[work_package_tracking board_view meetings wiki]),
+        Way.new(key: :task_list, family: "Simple", label: "Task list", choices: %i[simple],
+                help: "A list of work items with who does them and when they are due. Nothing else.",
+                summary: ["Work items as a list", "Assignee and due date", "Status"],
+                modules: %w[work_package_tracking]),
         Way.new(key: :art, family: "Scaled agile", label: "Agile release train", choices: %i[subproject],
                 help: "A train of long-lived teams under a portfolio, labelled with its value stream, planning together each PI.",
                 summary: ["ART backlog", "Release train board", "PI planner", "PI objectives", "Teams under it"],
@@ -121,6 +129,7 @@ module OpenProject
         in [:subproject, :art] then ["project", :release_train]
         in [:subproject, _] then ["project", :subproject]
         in [:project, _] then ["project", :project]
+        in [:simple, _] then ["project", :simple_project]
         end
       end
     end

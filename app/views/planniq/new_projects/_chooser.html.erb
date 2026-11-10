@@ -24,7 +24,7 @@
   <div class="planniq-np__body">
     <fieldset>
       <legend><%= t("planniq.new_project.what") %></legend>
-      <div class="planniq-np__grid planniq-np__grid--4">
+      <div class="planniq-np__grid planniq-np__grid--3">
         <% @choices.each do |choice| %>
           <label class="planniq-np__opt">
             <%= radio_button_tag :choice, choice.key, choice.key == :project %>

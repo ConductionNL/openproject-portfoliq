@@ -37,13 +37,13 @@ module OpenProject
         # anyone but an administrator, so the items would stay hidden from every member.
         menu :project_menu, :planniq_roadmaps, { controller: "/planniq/roadmaps", action: :show }, param: :project_id,
              caption: :"planniq.roadmaps.title", after: :work_packages, icon: "op-view-timeline", skip_permissions_check: true,
-             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) }
+             if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) && !OpenProject::Planniq::Attributes.simple?(project) }
         # Agile keeps no logs: trains and Scrum teams look back in sprint reviews and retrospectives (OpNav).
         menu :project_menu, :planniq_logs, { controller: "/planniq/decisions", action: :logs }, param: :project_id,
              caption: :"planniq.logs.logs", after: :work_packages, icon: "alert", skip_permissions_check: true,
              if: ->(project) {
                project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) &&
-                 !%w[solution_train release_train scrum_team].include?(OpenProject::Planniq::Attributes.kind_of(project).to_s)
+                 !%w[solution_train release_train scrum_team simple_project].include?(OpenProject::Planniq::Attributes.kind_of(project).to_s)
              }
         # Standard roles and the work item types in Administration (change administration).
         menu :admin_menu, :planniq_admin_roles, { controller: "/planniq/admin", action: :roles },
@@ -59,7 +59,7 @@ module OpenProject
         menu :project_menu, :planniq_project_delivery, { controller: "/planniq/delivery", action: :show }, param: :project_id,
              caption: :"planniq.delivery.title", after: :work_packages, icon: "git-branch", skip_permissions_check: true,
              if: ->(project) { project.module_enabled?(:work_package_tracking) && User.current.allowed_in_project?(:view_work_packages, project) &&
-                               !%i[program solution_train].include?(OpenProject::Planniq::Attributes.kind_of(project)&.to_sym) }
+                               !%i[program solution_train simple_project].include?(OpenProject::Planniq::Attributes.kind_of(project)&.to_sym) }
         # The service desk and its request portal (change service-desk).
         menu :global_menu, :planniq_service_desk, { controller: "/planniq/service_desk", action: :index },
              caption: :"planniq.desk.title", after: :projects, icon: "inbox"

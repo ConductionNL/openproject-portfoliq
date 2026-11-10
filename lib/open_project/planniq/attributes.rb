@@ -54,6 +54,9 @@ module OpenProject
           (settings["#{key}_options"] || {}).key(value.to_i)&.to_sym if value.present?
         end
 
+        # A simple project only holds work items (10 November 2026): planniq adds no pages to its menu.
+        def simple?(project) = kind_of(project)&.to_sym == :simple_project
+
         # The kind of a workspace for the hierarchy rules: OpenProject's portfolio or program, else planniq's level.
         def kind_of(project, settings = read)
           return nil if project.nil?

@@ -26,6 +26,8 @@
   <% lead = @project.description.presence || o[:explanation] %>
   <%# A project a Scrum team delivers (PM²-Agile, OpProjectOverview): the description in its card, no tiles and no logs above the work. %>
   <% delivered = o[:way]&.key == :pm2agile %>
+  <%# A simple project only holds work items (10 November 2026): no tiles, milestones or dependencies, only its work. %>
+  <% simple = OpenProject::Planniq::Attributes.simple?(@project) %>
   <% reg = o[:registers] %>
   <% if lead.present? && !delivered %>
     <p class="planniq-overview__explanation"><%= strip_tags(lead.to_s).truncate(320) %></p>
@@ -63,6 +65,7 @@
 
   <% unless delivered || o[:agifall] || o[:waterfall] %>
   <% if program %><%= render "planniq/overviews/tranches", project: @project %><% end %>
+  <% unless simple %>
   <div class="planniq-tiles planniq-overview__tiles" data-test-selector="planniq-overview-tiles">
     <% if program %>
       <% risky = o[:children].count { |c| %i[at_risk off_track].include?(c[:status_key]) } %>
@@ -89,6 +92,7 @@
       <span class="planniq-tile__note"><%= %w[risks issues changes].map { |key| t("planniq.overview.tiles.#{key}", count: o[:logs][key].to_i) }.to_sentence(two_words_connector: ", ", last_word_connector: ", ") %></span>
       <%= link_to t("planniq.overview.tiles.open_logs"), planniq_logs_path(@project), class: "planniq-tile__link" %></div>
   </div>
+  <% end %>
 
   <% end %>
   <% if o[:children].any? %>
@@ -177,6 +181,7 @@
         </dl>
       </section>
 
+      <% unless simple %>
       <section class="planniq-card" data-test-selector="planniq-milestones">
         <h2 class="planniq-card__title"><%= t("planniq.overview.upcoming_milestones") %></h2>
         <% if o[:milestones].any? %>
@@ -193,6 +198,7 @@
           <p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p>
         <% end %>
       </section>
+      <% end %>
     </div>
 
     <div class="planniq-overview__column">
@@ -242,6 +248,6 @@
     </div>
   </div>
 
-  <%= render "planniq/dependencies/card", project: @project %>
+  <%= render "planniq/dependencies/card", project: @project unless simple %>
   <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
 </div>

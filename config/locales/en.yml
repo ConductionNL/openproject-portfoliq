@@ -39,6 +39,7 @@ en:
       release_train_parent: "A release train sits under a portfolio, a program or a solution train."
       scrum_team_parent: "A Scrum team stands on its own or sits under a release train."
       kanban_team_parent: "A Kanban team stands on its own or sits under a release train."
+      simple_project_parent: "A simple project stands on its own or sits in a portfolio, a program or a project."
       project_parent: "A project cannot sit under a train, a team or a subproject."
       subproject_parent: "A subproject sits under a project."
     account:
