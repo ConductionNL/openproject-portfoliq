@@ -53,6 +53,34 @@ module OpenProject
           end
         end
 
+        # A saved board's settings, with what the address changes on the board (not saved until Save).
+        def saved_setup(board, params)
+          scope = params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : board.scope
+          by = ::Planniq::SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : board.columns_by
+          lanes = ::Planniq::SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : board.lanes
+          { scope:, by:, lanes:, changed: [scope, by, lanes] != [board.scope, board.columns_by, board.lanes] }
+        end
+
+        # The cards of a board's scope: all, the person's own, or a portfolio, program or train with what is under it.
+        def scoped(cards, scope, user)
+          case scope
+          when "mine" then cards.select { |c| c.assignee_id == user.id }
+          when /\Ap(\d+)\z/
+            root = ::Project.visible(user).find_by(id: Regexp.last_match(1))
+            ids = root ? root.self_and_descendants.pluck(:id) : []
+            cards.select { |c| ids.include?(c.project_id) }
+          else cards
+          end
+        end
+
+        # What a saved board can hold: all projects, your work, and every portfolio, program and train you can see.
+        def board_scopes
+          settings = Attributes.read
+          kinds = %w[portfolio program release_train solution_train]
+          picks = ::Project.visible.active.order(:name).select { |p| kinds.include?(Attributes.kind_of(p, settings).to_s) || p.workspace_type.to_s == "portfolio" }
+          [["all", nil], ["mine", nil]] + picks.map { |p| ["p#{p.id}", p.name] }
+        end
+
         # OpBoards' columns first, then whatever else an instance has, in its own order.
         BOARD_ORDER = ["New", "In development", "In review", "On hold", "Needs clarification"].freeze
 
@@ -252,15 +280,26 @@ module OpenProject
           # Classic work (10 November 2026): the stage board of its work packages.
           return planniq_stage_board if @project && ClassicWork.classic?(@project)
 
+          saved = @project ? [] : ::Planniq::SavedBoard.visible_to(User.current).to_a
           tab = %w[all mine boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
+          # A board you built and saved (10 November 2026): its own tab, b<id>; the address may change its settings.
+          board = saved.find { |sb| sb.tab == params[:tab].to_s }
+          setup = nil
+          tab = board.tab if board
           lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
+          if board
+            setup = AgilePages.saved_setup(board, params)
+            lanes = setup[:lanes]
+            setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
+          end
           pf = tab == "portfolio" && !@project ? PortfoliosPage.load(user: User.current, tab: "kanban", view: params[:view].presence) : nil
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
                              limits: AgilePages.wip_limits, boards: board_grids, trains: board_trains,
                              # The portfolio board, as on Portfolios (9 November 2026).
-                             portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes) }
+                             portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes),
+                             saved:, board:, setup:, scopes: (@project ? [] : AgilePages.board_scopes) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
         end
 

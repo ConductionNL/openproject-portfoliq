@@ -116,6 +116,19 @@ module OpenProject
 
       # Change portfolio-levels-and-hierarchy: the project attributes, the hierarchy rules and New project. Rails
       # callbacks and an included validation on OpenProject's own classes; no core file is changed (ADR 0018).
+      # A board you built and starred shows under the star in the top bar (10 November 2026, ADR 0039).
+      config.to_prepare do
+        if defined?(::OpenProject::Thematiq::Shell::Favourites) && !::OpenProject::Thematiq::Shell::Favourites.sources.any? { |s| s.respond_to?(:planniq_boards) }
+          source = lambda do |user|
+            ::Planniq::SavedBoard.where(user_id: user.id, favourite: true).order(:name).map do |sb|
+              { label: sb.name, href: Rails.application.routes.url_helpers.work_package_boards_path(tab: sb.tab), kind: I18n.t("planniq.agile.saved.star_kind") }
+            end
+          end
+          source.define_singleton_method(:planniq_boards) { true }
+          ::OpenProject::Thematiq::Shell::Favourites.register(&source)
+        end
+      end
+
       config.to_prepare do
         require "open_project/planniq/moment_dates"
         require "open_project/planniq/agifall"

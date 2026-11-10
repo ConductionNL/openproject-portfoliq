@@ -6,7 +6,16 @@
 <% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
 <%# Steps are columns even when empty; statuses only when a card is in them. %>
 <% statuses = (board[:titles].keys + statuses).uniq if board[:titles] %>
-<% columns = agile.columns(cards, statuses:, limits: board[:limits]) %>
+<%# A saved board may have its columns by assignee, type or project (10 November 2026, ADR 0039). %>
+<% by = board[:by].presence || "status" %>
+<% none = t("planniq.agile.not_set") %>
+<% val = ->(c) { (by == "assignee" ? c.assignee_name : by == "type" ? c.type : by == "project" ? c.project_name : c.status).presence || none } %>
+<% columns = if by == "status" then agile.columns(cards, statuses:, limits: board[:limits])
+             else cards.group_by(&val).sort_by { |k, _| [k == none ? 1 : 0, k.to_s] }.map { |k, l| { status: k, count: l.length, limit: nil } } end %>
+<% drop_ids = case by
+              when "assignee" then cards.each_with_object({}) { |c, h| h[c.assignee_name.presence || none] = c.assignee_id || "none" }
+              when "type" then ::Type.pluck(:name, :id).to_h
+              else board[:status_ids] end %>
 <% lanes = agile.lanes(cards, by: board[:lanes], order: board[:lane_order]) %>
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
 <% if cards.empty? %>
@@ -16,8 +25,8 @@
     <div class="planniq-board__heads" role="presentation">
       <% columns.each do |column| %>
         <div class="planniq-board__head" data-test-selector="planniq-column">
-          <span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
-                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) %>"></span>
+          <% if by == "status" %><span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
+                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) %>"></span><% end %>
           <%# A board may name its columns by step, with the status they hold under it (OpValueStreamBoards). %>
           <% step = board[:titles] && board[:titles][column[:status].to_s] %>
           <% if step %><span class="planniq-board__title planniq-board__title--step"><%= step %><span class="planniq-board__status"><%= t("planniq.agile.status_of", status: column[:status].to_s.downcase) %></span></span>
@@ -27,13 +36,14 @@
       <% end %>
     </div>
     <% lanes.each do |lane| %>
+      <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
         <% if board[:lanes] != "none" %>
           <summary class="planniq-lane__head">
             <% if board[:lanes] == "project" && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
             <span class="planniq-lane__count"><%= lane[:count] %></span>
-            <span class="planniq-lane__counts"><%= statuses.filter_map { |s| "#{lane[:counts][s]} #{s.downcase}" if lane[:counts][s] }.join(" · ") %></span>
+            <span class="planniq-lane__counts"><%= columns.map { |col| col[:status] }.filter_map { |s| "#{lane[:counts][s]} #{by == "status" ? s.downcase : s}" if lane[:counts][s] }.join(" · ") %></span>
             <span class="planniq-lane__per-column" aria-hidden="true">
               <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"
                 style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) if lane[:counts][column[:status]].to_i.positive? %>"><%= lane[:counts][column[:status]].to_i %></span><% end %>
@@ -42,8 +52,8 @@
         <% end %>
         <div class="planniq-lane__cells">
           <% columns.each do |column| %>
-            <ol class="planniq-board__cell" data-status-id="<%= board[:status_ids][column[:status]] %>" aria-label="<%= column[:status] %>">
-              <% lane[:cards].select { |c| c.status == column[:status] }.each do |c| %>
+            <ol class="planniq-board__cell" data-drop-by="<%= by %>" data-drop-id="<%= drop_ids[column[:status]] if by != "project" %>" data-status-id="<%= board[:status_ids][column[:status]] if by == "status" %>" aria-label="<%= column[:status] %>">
+              <% lane[:cards].select { |c| val.(c) == column[:status] }.each do |c| %>
                 <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set")) %>
                     data-search="<%= "#{OpenProject::Planniq::ItemKeys.of(c)} #{c.subject} #{c.assignee_name}".downcase %>"
                     style="<%= planniq_colour_style("type", planniq_type_colours[c.type.to_s]) %>" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
@@ -77,18 +87,22 @@
         e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.dataset.wpId);
       });
       board.addEventListener("dragend", function () { if (dragged) dragged.removeAttribute("aria-grabbed"); dragged = null; });
-      board.addEventListener("dragover", function (e) { if (dragged && e.target.closest(".planniq-board__cell")) e.preventDefault(); });
+      board.addEventListener("dragover", function (e) { var c = e.target.closest(".planniq-board__cell"); if (dragged && c && c.dataset.dropId) e.preventDefault(); });
       board.addEventListener("drop", function (e) {
         var cell = e.target.closest(".planniq-board__cell");
-        if (!cell || !dragged) return;
+        if (!cell || !dragged || !cell.dataset.dropId) return;
         e.preventDefault();
-        var id = dragged.dataset.wpId, status = cell.dataset.statusId;
+        // The field the columns are by: status, assignee (none takes it off) or type; a card keeps its project.
+        var id = dragged.dataset.wpId, by = cell.dataset.dropBy, to = cell.dataset.dropId, links = {};
+        if (by === "assignee") links.assignee = { href: to === "none" ? null : "/api/v3/users/" + to };
+        else if (by === "type") links.type = { href: "/api/v3/types/" + to };
+        else links.status = { href: "/api/v3/statuses/" + to };
         var headers = { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" };
         fetch("/api/v3/work_packages/" + id, { headers: headers, credentials: "same-origin" })
           .then(function (r) { return r.json(); })
           .then(function (wp) {
             return fetch("/api/v3/work_packages/" + id, { method: "PATCH", headers: headers, credentials: "same-origin",
-              body: JSON.stringify({ lockVersion: wp.lockVersion, _links: { status: { href: "/api/v3/statuses/" + status } } }) });
+              body: JSON.stringify({ lockVersion: wp.lockVersion, _links: links }) });
           })
           .then(function (r) {
             if (r.ok) { window.location.reload(); return; }

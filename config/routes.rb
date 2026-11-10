@@ -166,6 +166,10 @@ Rails.application.routes.draw do
   delete "availability/time_off/:id", to: "planniq/resources#remove_time_off", as: :planniq_time_off
   # Money and time (change money-and-time).
   get "finances", to: "planniq/money#finances", as: :planniq_finances
+  # Boards built and saved on the global Boards page (10 November 2026, ADR 0039).
+  post "saved_boards", to: "planniq/saved_boards#create", as: :planniq_saved_boards
+  patch "saved_boards/:id", to: "planniq/saved_boards#update", as: :planniq_saved_board
+  delete "saved_boards/:id", to: "planniq/saved_boards#destroy"
   post "finance_dashboards", to: "planniq/finance_dashboards#create", as: :planniq_finance_dashboards
   patch "finance_dashboards/:id", to: "planniq/finance_dashboards#update", as: :planniq_finance_dashboard
   delete "finance_dashboards/:id", to: "planniq/finance_dashboards#destroy"

@@ -23,20 +23,58 @@
           </ul>
         </details>
       <% end %>
-      <% if User.current.allowed_in_any_project?(:manage_board_views) %>
-        <%= link_to new_work_package_board_path, class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.agile.new_board") %><% end %>
-      <% end %>
+      <%# New board opens the builder (10 November 2026, ADR 0039): a board of your own, kept here. %>
+      <button type="button" class="button -primary" data-planniq-board-new aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.agile.new_board") %></button>
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.boards") %>" data-test-selector="planniq-board-tabs">
-    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
-      <%= link_to planniq_agile_url(tab: key, filter: nil, view: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
+    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length + b[:saved].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
+      <%= link_to planniq_agile_url(tab: key, filter: nil, view: nil, scope: nil, columns_by: nil, lanes: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
         <%= t("planniq.agile.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
+      <% end %>
+    <% end %>
+    <%# Every board you built or that someone shared, as a tab of its own. %>
+    <% b[:saved].each do |sb| %>
+      <%= link_to planniq_agile_url(tab: sb.tab, filter: nil, view: nil, scope: nil, columns_by: nil, lanes: nil), class: "planniq-tabs__tab", "aria-current": (sb.tab == b[:tab] ? "page" : nil), data: { test_selector: "planniq-saved-board-tab" } do %>
+        <% if sb.favourite && sb.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= sb.name %><% unless sb.shared %> <span class="planniq-tabs__count"><%= t("planniq.agile.saved.private") %></span><% end %>
       <% end %>
     <% end %>
   </nav>
 
+  <% scope_label = ->(key, name) { name || t("planniq.agile.saved.scopes.#{key}") } %>
+  <% if (sb = b[:board]) %>
+    <% su = b[:setup] %>
+    <%# A saved board: change its scope, columns or swimlanes here; Save keeps that, Save as new board keeps a copy. %>
+    <div class="planniq-saved" data-test-selector="planniq-saved-board">
+      <div class="planniq-saved__bar">
+        <%= form_with url: work_package_boards_path, method: :get, class: "planniq-saved__controls", data: { planniq_saved_controls: "" } do %>
+          <input type="hidden" name="tab" value="<%= sb.tab %>">
+          <label><%= t("planniq.agile.saved.scope") %> <select name="scope"><% b[:scopes].each do |key, name| %><option value="<%= key %>" <%= "selected" if key == su[:scope] %>><%= scope_label.(key, name) %></option><% end %></select></label>
+          <label><%= t("planniq.agile.saved.columns_by") %> <select name="columns_by"><% Planniq::SavedBoard::BY.each do |k| %><option value="<%= k %>" <%= "selected" if k == su[:by] %>><%= t("planniq.agile.saved.by.#{k}") %></option><% end %></select></label>
+          <label><%= t("planniq.agile.saved.swimlanes") %> <select name="lanes"><% Planniq::SavedBoard::LANES.each do |k| %><option value="<%= k %>" <%= "selected" if k == su[:lanes] %>><%= t("planniq.agile.lanes.#{k}", default: k.humanize) %></option><% end %></select></label>
+          <noscript><button type="submit" class="button"><%= t("planniq.agile.saved.apply") %></button></noscript>
+        <% end %>
+        <div class="planniq-saved__actions">
+          <% if su[:changed] %><span class="planniq-saved__changed"><%= t("planniq.agile.saved.changed") %></span><% end %>
+          <% if sb.own?(User.current) %>
+            <%= form_with url: planniq_saved_board_path(sb), method: :patch do %>
+              <input type="hidden" name="scope" value="<%= su[:scope] %>"><input type="hidden" name="columns_by" value="<%= su[:by] %>"><input type="hidden" name="lanes" value="<%= su[:lanes] %>">
+              <button type="submit" class="button -primary" <%= "disabled" unless su[:changed] %> data-test-selector="planniq-saved-save"><%= t("planniq.agile.saved.save") %></button>
+            <% end %>
+          <% end %>
+          <button type="button" class="button" data-planniq-board-new data-name="<%= t("planniq.agile.saved.copy_of", name: sb.name) %>" data-scope="<%= su[:scope] %>" data-columns-by="<%= su[:by] %>" data-lanes="<%= su[:lanes] %>" data-test-selector="planniq-saved-save-new"><%= t("planniq.agile.saved.save_new") %></button>
+          <% if sb.own?(User.current) %>
+            <%= button_to t("planniq.agile.saved.delete"), planniq_saved_board_path(sb), method: :delete, class: "button planniq-saved__delete", form: { data: { turbo_confirm: t("planniq.agile.saved.delete_confirm", name: sb.name) } } %>
+          <% end %>
+        </div>
+      </div>
+      <% by_label = t("planniq.agile.saved.by.#{su[:by]}").downcase %>
+      <p class="planniq-saved__note"><%= t("planniq.agile.saved.note", what: scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]), by: by_label) %><% unless su[:lanes] == "none" %> <%= t("planniq.agile.saved.note_lanes", lanes: t("planniq.agile.lanes.#{su[:lanes]}", default: su[:lanes]).downcase) %><% end %>
+        <%= su[:by] == "project" ? t("planniq.agile.saved.note_project") : t("planniq.agile.saved.note_drag", by: by_label) %></p>
+      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes]) %>
+    </div>
+  <% end %>
   <% case b[:tab] %>
   <% when "all", "mine" %>
     <% cards = b[:tab] == "mine" ? mine : b[:all] %>
@@ -48,6 +86,21 @@
     <% end %>
     <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true, limits: {}) %>
   <% when "boards" %>
+    <% if b[:saved].any? %>
+      <section class="planniq-card" data-test-selector="planniq-saved-boards">
+        <h2 class="planniq-card__title"><%= t("planniq.agile.saved.yours") %></h2>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.agile.board") %></th><th><%= t("planniq.agile.saved.scope") %></th><th><%= t("planniq.agile.saved.columns_by") %></th><th><%= t("planniq.agile.saved.who") %></th></tr></thead>
+          <tbody>
+            <% b[:saved].each do |sb| %>
+              <tr><td><%= link_to "#{"★ " if sb.favourite && sb.own?(User.current)}#{sb.name}", planniq_agile_url(tab: sb.tab, filter: nil, view: nil) %></td><td><%= scope_label.(sb.scope, b[:scopes].to_h[sb.scope]) %></td>
+                <td><%= t("planniq.agile.saved.by.#{sb.columns_by}") %><% unless sb.lanes == "none" %> · <%= t("planniq.agile.lanes.#{sb.lanes}", default: sb.lanes) %><% end %></td>
+                <td><%= sb.shared ? t("planniq.agile.saved.shared_by", name: sb.user&.name) : t("planniq.agile.saved.private") %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
     <section class="planniq-card" data-test-selector="planniq-all-boards">
       <h2 class="planniq-card__title"><%= t("planniq.agile.boards_in_projects", boards: b[:boards].length, projects: b[:boards].map(&:project_id).uniq.length) %></h2>
       <% by_project = b[:all].group_by(&:project_id) %>
@@ -70,5 +123,55 @@
   <% when "program" %>
     <%# One program board, the same as on Portfolios' Release trains (9 November 2026). %>
     <%= render "planniq/pi/program_board", pb: OpenProject::Planniq::ProgramBoard.load(User.current) %>
+  <% end %>
+  <dialog id="planniq-board-builder" class="planniq-builder" aria-labelledby="planniq-builder-title" data-test-selector="planniq-board-builder">
+    <%= form_with url: planniq_saved_boards_path, method: :post, class: "planniq-builder__form" do %>
+      <header class="planniq-builder__head"><h2 id="planniq-builder-title"><%= t("planniq.agile.new_board") %></h2>
+        <button type="button" class="planniq-builder__close" data-planniq-builder-close aria-label="<%= t("planniq.agile.saved.close") %>">×</button></header>
+      <label class="planniq-builder__field"><%= t("planniq.agile.saved.name") %><input type="text" name="name" required maxlength="120" placeholder="<%= t("planniq.agile.saved.name_hint") %>"></label>
+      <label class="planniq-builder__field"><%= t("planniq.agile.saved.scope") %>
+        <select name="scope"><% b[:scopes].each do |key, name| %><option value="<%= key %>"><%= scope_label.(key, name) %></option><% end %></select>
+        <span class="planniq-builder__hint"><%= t("planniq.agile.saved.scope_hint") %></span></label>
+      <label class="planniq-builder__field"><%= t("planniq.agile.saved.columns_by") %>
+        <select name="columns_by"><% Planniq::SavedBoard::BY.each do |k| %><option value="<%= k %>"><%= t("planniq.agile.saved.by.#{k}") %></option><% end %></select>
+        <span class="planniq-builder__hint"><%= t("planniq.agile.saved.columns_hint") %></span></label>
+      <label class="planniq-builder__field"><%= t("planniq.agile.saved.swimlanes") %>
+        <select name="lanes"><% Planniq::SavedBoard::LANES.each do |k| %><option value="<%= k %>"><%= t("planniq.agile.lanes.#{k}", default: k.humanize) %></option><% end %></select></label>
+      <fieldset class="planniq-builder__who"><legend><%= t("planniq.agile.saved.who") %></legend>
+        <label><input type="radio" name="shared" value="0" checked> <%= t("planniq.agile.saved.only_me") %></label>
+        <label><input type="radio" name="shared" value="1"> <%= t("planniq.agile.saved.everyone") %></label></fieldset>
+      <label class="planniq-builder__check"><input type="checkbox" name="favourite" value="1"> <%= t("planniq.agile.saved.add_favourite") %></label>
+      <footer class="planniq-builder__foot"><button type="button" class="button" data-planniq-builder-close><%= t("planniq.agile.saved.cancel") %></button>
+        <button type="submit" class="button -primary" data-test-selector="planniq-builder-create"><%= t("planniq.agile.saved.create") %></button></footer>
+    <% end %>
+  </dialog>
+  <%= nonced_javascript_tag do %>
+    (function () {
+      var dlg = document.getElementById("planniq-board-builder");
+      if (!dlg) return;
+      var form = dlg.querySelector("form"), title = dlg.querySelector("h2");
+      // New board starts from the tab you are on: My work keeps your own work, a lane choice its swimlanes.
+      var here = new URLSearchParams(window.location.search);
+      document.addEventListener("click", function (e) {
+        var open = e.target.closest("[data-planniq-board-new]");
+        if (open) {
+          form.reset();
+          var copy = !!open.dataset.name;
+          title.textContent = copy ? "<%= j t("planniq.agile.saved.save_new") %>" : "<%= j t("planniq.agile.new_board") %>";
+          form.elements.name.value = open.dataset.name || "";
+          form.elements.scope.value = open.dataset.scope || (here.get("tab") === "mine" ? "mine" : "all");
+          form.elements.columns_by.value = open.dataset.columnsBy || "status";
+          var lanes = open.dataset.lanes || here.get("lanes") || "none";
+          if (form.elements.lanes.querySelector("option[value='" + lanes + "']")) form.elements.lanes.value = lanes;
+          dlg.showModal(); form.elements.name.focus();
+          return;
+        }
+        if (e.target.closest("[data-planniq-builder-close]") || e.target === dlg) dlg.close();
+      });
+      // A change of scope, columns or swimlanes on a saved board shows at once.
+      document.querySelectorAll("[data-planniq-saved-controls] select").forEach(function (sel) {
+        sel.addEventListener("change", function () { sel.form.requestSubmit(); });
+      });
+    })();
   <% end %>
 </div>
