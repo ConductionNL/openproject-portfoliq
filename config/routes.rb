@@ -51,6 +51,10 @@ Rails.application.routes.draw do
   post "home/reset", to: "planniq/home#reset", as: :planniq_home_reset
   post "home/mood", to: "planniq/home#mood", as: :planniq_home_mood
   post "home/text", to: "planniq/home#text", as: :planniq_home_text
+  post "home/quick", to: "planniq/home#quick", as: :planniq_home_quick
+  post "home/quick/:id/done", to: "planniq/home#quick_done", as: :planniq_home_quick_done
+  post "home/quick/:id/undo", to: "planniq/home#quick_undo", as: :planniq_home_quick_undo
+  post "home/quick/:id/move", to: "planniq/home#quick_move", as: :planniq_home_quick_move
   # A person's widgets on a project's Overview (OpProjectOverview).
   put "projects/:project_id/overview_widgets/layout", to: "planniq/project_widgets#layout", as: :planniq_project_widgets_layout
   post "projects/:project_id/overview_widgets", to: "planniq/project_widgets#add", as: :planniq_project_widgets

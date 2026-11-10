@@ -13,7 +13,7 @@ module OpenProject
       # key => [category, default size], in OpHome's widget picker order: every widget of the twin, each filled from
       # OpenProject (HomeWidgets for the ones from other pages). The member's start is three to a row (ADR 0039).
       WIDGETS = {
-        "assigned" => %w[work third], "due_week" => %w[work third], "work_table" => %w[work two_thirds], "status_per_project" => %w[work half], "overdue" => %w[work half], "mentions" => %w[work third], "hierarchy" => %w[work half], "dependencies" => %w[work half],
+        "quick_tasks" => %w[work third], "assigned" => %w[work third], "due_week" => %w[work third], "work_table" => %w[work two_thirds], "status_per_project" => %w[work half], "overdue" => %w[work half], "mentions" => %w[work third], "hierarchy" => %w[work half], "dependencies" => %w[work half],
         "strategic_goals" => %w[portfolio half], "portfolio_backlog" => %w[portfolio half], "portfolio_kanban" => %w[portfolio full], "lean_budget" => %w[portfolio half], "guardrails" => %w[portfolio half], "flow_metrics" => %w[portfolio third], "epics" => %w[portfolio half],
         "pi_objectives" => %w[train half], "pi_features" => %w[train half], "train_teams" => %w[train half], "pi_roadmap" => %w[train two_thirds], "pi_planner" => %w[train half],
         "current_sprint" => %w[team two_thirds], "burndown" => %w[team third], "velocity" => %w[team third], "team_backlog" => %w[team third], "team_members" => %w[team third],
@@ -26,7 +26,7 @@ module OpenProject
       }.freeze
 
       ROLE_STARTS = {
-        member: %w[mood assigned due_week projects time_week today_tomorrow news welcome files mail],
+        member: %w[quick_tasks mood assigned due_week projects time_week today_tomorrow news welcome files mail],
         product_owner: %w[current_sprint velocity team_backlog mood assigned due_week projects news],
         program_manager: %w[project_status milestones status_per_project mood overdue projects news activity],
         portfolio_manager: %w[project_status status_per_project ways_of_working mood directorates milestones overdue activity]

@@ -38,6 +38,7 @@ module Planniq
       when "projects" then [t("planniq.home.all_count", count: data[:total]), projects_path] if data[:total]
       when "due_week", "today_tomorrow" then [t("planniq.agile.calendar"), meetings_path(tab: "calendar")]
       when "news" then [t("planniq.home.all"), news_index_path]
+      when "quick_tasks" then [data[:home].name, project_work_package_boards_path(data[:home])] if data[:home]
       when "time_week"
         project = data[:latest]&.first&.project
         [t("planniq.home.log_time"), planniq_money_path(project)] if project

@@ -142,12 +142,36 @@ module OpenProject
             { title: own&.text_title.presence || Setting.welcome_title.presence, text: own&.text_body.presence || Setting.welcome_text.presence,
               own: own&.text_body.present? || own&.text_title.present? }
           when "mood" then mood(user, today)
+          when "quick_tasks" then quick_tasks(user)
           when "files", "mail" then { connected: nextcloud? }
           end
         end
 
         # How are we feeling today? (9 November 2026): the person's own mood of today, the counts of today, how many
         # people answered these days, and the average of the last five working days, today last. Who said what never leaves here.
+        # Quick tasks (10 November 2026): the simple projects you are a member of and may add to, the open work of the
+        # first, newest first, and the projects a task can move to, where it becomes one of their work items.
+        QUICK = 8
+
+        public def quick_projects(user)
+          ::Project.active.where(id: my_project_ids(user)).order(:name).select do |project|
+            Attributes.simple?(project) && user.allowed_in_project?(:add_work_packages, project)
+          end
+        end
+
+        def quick_tasks(user)
+          homes = quick_projects(user)
+          home = homes.first
+          return { homes:, home: nil, items: [], total: 0, targets: [] } unless home
+
+          scope = open_work(user).where(project_id: home.id)
+          targets = ::Project.active.where(id: my_project_ids(user)).order(:name).reject do |project|
+            Attributes.simple?(project) || project.respond_to?(:workspace_type) && %w[portfolio program].include?(project.workspace_type.to_s) ||
+              !user.allowed_in_project?(:add_work_packages, project)
+          end
+          { homes:, home:, items: scope.order(created_at: :desc, id: :desc).limit(QUICK).to_a, total: scope.count, targets: }
+        end
+
         def mood(user, today)
           moods = ::Planniq::Mood::MOODS
           of_day = ::Planniq::Mood.where(day: today).group(:mood).count

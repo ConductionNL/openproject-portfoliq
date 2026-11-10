@@ -2757,6 +2757,23 @@ en:
       text_body: "Text"
       text_save: "Save"
       text_reset: "Use the administrator's text"
+      quick:
+        add: "Add"
+        placeholder: "Add a quick task and press Enter"
+        label: "A quick task for %{project}"
+        project: "Simple project"
+        added: "Added to %{project}."
+        done: "Done: %{subject}."
+        undo: "Undo"
+        undone: "Back on the list: %{subject}."
+        moved: "Moved to %{project}, where it is a work item now."
+        tick: "Done"
+        tick_label: "Done: %{subject}"
+        move: "Move"
+        move_to: "Move to project"
+        empty: "Nothing to do. Type a task above to keep it here."
+        more: "And %{count} more on the board of %{project}."
+        none: "You have no simple project yet. Make one with New project, then chuck your tasks in here."
       mood:
         note: "Team mood"
         question: "How do you feel today?"
@@ -2865,6 +2882,7 @@ en:
       widgets:
         project_health: { name: "Project health", desc: "A plant that stands tall when the project does well and wilts when it does not", from: "From the project" }
         project_hours: { name: "Hours per person", desc: "Hours on the project this month, per person", from: "From Hours" }
+        quick_tasks: { name: "Quick tasks", desc: "Chuck in a task or reminder with one line; tick it off or move it to a project later", from: "From your simple project" }
         assigned: { name: "Work items assigned to me", desc: "Your open work items with status and due date", from: "From Work items" }
         due_week: { name: "Due this week", desc: "Work items due from Monday to Friday, by day", from: "From Work items" }
         work_table: { name: "Work items table", desc: "A saved work items view as a table, with its filters", from: "From Work items" }

@@ -32,7 +32,7 @@ class HomeTest < Minitest::Test
 
   def test_the_member_start_is_three_to_a_row_as_on_the_board
     assert(H.default_layout(:member).all? { |w| w["size"] == "third" })
-    assert_equal %w[mood assigned due_week projects time_week today_tomorrow news welcome files mail], H.default_layout(:member).map { |w| w["key"] }
+    assert_equal %w[quick_tasks mood assigned due_week projects time_week today_tomorrow news welcome files mail], H.default_layout(:member).map { |w| w["key"] }
   end
 
   def test_add_puts_new_widgets_on_top_once
@@ -51,11 +51,11 @@ class HomeTest < Minitest::Test
   # icon, a data source and a partial.
   def test_the_picker_holds_every_widget_of_the_twin
     assert_equal %w[work portfolio train team control projects planning time collaborate nextcloud], H::CATEGORIES
-    assert_equal 57, H::WIDGETS.length
+    assert_equal 58, H::WIDGETS.length
     texts = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "home")
     views = File.expand_path("../app/views/planniq/home/widgets", __dir__)
     loaded = %w[assigned due_week overdue status_per_project mentions projects project_status milestones ways_of_working directorates
-                today_tomorrow time_week news meetings activity welcome mood files mail] + OpenProject::Planniq::HomePage::TEAM
+                today_tomorrow time_week news meetings activity welcome mood files mail quick_tasks] + OpenProject::Planniq::HomePage::TEAM
     H::WIDGETS.each do |key, (category, size)|
       assert_includes H::CATEGORIES, category, key
       assert_includes H::SIZES, size, key

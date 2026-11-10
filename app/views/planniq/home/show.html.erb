@@ -69,6 +69,31 @@
       .catch(() => form.submit());
   });
 <% end %>
+<%# Quick tasks: add, tick off and move post to Home and the widget comes back in place (10 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('click', (event) => {
+    const move = event.target.closest('[data-planniq-quick-move]');
+    if (!move) { return; }
+    const to = document.getElementById(move.getAttribute('aria-controls'));
+    const open = to.hidden;
+    to.hidden = !open; move.setAttribute('aria-expanded', String(open));
+    if (open) { to.querySelector('select').focus(); }
+  });
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-planniq-quick-form]');
+    if (!form) { return; }
+    event.preventDefault();
+    fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => r.ok ? r.text() : Promise.reject(r.status))
+      .then((html) => {
+        const box = form.closest('[data-planniq-quick]');
+        const wrap = document.createElement('div'); wrap.innerHTML = html;
+        const fresh = wrap.querySelector('[data-planniq-quick]');
+        if (box && fresh) { box.replaceWith(fresh); const input = fresh.querySelector('[data-planniq-quick-input]'); if (input) input.focus(); }
+      })
+      .catch(() => form.submit());
+  });
+<% end %>
 <%# A click on the welcome widget's text shows its form in place of the text, Cancel the text again (9 November 2026). %>
 <%= nonced_javascript_tag do %>
   document.addEventListener('click', (event) => {
