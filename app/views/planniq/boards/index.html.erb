@@ -29,7 +29,7 @@
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
   <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.boards") %>" data-test-selector="planniq-board-tabs">
-    <% [["all", b[:all].length], ["mine", mine.length], ["boards", b[:boards].length + b[:saved].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
+    <% [["projects", b[:projects].length], ["all", b[:all].length], ["boards", b[:boards].length + b[:saved].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
       <%= link_to planniq_agile_url(tab: key, filter: nil, view: nil, scope: nil, columns_by: nil, lanes: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
         <%= t("planniq.agile.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
       <% end %>
@@ -76,6 +76,8 @@
     </div>
   <% end %>
   <% case b[:tab] %>
+  <% when "projects" %>
+    <%= render "planniq/boards/projects_board", rows: b[:projects] %>
   <% when "all", "mine" %>
     <% cards = b[:tab] == "mine" ? mine : b[:all] %>
     <% if b[:tab] == "mine" %>

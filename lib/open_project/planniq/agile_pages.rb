@@ -53,6 +53,27 @@ module OpenProject
           end
         end
 
+        # The Projects board (10 November 2026, ADR 0039): every program, project and subproject you can see, with its
+        # status, its portfolio (for the swimlane), its way of working and its open work items.
+        PROJECT_STATUSES = %i[not_started on_track at_risk off_track finished].freeze
+        def project_statuses = PROJECT_STATUSES
+
+        def projects_board(user)
+          settings = Attributes.read
+          all = ::Project.visible(user).active.to_a
+          kinds = all.to_h { |p| [p.id, Attributes.kind_of(p, settings).to_s] }
+          by_id = all.index_by(&:id)
+          open = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false }).group(:project_id).count
+          all.select { |p| %w[program project subproject simple_project].include?(kinds[p.id]) && p.workspace_type.to_s != "portfolio" }.map do |p|
+            up = p.parent_id && by_id[p.parent_id]
+            up = up.parent_id && by_id[up.parent_id] while up && kinds[up.id] != "portfolio" && up.workspace_type.to_s != "portfolio"
+            status = p.status_code.to_s.presence&.to_sym
+            status = :not_started unless PROJECT_STATUSES.include?(status)
+            { project: p, kind: kinds[p.id], status:, portfolio: up&.name, way: (key = Attributes.value_key(p, :way, settings)).present? ? WaysOfWorking.way(key)&.label : nil,
+              open: p.self_and_descendants.pluck(:id).sum { |id| open[id].to_i } }
+          end.sort_by { |r| r[:project].name }
+        end
+
         # A saved board's settings, with what the address changes on the board (not saved until Save).
         def saved_setup(board, params)
           scope = params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : board.scope
@@ -281,7 +302,8 @@ module OpenProject
           return planniq_stage_board if @project && ClassicWork.classic?(@project)
 
           saved = @project ? [] : ::Planniq::SavedBoard.visible_to(User.current).to_a
-          tab = %w[all mine boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
+          # Projects board first, then the Work items board (all); My work is gone (10 November 2026, ADR 0039).
+          tab = %w[projects all boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : (@project ? "all" : "projects")
           # A board you built and saved (10 November 2026): its own tab, b<id>; the address may change its settings.
           board = saved.find { |sb| sb.tab == params[:tab].to_s }
           setup = nil
@@ -299,7 +321,8 @@ module OpenProject
                              limits: AgilePages.wip_limits, boards: board_grids, trains: board_trains,
                              # The portfolio board, as on Portfolios (9 November 2026).
                              portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes),
-                             saved:, board:, setup:, scopes: (@project ? [] : AgilePages.board_scopes) }
+                             saved:, board:, setup:, scopes: (@project ? [] : AgilePages.board_scopes),
+                             projects: (@project ? [] : AgilePages.projects_board(User.current)) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
         end
 

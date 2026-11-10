@@ -1,0 +1,59 @@
+<%# The Projects board (10 November 2026, ADR 0039): your programs, projects and subprojects as cards, a column per project
+    status and a swimlane per portfolio. Dragging a card sets the project's status through OpenProject's API. Locals: rows. %>
+<% statuses = OpenProject::Planniq::AgilePages.project_statuses %>
+<% label = OpenProject::Planniq::ProjectRows::STATUS %>
+<% none = t("planniq.agile.lanes.unset.portfolio") %>
+<% lanes = rows.group_by { |r| r[:portfolio] || none }.sort_by { |name, _| [name == none ? 1 : 0, name] } %>
+<p class="planniq-overview__explanation"><%= t("planniq.agile.projects_board_intro") %></p>
+<% if rows.empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.agile.no_projects") %></p>
+<% else %>
+  <div class="planniq-board planniq-board--projects" data-planniq-projects-board style="--planniq-columns: <%= statuses.length %>" data-test-selector="planniq-projects-board">
+    <div class="planniq-board__heads" role="presentation">
+      <% statuses.each do |st| %>
+        <div class="planniq-board__head" data-test-selector="planniq-column"><span class="planniq-status planniq-status--<%= st.to_s.tr("_", "-") %> planniq-board__pstatus"><%= label[st] %></span>
+          <span class="planniq-tabs__count"><%= rows.count { |r| r[:status] == st } %></span></div>
+      <% end %>
+    </div>
+    <% lanes.each do |name, list| %>
+      <details class="planniq-lane" open data-test-selector="planniq-lane">
+        <summary class="planniq-lane__head"><span class="planniq-lane__title"><%= name %></span><span class="planniq-lane__count"><%= list.length %></span></summary>
+        <div class="planniq-lane__cells">
+          <% statuses.each do |st| %>
+            <ol class="planniq-board__cell" data-project-status="<%= st %>" aria-label="<%= label[st] %>">
+              <% list.select { |r| r[:status] == st }.each do |r| %>
+                <li class="planniq-bcard planniq-bcard--project" draggable="true" data-project-id="<%= r[:project].id %>" data-test-selector="planniq-project-card">
+                  <span class="planniq-bcard__meta"><%= t("planniq.kinds.#{r[:kind]}", default: r[:kind].to_s.humanize) %> <span>#<%= r[:project].id %></span></span>
+                  <%= link_to r[:project].name, project_path(r[:project]), class: "planniq-bcard__subject" %>
+                  <span class="planniq-bcard__foot"><span class="planniq-list__meta"><%= [r[:way], t("planniq.agile.open_items", count: r[:open])].compact.join(" · ") %></span></span>
+                </li>
+              <% end %>
+            </ol>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+  <%= nonced_javascript_tag do %>
+    (function () {
+      var board = document.querySelector("[data-planniq-projects-board]");
+      if (!board) return;
+      var dragged = null;
+      board.addEventListener("dragstart", function (e) { var c = e.target.closest("[data-project-id]"); if (c) { dragged = c; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.projectId); } });
+      board.addEventListener("dragend", function () { dragged = null; });
+      board.addEventListener("dragover", function (e) { if (dragged && e.target.closest("[data-project-status]")) e.preventDefault(); });
+      board.addEventListener("drop", function (e) {
+        var cell = e.target.closest("[data-project-status]");
+        if (!cell || !dragged) return;
+        e.preventDefault();
+        fetch("/api/v3/projects/" + dragged.dataset.projectId, { method: "PATCH", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+          body: JSON.stringify({ _links: { status: { href: "/api/v3/project_statuses/" + cell.dataset.projectStatus.replace(/_/g, "_") } } }) })
+          .then(function (r) {
+            if (r.ok) { window.location.reload(); return; }
+            return r.json().then(function (body) { window.alert(body.message || "<%= j t("planniq.agile.move_failed") %>"); });
+          });
+      });
+    })();
+  <% end %>
+<% end %>

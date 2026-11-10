@@ -3027,6 +3027,11 @@ en:
       no_date: "No date"
       project_intro: "%{count} open work items of %{project}. Drag a card to another column to change its status."
       swimlanes: "Swimlanes"
+      projects_board_intro: "Every program and project you are in, by its status; a swimlane per portfolio. Drag a project to another column to change its status."
+      no_projects: "No programs or projects to show."
+      open_items:
+        one: "1 open work item"
+        other: "%{count} open work items"
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
         private: "Private"
@@ -3084,7 +3089,8 @@ en:
           type: "No type"
       not_set: "Not set"
       tabs:
-        all: "All projects"
+        projects: "Projects board"
+        all: "Work items board"
         mine: "My work"
         boards: "All boards"
         program: "Program board"
