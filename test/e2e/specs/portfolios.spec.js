@@ -43,12 +43,12 @@ test.describe("Portfolios", () => {
     await expect(page.locator('[data-test-selector="planniq-portfolio-kanban"]')).toBeVisible();
   });
 
-  test("Open a portfolio: its page shows its purpose and its items", async ({ page }) => {
+  test("Open a portfolio: its page shows its purpose and its widgets", async ({ page }) => {
     await page.goto("/portfolios");
     await page.locator("#planniq-portfolio-backlog").getByRole("link", { name: "Digital Schleswig-Holstein", exact: true }).click();
     await expect(page.locator('[data-test-selector="planniq-portfolio"]')).toBeVisible();
     await expect(page.locator('[data-test-selector="planniq-portfolio-purpose"]')).toContainText("digital strategy of the state");
-    await expect(page.locator('[data-test-selector="planniq-portfolio-items"]')).toContainText("Data centre move Kiel");
-    await expect(page.locator('[data-test-selector="planniq-portfolio-goals"]')).toContainText("Digital sovereignty");
+    // Under its head an Overview holds only widgets (10 November 2026, ADR 0039).
+    await expect(page.locator('[data-test-selector="planniq-portfolio"] > :not(.planniq-head):not([data-test-selector="planniq-project-widgets"])')).toHaveCount(0);
   });
 });

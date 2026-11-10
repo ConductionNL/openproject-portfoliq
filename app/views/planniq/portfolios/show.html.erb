@@ -1,7 +1,4 @@
-<%# A portfolio's own page as OpPortfolioPage draws it (change portfolios, ADR 0039): Portfolios over the number and
-    name with its kind and status, Ways of working and a new request on the right, the purpose; five tiles (owner, manager, ways of working, budget, next board); the
-    strategic goals as cards with their progress and who moves them; the portfolio items with their way of working,
-    lead, status, budget and next milestone; and what waits for the portfolio board. %>
+<%# A portfolio's Overview (OpPortfolioPage): its head with its purpose, Ways of working and a new request, then its widgets (ADR 0039). %>
 <% p = @planniq_portfolio %>
 <% html_title @project.name %>
 <div class="planniq-overview planniq-portfolio" data-test-selector="planniq-portfolio">
@@ -13,86 +10,6 @@
     <% if p[:ways_page] %><%= link_to t("planniq.portfolios.ways_button"), project_wiki_path(@project, p[:ways_page]), class: "button" %><% end %>
     <%= link_to "+ #{t("planniq.portfolios.new_request")}", planniq_new_project_path(parent_id: @project.id), class: "button -primary" %>
   <% end %>
-
-  <% waiting = p[:decisions][:items].length + p[:decisions][:requests].length %>
-  <div class="planniq-tiles planniq-portfolio__tiles">
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.owner") %></span><strong class="planniq-tile__value"><%= p[:lead]&.name || "–" %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.owner_note") %></span></div>
-    <div class="planniq-tile" data-test-selector="planniq-portfolio-manager"><span class="planniq-tile__label"><%= t("planniq.portfolios.manager") %></span><strong class="planniq-tile__value"><%= p[:manager]&.name || "–" %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.manager_note") %></span></div>
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.projects.columns.way") %></span><span class="planniq-portfolio__ways"><%= planniq_ways_cell(p[:ways].map(&:first)) %></span>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.ways_note", count: p[:ways].length) %></span></div>
-    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.portfolios.budget") %></span>
-      <strong class="planniq-tile__value"><%= p[:money] ? t("planniq.portfolios.spent_of", spent: planniq_amount(p[:money][:spent]), budget: planniq_amount(p[:money][:budget])) : "–" %></strong>
-      <%= link_to t("planniq.money.lean"), planniq_lean_budget_path(@project), class: "planniq-tile__note", data: { test_selector: "planniq-lean-link" } %></div>
-    <div class="planniq-tile" data-test-selector="planniq-portfolio-board"><span class="planniq-tile__label"><%= t("planniq.portfolios.next_board") %></span><strong class="planniq-tile__value"><%= p[:next_board] ? l(p[:next_board], format: "%-d %B") : "–" %></strong>
-      <span class="planniq-tile__note"><%= t("planniq.portfolios.waiting_count", count: waiting) %></span></div>
-  </div>
-
-  <section class="planniq-card" data-test-selector="planniq-portfolio-goals">
-    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.tabs.goals") %></h2>
-      <%= link_to t("planniq.portfolios.tabs.goals"), planniq_portfolios_path(tab: "goals") %></div>
-    <% if p[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.no_goals") %></p><% else %>
-      <ul class="planniq-portfolio__goals">
-        <% p[:goals].each do |g| %>
-          <% goal = g[:goal] %>
-          <% percent = g[:results].any? ? (g[:results].sum { |kr| kr.done_ratio.to_i } / g[:results].length) : goal.done_ratio.to_i %>
-          <li class="planniq-portfolio__goal" data-test-selector="planniq-goal">
-            <span class="planniq-portfolio__goal-head"><span class="planniq-list__meta">#<%= goal.id %><%= " · #{t("planniq.portfolios.owner_named", name: goal.assigned_to.name)}" if goal.assigned_to %></span>
-              <%= planniq_status_pill(goal.status&.name) %></span>
-            <%= link_to goal.subject, planniq_goal_path(goal), class: "planniq-portfolio__goal-title" %>
-            <span class="planniq-portfolio__goal-bar"><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= percent %>%"></span></span>
-              <span><%= t("planniq.portfolios.goal_progress", percent:) %></span></span>
-            <% if g[:by].any? %><span class="planniq-list__meta"><%= t("planniq.portfolios.moved_by", names: g[:by].to_sentence) %></span><% end %>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  </section>
-
-  <section class="planniq-card planniq-card--table" data-test-selector="planniq-portfolio-items">
-    <div class="planniq-card__head planniq-portfolio__table-head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.items") %></h2>
-      <%= link_to t("planniq.portfolios.all_portfolios"), planniq_portfolios_path %></div>
-    <table class="planniq-subprojects planniq-portfolio__items">
-      <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.projects.columns.name") %></th>
-        <th><%= t("planniq.projects.columns.lead") %></th><th><%= t("planniq.projects.columns.status") %></th><th><%= t("planniq.portfolios.budget") %></th><th><%= t("planniq.portfolios.next") %></th></tr></thead>
-      <tbody>
-        <% p[:items].each do |row| %>
-          <tr><td class="planniq-portfolio__id"><%= link_to "##{row[:id]}", project_path(row[:identifier]) %></td>
-            <td><span class="planniq-portfolio__item">
-              <span class="planniq-home__initials" aria-hidden="true"><%= row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase %></span>
-              <span class="planniq-home__what"><% if row[:way].present? %><span class="planniq-portfolio__way <%= OpenProject::Planniq::WaysOfWorking.css_classes(row[:way]).drop(1).join(" ") %>"><%= row[:way] %></span><% end %>
-                <%= link_to row[:name], project_path(row[:identifier]), class: "planniq-home__subject" %>
-                <span class="planniq-list__meta"><%= row[:note] %></span></span></span></td>
-            <td><%= row[:lead_name] || "–" %><% if row[:lead_role] %><span class="planniq-list__meta planniq-portfolio__role"><%= row[:lead_role] %></span><% end %></td>
-            <td><%= planniq_status_cell(row) %></td><td><%= planniq_money_cell(row[:money]) %></td>
-            <td><%= row[:next] ? "#{row[:next][:subject]}, #{format_date(row[:next][:due])}" : "–" %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </section>
-
-  <% if @planniq_portfolio_trains %><%= render "planniq/portfolios/trains", d: @planniq_portfolio_trains %><% end %>
-
-  <section class="planniq-card" data-test-selector="planniq-portfolio-decisions">
-    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.portfolios.decisions") %></h2>
-      <%= link_to t("planniq.decisions.title"), planniq_decisions_path %></div>
-    <% if p[:decisions][:items].empty? && p[:decisions][:requests].empty? %>
-      <p class="planniq-card__empty"><%= t("planniq.portfolios.no_decisions") %></p>
-    <% else %>
-      <ul class="planniq-home__items">
-        <% p[:decisions][:requests].each do |r| %>
-          <li class="planniq-home__item"><span class="planniq-chip"><%= t("planniq.portfolios.decide") %></span>
-            <span class="planniq-home__what"><%= link_to r[:name], project_path(r[:identifier]), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= t("planniq.portfolios.request") %></span></span></li>
-        <% end %>
-        <% p[:decisions][:items].each do |wp| %>
-          <li class="planniq-home__item"><span class="planniq-chip"><%= t("planniq.portfolios.decide") %></span>
-            <span class="planniq-home__what"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
-              <span class="planniq-list__meta"><%= [wp.type&.name, wp.project&.name, (format_date(wp.due_date) if wp.due_date)].compact.join(" · ") %></span></span>
-            <%= planniq_status_pill(wp.status&.name) %></li>
-        <% end %>
-      </ul>
-    <% end %>
-  </section>
+  <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
   <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
 </div>

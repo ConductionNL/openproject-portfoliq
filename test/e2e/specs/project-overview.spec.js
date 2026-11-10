@@ -1,5 +1,5 @@
 // The scenarios of the change project-overview (specs op-project-overview, op-agifall-project): a project's overview
-// starts with the frame of its way of working, then the shared cards; a project without phases keeps OpenProject's
+// holds its head, a short explanation and the person's widgets (ADR 0039); a project without phases keeps OpenProject's
 // overview. One test makes its own PM² project; the others use the demo data (PLANNIQ_E2E_DEMO=1).
 const { test, expect } = require("@playwright/test");
 
@@ -24,9 +24,9 @@ test.describe("Project overview", () => {
     });
     expect(created.status).toBe(201);
     await page.goto(`/projects/pm2-${run}`);
-    const phases = page.locator('[data-test-selector="planniq-phases"] .planniq-phase__name');
-    await expect(phases).toHaveText(["Initiating", "Planning", "Executing", "Closing"]);
-    await expect(page.locator(".planniq-phase__gate").first()).toContainText("Ready for planning");
+    // Under its head an Overview holds only a short explanation and widgets (10 November 2026, ADR 0039).
+    await expect(page.locator('[data-test-selector="planniq-project-widgets"]')).toBeVisible();
+    await expect(page.locator('[data-test-selector="planniq-overview"] > :not(.planniq-head):not(.planniq-overview__explanation):not([data-test-selector="planniq-project-widgets"])')).toHaveCount(0);
   });
 
   test("a project without phases keeps OpenProject's overview", async ({ page }) => {
@@ -37,27 +37,12 @@ test.describe("Project overview", () => {
   test.describe("on the demo data", () => {
     test.skip(process.env.PLANNIQ_E2E_DEMO !== "1", "set PLANNIQ_E2E_DEMO=1 on an instance seeded with planniq:demo");
 
-    test("A PM² project: its four phases with one current, then the shared cards", async ({ page }) => {
-      await page.goto("/projects/northwind-rollout-lyon");
-      await expect(page.locator(".planniq-phase")).toHaveCount(4);
-      await expect(page.locator('.planniq-phase[aria-current="step"]')).toHaveCount(1);
-      for (const card of ["planniq-by-status", "planniq-members", "planniq-milestones", "planniq-activity"]) {
-        await expect(page.locator(`[data-test-selector="${card}"]`)).toBeVisible();
+    test("Every Overview holds only its head and widgets", async ({ page }) => {
+      for (const id of ["northwind-rollout-lyon", "data-centre-move-kiel", "team-lyon", "workplace-art", "digital-schleswig-holstein"]) {
+        await page.goto(`/projects/${id}`);
+        await expect(page.locator('[data-test-selector="planniq-project-widgets"]')).toBeVisible();
+        await expect(page.locator(".planniq-tiles")).toHaveCount(0);
       }
-      await expect(page.locator('[data-test-selector="planniq-milestones"]')).toContainText("Go-live Lyon phase 2");
-    });
-
-    test("A program lists its projects", async ({ page }) => {
-      await page.goto("/projects/data-centre-move-kiel");
-      const subprojects = page.locator('[data-test-selector="planniq-subprojects"]');
-      await expect(subprojects).toContainText("Server migration Kiel");
-      await expect(subprojects).toContainText("Network migration");
-    });
-
-    test("Activity is grouped by day", async ({ page }) => {
-      await page.goto("/projects/northwind-rollout-lyon");
-      await expect(page.locator(".planniq-activity__day").first()).toBeVisible();
-      await expect(page.locator('[data-test-selector="planniq-activity"] .planniq-chip').first()).toBeVisible();
     });
   });
 });
