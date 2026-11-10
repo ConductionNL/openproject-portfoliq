@@ -9,6 +9,7 @@
                         data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
   <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
                         description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= planniq_favourite_button(@project) %>
     <%= planniq_icon_button(:calendar, t("planniq.pi.planner"), planniq_pi_path(@project), class: "button") %>
     <% if User.current.allowed_in_project?(:add_subprojects, @project) %>
       <%= planniq_icon_button(:plus, t(solution ? "planniq.pi.new_train" : "planniq.pi.new_team"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %>

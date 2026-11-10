@@ -6,6 +6,7 @@
 <div class="planniq-overview planniq-team" data-test-selector="planniq-team">
   <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived"), t("planniq.agile.people_homes", count: d[:members].length, homes: d[:members].filter_map { |m| m[:home] }.uniq.length)],
                         description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= planniq_favourite_button(@project) %>
     <%= planniq_icon_button(:board, t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button") %>
     <% if User.current.allowed_in_project?(:add_work_packages, @project) %>
       <%= planniq_icon_button(:plus, t("planniq.agile.story"), new_project_work_packages_path(@project, type: ::Type.find_by(name: "User story")&.id), class: "button -primary") %>

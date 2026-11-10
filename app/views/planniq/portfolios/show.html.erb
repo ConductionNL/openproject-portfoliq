@@ -7,7 +7,7 @@
   <%= planniq_page_head(@project.name, kind: :portfolio, chips: [status], number: "##{@project.id}",
                         trail: [{ name: t("planniq.portfolios.title"), href: planniq_portfolios_path }], description: purpose,
                         test_selector: "planniq-portfolio-purpose") do %>
-    <% if p[:ways_page] %><%= link_to t("planniq.portfolios.ways_button"), project_wiki_path(@project, p[:ways_page]), class: "button" %><% end %>
+    <%= planniq_favourite_button(@project) %>
     <%= link_to "+ #{t("planniq.portfolios.new_request")}", planniq_new_project_path(parent_id: @project.id), class: "button -primary" %>
   <% end %>
   <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
