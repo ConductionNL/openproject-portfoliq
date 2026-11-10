@@ -2753,7 +2753,7 @@ en:
       text_edit: "Edit"
       text_click: "Click to edit the text"
       text_title: "Title"
-      text_body: "Text, in Markdown"
+      text_body: "Text"
       text_save: "Save"
       text_reset: "Use the administrator's text"
       mood:

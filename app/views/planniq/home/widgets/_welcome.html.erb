@@ -5,11 +5,14 @@
 <%= form_with url: planniq_home_text_path, method: :post, class: "planniq-home__welcome-form", data: { turbo: false, planniq_welcome_form: true }, html: { hidden: true } do %>
   <label class="planniq-home__welcome-label"><span><%= t("planniq.home.text_title") %></span>
     <input type="text" name="title" maxlength="200" value="<%= d[:title] %>"></label>
-  <label class="planniq-home__welcome-label"><span><%= t("planniq.home.text_body") %></span>
-    <textarea name="body" rows="8"><%= d[:text] %></textarea></label>
+  <%# The text in OpenProject's own editor (10 November 2026), with its toolbar, as on a project's description. %>
+  <div class="planniq-home__welcome-label planniq-home__welcome-editor"><span><%= t("planniq.home.text_body") %></span>
+    <%= styled_text_area_tag :body, (d[:text] || Setting.welcome_text), id: "planniq-welcome-body", rows: 8, with_text_formatting: true %></div>
   <div class="planniq-home__welcome-actions">
-    <button type="submit" class="button -primary"><%= t("planniq.home.text_save") %></button>
+    <%# The editor sends the form again on its own, without the button pressed: Reset sets a field instead. %>
+    <%= hidden_field_tag :reset, "", id: nil, data: { planniq_welcome_reset_field: true } %>
+    <% if d[:own] %><button type="submit" class="button -link planniq-home__welcome-reset" data-planniq-welcome-reset><%= t("planniq.home.text_reset") %></button><% end %>
     <button type="button" class="button" data-planniq-welcome-cancel><%= t("planniq.home.cancel") %></button>
-    <% if d[:own] %><button type="submit" name="reset" value="1" class="button -link"><%= t("planniq.home.text_reset") %></button><% end %>
+    <button type="submit" class="button -primary"><%= t("planniq.home.text_save") %></button>
   </div>
 <% end %>

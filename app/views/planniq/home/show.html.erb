@@ -72,6 +72,8 @@
 <%# A click on the welcome widget's text shows its form in place of the text, Cancel the text again (9 November 2026). %>
 <%= nonced_javascript_tag do %>
   document.addEventListener('click', (event) => {
+    const reset = event.target.closest('[data-planniq-welcome-reset]');
+    if (reset) { reset.form.querySelector('[data-planniq-welcome-reset-field]').value = '1'; return; }
     const open = !event.target.closest('a') && event.target.closest('[data-planniq-welcome-edit]');
     const cancel = event.target.closest('[data-planniq-welcome-cancel]');
     if (!open && !cancel) { return; }
@@ -79,6 +81,6 @@
     box.querySelectorAll('[data-planniq-welcome-view]').forEach((el) => { el.hidden = !!open; });
     const form = box.querySelector('[data-planniq-welcome-form]');
     form.hidden = !open;
-    if (open) { form.querySelector('textarea').focus(); }
+    if (open) { const editable = form.querySelector('.ck-editor__editable'); (editable || form.querySelector('input[name=title]')).focus(); }
   });
 <% end %>

@@ -1836,11 +1836,22 @@ module OpenProject
         end
 
         # OpHome's welcome from the administrator, unless an administrator wrote one already.
-        WELCOME_TITLE = "Welcome to Northwind Projects"
+        # The administrator's welcome on Home (10 November 2026), as OpHome: who works here, how, and where to go.
+        WELCOME_TITLE = "Welcome to OpenProject Schleswig-Holstein"
+        OLD_WELCOME_TITLES = ["Welcome to Northwind Projects"].freeze
         WELCOME_TEXT = <<~TEXT.freeze
-          This is the shared OpenProject of Northwind Projects and its customers. Every customer rollout is a project of its own, with an end. Our Scrum teams stay: they belong to a release train and deliver the projects. The project folder, mail and meetings live in Nextcloud and are linked to the work items.
+          **Welcome to the shared workspace of Digital Schleswig-Holstein and its partners.**
 
-          New here? Read the Ways of working in the wiki of your team and log your hours by Friday 17:00. Questions go to Tom Achterberg.
+          Portfolios, programmes, release trains, teams and projects plan and track their work here, whether they work agile, classic or hybrid. Files, mail and meetings live in Nextcloud and are linked to the work items.
+
+          What do you want to do?
+
+          - [See all projects](/projects)
+          - [Read the ways of working in the wiki](/wiki)
+          - [Ask the service desk for help](/service_desk)
+          - [Find a colleague or a team](/people)
+
+          Log your hours by Friday 17:00. Questions? Write to Tom Achterberg, the administrator of this workspace.
         TEXT
 
         # Olivia's week as OpHome draws it, around the day the seed runs: her hours on Monday, and today's and
@@ -1852,7 +1863,8 @@ module OpenProject
                          [1, 11, 0, 1.0, "Demo preparation Malmo Energi", "Northwind rollout Lyon"]].freeze
 
         def seed_week(report, today: Date.today)
-          if Setting.welcome_title.blank? || Setting.welcome_title.start_with?("Welcome to OpenProject")
+          if Setting.welcome_title.blank? || OLD_WELCOME_TITLES.include?(Setting.welcome_title) ||
+             (Setting.welcome_title.start_with?("Welcome to OpenProject") && Setting.welcome_title != WELCOME_TITLE)
             Setting.welcome_title = WELCOME_TITLE
             Setting.welcome_text = WELCOME_TEXT
             Setting.welcome_on_homescreen = true if Setting.respond_to?(:welcome_on_homescreen=)
