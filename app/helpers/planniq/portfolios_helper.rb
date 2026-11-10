@@ -36,7 +36,7 @@ module Planniq
     def planniq_backlog_rows(rows, leads)
       planniq_table_rows(rows, leads).each_with_index.map do |table_row, i|
         row = rows[i]
-        table_row.merge(line: planniq_note_without_way(row[:note]),
+        table_row.merge(line: planniq_note_without_label(planniq_note_without_way(row[:note])),
                         cells: table_row[:cells].merge(way: planniq_ways_cell(row[:ways]), budget: planniq_money_cell(row[:money]),
                                                        goals: row[:goals].to_i.zero? ? "–" : row[:goals].to_s))
       end
@@ -46,6 +46,13 @@ module Planniq
 
     def planniq_note_without_way(note)
       note.to_s.split(" · ").reject { |part| part.strip.match?(WAY_WORDS) }.join(" · ")
+    end
+
+    # Nor the label (10 November 2026): what a row is and its value stream, a label too, stand in the Label column.
+    LABEL_WORDS = /\A(portfolio|program|project|subproject|solution train|release train|agile release train|art|scrum team|kanban team|simple project)\z/i
+
+    def planniq_note_without_label(note)
+      note.to_s.split(" · ").reject { |part| part.strip.match?(LABEL_WORDS) || part.strip.match?(/\Avalue stream /i) }.join(" · ")
     end
 
     # A portfolio's row (9 November 2026): #1 and its name, its owner under Owner, no count of its items.

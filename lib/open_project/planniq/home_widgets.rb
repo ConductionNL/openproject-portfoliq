@@ -99,9 +99,20 @@ module OpenProject
         # Work items
 
         def load_work_table(user, _today, _team)
+          # On a project's Overview the table is the one of its Work items page (10 November 2026, ADR 0039): the same
+          # rows, columns, sorting and tree, for the project and the projects under it.
+          return work_items_list(user, fixed) if fixed
+
           scope = open_work(user).where(project_id: ids_of(user))
           { items: scope.includes(:project, :status, :type, :assigned_to, :priority).order(::WorkPackage.arel_table[:due_date].asc.nulls_last).limit(8).to_a,
             total: scope.count }
+        end
+
+        def work_items_list(user, project)
+          loaded = WorkItemRows.load(user:, state: "open", within: project)
+          built = WorkItemRows.build(loaded[:entries], loaded[:projects], gather_loose: false)
+          { list: true, project:, rows: built[:rows], groups: built[:groups], total: loaded[:total],
+            assignees: ::User.where(id: built[:rows].filter_map { |row| row[:assignee_id] }.uniq).index_by(&:id) }
         end
 
         def load_hierarchy(user, _today, _team)

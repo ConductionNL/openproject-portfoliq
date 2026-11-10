@@ -101,7 +101,10 @@ module OpenProject
           phased: kind == :project && ::Project::Phase.where(project:, active: true).exists? }
       end
 
-      def default_layout(traits = { kind: :project }) = start(traits).map { |key| { "key" => key, "size" => WIDGETS[key][1] } }
+      # A simple project starts with its work items table across the page (10 November 2026): its list is the point.
+      def default_layout(traits = { kind: :project })
+        start(traits).map { |key| { "key" => key, "size" => traits[:kind] == :simple && key == "work_table" ? "full" : WIDGETS[key][1] } }
+      end
 
       def by_category(keys = WIDGETS.keys) = CATEGORIES.to_h { |c| [c, WIDGETS.select { |k, (cat, _)| cat == c && keys.include?(k) }.keys] }.reject { |_, l| l.empty? }
 

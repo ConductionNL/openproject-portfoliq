@@ -14,7 +14,8 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.timelines.title") %></h1>
     <div class="planniq-agile__actions">
-      <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.show") => [t("planniq.timelines.show_projects"), t("planniq.timelines.show_items")], t("planniq.timelines.portfolio") => all_rows.map { |r| r[:group] }, t("planniq.projects.columns.status") => all_rows.map { |r| r[:status] }, t("planniq.work_items.columns.type") => (d[:items] || {}).values.flatten.map { |i| i[:type] }.uniq.sort }) unless d[:tab] == "milestones" %>
+      <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.show") => [t("planniq.timelines.show_projects"), t("planniq.timelines.show_items")], t("planniq.timelines.portfolio") => all_rows.map { |r| r[:group] }, t("planniq.projects.columns.status") => all_rows.map { |r| r[:status] }, t("planniq.work_items.columns.type") => (d[:items] || {}).values.flatten.map { |i| i[:type] }.uniq.sort },
+                               off: { t("planniq.timelines.show") => [t("planniq.timelines.show_items")] }) unless d[:tab] == "milestones" %>
       <span class="planniq-segments">
         <%= link_to t("planniq.timelines.all_mine", count: all_rows.length), planniq_timelines_path(keep.except(:projects)), "aria-current": (led ? nil : "page") %>
         <%= link_to t("planniq.timelines.led_by_me"), planniq_timelines_path(keep.merge(projects: "led")), "aria-current": (led ? "page" : nil) %>

@@ -8,11 +8,11 @@ module Planniq
     include ColoursHelper
 
     # The funnel filter of a page, in the browser: the button with its facets, and the attributes of a row it filters.
-    def planniq_filter_button(id, target, facets)
+    def planniq_filter_button(id, target, facets, off: {})
       return unless defined?(Thematiq::Components::FilterComponent)
 
       facets = facets.transform_values { |values| values.compact_blank.uniq.sort }.reject { |_, values| values.length < 2 }
-      render(Thematiq::Components::FilterComponent.new(id:, target:, facets:)) if facets.any?
+      render(Thematiq::Components::FilterComponent.new(id:, target:, facets:, off:)) if facets.any?
     end
 
     def planniq_filter_attrs(values)
