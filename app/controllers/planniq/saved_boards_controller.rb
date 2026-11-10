@@ -38,6 +38,7 @@ module Planniq
 
     def settings
       { scope: params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : "all",
+        cards: OpenProject::Planniq::BoardFields::CARDS.include?(params[:cards].to_s) ? params[:cards].to_s : "items",
         columns_by: SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : "status",
         lanes: SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : "none", filters: }
     end

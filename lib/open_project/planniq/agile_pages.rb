@@ -40,8 +40,9 @@ module OpenProject
         # The open work items a person can see, of one project or of all, as Agile::Card.
         def cards(user:, project: nil)
           scope = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false })
-          scope = project ? scope.where(project:) : scope.joins(:type).where(types: { name: Agile::BOARD_TYPES })
-          records = scope.includes(:type, :status, :assigned_to, :project).order(updated_at: :desc).limit(CARD_LIMIT).to_a
+          # The global board builder takes every type (11 November 2026): its Filter narrows them.
+          scope = project ? scope.where(project:) : scope
+          records = scope.includes(:type, :status, :assigned_to, :project, :sprint, :priority).order(updated_at: :desc).limit(CARD_LIMIT).to_a
           info = project_info(records.map(&:project_id).uniq)
           teams = teams_of_people(records.filter_map(&:assigned_to_id).uniq)
           records.map do |wp|
@@ -49,7 +50,8 @@ module OpenProject
             Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: false,
                             project_id: wp.project_id, project_name: wp.project&.name, portfolio: p[:portfolio],
                             team: p[:team] ? wp.project.name : teams[wp.assigned_to_id], assignee_id: wp.assigned_to_id,
-                            assignee_name: wp.assigned_to&.name, due: wp.due_date, points: wp.try(:story_points))
+                            assignee_name: wp.assigned_to&.name, due: wp.due_date, points: wp.try(:story_points),
+                            train: p[:train], version: wp.try(:sprint)&.name, priority: wp.priority&.name)
           end
         end
 
@@ -58,13 +60,14 @@ module OpenProject
         PROJECT_STATUSES = %i[not_started on_track at_risk off_track finished].freeze
         def project_statuses = PROJECT_STATUSES
 
-        def projects_board(user)
+        def projects_board(user, all_kinds: false)
           settings = Attributes.read
           all = ::Project.visible(user).active.to_a
           kinds = all.to_h { |p| [p.id, Attributes.kind_of(p, settings).to_s] }
           by_id = all.index_by(&:id)
           open = ::WorkPackage.visible(user).joins(:status).where(statuses: { is_closed: false }).group(:project_id).count
-          all.select { |p| %w[program project subproject simple_project].include?(kinds[p.id]) && p.workspace_type.to_s != "portfolio" }.map do |p|
+          # The board builder (all: true) takes every project, portfolios, trains and teams too; its Filter narrows them.
+          all.select { |p| all_kinds || (%w[program project subproject simple_project].include?(kinds[p.id]) && p.workspace_type.to_s != "portfolio") }.map do |p|
             up = p.parent_id && by_id[p.parent_id]
             up = up.parent_id && by_id[up.parent_id] while up && kinds[up.id] != "portfolio" && up.workspace_type.to_s != "portfolio"
             status = p.status_code.to_s.presence&.to_sym
@@ -75,16 +78,23 @@ module OpenProject
         end
 
         # The board the page opens on: all your work items by status, a swimlane per project, no filter.
-        MainBoard = Struct.new(:scope, :columns_by, :lanes, :filters)
-        MAIN_BOARD = MainBoard.new("all", "status", "project", {}).freeze
+        MainBoard = Struct.new(:scope, :columns_by, :lanes, :filters, :cards)
+        MAIN_BOARD = MainBoard.new("all", "status", "project", {}, "items").freeze
+        # New board (11 November 2026): no columns yet, built from scratch.
+        NEW_BOARD = MainBoard.new("all", nil, "none", {}, "items").freeze
         def main_board = MAIN_BOARD
+        def new_board = NEW_BOARD
 
         # A saved board's settings, with what the address changes on the board (not saved until Save).
         def saved_setup(board, params)
           scope = params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : board.scope
-          by = ::Planniq::SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : board.columns_by
-          lanes = ::Planniq::SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : board.lanes
-          { scope:, by:, lanes:, filters: board.filters.to_h, changed: [scope, by, lanes] != [board.scope, board.columns_by, board.lanes] }
+          cards = BoardFields::CARDS.include?(params[:cards].to_s) ? params[:cards].to_s : (board.cards.presence || "items")
+          base_by = board.columns_by if BoardFields.valid?(cards, board.columns_by)
+          by = BoardFields.valid?(cards, params[:columns_by]) ? params[:columns_by].to_s : base_by
+          base_lanes = BoardFields.valid?(cards, board.lanes) ? board.lanes : "none"
+          lanes = params[:lanes].to_s == "none" || BoardFields.valid?(cards, params[:lanes]) ? params[:lanes].to_s : base_lanes
+          { scope:, kind: cards, by:, lanes:, filters: board.filters.to_h,
+            changed: [scope, cards, by, lanes] != [board.scope, board.cards.presence || "items", board.columns_by, board.lanes] }
         end
 
         # The cards of a board's scope: all, the person's own, or a portfolio, program or train with what is under it.
@@ -278,7 +288,8 @@ module OpenProject
           portfolios = ::Project.where(workspace_type: "portfolio").to_a
           ::Project.where(id: ids).to_a.to_h do |project|
             portfolio = portfolios.find { |p| p.lft < project.lft && p.rgt > project.rgt }
-            [project.id, { portfolio: portfolio&.name, team: %i[scrum_team kanban_team].include?(values.dig(project.id, :level)) }]
+            train = project.self_and_ancestors.to_a.reverse.find { |a| Attributes.kind_of(a).to_s == "release_train" }
+            [project.id, { portfolio: portfolio&.name, team: %i[scrum_team kanban_team].include?(values.dig(project.id, :level)), train: train&.name }]
           end
         end
 
@@ -318,8 +329,9 @@ module OpenProject
           lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
-          if board || (tab == "all" && !@project)
-            setup = AgilePages.saved_setup(board || AgilePages.main_board, params)
+          tab = "new" if params[:tab].to_s == "new" && !@project
+          if board || (%w[all new].include?(tab) && !@project)
+            setup = AgilePages.saved_setup(board || (tab == "new" ? AgilePages.new_board : AgilePages.main_board), params)
             lanes = setup[:lanes]
             setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
           end
@@ -329,7 +341,8 @@ module OpenProject
                              # The portfolio board, as on Portfolios (9 November 2026).
                              portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes),
                              saved:, board:, setup:, scopes: (@project ? [] : AgilePages.board_scopes),
-                             projects: (@project ? [] : AgilePages.projects_board(User.current)) }
+                             projects: (@project ? [] : AgilePages.projects_board(User.current)),
+                             project_rows: (setup && setup[:kind] == "projects" ? AgilePages.projects_board(User.current, all_kinds: true) : nil) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
         end
 

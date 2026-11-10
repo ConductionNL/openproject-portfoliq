@@ -1,29 +1,34 @@
 <%# The Projects board (10 November 2026, ADR 0039): your programs, projects and subprojects as cards, a column per project
     status and a swimlane per portfolio. Dragging a card sets the project's status through OpenProject's API. Locals: rows. %>
-<% statuses = OpenProject::Planniq::AgilePages.project_statuses %>
-<% label = OpenProject::Planniq::ProjectRows::STATUS %>
-<% none = t("planniq.agile.lanes.unset.portfolio") %>
-<% lanes = rows.group_by { |r| r[:portfolio] || none }.sort_by { |name, _| [name == none ? 1 : 0, name] } %>
-<p class="planniq-overview__explanation"><%= t("planniq.agile.projects_board_intro") %></p>
+<%# Columns and rows may be any field of a project (11 November 2026, BoardFields): status, kind, way, portfolio. %>
+<% fields = OpenProject::Planniq::BoardFields %>
+<% by = local_assigns[:by].presence || "pstatus" %>
+<% lane_by = local_assigns[:lanes].presence || "portfolio" %>
+<% cols = fields.order(rows.map { |r| fields.value(r, by) }.uniq, by) %>
+<% cols = (OpenProject::Planniq::AgilePages.project_statuses.map { |s| OpenProject::Planniq::ProjectRows::STATUS[s] } + cols).uniq if by == "pstatus" %>
+<% lanes = lane_by == "none" ? [[nil, rows]] : (groups = rows.group_by { |r| fields.value(r, lane_by) }; fields.order(groups.keys, lane_by).map { |k| [k, groups[k]] }) %>
+<% ids = OpenProject::Planniq::AgilePages.project_statuses.to_h { |s| [OpenProject::Planniq::ProjectRows::STATUS[s], s] } %>
+<% unless local_assigns[:quiet] %><p class="planniq-overview__explanation"><%= t("planniq.agile.projects_board_intro") %></p><% end %>
 <% if rows.empty? %>
   <p class="planniq-card__empty"><%= t("planniq.agile.no_projects") %></p>
 <% else %>
-  <div class="planniq-board planniq-board--projects" data-planniq-projects-board style="--planniq-columns: <%= statuses.length %>" data-test-selector="planniq-projects-board">
+  <div class="planniq-board planniq-board--projects" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board">
     <div class="planniq-board__heads" role="presentation">
-      <% statuses.each do |st| %>
-        <div class="planniq-board__head" data-test-selector="planniq-column"><span class="planniq-status planniq-status--<%= st.to_s.tr("_", "-") %> planniq-board__pstatus"><%= label[st] %></span>
-          <span class="planniq-tabs__count"><%= rows.count { |r| r[:status] == st } %></span></div>
+      <% cols.each do |c| %>
+        <div class="planniq-board__head" data-test-selector="planniq-column"><% if by == "pstatus" %><span class="planniq-status planniq-status--<%= ids[c].to_s.tr("_", "-") %> planniq-board__pstatus"><%= c %></span><% else %><span class="planniq-board__title"><%= c %></span><% end %>
+          <span class="planniq-tabs__count"><%= rows.count { |r| fields.value(r, by) == c } %></span></div>
       <% end %>
     </div>
     <% lanes.each do |name, list| %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
-        <summary class="planniq-lane__head"><span class="planniq-lane__title"><%= name %></span><span class="planniq-lane__count"><%= list.length %></span></summary>
+        <% if name %><summary class="planniq-lane__head"><span class="planniq-lane__title"><%= name %></span><span class="planniq-lane__count"><%= list.length %></span></summary><% end %>
         <div class="planniq-lane__cells">
-          <% statuses.each do |st| %>
-            <ol class="planniq-board__cell" data-project-status="<%= st %>" aria-label="<%= label[st] %>">
-              <% list.select { |r| r[:status] == st }.each do |r| %>
-                <li class="planniq-bcard planniq-bcard--project" draggable="true" data-project-id="<%= r[:project].id %>" data-test-selector="planniq-project-card">
-                  <span class="planniq-bcard__meta"><%= t("planniq.kinds.#{r[:kind]}", default: r[:kind].to_s.humanize) %> <span>#<%= r[:project].id %></span></span>
+          <% cols.each do |c| %>
+            <ol class="planniq-board__cell" <% if by == "pstatus" %>data-project-status="<%= ids[c] %>"<% end %> aria-label="<%= c %>">
+              <% list.select { |r| fields.value(r, by) == c }.each do |r| %>
+                <li class="planniq-bcard planniq-bcard--project" draggable="<%= by == "pstatus" %>" data-project-id="<%= r[:project].id %>" data-test-selector="planniq-project-card"
+                    <%= planniq_filter_attrs(fields::PROJECT.to_h { |f| [t("planniq.agile.saved.fields.#{f}"), fields.value(r, f)] }) %>>
+                  <span class="planniq-bcard__meta"><%= fields.value(r, "kind") %> <span>#<%= r[:project].id %></span></span>
                   <%= link_to r[:project].name, project_path(r[:project]), class: "planniq-bcard__subject" %>
                   <span class="planniq-bcard__foot"><span class="planniq-list__meta"><%= [r[:way], t("planniq.agile.open_items", count: r[:open])].compact.join(" · ") %></span></span>
                 </li>

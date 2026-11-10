@@ -9,14 +9,21 @@
 <%# A saved board may have its columns by assignee, type or project (10 November 2026, ADR 0039). %>
 <% by = board[:by].presence || "status" %>
 <% none = t("planniq.agile.not_set") %>
-<% val = ->(c) { (by == "assignee" ? c.assignee_name : by == "type" ? c.type : by == "project" ? c.project_name : c.status).presence || none } %>
+<%# Any field of a work item (11 November 2026, BoardFields): team, train, portfolio, version, priority, due and the rest. %>
+<% fields = OpenProject::Planniq::BoardFields %>
+<% val = ->(c) { by == "status" ? (c.status.presence || none) : fields.value(c, by) } %>
 <% columns = if by == "status" then agile.columns(cards, statuses:, limits: board[:limits])
-             else cards.group_by(&val).sort_by { |k, _| [k == none ? 1 : 0, k.to_s] }.map { |k, l| { status: k, count: l.length, limit: nil } } end %>
+             else groups = cards.group_by(&val); fields.order(groups.keys, by).map { |k| { status: k, count: groups[k].length, limit: nil } } end %>
 <% drop_ids = case by
               when "assignee" then cards.each_with_object({}) { |c, h| h[c.assignee_name.presence || none] = c.assignee_id || "none" }
               when "type" then ::Type.pluck(:name, :id).to_h
-              else board[:status_ids] end %>
-<% lanes = agile.lanes(cards, by: board[:lanes], order: board[:lane_order]) %>
+              when "priority" then ::IssuePriority.pluck(:name, :id).to_h
+              when "status" then board[:status_ids]
+              else {} end %>
+<%# Rows by a field of their own where the board's lanes do not know it (version, priority, due). %>
+<% lanes = if board[:lanes].to_s == "none" || agile::LANES.include?(board[:lanes].to_s) then agile.lanes(cards, by: board[:lanes], order: board[:lane_order])
+           else groups = cards.group_by { |c| fields.value(c, board[:lanes]) }
+                fields.order(groups.keys, board[:lanes]).map { |k| { key: k.parameterize, title: k, count: groups[k].length, counts: groups[k].group_by(&:status).transform_values(&:length), cards: groups[k] } } end %>
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
 <% if cards.empty? %>
   <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
@@ -52,7 +59,7 @@
         <% end %>
         <div class="planniq-lane__cells">
           <% columns.each do |column| %>
-            <ol class="planniq-board__cell" data-drop-by="<%= by %>" data-drop-id="<%= drop_ids[column[:status]] if by != "project" %>" data-status-id="<%= board[:status_ids][column[:status]] if by == "status" %>" aria-label="<%= column[:status] %>">
+            <ol class="planniq-board__cell" data-drop-by="<%= by %>" data-drop-id="<%= drop_ids[column[:status]] %>" data-status-id="<%= board[:status_ids][column[:status]] if by == "status" %>" aria-label="<%= column[:status] %>">
               <% lane[:cards].select { |c| val.(c) == column[:status] }.each do |c| %>
                 <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set"), t("planniq.work_items.columns.status") => c.status) %>
                     data-search="<%= "#{OpenProject::Planniq::ItemKeys.of(c)} #{c.subject} #{c.assignee_name}".downcase %>"
@@ -96,6 +103,7 @@
         var id = dragged.dataset.wpId, by = cell.dataset.dropBy, to = cell.dataset.dropId, links = {};
         if (by === "assignee") links.assignee = { href: to === "none" ? null : "/api/v3/users/" + to };
         else if (by === "type") links.type = { href: "/api/v3/types/" + to };
+        else if (by === "priority") links.priority = { href: "/api/v3/priorities/" + to };
         else links.status = { href: "/api/v3/statuses/" + to };
         var headers = { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" };
         fetch("/api/v3/work_packages/" + id, { headers: headers, credentials: "same-origin" })

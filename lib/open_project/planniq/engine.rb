@@ -146,6 +146,7 @@ module OpenProject
         require "open_project/planniq/new_project_flow"
         require "open_project/planniq/project_rows"
         require "open_project/planniq/classic_work"
+        require "open_project/planniq/board_fields"
         require "open_project/planniq/projects_page"
         require "open_project/planniq/project_tabs"
         require "open_project/planniq/demo"
