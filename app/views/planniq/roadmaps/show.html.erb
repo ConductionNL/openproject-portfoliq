@@ -36,7 +36,7 @@
   <% if @timelines %>
     <p class="planniq-overview__explanation"><%= t(@project.children.active.any? ? "planniq.roadmaps.timeline_lead_tree" : "planniq.roadmaps.timeline_lead", name: @project.name) %></p>
   <% elsif @pi_roadmap %>
-    <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.pi.intro", name: @project.name) %></p>
+    <p class="planniq-overview__explanation"><%= OpenProject::Planniq::PiPages.portfolio?(@project) ? t("planniq.roadmaps.pi.intro", name: @project.name) : t(@project.children.active.any? ? "planniq.roadmaps.pi.intro_tree" : "planniq.roadmaps.pi.intro_project", name: @project.name, pi: @pi_roadmap[:pis][@pi_roadmap[:current]][:name]) %></p>
   <% elsif @tab == "calendar" %>
     <p class="planniq-overview__explanation"><%= t("planniq.roadmaps.calendar_intro") %></p>
   <% end %>

@@ -11,9 +11,14 @@ module OpenProject
     module PiRoadmap
       COLUMNS = 5
       PORTFOLIO_TYPES = %w[Epic Capability].freeze
+      # Every other project (10 November 2026): its larger work, or a team's stories when it has none.
+      PROJECT_TYPES = ["Goal", "Key result", "Epic", "Capability", "Request", "Feature", "Enabler", "Deliverable"].freeze
+      TEAM_TYPES = ["User story", "Task", "Bug"].freeze
 
       class << self
         def for(project, user, today: Date.today)
+          return for_project(project, user, today:) unless PiPages.portfolio?(project)
+
           arts = PiPages.send(:children_of_kind, project, %i[release_train], deep: true)
           pis = increments(arts, today)
           return nil if pis.empty?
@@ -27,9 +32,26 @@ module OpenProject
           { pis:, current:, today: fraction(today, pis), sections: }
         end
 
+        # Any project's Roadmap as the portfolio's (10 November 2026, ADR 0039): the increments of the trains, a section
+        # for the project's own work and one for each project right under it (with the projects under that), each with
+        # its milestones and its larger work as bars; a team shows its stories when it has nothing larger.
+        def for_project(project, user, today: Date.today)
+          pis = increments(nil, today)
+          return nil if pis.empty?
+
+          current = pis.index { |pi| today.between?(pi[:start], pi[:finish]) } || 0
+          sections = [project_section(project, user, [project.id], pis, current, own: true)]
+          project.children.where(active: true).order(:lft).each do |child|
+            ids = [child.id] + child.descendants.where(active: true).pluck(:id)
+            sections << project_section(child, user, ids, pis, current, own: false)
+          end
+          sections.reject! { |s| !s[:own] && s[:bars].empty? && s[:marks].empty? }
+          { pis:, current:, today: fraction(today, pis), sections: }
+        end
+
         # [{ name:, start:, finish: }]: the increments around today, from the trains' own and on their cadence.
         def increments(arts, today)
-          known = ::Planniq::ProgramIncrement.where(project: arts).order(:start_date).to_a
+          known = (arts ? ::Planniq::ProgramIncrement.where(project: arts) : ::Planniq::ProgramIncrement.all).order(:start_date).to_a
                     .uniq(&:name).map { |pi| { name: pi.name, start: pi.start_date, finish: pi.end_date } }
           return [] if known.empty?
 
@@ -58,6 +80,21 @@ module OpenProject
         def milestones(user, ids)
           ::WorkPackage.visible(user).where(project_id: ids).joins(:type).where(types: { name: "Milestone" })
                        .where.not(due_date: nil).includes(:project).order(:due_date).to_a
+        end
+
+        def project_section(project, user, ids, pis, current, own:)
+          list = items(user, ids, PROJECT_TYPES)
+          list = items(user, ids, TEAM_TYPES).first(20) if list.empty?
+          kind = Attributes.kind_of(project)
+          section(:project, project.name, list, milestones(user, ids), pis, current, art: project)
+            .merge(own:, label: ProjectRows.label(kind) || project.workspace_type.to_s.humanize, lead: lead_of(project))
+        end
+
+        def lead_of(project)
+          role = ::Role.where(name: ["Project admin", "Project manager", "Product owner", "Release train engineer"]).pluck(:id)
+          ::Member.joins(:member_roles).where(project:, member_roles: { role_id: role }).includes(:principal).first&.principal&.name
+        rescue StandardError
+          nil
         end
 
         def section(level, name, list, marks, pis, current, art: nil)

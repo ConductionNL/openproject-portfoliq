@@ -26,15 +26,17 @@
   </div>
   <% pr[:sections].each_with_index do |s, si| %>
     <% kind = s[:level] == :portfolio ? :portfolio : :art %>
+    <% generic = s[:level] == :project %>
     <details class="planniq-pi-roadmap__section planniq-pi-roadmap__section--<%= kind %>" open>
       <summary class="planniq-pi-roadmap__head">
-        <span class="planniq-pi-roadmap__level"><%= t("planniq.roadmaps.pi.levels.#{kind}") %></span>
-        <strong><%= s[:level] == :portfolio ? t("planniq.roadmaps.pi.portfolio_roadmap") : (link_to s[:name], project_path(s[:art])) %></strong>
+        <span class="planniq-pi-roadmap__level"><%= generic ? s[:label] : t("planniq.roadmaps.pi.levels.#{kind}") %></span>
+        <strong><%= if s[:level] == :portfolio then t("planniq.roadmaps.pi.portfolio_roadmap") elsif generic && s[:own] then t("planniq.roadmaps.pi.project_roadmap", name: s[:name]) else link_to(s[:name], project_path(s[:art])) end %></strong>
         <span class="planniq-tabs__count"><%= s[:count] %></span>
+        <% if generic && s[:lead] %><span class="planniq-list__meta"><%= t("planniq.roadmaps.pi.lead", name: s[:lead]) %></span><% end %>
       </summary>
       <% if s[:marks].any? %>
         <div class="planniq-pi-roadmap__row planniq-pi-roadmap__row--marks" <%= planniq_filter_attrs(t("planniq.roadmaps.pi.show") => show[:marks]) %>>
-          <span class="planniq-pi-roadmap__name"><span class="planniq-pi-roadmap__type planniq-pi-roadmap__type--marks"><%= t("planniq.roadmaps.pi.milestones") %></span><%= s[:level] == :portfolio ? t("planniq.roadmaps.pi.portfolio_milestones") : t("planniq.roadmaps.pi.train_milestones") %></span>
+          <span class="planniq-pi-roadmap__name"><span class="planniq-pi-roadmap__type planniq-pi-roadmap__type--marks"><%= t("planniq.roadmaps.pi.milestones") %></span><%= if s[:level] == :portfolio then t("planniq.roadmaps.pi.portfolio_milestones") elsif generic then t(s[:own] ? "planniq.roadmaps.pi.project_milestones" : "planniq.roadmaps.pi.milestones_of", name: s[:name]) else t("planniq.roadmaps.pi.train_milestones") end %></span>
           <% pr[:pis].each_index do |i| %>
             <span class="planniq-pi-roadmap__cell">
               <% s[:marks].select { |m| m[:column] == i }.first(3).each do |m| %>
