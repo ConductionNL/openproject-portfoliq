@@ -13,6 +13,8 @@ module OpenProject
       render_on :view_layouts_base_html_head, partial: "planniq/new_projects/head"
       # The work item pane (9 November 2026): one click on a work item opens it on the right, a double click its page.
       render_on :view_layouts_base_body_bottom, partial: "planniq/work_item_pane/pane"
+      # A project's icon for its way of working wherever its letters stood before its name (10 November 2026).
+      render_on :view_layouts_base_body_bottom, partial: "planniq/project_icons/icons"
     end
   end
 end
