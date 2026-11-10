@@ -31,12 +31,22 @@ module Planniq
       "€ #{value.round}"
     end
 
+    # Each row gets its project's tile, which the project icons turn into the icon of its kind and method, and its
+    # note loses the way of working: the Label and Way of working columns say it already (10 November 2026).
     def planniq_backlog_rows(rows, leads)
       planniq_table_rows(rows, leads).each_with_index.map do |table_row, i|
         row = rows[i]
-        table_row.merge(cells: table_row[:cells].merge(way: planniq_ways_cell(row[:ways]), budget: planniq_money_cell(row[:money]),
+        table_row.merge(icon: tag.span(row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase, class: "planniq-home__initials planniq-portfolio__tile", "aria-hidden": "true"),
+                        line: planniq_note_without_way(row[:note]),
+                        cells: table_row[:cells].merge(way: planniq_ways_cell(row[:ways]), budget: planniq_money_cell(row[:money]),
                                                        goals: row[:goals].to_i.zero? ? "–" : row[:goals].to_s))
       end
+    end
+
+    WAY_WORDS = /\A(agile|classic|hybrid|waterfall|prince ?2|pm²|pm2|pm²-agile|pm2-agile|agifall|scrum|kanban|safe|lean)\z/i
+
+    def planniq_note_without_way(note)
+      note.to_s.split(" · ").reject { |part| part.strip.match?(WAY_WORDS) }.join(" · ")
     end
 
     # A portfolio's row (9 November 2026): #1 and its name, its owner under Owner, no count of its items.
