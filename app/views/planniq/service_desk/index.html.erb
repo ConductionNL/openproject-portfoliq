@@ -101,12 +101,17 @@
         <span class="planniq-list__meta"><%= t("planniq.desk.portal.what") %></span></div>
       <%= link_to t("planniq.desk.portal.open"), planniq_portal_path %>
     </div>
+    <%# A small icon per request type (10 November 2026): a warning, a key, a case, swapping arrows, a bulb, a question. %>
+    <% icons = { "incident" => "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01", "access" => "M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM12 11v10M12 15h3M12 18h2", "service" => "M3 7h18v13H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18", "change" => "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3", "idea" => "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z", "question" => "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" } %>
     <ul class="planniq-desk__forms">
       <% desk::KINDS.each do |key, _k| %>
-        <li><%= link_to planniq_portal_path(kind: key, anchor: "form-#{key}"), class: "planniq-desk__form" do %>
-          <strong><%= t("planniq.desk.portal.kinds.#{key}.title") %></strong>
-          <span><%= t("planniq.desk.portal.kinds.#{key}.text") %></span>
-          <span class="planniq-list__meta"><%= t("planniq.desk.portal.sla", hours: desk.sla_hours(key, "Normal")) %></span>
+        <li><%= link_to planniq_portal_path(kind: key, anchor: "form-#{key}"), class: "planniq-desk__form planniq-desk__form--#{key}" do %>
+          <span class="planniq-desk__icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="<%= icons[key.to_s] %>"/></svg></span>
+          <span class="planniq-desk__form-text">
+            <strong><%= t("planniq.desk.portal.kinds.#{key}.title") %></strong>
+            <span><%= t("planniq.desk.portal.kinds.#{key}.text") %></span>
+            <span class="planniq-list__meta"><%= t("planniq.desk.portal.sla", hours: desk.sla_hours(key, "Normal")) %></span>
+          </span>
         <% end %></li>
       <% end %>
     </ul>
