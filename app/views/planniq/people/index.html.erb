@@ -51,8 +51,8 @@
         <% if d[:rates] %><th class="planniq-people__num"><%= t("planniq.people.rate") %></th><th class="planniq-people__num"><%= t("planniq.people.cost", quarter: d[:quarter]) %></th><% end %></tr></thead>
       <tbody>
         <% d[:people].each do |p| %>
-          <tr data-test-selector="planniq-person" class="<%= "is-selected" if d[:person] && d[:person][:user] == p[:user] %>" <%= planniq_filter_attrs(t("planniq.people.home") => p[:home]) %>>
-            <td class="planniq-people__id"><%= link_to p[:id], planniq_people_path(request.query_parameters.merge(person: p[:user].id), anchor: "person") %></td>
+          <tr data-test-selector="planniq-person" <%= planniq_filter_attrs(t("planniq.people.home") => p[:home]) %>>
+            <td class="planniq-people__id"><%= link_to p[:id], user_path(p[:user]) %></td>
             <td><span class="planniq-people__who"><%= avatar(p[:user], size: "default") if respond_to?(:avatar) %>
               <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></span></td>
             <td class="planniq-people__home"><%= p[:home] || "—" %></td>
@@ -75,6 +75,6 @@
       <span><%= t("planniq.people.source") %></span>
     </footer>
   </section>
-  <% if (person = d[:person]) %><%= render "planniq/people/person", person:, d:, own: false %><% end %>
+  <%# No person panel under the list (10 November 2026, ADR 0039): your own is on My role; a number opens the person. %>
 <% end %>
 </div>

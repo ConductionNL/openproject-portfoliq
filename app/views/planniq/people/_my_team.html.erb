@@ -33,7 +33,7 @@
     <% list.each do |p| %>
       <div class="planniq-card planniq-myteam__member">
         <div class="planniq-people__who"><%= avatar(p[:user], size: "default", hide_name: true, hover_card: { active: false }) if respond_to?(:avatar) %>
-          <span class="planniq-people__name"><%= link_to p[:name], planniq_people_path(person: p[:user].id, anchor: "person") %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></div>
+          <span class="planniq-people__name"><%= link_to p[:name], user_path(p[:user]) %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></div>
         <span class="planniq-people__roles"><% p[:roles].first(4).each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %></span>
         <% if p[:allocated] %><span class="planniq-people__load<%= " planniq-people__load--over" if p[:allocated] > 100 %>"><span><%= t("planniq.people.my_team.allocated_line", pct: p[:allocated]) %></span><span class="planniq-people__bar-track"><span class="planniq-people__bar-fill" style="width: <%= [p[:allocated], 100].min %>%"></span></span></span><% end %>
       </div>

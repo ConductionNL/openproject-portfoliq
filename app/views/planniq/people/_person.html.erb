@@ -1,6 +1,6 @@
-<%# The person panel (OpPeople), shared by the All tab and My role. Locals: person, d (the People data), own (your own panel). %>
+<%# The person panel (OpPeople), on My role since 10 November 2026 (no longer under All). Locals: person, d (the People data), own (your own panel). %>
   <%# The person panel (OpPeople): who they are, their profile, every role with since when and, for who may see rates,
-      the money side. A row's number opens a person here. %>
+      the money side. %>
   <section class="planniq-card planniq-person" id="person" data-test-selector="planniq-person-panel">
     <header class="planniq-person__head">
       <%= avatar(person[:user], size: "medium", hide_name: true, hover_card: { active: false }, class: "planniq-person__avatar") if respond_to?(:avatar) %>
