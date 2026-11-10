@@ -965,6 +965,7 @@ en:
         all: "All"
         teams: "Teams"
         mine: "My team"
+        role: "My role"
       no_home: "No home team"
       teams:
         intro: "The home teams: where people belong, whatever project, train or Scrum team they work in."

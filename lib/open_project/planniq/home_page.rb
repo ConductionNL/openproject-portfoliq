@@ -301,7 +301,7 @@ module OpenProject
         end
       end
 
-      # My page, from the account menu, is the person's profile (OpMyPage).
+      # My page, from the account menu, is the tab My role of People (10 November 2026, ADR 0039).
       module ProfileCallbacks
         def self.included(base)
           base.before_action :planniq_profile, only: :show
@@ -312,8 +312,7 @@ module OpenProject
         def planniq_profile
           return if params[:classic].present? || !request.format.html?
 
-          @planniq_profile = HomePage.profile(User.current)
-          render "planniq/home/profile", layout: "base"
+          redirect_to planniq_people_path(tab: "role")
         end
       end
     end

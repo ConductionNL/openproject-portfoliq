@@ -1,5 +1,5 @@
 // The scenarios of the change home (specs op-home, op-role-screens): Home is the person's grid of widgets that moves,
-// resizes and removes, with Add widget and Simple mode; My page is the profile. Each test starts from the start of
+// resizes and removes, with Add widget and Simple mode; My page is the tab My role of People. Each test starts from the start of
 // the person's role and the suite leaves it there.
 const { test, expect } = require("@playwright/test");
 
@@ -83,19 +83,21 @@ test.describe.serial("Home", () => {
     await expect(page.locator('[data-test-selector="planniq-add-widget"]')).toHaveCount(1);
   });
 
-  test("My page is the profile with roles, activity and the week", async ({ page }) => {
+  // My page is the tab My role of People (10 November 2026, ADR 0039).
+  test("My page leads to My role on People: your panel, activity and week", async ({ page }) => {
     await page.goto("/my/page");
-    await expect(page.locator('[data-test-selector="planniq-profile"]')).toBeVisible();
-    await expect(page.locator('[data-test-selector="planniq-profile-roles"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/people\?tab=role/);
+    await expect(page.locator('[data-test-selector="planniq-my-role"] [data-test-selector="planniq-person-panel"]')).toBeVisible();
+    await expect(page.locator('[data-test-selector="planniq-profile-activity"]')).toBeVisible();
     await expect(page.locator('[data-test-selector="planniq-profile-week"]')).toBeVisible();
   });
 
-  test("The account menu's My page opens the profile", async ({ page }) => {
+  test("The account menu's My role opens that tab", async ({ page }) => {
     await page.goto("/");
     const button = page.locator("#thematiq-account-button");
     test.skip((await button.count()) === 0, "the account menu is thematiq's");
     await button.click();
-    await page.getByRole("link", { name: "My page" }).click();
-    await expect(page.locator('[data-test-selector="planniq-profile"]')).toBeVisible();
+    await page.getByRole("link", { name: "My role" }).click();
+    await expect(page.locator('[data-test-selector="planniq-my-role"]')).toBeVisible();
   });
 });

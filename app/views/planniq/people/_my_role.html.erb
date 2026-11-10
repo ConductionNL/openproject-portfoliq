@@ -1,0 +1,42 @@
+<%# My role (10 November 2026, ADR 0039): what was My page, as a tab of People. Your own panel as the All tab shows a
+    person (profile, roles, finance), your figures, your activity and your week. Locals: d (the People data), p (HomePage.profile). %>
+<% user = User.current %>
+<div class="planniq-overview planniq-profile" data-test-selector="planniq-my-role">
+  <% if d[:person] %><%= render "planniq/people/person", person: d[:person], d:, own: true %><% end %>
+  <div class="planniq-tiles planniq-profile__tiles">
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.roles_tile") %></span><strong class="planniq-tile__value"><%= p[:roles] %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.home.roles_note", count: p[:projects]) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.open_work") %></span><strong class="planniq-tile__value"><%= p[:open] %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.home.due_note", count: p[:due]) %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.allocated_tile") %></span><strong class="planniq-tile__value"><%= p[:allocated] ? "#{p[:allocated]} %" : "–" %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.home.allocated_note") %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.logged_tile") %></span><strong class="planniq-tile__value"><%= planniq_hours(p[:week][:total]) %></strong>
+      <span class="planniq-tile__note"><%= t("planniq.home.logged_note") %></span></div>
+  </div>
+
+  <div class="planniq-profile__columns">
+    <div class="planniq-profile__main">
+      <section class="planniq-card" data-test-selector="planniq-profile-activity">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.home.my_activity") %></h2>
+          <%= link_to t("planniq.home.all_activity"), activities_path(user_id: user.id) %></div>
+        <% if p[:activity].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+          <ul class="planniq-home__items">
+            <% p[:activity].each do |j| %>
+              <li class="planniq-home__item planniq-profile__event">
+                <span class="planniq-profile__when"><%= j.created_at.to_date == Date.today ? "#{t("planniq.overview.today")}, #{l(j.created_at, format: "%H:%M")}" : l(j.created_at.to_date, format: "%a %-d %b") %></span>
+                <span class="planniq-home__what"><%= link_to j.journable.subject, work_package_path(j.journable_id), class: "planniq-home__subject" %>
+                  <span class="planniq-list__meta"><%= j.journable.project&.name %></span></span>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+    </div>
+    <aside class="planniq-profile__side">
+      <section class="planniq-card" data-test-selector="planniq-profile-week">
+        <h2 class="planniq-card__title"><%= t("planniq.home.my_week") %></h2>
+        <%= render "planniq/home/widgets/time_week", d: p[:week] %>
+      </section>
+    </aside>
+  </div>
+</div>

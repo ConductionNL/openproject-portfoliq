@@ -272,6 +272,18 @@ module OpenProject
 
       # OpNav has no second level under Backlogs and Boards, and Sprints beside Backlogs on a Scrum team. Run after core's
       # items are mapped; the item keeps core's name, so its page still marks it current.
+      # My page is the tab My role of People (10 November 2026, ADR 0039): the account menu names it so. Core's caption is
+      # a string read at boot, so the item goes back in with planniq's label.
+      config.after_initialize do
+        Redmine::MenuManager.map(:account_menu) do |menu|
+          next unless menu.find(:my_page)
+
+          menu.delete(:my_page)
+          menu.push(:my_page, :my_page_path, caption: :"planniq.people.tabs.role", icon: :person, before: :my_profile,
+                                             if: ->(_) { User.current.logged? })
+        end
+      end
+
       config.after_initialize do
         Redmine::MenuManager.map(:project_menu) do |menu, _project|
           # The mapper's delete only knows the root: a second level goes through its own parent.
