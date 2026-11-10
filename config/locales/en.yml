@@ -3076,7 +3076,7 @@ en:
         save_board: "Save board"
         save_changes: "Save changes"
         changed_short: "changed"
-        intro: "Build your board: choose the cards, the columns and the rows, narrow it with Filter, and Save board keeps it under Saved."
+        intro: "Build and save boards across all projects"
         favourite: "Favourite"
         scope: "Scope"
         columns_by: "Columns by"
