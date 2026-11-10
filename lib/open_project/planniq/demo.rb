@@ -119,6 +119,7 @@ module OpenProject
             seed_roadmap_dates(report)
             seed_moods(report)
             seed_ginas_project(report)
+            seed_ginas_board(report)
             seed_more_wikis(report)
             seed_release_scope(report)
             seed_shipping(report)
@@ -2269,6 +2270,38 @@ module OpenProject
             wp.save!(validate: false)
           end
           report << "Gina's project: a simple project with #{GINA[:tasks].length} work items"
+        end
+
+        # Gina's project has Boards (10 November 2026): the Boards module and a status board, a column per status of
+        # its work items, where a card is dragged to change its status. Made once.
+        GINA_BOARD = "Task board"
+        GINA_COLUMNS = ["New", "In progress", "Closed"].freeze
+
+        def seed_ginas_board(report)
+          project = ::Project.find_by(identifier: GINA[:identifier])
+          return report unless project
+
+          project.enabled_module_names = project.enabled_module_names | %w[board_view] unless project.module_enabled?(:board_view)
+          return report if ::Boards::Grid.exists?(project:, name: GINA_BOARD)
+
+          lead = person(GINA[:lead]) || ::User.admin.active.first
+          statuses = GINA_COLUMNS.filter_map { |name| ::Status.find_by(name:) }
+          statuses = [::Status.default] if statuses.empty?
+          widgets = statuses.each_with_index.map do |status, index|
+            filters = [{ status_id: { operator: "=", values: [status.id.to_s] } }]
+            query = ::Query.new_default(project:, user: lead, name: status.name)
+            query.public = true
+            query.sort_criteria = [[:manual_sorting, "asc"], [:id, "asc"]]
+            query.add_filter("status_id", "=", [status.id.to_s])
+            query.save!(validate: false)
+            ::Grids::Widget.new(start_row: 1, end_row: 2, start_column: index + 1, end_column: index + 2,
+                                identifier: "work_package_query", options: { "queryId" => query.id.to_s, "filters" => filters })
+          end
+          board = ::Boards::Grid.new(project:, name: GINA_BOARD, row_count: 1, column_count: [widgets.length, 4].max,
+                                     options: { "type" => "action", "attribute" => "status" })
+          board.widgets = widgets
+          board.save!(validate: false)
+          report << "Gina's project: a status board with #{widgets.length} columns"
         end
 
         # The project menu of the twin's OpNav on every demo project: Activity under Communication, no Documents
