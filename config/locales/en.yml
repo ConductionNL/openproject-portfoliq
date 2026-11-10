@@ -93,6 +93,9 @@ en:
         details: "PROJECT"
         document: "DOCUMENT"
     overview:
+      favourite:
+        add: "Add %{name} to your favourites"
+        remove: "Remove %{name} from your favourites"
       raise_exception: "Raise exception"
       exception_subject: "Exception: forecast outside tolerance"
       tranches:

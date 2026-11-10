@@ -82,6 +82,20 @@ module Planniq
     # beside it, the actions on the right and the description under it. The actions come from the block.
     #   planniq_page_head(@project.name, kind: :scrum_team, chips: ["Long-lived"], description: text) { buttons }
     # crumbs: false leaves out the trail; a page outside a project has none.
+    # The star on a project's Overview (10 November 2026, ADR 0039): it adds the project to the person's favourites,
+    # OpenProject's own (Favorite), which the star in the top bar lists; pressed, it takes it off again.
+    def planniq_favourite_button(project)
+      return unless User.current.logged? && project.respond_to?(:favorited_by?)
+
+      on = project.favorited_by?(User.current)
+      label = t(on ? "planniq.overview.favourite.remove" : "planniq.overview.favourite.add", name: project.name)
+      star = tag.svg(tag.path(d: "m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"), width: 20, height: 20, viewBox: "0 0 24 24", fill: on ? "currentColor" : "none",
+                     stroke: "currentColor", "stroke-width": 1.75, "stroke-linejoin": "round", "aria-hidden": true)
+      button_to("/projects/#{project.id}/favorite", method: on ? :delete : :post, class: "planniq-favourite#{' is-on' if on}",
+                form_class: "planniq-favourite__form", title: label, "aria-label": label, "aria-pressed": on.to_s,
+                data: { turbo: false, test_selector: "planniq-favourite" }) { star }
+    end
+
     def planniq_page_head(title, kind: nil, chips: [], description: nil, crumbs: true, trail: nil, number: nil, test_selector: nil, &actions)
       render(partial: "planniq/shared/page_head",
              locals: { title:, kind:, chips: Array(chips).compact_blank, description:, test_selector:, number:,
