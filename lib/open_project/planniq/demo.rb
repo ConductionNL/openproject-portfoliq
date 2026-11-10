@@ -659,7 +659,8 @@ module OpenProject
           end
           seed_planned_sprints(report)
           ::Project.active.where.not(identifier: SAMPLE_PROJECTS).find_each do |p|
-            wanted = p.enabled_module_names | %w[activity backlogs board_view budgets calendar_view costs gantt meetings team_planner_view time_tracking wiki]
+            # Every project menu has Documents (11 November 2026, ADR 0039).
+            wanted = p.enabled_module_names | %w[activity backlogs board_view budgets calendar_view costs documents gantt meetings team_planner_view time_tracking wiki]
             p.enabled_module_names = wanted unless (wanted - p.enabled_module_names).empty?
           end
           DESCRIPTIONS.each do |identifier, text|
