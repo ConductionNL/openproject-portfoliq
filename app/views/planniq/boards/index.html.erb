@@ -1,179 +1,159 @@
-<%# The global Boards page as OpAllBoards draws it (change boards-backlogs-teams, ADR 0022): tabs All projects, My
-    work, All boards, Program board and Portfolio board (as on Portfolios); On hold and Overdue are filters on the board, not tabs. See
-    OpenProject::Planniq::AgilePages::BoardsCallbacks. %>
+<%# The global Boards page as one board (10 November 2026, ADR 0039; was tabs, change boards-backlogs-teams): it opens on
+    one big board of your work items, shaped with View (what it shows and what the columns are by), Swimlanes and Filter.
+    Save board keeps it, filter too, in the Board menu beside the controls; that menu also opens the Projects, Program and
+    Portfolio boards and the boards of your projects. See OpenProject::Planniq::AgilePages::BoardsCallbacks. %>
 <% b = @planniq_board %>
 <% agile = OpenProject::Planniq::Agile %>
 <% html_title t("planniq.agile.boards") %>
-<% mine = b[:all].select { |c| c.assignee_id == User.current.id } %>
+<% sb = b[:board] %>
+<% su = b[:setup] %>
+<% scope_label = ->(key, name) { name || t("planniq.agile.saved.scopes.#{key}") } %>
+<% keep = ->(**changes) { planniq_agile_url(**changes) } %>
+<% views = [["all", t("planniq.agile.tabs.all")], ["projects", t("planniq.agile.tabs.projects")], ["program", t("planniq.agile.tabs.program")], ["portfolio", t("planniq.agile.tabs.portfolio")], ["boards", t("planniq.agile.saved.project_boards")]] %>
+<% current = sb ? sb.name : (views.to_h[b[:tab]] || views.first[1]) %>
+<% chevron = capture do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><% end %>
 <div class="planniq-agile" data-test-selector="planniq-boards">
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.agile.boards") %></h1>
-    <div class="planniq-agile__actions">
-      <% if %w[all mine].include?(b[:tab]) %><%= render "planniq/boards/lanes_menu", board: b, choices: agile::GLOBAL_LANES %><% end %>
-      <% if %w[all mine].include?(b[:tab]) %>
-        <details class="planniq-menu planniq-boards__filter" data-test-selector="planniq-board-filters">
-          <summary class="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></svg><%= t("planniq.agile.filter") %><% if b[:filter] %> <span class="planniq-tabs__count">1</span><% end %></summary>
+    <div class="planniq-agile__actions planniq-oneboard__actions">
+      <%# The Board menu: the boards this page shows and the boards you saved. %>
+      <details class="planniq-menu" data-test-selector="planniq-board-menu">
+        <summary class="button"><%= t("planniq.agile.saved.board") %>: <strong><%= current %></strong><% if su && su[:changed] && sb %> <span class="planniq-saved__changed">· <%= t("planniq.agile.saved.changed_short") %></span><% end %><%= chevron %></summary>
+        <ul class="planniq-menu__list" role="menu">
+          <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.boards") %></li>
+          <% views.each do |key, label| %>
+            <li role="none"><%= link_to label, work_package_boards_path(tab: (key unless key == "all")), role: "menuitemradio", "aria-checked": (key == b[:tab] && !sb).to_s, class: "planniq-menu__item" %></li>
+          <% end %>
+          <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.saved_boards") %></li>
+          <% if b[:saved].empty? %><li role="none" class="planniq-menu__note"><%= t("planniq.agile.saved.none_yet") %></li><% end %>
+          <% b[:saved].each do |s| %>
+            <li role="none"><%= link_to work_package_boards_path(tab: s.tab), role: "menuitemradio", "aria-checked": (sb == s).to_s, class: "planniq-menu__item", data: { test_selector: "planniq-saved-board-item" } do %>
+              <% if s.favourite && s.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= s.name %><% unless s.shared %> <span class="planniq-tabs__count"><%= t("planniq.agile.saved.private") %></span><% end %>
+            <% end %></li>
+          <% end %>
+        </ul>
+      </details>
+      <% if su %>
+        <details class="planniq-menu" data-test-selector="planniq-view-menu">
+          <summary class="button"><%= t("planniq.agile.saved.view") %>: <strong><%= scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]) %> · <%= t("planniq.agile.saved.by.#{su[:by]}").downcase %></strong><%= chevron %></summary>
           <ul class="planniq-menu__list" role="menu">
-            <% cards = b[:tab] == "mine" ? mine : b[:all] %>
-            <% agile::FILTERS.each do |name| %>
-              <li role="none"><%= link_to planniq_agile_url(filter: b[:filter] == name ? nil : name), role: "menuitemcheckbox", "aria-checked": (b[:filter] == name).to_s, class: "planniq-menu__item" do %>
-                <%= t("planniq.agile.filters.#{name}") %> <span class="planniq-tabs__count"><%= agile.filter(cards, name).length %></span>
-              <% end %></li>
+            <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.show") %></li>
+            <% b[:scopes].each do |key, name| %>
+              <li role="none"><%= link_to scope_label.(key, name), keep.(scope: key), role: "menuitemradio", "aria-checked": (key == su[:scope]).to_s, class: "planniq-menu__item" %></li>
+            <% end %>
+            <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.columns_by") %></li>
+            <% Planniq::SavedBoard::BY.each do |k| %>
+              <li role="none"><%= link_to t("planniq.agile.saved.by.#{k}"), keep.(columns_by: k), role: "menuitemradio", "aria-checked": (k == su[:by]).to_s, class: "planniq-menu__item" %></li>
             <% end %>
           </ul>
         </details>
+        <details class="planniq-menu" data-test-selector="planniq-lanes-menu">
+          <summary class="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><%= t("planniq.agile.swimlanes") %>: <strong><%= t("planniq.agile.lanes.#{su[:lanes]}") %></strong><%= chevron %></summary>
+          <ul class="planniq-menu__list" role="menu">
+            <% Planniq::SavedBoard::LANES.each do |k| %>
+              <li role="none"><%= link_to t("planniq.agile.lanes.#{k}"), keep.(lanes: k), role: "menuitemradio", "aria-checked": (k == su[:lanes]).to_s, class: "planniq-menu__item" %></li>
+            <% end %>
+          </ul>
+        </details>
+        <% if defined?(Thematiq::Components::FilterComponent) %>
+          <% c = su[:cards] %>
+          <% col = ->(key) { t("planniq.work_items.columns.#{key}") } %>
+          <% facets = { col.("type") => c.map(&:type).compact.uniq.sort, col.("status") => c.map(&:status).compact.uniq.sort,
+                        col.("assignee") => c.map { |x| x.assignee_name.presence || t("planniq.agile.not_set") }.uniq.sort, col.("project") => c.map(&:project_name).compact.uniq.sort } %>
+          <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: "[data-test-selector=planniq-board]", facets:, off: su[:filters])) %>
+        <% end %>
+        <button type="button" class="button -primary" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-save"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><%= t("planniq.agile.saved.save_board") %></button>
       <% end %>
-      <%# New board opens the builder (10 November 2026, ADR 0039): a board of your own, kept here. %>
-      <button type="button" class="button -primary" data-planniq-board-new aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.agile.new_board") %></button>
     </div>
   </header>
-  <p class="planniq-overview__explanation"><%= t("planniq.agile.boards_intro") %></p>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.agile.boards") %>" data-test-selector="planniq-board-tabs">
-    <% [["projects", b[:projects].length], ["all", b[:all].length], ["boards", b[:boards].length + b[:saved].length], ["program", nil], ["portfolio", nil]].each do |key, count| %>
-      <%= link_to planniq_agile_url(tab: key, filter: nil, view: nil, scope: nil, columns_by: nil, lanes: nil), class: "planniq-tabs__tab", "aria-current": (key == b[:tab] ? "page" : nil) do %>
-        <%= t("planniq.agile.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %>
-      <% end %>
-    <% end %>
-    <%# Every board you built or that someone shared, as a tab of its own. %>
-    <% b[:saved].each do |sb| %>
-      <%= link_to planniq_agile_url(tab: sb.tab, filter: nil, view: nil, scope: nil, columns_by: nil, lanes: nil), class: "planniq-tabs__tab", "aria-current": (sb.tab == b[:tab] ? "page" : nil), data: { test_selector: "planniq-saved-board-tab" } do %>
-        <% if sb.favourite && sb.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= sb.name %><% unless sb.shared %> <span class="planniq-tabs__count"><%= t("planniq.agile.saved.private") %></span><% end %>
-      <% end %>
-    <% end %>
-  </nav>
 
-  <% scope_label = ->(key, name) { name || t("planniq.agile.saved.scopes.#{key}") } %>
-  <% if (sb = b[:board]) %>
-    <% su = b[:setup] %>
-    <%# A saved board: change its scope, columns or swimlanes here; Save keeps that, Save as new board keeps a copy. %>
-    <div class="planniq-saved" data-test-selector="planniq-saved-board">
-      <div class="planniq-saved__bar">
-        <%= form_with url: work_package_boards_path, method: :get, class: "planniq-saved__controls", data: { planniq_saved_controls: "" } do %>
-          <input type="hidden" name="tab" value="<%= sb.tab %>">
-          <label><%= t("planniq.agile.saved.scope") %> <select name="scope"><% b[:scopes].each do |key, name| %><option value="<%= key %>" <%= "selected" if key == su[:scope] %>><%= scope_label.(key, name) %></option><% end %></select></label>
-          <label><%= t("planniq.agile.saved.columns_by") %> <select name="columns_by"><% Planniq::SavedBoard::BY.each do |k| %><option value="<%= k %>" <%= "selected" if k == su[:by] %>><%= t("planniq.agile.saved.by.#{k}") %></option><% end %></select></label>
-          <label><%= t("planniq.agile.saved.swimlanes") %> <select name="lanes"><% Planniq::SavedBoard::LANES.each do |k| %><option value="<%= k %>" <%= "selected" if k == su[:lanes] %>><%= t("planniq.agile.lanes.#{k}", default: k.humanize) %></option><% end %></select></label>
-          <noscript><button type="submit" class="button"><%= t("planniq.agile.saved.apply") %></button></noscript>
-        <% end %>
-        <div class="planniq-saved__actions">
-          <% if su[:changed] %><span class="planniq-saved__changed"><%= t("planniq.agile.saved.changed") %></span><% end %>
-          <% if sb.own?(User.current) %>
-            <%= form_with url: planniq_saved_board_path(sb), method: :patch do %>
-              <input type="hidden" name="scope" value="<%= su[:scope] %>"><input type="hidden" name="columns_by" value="<%= su[:by] %>"><input type="hidden" name="lanes" value="<%= su[:lanes] %>">
-              <button type="submit" class="button -primary" <%= "disabled" unless su[:changed] %> data-test-selector="planniq-saved-save"><%= t("planniq.agile.saved.save") %></button>
-            <% end %>
-          <% end %>
-          <button type="button" class="button" data-planniq-board-new data-name="<%= t("planniq.agile.saved.copy_of", name: sb.name) %>" data-scope="<%= su[:scope] %>" data-columns-by="<%= su[:by] %>" data-lanes="<%= su[:lanes] %>" data-test-selector="planniq-saved-save-new"><%= t("planniq.agile.saved.save_new") %></button>
-          <% if sb.own?(User.current) %>
-            <%= button_to t("planniq.agile.saved.delete"), planniq_saved_board_path(sb), method: :delete, class: "button planniq-saved__delete", form: { data: { turbo_confirm: t("planniq.agile.saved.delete_confirm", name: sb.name) } } %>
-          <% end %>
-        </div>
-      </div>
-      <% by_label = t("planniq.agile.saved.by.#{su[:by]}").downcase %>
-      <p class="planniq-saved__note"><%= t("planniq.agile.saved.note", what: scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]), by: by_label) %><% unless su[:lanes] == "none" %> <%= t("planniq.agile.saved.note_lanes", lanes: t("planniq.agile.lanes.#{su[:lanes]}", default: su[:lanes]).downcase) %><% end %>
-        <%= su[:by] == "project" ? t("planniq.agile.saved.note_project") : t("planniq.agile.saved.note_drag", by: by_label) %></p>
-      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes]) %>
-    </div>
-  <% end %>
-  <% case b[:tab] %>
-  <% when "projects" %>
-    <%= render "planniq/boards/projects_board", rows: b[:projects] %>
-  <% when "all", "mine" %>
-    <% cards = b[:tab] == "mine" ? mine : b[:all] %>
-    <% if b[:tab] == "mine" %>
-      <div class="planniq-agile__filters">
-        <% doing = mine.count { |c| b[:limits].key?(c.status) } %>
-        <span class="planniq-agile__note"><%= t("planniq.agile.personal_limit", limit: agile::PERSONAL_LIMIT) %> <%= planniq_wip_count(doing, agile::PERSONAL_LIMIT) %></span>
-      </div>
-    <% end %>
-    <%= render "planniq/boards/board", cards: agile.filter(cards, b[:filter]), board: b.merge(show_project: true, limits: {}) %>
-  <% when "boards" %>
-    <% if b[:saved].any? %>
-      <section class="planniq-card" data-test-selector="planniq-saved-boards">
-        <h2 class="planniq-card__title"><%= t("planniq.agile.saved.yours") %></h2>
+  <% if su %>
+    <p class="planniq-overview__explanation"><%= t("planniq.agile.saved.intro") %></p>
+    <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes]) %>
+  <% else %>
+    <% case b[:tab] %>
+    <% when "projects" %>
+      <%= render "planniq/boards/projects_board", rows: b[:projects] %>
+    <% when "boards" %>
+      <section class="planniq-card" data-test-selector="planniq-all-boards">
+        <h2 class="planniq-card__title"><%= t("planniq.agile.boards_in_projects", boards: b[:boards].length, projects: b[:boards].map(&:project_id).uniq.length) %></h2>
+        <% by_project = b[:all].group_by(&:project_id) %>
         <table class="planniq-subprojects">
-          <thead><tr><th><%= t("planniq.agile.board") %></th><th><%= t("planniq.agile.saved.scope") %></th><th><%= t("planniq.agile.saved.columns_by") %></th><th><%= t("planniq.agile.saved.who") %></th></tr></thead>
+          <thead><tr><th><%= t("planniq.agile.board") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.agile.cards_per_status") %></th></tr></thead>
           <tbody>
-            <% b[:saved].each do |sb| %>
-              <tr><td><%= link_to "#{"★ " if sb.favourite && sb.own?(User.current)}#{sb.name}", planniq_agile_url(tab: sb.tab, filter: nil, view: nil) %></td><td><%= scope_label.(sb.scope, b[:scopes].to_h[sb.scope]) %></td>
-                <td><%= t("planniq.agile.saved.by.#{sb.columns_by}") %><% unless sb.lanes == "none" %> · <%= t("planniq.agile.lanes.#{sb.lanes}", default: sb.lanes) %><% end %></td>
-                <td><%= sb.shared ? t("planniq.agile.saved.shared_by", name: sb.user&.name) : t("planniq.agile.saved.private") %></td></tr>
+            <% b[:boards].each do |grid| %>
+              <% counts = (by_project[grid.project_id] || []).group_by(&:status).transform_values(&:length) %>
+              <% total = counts.values.sum %>
+              <tr><td><%= link_to grid.name, project_work_package_boards_path(grid.project) %></td><td><%= grid.project&.name %></td>
+                <td><span class="planniq-stack" role="img" aria-label="<%= counts.map { |s, n| "#{n} #{s}" }.join(", ") %>">
+                  <% counts.each do |status, n| %><span class="planniq-stack__part planniq-status--<%= status.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
+                </span> <span class="planniq-list__meta"><%= t("planniq.agile.cards", count: total) %></span></td></tr>
             <% end %>
           </tbody>
         </table>
       </section>
+    <% when "portfolio" %>
+      <%= render "planniq/portfolios/kanban", cards: b[:portfolio] || [], lane_order: b[:portfolio_lanes], url: ->(view) { planniq_agile_url(tab: "portfolio", filter: nil, view:) } %>
+    <% when "program" %>
+      <%= render "planniq/pi/program_board", pb: OpenProject::Planniq::ProgramBoard.load(User.current) %>
     <% end %>
-    <section class="planniq-card" data-test-selector="planniq-all-boards">
-      <h2 class="planniq-card__title"><%= t("planniq.agile.boards_in_projects", boards: b[:boards].length, projects: b[:boards].map(&:project_id).uniq.length) %></h2>
-      <% by_project = b[:all].group_by(&:project_id) %>
-      <table class="planniq-subprojects">
-        <thead><tr><th><%= t("planniq.agile.board") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.agile.cards_per_status") %></th></tr></thead>
-        <tbody>
-          <% b[:boards].each do |grid| %>
-            <% counts = (by_project[grid.project_id] || []).group_by(&:status).transform_values(&:length) %>
-            <% total = counts.values.sum %>
-            <tr><td><%= link_to grid.name, project_work_package_boards_path(grid.project) %></td><td><%= grid.project&.name %></td>
-              <td><span class="planniq-stack" role="img" aria-label="<%= counts.map { |s, n| "#{n} #{s}" }.join(", ") %>">
-                <% counts.each do |status, n| %><span class="planniq-stack__part planniq-status--<%= status.parameterize %>" style="flex-grow: <%= n %>"></span><% end %>
-              </span> <span class="planniq-list__meta"><%= t("planniq.agile.cards", count: total) %></span></td></tr>
-          <% end %>
-        </tbody>
-      </table>
-    </section>
-  <% when "portfolio" %>
-    <%= render "planniq/portfolios/kanban", cards: b[:portfolio] || [], lane_order: b[:portfolio_lanes], url: ->(view) { planniq_agile_url(tab: "portfolio", filter: nil, view:) } %>
-  <% when "program" %>
-    <%# One program board, the same as on Portfolios' Release trains (9 November 2026). %>
-    <%= render "planniq/pi/program_board", pb: OpenProject::Planniq::ProgramBoard.load(User.current) %>
   <% end %>
-  <dialog id="planniq-board-builder" class="planniq-builder" aria-labelledby="planniq-builder-title" data-test-selector="planniq-board-builder">
-    <%= form_with url: planniq_saved_boards_path, method: :post, class: "planniq-builder__form" do %>
-      <header class="planniq-builder__head"><h2 id="planniq-builder-title"><%= t("planniq.agile.new_board") %></h2>
-        <button type="button" class="planniq-builder__close" data-planniq-builder-close aria-label="<%= t("planniq.agile.saved.close") %>">×</button></header>
-      <label class="planniq-builder__field"><%= t("planniq.agile.saved.name") %><input type="text" name="name" required maxlength="120" placeholder="<%= t("planniq.agile.saved.name_hint") %>"></label>
-      <label class="planniq-builder__field"><%= t("planniq.agile.saved.scope") %>
-        <select name="scope"><% b[:scopes].each do |key, name| %><option value="<%= key %>"><%= scope_label.(key, name) %></option><% end %></select>
-        <span class="planniq-builder__hint"><%= t("planniq.agile.saved.scope_hint") %></span></label>
-      <label class="planniq-builder__field"><%= t("planniq.agile.saved.columns_by") %>
-        <select name="columns_by"><% Planniq::SavedBoard::BY.each do |k| %><option value="<%= k %>"><%= t("planniq.agile.saved.by.#{k}") %></option><% end %></select>
-        <span class="planniq-builder__hint"><%= t("planniq.agile.saved.columns_hint") %></span></label>
-      <label class="planniq-builder__field"><%= t("planniq.agile.saved.swimlanes") %>
-        <select name="lanes"><% Planniq::SavedBoard::LANES.each do |k| %><option value="<%= k %>"><%= t("planniq.agile.lanes.#{k}", default: k.humanize) %></option><% end %></select></label>
-      <fieldset class="planniq-builder__who"><legend><%= t("planniq.agile.saved.who") %></legend>
-        <label><input type="radio" name="shared" value="0" checked> <%= t("planniq.agile.saved.only_me") %></label>
-        <label><input type="radio" name="shared" value="1"> <%= t("planniq.agile.saved.everyone") %></label></fieldset>
-      <label class="planniq-builder__check"><input type="checkbox" name="favourite" value="1"> <%= t("planniq.agile.saved.add_favourite") %></label>
-      <footer class="planniq-builder__foot"><button type="button" class="button" data-planniq-builder-close><%= t("planniq.agile.saved.cancel") %></button>
-        <button type="submit" class="button -primary" data-test-selector="planniq-builder-create"><%= t("planniq.agile.saved.create") %></button></footer>
-    <% end %>
-  </dialog>
-  <%= nonced_javascript_tag do %>
-    (function () {
-      var dlg = document.getElementById("planniq-board-builder");
-      if (!dlg) return;
-      var form = dlg.querySelector("form"), title = dlg.querySelector("h2");
-      // New board starts from the tab you are on: My work keeps your own work, a lane choice its swimlanes.
-      var here = new URLSearchParams(window.location.search);
-      document.addEventListener("click", function (e) {
-        var open = e.target.closest("[data-planniq-board-new]");
-        if (open) {
-          form.reset();
-          var copy = !!open.dataset.name;
-          title.textContent = copy ? "<%= j t("planniq.agile.saved.save_new") %>" : "<%= j t("planniq.agile.new_board") %>";
-          form.elements.name.value = open.dataset.name || "";
-          form.elements.scope.value = open.dataset.scope || (here.get("tab") === "mine" ? "mine" : "all");
-          form.elements.columns_by.value = open.dataset.columnsBy || "status";
-          var lanes = open.dataset.lanes || here.get("lanes") || "none";
-          if (form.elements.lanes.querySelector("option[value='" + lanes + "']")) form.elements.lanes.value = lanes;
-          dlg.showModal(); form.elements.name.focus();
-          return;
+
+  <% if su %>
+    <%# Save board: a name, who sees it and a star; on a saved board of yours, save the change, keep a new board or delete it. %>
+    <dialog id="planniq-board-builder" class="planniq-builder" aria-labelledby="planniq-builder-title" data-test-selector="planniq-board-builder">
+      <%= form_with url: planniq_saved_boards_path, method: :post, class: "planniq-builder__form", data: { planniq_save_form: "" } do %>
+        <header class="planniq-builder__head"><h2 id="planniq-builder-title"><%= t("planniq.agile.saved.save_board") %></h2>
+          <button type="button" class="planniq-builder__close" data-planniq-builder-close aria-label="<%= t("planniq.agile.saved.close") %>">×</button></header>
+        <p class="planniq-builder__hint"><%= t("planniq.agile.saved.note", what: scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]), by: t("planniq.agile.saved.by.#{su[:by]}").downcase) %><% unless su[:lanes] == "none" %> <%= t("planniq.agile.saved.note_lanes", lanes: t("planniq.agile.lanes.#{su[:lanes]}").downcase) %><% end %></p>
+        <input type="hidden" name="scope" value="<%= su[:scope] %>"><input type="hidden" name="columns_by" value="<%= su[:by] %>"><input type="hidden" name="lanes" value="<%= su[:lanes] %>">
+        <input type="hidden" name="filters" value="{}" data-planniq-board-filters>
+        <label class="planniq-builder__field"><%= t("planniq.agile.saved.name") %><input type="text" name="name" required maxlength="120" value="<%= sb&.name %>" placeholder="<%= t("planniq.agile.saved.name_hint") %>"></label>
+        <fieldset class="planniq-builder__who"><legend><%= t("planniq.agile.saved.who") %></legend>
+          <label><input type="radio" name="shared" value="0" <%= "checked" unless sb&.shared %>> <%= t("planniq.agile.saved.only_me") %></label>
+          <label><input type="radio" name="shared" value="1" <%= "checked" if sb&.shared %>> <%= t("planniq.agile.saved.everyone") %></label></fieldset>
+        <label class="planniq-builder__check"><input type="checkbox" name="favourite" value="1" <%= "checked" if sb&.favourite %>> <%= t("planniq.agile.saved.add_favourite") %></label>
+        <footer class="planniq-builder__foot">
+          <% own = sb && sb.own?(User.current) %>
+          <% if own %>
+            <button type="submit" class="button planniq-saved__delete" formaction="<%= planniq_saved_board_path(sb) %>" name="_method" value="delete" data-planniq-confirm="<%= t("planniq.agile.saved.delete_confirm", name: sb.name) %>"><%= t("planniq.agile.saved.delete") %></button>
+          <% end %>
+          <button type="button" class="button" data-planniq-builder-close><%= t("planniq.agile.saved.cancel") %></button>
+          <% if own %>
+            <button type="submit" class="button" data-test-selector="planniq-saved-save-new"><%= t("planniq.agile.saved.save_new") %></button>
+            <button type="submit" class="button -primary" formaction="<%= planniq_saved_board_path(sb) %>" name="_method" value="patch" data-test-selector="planniq-saved-save"><%= t("planniq.agile.saved.save_changes") %></button>
+          <% else %>
+            <button type="submit" class="button -primary" data-test-selector="planniq-builder-create"><%= t("planniq.agile.saved.save_board") %></button>
+          <% end %>
+        </footer>
+      <% end %>
+    </dialog>
+    <%= nonced_javascript_tag do %>
+      (function () {
+        // Once per page load: Turbo keeps document listeners, so the dialog is looked up on each click.
+        if (window.planniqBoardSave) return;
+        window.planniqBoardSave = true;
+        // The filter as it is now: per facet the values switched off.
+        function filters() {
+          var off = {};
+          document.querySelectorAll(".thematiq-filter fieldset[data-facet] input[type=checkbox]").forEach(function (i) {
+            if (!i.checked) { var k = i.closest("fieldset").dataset.facet; (off[k] = off[k] || []).push(i.value); }
+          });
+          return off;
         }
-        if (e.target.closest("[data-planniq-builder-close]") || e.target === dlg) dlg.close();
-      });
-      // A change of scope, columns or swimlanes on a saved board shows at once.
-      document.querySelectorAll("[data-planniq-saved-controls] select").forEach(function (sel) {
-        sel.addEventListener("change", function () { sel.form.requestSubmit(); });
-      });
-    })();
+        document.addEventListener("click", function (e) {
+          var dlg = document.getElementById("planniq-board-builder");
+          if (!dlg) return;
+          var form = dlg.querySelector("form");
+          if (e.target.closest("[data-planniq-board-save]")) {
+            form.querySelector("[data-planniq-board-filters]").value = JSON.stringify(filters());
+            dlg.showModal(); form.elements.name.focus(); return;
+          }
+          if (e.target.closest("[data-planniq-builder-close]") || e.target === dlg) dlg.close();
+          var sure = e.target.closest("[data-planniq-confirm]");
+          if (sure && !window.confirm(sure.dataset.planniqConfirm)) e.preventDefault();
+        });
+      })();
+    <% end %>
   <% end %>
 </div>

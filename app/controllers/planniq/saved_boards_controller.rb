@@ -27,7 +27,7 @@ module Planniq
 
     def destroy
       @record.destroy
-      redirect_to work_package_boards_path(tab: "boards")
+      redirect_to work_package_boards_path
     end
 
     private
@@ -39,7 +39,15 @@ module Planniq
     def settings
       { scope: params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : "all",
         columns_by: SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : "status",
-        lanes: SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : "none" }
+        lanes: SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : "none", filters: }
+    end
+
+    # The filter of the board: per facet the values switched off, as the page sends them (JSON).
+    def filters
+      raw = JSON.parse(params[:filters].to_s.presence || "{}")
+      raw.is_a?(Hash) ? raw.to_h { |k, v| [k.to_s.first(60), Array(v).map { |x| x.to_s.first(120) }.first(100)] }.first(20).to_h : {}
+    rescue JSON::ParserError
+      {}
     end
   end
 end

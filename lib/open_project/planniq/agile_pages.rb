@@ -74,12 +74,17 @@ module OpenProject
           end.sort_by { |r| r[:project].name }
         end
 
+        # The board the page opens on: all your work items by status, a swimlane per project, no filter.
+        MainBoard = Struct.new(:scope, :columns_by, :lanes, :filters)
+        MAIN_BOARD = MainBoard.new("all", "status", "project", {}).freeze
+        def main_board = MAIN_BOARD
+
         # A saved board's settings, with what the address changes on the board (not saved until Save).
         def saved_setup(board, params)
           scope = params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : board.scope
           by = ::Planniq::SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : board.columns_by
           lanes = ::Planniq::SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : board.lanes
-          { scope:, by:, lanes:, changed: [scope, by, lanes] != [board.scope, board.columns_by, board.lanes] }
+          { scope:, by:, lanes:, filters: board.filters.to_h, changed: [scope, by, lanes] != [board.scope, board.columns_by, board.lanes] }
         end
 
         # The cards of a board's scope: all, the person's own, or a portfolio, program or train with what is under it.
@@ -303,7 +308,9 @@ module OpenProject
 
           saved = @project ? [] : ::Planniq::SavedBoard.visible_to(User.current).to_a
           # Projects board first, then the Work items board (all); My work is gone (10 November 2026, ADR 0039).
-          tab = %w[projects all boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : (@project ? "all" : "projects")
+          # One board (10 November 2026, ADR 0039): the page opens on the board of your work items (all); the Board menu opens
+          # the Projects, Program and Portfolio boards, the boards of your projects (boards) and the saved ones (b<id>).
+          tab = %w[projects all boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
           # A board you built and saved (10 November 2026): its own tab, b<id>; the address may change its settings.
           board = saved.find { |sb| sb.tab == params[:tab].to_s }
           setup = nil
@@ -311,8 +318,8 @@ module OpenProject
           lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
-          if board
-            setup = AgilePages.saved_setup(board, params)
+          if board || (tab == "all" && !@project)
+            setup = AgilePages.saved_setup(board || AgilePages.main_board, params)
             lanes = setup[:lanes]
             setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
           end
