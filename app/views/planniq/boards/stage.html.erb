@@ -1,0 +1,70 @@
+<%# The stage board of classic work as the twin draws it (10 November 2026, ADR 0039): one phase at a time, the
+    current one first, its work packages in Authorised, In progress, Completed and Accepted. A card moves by dragging
+    or by its state; risks, issues, decisions and changes stay in Logs. See OpenProject::Planniq::ClassicWork. %>
+<% c = @planniq_classic %>
+<% cw = OpenProject::Planniq::ClassicWork %>
+<% html_title t("planniq.classic.boards"), @project.name %>
+<% edit = User.current.allowed_in_project?(:edit_work_packages, @project) %>
+<% shown = c[:rows].select { |r| r[:phase] == c[:phase] } %>
+<div class="planniq-agile planniq-classic" data-test-selector="planniq-stage-board">
+  <%= planniq_page_head(t("planniq.classic.boards"), description: t("planniq.classic.board_lead", name: @project.name)) %>
+  <nav class="planniq-classic__phases" aria-label="<%= t("planniq.classic.phase") %>">
+    <% c[:phases].each_with_index do |ph, i| %>
+      <% n = c[:rows].count { |r| r[:phase] == i } %>
+      <%= link_to project_work_package_boards_path(@project, phase: i), class: "planniq-classic__phase#{' is-on' if i == c[:phase]}", "aria-current": (i == c[:phase] ? "page" : nil) do %>
+        <%= i + 1 %>. <%= ph.name %><% if i == c[:current] %> <span class="planniq-list__meta">· <%= t("planniq.classic.now") %></span><% end %>
+        <span class="planniq-classic__count"><%= n %></span>
+      <% end %>
+    <% end %>
+  </nav>
+  <div class="planniq-classic__board">
+    <% cw::STATES.each do |state| %>
+      <% mine = shown.select { |r| r[:state] == state } %>
+      <section class="planniq-classic__col" aria-label="<%= t("planniq.classic.states.#{state}") %>" data-planniq-stage-col="<%= state %>">
+        <h2 class="planniq-classic__head"><span class="planniq-classic__dot planniq-classic__dot--<%= state %>"></span><%= t("planniq.classic.states.#{state}") %><span class="planniq-classic__count"><%= mine.length %></span></h2>
+        <% mine.each do |r| %>
+          <% wp = r[:wp] %>
+          <article class="planniq-classic__card" <%= "draggable=true" if edit %> data-planniq-stage-card="<%= wp.id %>">
+            <span class="planniq-classic__line"><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp), class: "planniq-classic__key" %><%= planniq_type_label(wp.type&.name) %></span>
+            <%= link_to wp.subject, work_package_path(wp), class: "planniq-classic__subject" %>
+            <% if wp.project_id != @project.id %><span class="planniq-list__meta"><%= wp.project.name %></span><% end %>
+            <span class="planniq-classic__line">
+              <span class="planniq-lead"><% if wp.assigned_to %><%= avatar(wp.assigned_to, size: "mini", hide_name: true, hover_card: { active: false }) %><span class="planniq-lead__name"><%= wp.assigned_to.name %></span><% else %>–<% end %></span>
+              <span class="<%= "planniq-bcard__due--late" if wp.due_date && wp.due_date < Date.today && state != :accepted %>"><%= wp.due_date ? l(wp.due_date, format: "%-d %b") : t("planniq.classic.no_date") %></span>
+            </span>
+            <% if edit %>
+              <%= form_with url: planniq_stage_board_item_path(@project, wp), method: :post, class: "planniq-classic__move", data: { turbo: false, planniq_stage_form: true } do %>
+                <label class="sr-only" for="planniq-stage-<%= wp.id %>"><%= t("planniq.classic.state_of", key: OpenProject::Planniq::ItemKeys.of(wp)) %></label>
+                <select id="planniq-stage-<%= wp.id %>" name="state" data-planniq-stage-select>
+                  <% cw::STATES.each do |s| %><option value="<%= s %>"<%= " selected" if s == state %>><%= t("planniq.classic.states.#{s}") %></option><% end %>
+                </select>
+                <noscript><button type="submit" class="button"><%= t("planniq.classic.move") %></button></noscript>
+              <% end %>
+            <% end %>
+          </article>
+        <% end %>
+        <% if mine.empty? %><p class="planniq-card__empty"><%= t("planniq.classic.empty_col") %></p><% end %>
+      </section>
+    <% end %>
+  </div>
+  <p class="planniq-list__meta"><%= t("planniq.classic.board_note", count: shown.length, phase: c[:phases][c[:phase]].name) %></p>
+</div>
+<%# A state chosen, or a card dropped on a column, posts the state and the board comes back. %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const send = (form) => fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => { if (r.ok) { window.location.reload(); } else { form.submit(); } }).catch(() => form.submit());
+    document.querySelectorAll('[data-planniq-stage-select]').forEach((sel) => sel.addEventListener('change', () => send(sel.form)));
+    document.querySelectorAll('[data-planniq-stage-card]').forEach((card) => card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', card.dataset.planniqStageCard); card.classList.add('is-dragging'); }));
+    document.querySelectorAll('[data-planniq-stage-col]').forEach((col) => {
+      col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('is-over'); });
+      col.addEventListener('dragleave', () => col.classList.remove('is-over'));
+      col.addEventListener('drop', (e) => {
+        e.preventDefault(); col.classList.remove('is-over');
+        const card = document.querySelector(`[data-planniq-stage-card="${e.dataTransfer.getData('text/plain')}"]`);
+        const sel = card && card.querySelector('[data-planniq-stage-select]');
+        if (sel && sel.value !== col.dataset.planniqStageCol) { sel.value = col.dataset.planniqStageCol; send(sel.form); }
+      });
+    });
+  })();
+<% end %>

@@ -1,0 +1,38 @@
+<%# The work breakdown of classic work as the twin draws it (10 November 2026, ADR 0039): a tree with WBS numbers of
+    the deliverables and the work packages under them, each with its kind, phase, owner, date and state, the projects
+    under it as branches. It is the scope baseline: new work comes in through an approved change request in Logs. %>
+<% c = @planniq_classic %>
+<% cw = OpenProject::Planniq::ClassicWork %>
+<% html_title t("planniq.agile.backlogs"), @project.name %>
+<div class="planniq-agile planniq-classic" data-test-selector="planniq-work-breakdown">
+  <%= planniq_page_head(t("planniq.agile.backlogs"), description: t("planniq.classic.breakdown_lead", name: @project.name)) %>
+  <section class="planniq-classic__wbs" aria-label="<%= t("planniq.classic.breakdown") %>">
+    <div class="planniq-classic__scroll">
+      <table class="planniq-classic__table">
+        <thead><tr><th scope="col"><%= t("planniq.classic.columns.wbs") %></th><th scope="col"><%= t("planniq.classic.columns.item") %></th><th scope="col"><%= t("planniq.classic.columns.kind") %></th>
+          <th scope="col"><%= t("planniq.classic.columns.phase") %></th><th scope="col"><%= t("planniq.classic.columns.owner") %></th><th scope="col"><%= t("planniq.classic.columns.date") %></th><th scope="col"><%= t("planniq.classic.columns.state") %></th></tr></thead>
+        <tbody>
+          <% c[:tree].each do |node| %>
+            <% if node[:project] %>
+              <tr class="planniq-classic__branch"><td><%= node[:code] %></td><th scope="rowgroup" colspan="6"><span class="planniq-list__meta"><%= OpenProject::Planniq::Hierarchy.label(OpenProject::Planniq::Attributes.kind_of(node[:project])) %></span> <%= link_to node[:project].name, project_path(node[:project]) %></th></tr>
+            <% else %>
+              <% r = node[:row] %><% wp = r[:wp] %><% ph = c[:phases][r[:phase]] %>
+              <tr>
+                <td class="planniq-classic__code"><%= node[:code] %></td>
+                <td style="--planniq-depth: <%= node[:depth] %>" class="planniq-classic__name"><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp), class: "planniq-classic__key" %>
+                  <%= link_to wp.subject, work_package_path(wp), class: "planniq-classic__subject#{' is-top' if node[:depth].zero?}" %></td>
+                <td><%= planniq_type_label(wp.type&.name) %></td>
+                <td><span class="planniq-classic__phase-chip<%= " is-now" if r[:phase] == c[:current] %>"><%= r[:phase] + 1 %>. <%= ph.name %></span></td>
+                <td><span class="planniq-lead"><% if wp.assigned_to %><%= avatar(wp.assigned_to, size: "mini", hide_name: true, hover_card: { active: false }) %><span class="planniq-lead__name"><%= wp.assigned_to.name %></span><% else %>–<% end %></span></td>
+                <td class="<%= "planniq-bcard__due--late" if wp.due_date && wp.due_date < Date.today && r[:state] != :accepted %>"><%= wp.due_date ? l(wp.due_date, format: "%-d %b %Y") : t("planniq.classic.no_date") %></td>
+                <td><span class="planniq-classic__state"><span class="planniq-classic__dot planniq-classic__dot--<%= r[:state] %>"></span><%= t("planniq.classic.states.#{r[:state]}") %></span></td>
+              </tr>
+            <% end %>
+          <% end %>
+          <% if c[:rows].empty? %><tr><td colspan="7" class="planniq-card__empty"><%= t("planniq.classic.empty", name: @project.name) %></td></tr><% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="planniq-classic__foot"><%= t("planniq.classic.breakdown_note", count: c[:rows].length, accepted: c[:rows].count { |r| r[:state] == :accepted }) %></p>
+  </section>
+</div>

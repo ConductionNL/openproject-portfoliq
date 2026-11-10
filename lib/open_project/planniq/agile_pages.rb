@@ -249,6 +249,8 @@ module OpenProject
 
         def planniq_boards
           return if params[:classic].present? || !request.format.html?
+          # Classic work (10 November 2026): the stage board of its work packages.
+          return planniq_stage_board if @project && ClassicWork.classic?(@project)
 
           tab = %w[all mine boards program portfolio].include?(params[:tab].to_s) ? params[:tab].to_s : "all"
           lanes = Agile::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : (@project ? "assignee" : "project")
@@ -260,6 +262,13 @@ module OpenProject
                              # The portfolio board, as on Portfolios (9 November 2026).
                              portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
+        end
+
+        def planniq_stage_board
+          @planniq_classic = ClassicWork.load(@project, User.current)
+          phase = params[:phase].to_s.match?(/\A\d+\z/) ? params[:phase].to_i : @planniq_classic[:current]
+          @planniq_classic[:phase] = phase.clamp(0, @planniq_classic[:phases].length - 1)
+          render "planniq/boards/stage", layout: "base"
         end
 
         def board_trains
@@ -286,6 +295,13 @@ module OpenProject
 
         def planniq_backlog
           return if params[:classic].present? || turbo_frame_request? || !request.format.html?
+
+          # Classic work (10 November 2026): the work breakdown of its deliverables and work packages.
+          if ClassicWork.classic?(@project)
+            @planniq_classic = ClassicWork.load(@project, User.current)
+            @planniq_classic[:tree] = ClassicWork.breakdown(@project, @planniq_classic[:rows])
+            return render("planniq/backlogs/breakdown", layout: "base")
+          end
 
           @planniq_backlog = AgilePages.backlog(@project, User.current)
           render "planniq/backlogs/show", layout: "base"

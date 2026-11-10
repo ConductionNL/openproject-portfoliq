@@ -11,6 +11,8 @@ Rails.application.routes.draw do
   scope "projects/:project_id", as: :planniq do
     post "members/:user_id/resend", to: "planniq/member_invites#resend", as: :member_resend
     post "backlog_items/move", to: "planniq/backlog_items#move", as: :backlog_items_move
+    # The state of a work package on the stage board of classic work (10 November 2026).
+    post "stage_board/:id", to: "planniq/stage_board#update", as: :stage_board_item
     post "backlog_items/:id/top", to: "planniq/backlog_items#top", as: :backlog_item_top
     post "backlog_items/:id/ready", to: "planniq/backlog_items#ready", as: :backlog_item_ready
     post "backlog_items/:id/split", to: "planniq/backlog_items#split", as: :backlog_item_split
