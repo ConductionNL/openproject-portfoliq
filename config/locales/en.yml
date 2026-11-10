@@ -1794,6 +1794,16 @@ en:
     wiki:
       new_page: "New page"
       title: "Wiki"
+      view: "View"
+      page: "Page"
+      edited: "Edited"
+      views:
+        tiles: "Tiles"
+        tiles_desc: "A card per wiki with its top pages"
+        list: "List"
+        list_desc: "A row per wiki: pages, last edit, top pages"
+        pages: "Pages"
+        pages_desc: "Every page of every wiki in one table"
       intro: "The wikis of all your projects: %{pages} pages in %{projects} projects."
       search: "Search pages in all projects"
       open: "Open the wiki"

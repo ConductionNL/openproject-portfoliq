@@ -118,6 +118,7 @@ module OpenProject
             seed_decision_dates(report)
             seed_roadmap_dates(report)
             seed_moods(report)
+            seed_more_wikis(report)
             seed_release_scope(report)
             seed_shipping(report)
             seed_packages(report)
@@ -1600,6 +1601,31 @@ module OpenProject
               end
             end
             day -= 1
+          end
+          report
+        end
+
+        # More wikis on the global Wiki (10 November 2026): the service desk's knowledge base and the wikis of two
+        # customer projects. Only pages that do not exist yet.
+        MORE_WIKIS = {
+          "service-desk" => [["Knowledge base", "Answers to the questions the desk gets most."], ["Reset two-factor login", "How a user gets a new second factor."], ["VPN for new colleagues", "Who asks, who approves, how long it takes."]],
+          "website-relaunch-kiel" => [["Page templates", "Header, footer and the three page types."], ["Content migration plan", "Which pages move, which go, who checks."]],
+          "citizen-portal-flensburg" => [["Accessibility checklist", "The WCAG 2.2 items we test each sprint."], ["Login flows", "Sign-on for citizens and for staff."]]
+        }.freeze
+
+        def seed_more_wikis(report)
+          author = ::User.active.where(type: "User").where.not(login: "admin").first
+          MORE_WIKIS.each do |identifier, list|
+            project = ::Project.find_by(identifier:)
+            next unless project
+
+            project.enabled_module_names = (project.enabled_module_names | ["wiki"])
+            wiki = project.wiki || ::Wiki.create!(project:, start_page: "Wiki")
+            list.each do |title, text|
+              next if ::WikiPage.exists?(wiki_id: wiki.id, title:)
+
+              ::WikiPage.create!(wiki:, title:, text:, author:)
+            end
           end
           report
         end
