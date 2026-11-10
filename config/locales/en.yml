@@ -3287,10 +3287,14 @@ en:
         label: "Label"
         way: "Way of working"
         lead: "Lead"
+        members: "Team members"
         role: "Role"
         status: "Status"
         progress: "Progress"
         finish: "Finish"
+      members:
+        one: "1 member"
+        other: "%{count} members"
     new_project:
       title: "New project"
       lead: "A portfolio and a subproject are projects too: a portfolio has portfolio fields, a subproject has a parent."

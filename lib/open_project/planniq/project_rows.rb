@@ -124,6 +124,12 @@ module OpenProject
           [members, stream, first].compact.join(" · ")
         end
 
+        # The note without its people and value stream (10 November 2026): Projects shows those in Team members and
+        # under Filter.
+        def brief(entry)
+          entry.explanation.to_s.gsub(/<[^>]+>/, " ").split(/\r?\n/).map(&:strip).find { |line| !line.empty? }.to_s
+        end
+
         private
 
         def walk(entries, level, group, children, rows)
@@ -141,7 +147,7 @@ module OpenProject
           finish_text, finish_sort, finish_facet = finish(entry)
           way = entry.way && WaysOfWorking.way(entry.way)
           {
-            id: entry.id, identifier: entry.identifier, name: entry.name, note: note(entry), level:, group:,
+            id: entry.id, identifier: entry.identifier, name: entry.name, note: note(entry), brief: brief(entry), members: entry.members.to_i, level:, group:,
             kind: entry.kind, label: label(entry.kind), way: way&.label, way_family: way&.family,
             lead_id: entry.lead_id, lead_name: entry.lead_name, lead_role: entry.lead_role,
             status_key: key, status: key ? STATUS.fetch(key, key.to_s.tr("_", " ").capitalize) : "–",

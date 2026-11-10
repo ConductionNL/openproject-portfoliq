@@ -62,13 +62,15 @@ module Planniq
     def planniq_table_rows(rows, leads)
       rows.map do |row|
         { id: row[:id], href: project_path(row[:identifier]), level: row[:level], group: row[:group], name: row[:name],
-          line: row[:note],
+          # The line under the name says what the row is about; its people sit in Team members (10 November 2026).
+          line: planniq_note_without_way(row[:brief] || row[:note]).split(" · ").grep_v(/\Avalue stream /i).join(" · "),
           # The project's tile before its name (10 November 2026): the project icons turn it into the icon of its kind
           # and method, on Projects and Portfolios alike.
           icon: tag.span(row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase, class: "planniq-home__initials planniq-portfolio__tile", "aria-hidden": "true"),
           cells: { label: planniq_kind_cell(row), way: planniq_way_cell(row), lead: planniq_lead_cell(row, leads),
+                   members: row[:members].to_i.positive? ? t("planniq.projects.members", count: row[:members].to_i) : "–",
                    status: planniq_status_cell(row), progress: planniq_progress_cell(row), finish: planniq_finish_cell(row) },
-          sort: { label: row[:label].to_s, way: row[:way].to_s, lead: row[:lead_name].to_s, status: row[:status],
+          sort: { label: row[:label].to_s, way: row[:way].to_s, lead: row[:lead_name].to_s, members: row[:members].to_i, status: row[:status],
                   progress: row[:progress] || -1, finish: row[:finish_sort] || "" },
           filters: row[:facets] }
       end
@@ -85,7 +87,7 @@ module Planniq
     def planniq_columns
       [{ key: :name, label: t("planniq.projects.columns.name") }, { key: :label, label: t("planniq.projects.columns.label") },
        { key: :way, label: t("planniq.projects.columns.way") }, { key: :lead, label: t("planniq.projects.columns.lead") },
-       { key: :status, label: t("planniq.projects.columns.status") }, { key: :progress, label: t("planniq.projects.columns.progress") },
+       { key: :members, label: t("planniq.projects.columns.members") }, { key: :status, label: t("planniq.projects.columns.status") }, { key: :progress, label: t("planniq.projects.columns.progress") },
        { key: :finish, label: t("planniq.projects.columns.finish") }]
     end
   end
