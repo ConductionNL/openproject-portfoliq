@@ -34,19 +34,7 @@
         </ul>
       </details>
       <% if su %>
-        <details class="planniq-menu" data-test-selector="planniq-view-menu">
-          <summary class="button"><%= t("planniq.agile.saved.view") %>: <strong><%= scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]) %> · <%= t("planniq.agile.saved.by.#{su[:by]}").downcase %></strong><%= chevron %></summary>
-          <ul class="planniq-menu__list" role="menu">
-            <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.show") %></li>
-            <% b[:scopes].each do |key, name| %>
-              <li role="none"><%= link_to scope_label.(key, name), keep.(scope: key), role: "menuitemradio", "aria-checked": (key == su[:scope]).to_s, class: "planniq-menu__item" %></li>
-            <% end %>
-            <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.columns_by") %></li>
-            <% Planniq::SavedBoard::BY.each do |k| %>
-              <li role="none"><%= link_to t("planniq.agile.saved.by.#{k}"), keep.(columns_by: k), role: "menuitemradio", "aria-checked": (k == su[:by]).to_s, class: "planniq-menu__item" %></li>
-            <% end %>
-          </ul>
-        </details>
+        <%# No View menu (11 November 2026): the board shows all your work by status; Swimlanes and Filter shape it. %>
         <details class="planniq-menu" data-test-selector="planniq-lanes-menu">
           <summary class="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><%= t("planniq.agile.swimlanes") %>: <strong><%= t("planniq.agile.lanes.#{su[:lanes]}") %></strong><%= chevron %></summary>
           <ul class="planniq-menu__list" role="menu">
@@ -62,7 +50,7 @@
                         col.("assignee") => c.map { |x| x.assignee_name.presence || t("planniq.agile.not_set") }.uniq.sort, col.("project") => c.map(&:project_name).compact.uniq.sort } %>
           <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: "[data-test-selector=planniq-board]", facets:, off: su[:filters])) %>
         <% end %>
-        <button type="button" class="button -primary" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-save"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><%= t("planniq.agile.saved.save_board") %></button>
+        <button type="button" class="button -primary" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-save"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="planniq-oneboard__icon"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><%= t("planniq.agile.saved.save_board") %></button>
       <% end %>
     </div>
   </header>

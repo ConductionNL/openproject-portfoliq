@@ -3035,7 +3035,7 @@ en:
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
         private: "Private"
-        board: "Board"
+        board: "Saved"
         boards: "Boards"
         saved_boards: "Saved boards"
         none_yet: "Shape the board and click Save board to keep it here."
@@ -3045,7 +3045,7 @@ en:
         save_board: "Save board"
         save_changes: "Save changes"
         changed_short: "changed"
-        intro: "One board of all your work. Shape it with View, Swimlanes and Filter; Save board keeps it in the Board menu."
+        intro: "One board of all your work. Shape it with Swimlanes and Filter; Save board keeps it under Saved."
         favourite: "Favourite"
         scope: "Scope"
         columns_by: "Columns by"
