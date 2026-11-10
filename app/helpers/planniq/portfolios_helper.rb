@@ -36,8 +36,7 @@ module Planniq
     def planniq_backlog_rows(rows, leads)
       planniq_table_rows(rows, leads).each_with_index.map do |table_row, i|
         row = rows[i]
-        table_row.merge(icon: tag.span(row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase, class: "planniq-home__initials planniq-portfolio__tile", "aria-hidden": "true"),
-                        line: planniq_note_without_way(row[:note]),
+        table_row.merge(line: planniq_note_without_way(row[:note]),
                         cells: table_row[:cells].merge(way: planniq_ways_cell(row[:ways]), budget: planniq_money_cell(row[:money]),
                                                        goals: row[:goals].to_i.zero? ? "–" : row[:goals].to_s))
       end

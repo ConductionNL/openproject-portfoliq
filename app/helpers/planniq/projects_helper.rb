@@ -63,6 +63,9 @@ module Planniq
       rows.map do |row|
         { id: row[:id], href: project_path(row[:identifier]), level: row[:level], group: row[:group], name: row[:name],
           line: row[:note],
+          # The project's tile before its name (10 November 2026): the project icons turn it into the icon of its kind
+          # and method, on Projects and Portfolios alike.
+          icon: tag.span(row[:name].to_s.split.map { |w| w[0] }.join.first(2).upcase, class: "planniq-home__initials planniq-portfolio__tile", "aria-hidden": "true"),
           cells: { label: planniq_kind_cell(row), way: planniq_way_cell(row), lead: planniq_lead_cell(row, leads),
                    status: planniq_status_cell(row), progress: planniq_progress_cell(row), finish: planniq_finish_cell(row) },
           sort: { label: row[:label].to_s, way: row[:way].to_s, lead: row[:lead_name].to_s, status: row[:status],
