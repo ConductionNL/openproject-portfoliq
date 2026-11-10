@@ -69,10 +69,10 @@
       .catch(() => form.submit());
   });
 <% end %>
-<%# The welcome widget's Edit shows its form in place of the text, Cancel the text again (9 November 2026). %>
+<%# A click on the welcome widget's text shows its form in place of the text, Cancel the text again (9 November 2026). %>
 <%= nonced_javascript_tag do %>
   document.addEventListener('click', (event) => {
-    const open = event.target.closest('[data-planniq-welcome-edit]');
+    const open = !event.target.closest('a') && event.target.closest('[data-planniq-welcome-edit]');
     const cancel = event.target.closest('[data-planniq-welcome-cancel]');
     if (!open && !cancel) { return; }
     const box = (open || cancel).closest('.planniq-widget');

@@ -1,8 +1,7 @@
 <%# The welcome as OpHome draws it: its title is the widget's title, "From the administrator" (or "Your own text") on
-    the right, and the text under it. Edit opens a form for your own title and text (9 November 2026, ADR 0039);
+    the right, and the text under it. A click on the text (not on a link) opens a form for your own title and text (9 November 2026, ADR 0039);
     Use the administrator's text brings the welcome back. %>
-<div class="planniq-home__text planniq-home__welcome-text" data-planniq-welcome-view><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>
-<p class="planniq-home__welcome-edit" data-planniq-welcome-view><button type="button" class="button -small" data-planniq-welcome-edit><%= t("planniq.home.text_edit") %></button></p>
+<div class="planniq-home__text planniq-home__welcome-text" data-planniq-welcome-view data-planniq-welcome-edit title="<%= t("planniq.home.text_click") %>"><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>
 <%= form_with url: planniq_home_text_path, method: :post, class: "planniq-home__welcome-form", data: { turbo: false, planniq_welcome_form: true }, html: { hidden: true } do %>
   <label class="planniq-home__welcome-label"><span><%= t("planniq.home.text_title") %></span>
     <input type="text" name="title" maxlength="200" value="<%= d[:title] %>"></label>

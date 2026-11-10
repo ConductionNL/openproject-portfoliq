@@ -2717,6 +2717,7 @@ en:
       from_admin: "From the administrator"
       text_own: "Your own text"
       text_edit: "Edit"
+      text_click: "Click to edit the text"
       text_title: "Title"
       text_body: "Text, in Markdown"
       text_save: "Save"
