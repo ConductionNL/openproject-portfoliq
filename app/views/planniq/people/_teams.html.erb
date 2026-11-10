@@ -1,0 +1,22 @@
+<%# Teams on People (10 November 2026, ADR 0039): a card per home team with a picture of its people, what it does and its
+    members. Locals: teams ({ home => people }). %>
+<p class="planniq-overview__explanation"><%= t("planniq.people.teams.intro") %></p>
+<div class="planniq-teams" data-test-selector="planniq-people-teams">
+  <% teams.sort_by { |home, list| [-list.length, home] }.each_with_index do |(home, list), i| %>
+    <section class="planniq-card planniq-team planniq-team--<%= (i % 6) + 1 %>" data-test-selector="planniq-people-team">
+      <div class="planniq-team__picture" aria-hidden="true">
+        <% list.first(7).each do |p| %><%= avatar(p[:user], size: "medium", hide_name: true, hover_card: { active: false }, class: "planniq-team__face") if respond_to?(:avatar) %><% end %>
+      </div>
+      <div class="planniq-team__body">
+        <div class="planniq-team__head"><h2 class="planniq-team__name"><%= home %></h2><span class="planniq-list__meta"><%= t("planniq.people.count", count: list.length) %></span></div>
+        <p class="planniq-team__about"><%= t("planniq.people.teams.about.#{home.parameterize(separator: "_")}", default: t("planniq.people.teams.about_default")) %></p>
+        <ul class="planniq-team__members">
+          <% list.each do |p| %>
+            <li><%= avatar(p[:user], size: "mini", hide_name: true, hover_card: { active: false }) if respond_to?(:avatar) %><span><%= link_to p[:name], planniq_people_path(person: p[:user].id, anchor: "person") %><span class="planniq-list__meta"><%= p[:title] %></span></span></li>
+          <% end %>
+        </ul>
+        <% if list.any? { |p| p[:user] == User.current } %><%= link_to t("planniq.people.teams.yours"), planniq_people_path(tab: "mine"), class: "planniq-team__mine" %><% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

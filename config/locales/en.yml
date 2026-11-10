@@ -928,6 +928,30 @@ en:
       nobody: "Nobody has started a simulation yet."
       bar: "Simulation: day %{day} of %{of}"
     people:
+      tabs:
+        all: "All"
+        teams: "Teams"
+        mine: "My team"
+      no_home: "No home team"
+      teams:
+        intro: "The home teams: where people belong, whatever project, train or Scrum team they work in."
+        yours: "Your team: open My team"
+        about_default: "People who share a home team, whatever projects they work in."
+        about:
+          delivery_and_projects: "Runs the customer rollouts, the programme and its projects, and the product roles of the trains."
+          platform: "Builds and runs OpenProject, Keycloak and the integrations; its developers work in the Scrum teams."
+          field_and_data: "Surveys, cable data and maps for the grid projects."
+          web_and_ux: "Design, accessibility and the pages citizens see."
+          management: "The heads of the value streams, business owners in the portfolio."
+      my_team:
+        kicker: "Your home team"
+        none: "You have no home team yet. Your profile names it."
+        members: "Members"
+        places: "Where"
+        roles: "Roles in projects"
+        allocated: "Allocated, on average"
+        allocated_line: "%{pct} % allocated, next two weeks"
+        works_on: "What the team works on"
       title: "People"
       intro: "Everyone in your projects and their roles"
       panel:

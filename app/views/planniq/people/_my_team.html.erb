@@ -1,0 +1,49 @@
+<%# My team on People (10 November 2026, ADR 0039): the person's own home team with a picture of its people, what it
+    does, its facts, a card per member with roles and allocation, and what the team works on. Locals: teams, d. %>
+<% me = d[:people].find { |p| p[:user] == User.current } %>
+<% home = me && me[:home].presence %>
+<% list = home ? teams[home] : [] %>
+<% if list.blank? %>
+  <p class="planniq-card__empty"><%= t("planniq.people.my_team.none") %></p>
+<% else %>
+  <% key = home.parameterize(separator: "_") %>
+  <section class="planniq-card planniq-myteam" data-test-selector="planniq-my-team">
+    <div class="planniq-team__picture planniq-team__picture--wide" aria-hidden="true">
+      <% list.each do |p| %><%= avatar(p[:user], size: "medium", hide_name: true, hover_card: { active: false }, class: "planniq-team__face") if respond_to?(:avatar) %><% end %>
+    </div>
+    <div class="planniq-myteam__body">
+      <div class="planniq-myteam__text">
+        <span class="planniq-myteam__kicker"><%= t("planniq.people.my_team.kicker") %></span>
+        <h2 class="planniq-myteam__name"><%= home %></h2>
+        <p><%= t("planniq.people.teams.about.#{key}", default: t("planniq.people.teams.about_default")) %></p>
+      </div>
+      <dl class="planniq-myteam__facts">
+        <% places = list.map { |p| p[:profile] && p[:profile]["Location"] }.compact_blank.tally.sort_by { |_, n| -n }.map(&:first) %>
+        <% [[t("planniq.people.my_team.members"), t("planniq.people.count", count: list.length)],
+            [t("planniq.people.my_team.places"), places.first(3).join(", ").presence || "–"],
+            [t("planniq.people.my_team.roles"), list.sum { |p| p[:roles].length }],
+            [t("planniq.people.my_team.allocated"), (a = list.filter_map { |p| p[:allocated] }).any? ? "#{(a.sum / a.length.to_f).round} %" : "–"]].each do |label, value| %>
+          <div><dt><%= label %></dt><dd><%= value %></dd></div>
+        <% end %>
+      </dl>
+    </div>
+  </section>
+  <h2 class="planniq-myteam__section"><%= t("planniq.people.my_team.members") %> <span class="planniq-tabs__count"><%= list.length %></span></h2>
+  <div class="planniq-myteam__members">
+    <% list.each do |p| %>
+      <div class="planniq-card planniq-myteam__member">
+        <div class="planniq-people__who"><%= avatar(p[:user], size: "default", hide_name: true, hover_card: { active: false }) if respond_to?(:avatar) %>
+          <span class="planniq-people__name"><%= link_to p[:name], planniq_people_path(person: p[:user].id, anchor: "person") %><span class="planniq-list__meta"><%= p[:title] || p[:mail] %></span></span></div>
+        <span class="planniq-people__roles"><% p[:roles].first(4).each do |r| %><%= link_to "#{r[:role]} · #{r[:project]}", project_path(r[:project_obj]), class: "planniq-role planniq-role--#{r[:group]}" %><% end %></span>
+        <% if p[:allocated] %><span class="planniq-people__load<%= " planniq-people__load--over" if p[:allocated] > 100 %>"><span><%= t("planniq.people.my_team.allocated_line", pct: p[:allocated]) %></span><span class="planniq-people__bar-track"><span class="planniq-people__bar-fill" style="width: <%= [p[:allocated], 100].min %>%"></span></span></span><% end %>
+      </div>
+    <% end %>
+  </div>
+  <% work = list.flat_map { |p| p[:roles].map { |r| [r[:project_obj], p[:name].split.first] } }.group_by(&:first) %>
+  <section class="planniq-card" data-test-selector="planniq-my-team-work">
+    <h2 class="planniq-card__title"><%= t("planniq.people.my_team.works_on") %></h2>
+    <ul class="planniq-list">
+      <% work.each do |project, pairs| %><li class="planniq-home__row"><%= link_to project.name, project_path(project) %> <span class="planniq-list__meta"><%= pairs.map(&:last).uniq.join(", ") %></span></li><% end %>
+    </ul>
+  </section>
+<% end %>

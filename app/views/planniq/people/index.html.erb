@@ -7,12 +7,28 @@
 <div class="planniq-agile planniq-people-page" data-test-selector="planniq-people">
   <% description = capture do %><span><%= t("planniq.people.intro") %></span> <%= render "planniq/shared/all_projects" %><% if d[:rates] %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.manager_view") %></span><% end %><% end %>
   <%= planniq_page_head(t("planniq.people.title"), crumbs: false, description:) do %>
-    <%= planniq_filter_button("planniq-people-filter", "[data-test-selector=planniq-people-list] tbody", { t("planniq.people.home") => d[:people].map { |p| p[:home] } }) %>
+    <%# The filters that were pills above the list are saved views under Filter (10 November 2026). %>
+    <% if defined?(Thematiq::Components::FilterComponent) %>
+      <% views = OpenProject::Planniq::People::FILTERS.reject { |f| f == "all" }.map { |f| { label: t("planniq.people.filters.#{f}"), href: planniq_people_path({ filter: (f unless f == @filter), q: @query.presence }.compact), count: d[:counts][f], current: f == @filter } } %>
+      <% homes = d[:people].map { |p| p[:home] }.compact_blank.uniq.sort %>
+      <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-people-filter", target: "[data-test-selector=planniq-people-list] tbody", facets: (@tab == "all" && homes.length > 1 ? { t("planniq.people.home") => homes } : {}), views: (@tab == "all" ? views : []))) %>
+    <% end %>
     <%= planniq_icon_button(:export, t("planniq.people.export"), planniq_people_export_path(filter: @filter, q: @query.presence), class: "button", data: { test_selector: "planniq-people-export" }) %>
     <% if User.current.admin? || User.current.allowed_globally?(:create_user) %><%= planniq_icon_button(:plus, t("planniq.people.invite"), new_user_path, class: "button -primary") %><% end %>
   <% end %>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-tabs">
+    <% teams = d[:people].group_by { |p| p[:home].presence || t("planniq.people.no_home") } %>
+    <% [["all", d[:counts]["all"]], ["teams", teams.length], ["mine", nil]].each do |key, count| %>
+      <%= link_to planniq_people_path(tab: (key unless key == "all")), class: "planniq-tabs__tab", "aria-current": (key == @tab ? "page" : nil) do %><%= t("planniq.people.tabs.#{key}") %><% if count %> <span class="planniq-tabs__count"><%= count %></span><% end %><% end %>
+    <% end %>
+  </nav>
+  <% if @tab == "teams" %>
+    <%= render "planniq/people/teams", teams: %>
+  <% elsif @tab == "mine" %>
+    <%= render "planniq/people/my_team", teams:, d: %>
+  <% else %>
   <div class="planniq-people__bar">
-    <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
+    <nav class="planniq-tabs planniq-tabs--pills" hidden aria-label="<%= t("planniq.people.title") %>" data-test-selector="planniq-people-filters">
       <% OpenProject::Planniq::People::FILTERS.each do |f| %>
         <%= link_to planniq_people_path(filter: f, q: @query.presence), class: "planniq-tabs__tab", "aria-current": (f == @filter ? "page" : nil) do %><%= t("planniq.people.filters.#{f}") %> <span class="planniq-tabs__count"><%= d[:counts][f] %></span><% end %>
       <% end %>
@@ -106,4 +122,5 @@
       </div>
     </section>
   <% end %>
+<% end %>
 </div>
