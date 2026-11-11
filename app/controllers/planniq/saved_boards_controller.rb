@@ -41,6 +41,7 @@ module Planniq
     def settings
       { scope: params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : "all",
         cards: OpenProject::Planniq::BoardFields::CARDS.include?(params[:cards].to_s) ? params[:cards].to_s : "items",
+        row_style: params[:row_style].to_s == "bar" ? "bar" : "side", dependencies: params[:deps].to_s == "1",
         columns_by: SavedBoard::BY.include?(params[:columns_by].to_s) ? params[:columns_by].to_s : "status",
         lanes: SavedBoard::LANES.include?(params[:lanes].to_s) ? params[:lanes].to_s : "none", filters: }
     end
@@ -48,7 +49,11 @@ module Planniq
     # The filter of the board: per facet the values switched off, as the page sends them (JSON).
     def filters
       raw = JSON.parse(params[:filters].to_s.presence || "{}")
-      raw.is_a?(Hash) ? raw.to_h { |k, v| [k.to_s.first(60), Array(v).map { |x| x.to_s.first(120) }.first(100)] }.first(20).to_h : {}
+      out = raw.is_a?(Hash) ? raw.to_h { |k, v| [k.to_s.first(60), Array(v).map { |x| x.to_s.first(120) }.first(100)] }.first(20).to_h : {}
+      # Hidden columns and rows (11 November 2026).
+      out["__columns"] = params[:hide_cols].to_s.split("|").compact_blank.first(100) if params[:hide_cols].present?
+      out["__rows"] = params[:hide_rows].to_s.split("|").compact_blank.first(100) if params[:hide_rows].present?
+      out
     rescue JSON::ParserError
       {}
     end

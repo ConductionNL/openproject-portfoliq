@@ -3035,6 +3035,18 @@ en:
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
         private: "Private"
+        hide_column: "Hide this column"
+        hide_row: "Hide this row"
+        hidden_columns: "Hidden columns"
+        hidden_rows: "Hidden rows"
+        show_value: "Show %{value}"
+        favourite_add: "Add this board to your favourites"
+        unfavourite: "Remove this board from your favourites"
+        show_rows: "Show rows"
+        rows_bar: "As bars on top"
+        rows_side: "As a column on the side"
+        dependencies: "Dependencies"
+        needs: "needs"
         share: "Share board"
         copy_link: "Copy link"
         link_copied: "Link copied"

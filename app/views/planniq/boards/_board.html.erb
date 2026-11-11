@@ -30,7 +30,8 @@
 <% else %>
   <%# On the board builder the rows sit in a column on the left, a cell per row, as on a program board (11 November 2026). %>
   <% side = board[:side] && board[:lanes].to_s != "none" %>
-  <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board">
+  <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board"
+       <% if board[:deps_pairs] %>data-deps="<%= board[:deps_pairs].to_json %>" data-deps-on="<%= board[:deps_on] ? 1 : 0 %>" data-needs="<%= t("planniq.agile.saved.needs") %>"<% end %>>
     <div class="planniq-board__heads" role="presentation">
       <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{board[:lanes]}", default: board[:lanes].to_s.humanize) %></div><% end %>
       <% columns.each do |column| %>
@@ -42,6 +43,7 @@
           <% if step %><span class="planniq-board__title planniq-board__title--step"><%= step %><span class="planniq-board__status"><%= t("planniq.agile.status_of", status: column[:status].to_s.downcase) %></span></span>
           <% else %><span class="planniq-board__title"><%= column[:status] %></span><% end %>
           <%= planniq_wip_count(column[:count], column[:limit]) %>
+          <% if board[:hide_col] %><%= link_to board[:hide_col].(column[:status].to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_column"), "aria-label": "#{t("planniq.agile.saved.hide_column")} #{column[:status]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
         </div>
       <% end %>
     </div>
@@ -49,7 +51,8 @@
       <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
       <% if side %>
       <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
-        <div class="planniq-lane__side"><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span></div>
+        <div class="planniq-lane__side"><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span>
+          <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
       <% end %>
@@ -58,6 +61,7 @@
             <% if board[:lanes] == "project" && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
             <span class="planniq-lane__count"><%= lane[:count] %></span>
+            <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
             <span class="planniq-lane__counts"><%= columns.map { |col| col[:status] }.filter_map { |s| "#{lane[:counts][s]} #{by == "status" ? s.downcase : s}" if lane[:counts][s] }.join(" · ") %></span>
             <span class="planniq-lane__per-column" aria-hidden="true">
               <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"
@@ -91,6 +95,39 @@
     <% end %>
   </div>
   <%= nonced_javascript_tag do %>
+    // Dependencies (11 November 2026): a card that waits for another says "needs …"; with Dependencies on, a line from
+    // the card it waits for to it. Visible cards only, so the Filter decides too.
+    (function () {
+      var board = document.querySelector("[data-planniq-board][data-deps]");
+      if (!board) return;
+      var pairs = JSON.parse(board.dataset.deps || "[]"), on = board.dataset.depsOn === "1";
+      function card(id) { return board.querySelector('[data-wp-id="' + id + '"]'); }
+      function key(c) { var k = c && c.querySelector(".planniq-bcard__meta span"); return k ? k.textContent.trim() : ""; }
+      pairs.forEach(function (p) {
+        var w = card(p[0]), d = card(p[1]); if (!w || !d) return;
+        var b = document.createElement("span"); b.className = "planniq-dep-badge"; b.textContent = board.dataset.needs + " " + key(d); w.appendChild(b);
+      });
+      if (!on) return;
+      board.style.position = "relative";
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "planniq-dep-lines"); svg.setAttribute("aria-hidden", "true");
+      board.appendChild(svg);
+      function draw() {
+        var box = board.getBoundingClientRect(), d = "";
+        svg.setAttribute("width", board.scrollWidth); svg.setAttribute("height", board.scrollHeight);
+        pairs.forEach(function (p) {
+          var w = card(p[0]), f = card(p[1]); if (!w || !f || !w.offsetParent || !f.offsetParent) return;
+          var a = f.getBoundingClientRect(), z = w.getBoundingClientRect();
+          var x1 = a.right - box.left + board.scrollLeft, y1 = a.top + a.height / 2 - box.top, x2 = z.left - box.left + board.scrollLeft, y2 = z.top + z.height / 2 - box.top;
+          if (x2 < x1) { x1 = a.left - box.left + board.scrollLeft; x2 = z.right - box.left + board.scrollLeft; }
+          var mx = (x1 + x2) / 2;
+          d += '<path d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2 + '"/>';
+        });
+        svg.innerHTML = d;
+      }
+      draw();
+      window.addEventListener("resize", draw);
+      document.addEventListener("change", function () { setTimeout(draw, 50); });
+    })();
     (function () {
       var board = document.querySelector("[data-planniq-board]");
       if (!board) return;

@@ -40,25 +40,34 @@
       </details>
       <% if su %>
         <%# The builder (11 November 2026): what the cards are, what the columns and rows are, and a filter on every field. %>
-        <% menu = ->(name, label, value, choices) do %>
+        <% menu = ->(name, label, value, choices, *extras) do %>
           <details class="planniq-menu" data-test-selector="planniq-<%= name %>-menu">
             <summary class="button"><%= label %>: <strong><%= value %></strong><%= chevron %></summary>
             <ul class="planniq-menu__list" role="menu">
               <% choices.each do |text, href, on| %><li role="none"><%= link_to text, href, role: "menuitemradio", "aria-checked": on.to_s, class: "planniq-menu__item" %></li><% end %>
+              <% extras.compact.each do |extra| %><li role="none" class="planniq-menu__heading"><%= extra[0] %></li>
+                <% extra[1].each do |text, href, on| %><li role="none"><%= link_to text, href, role: "menuitemradio", "aria-checked": on.to_s, class: "planniq-menu__item" %></li><% end %><% end %>
             </ul>
           </details>
         <% end %>
         <% kind = su[:kind] %>
+        <% hidden = ->(list, param, label) { list.any? ? [label, list.map { |v| [t("planniq.agile.saved.show_value", value: v), keep.(param => (list - [v]).join("|").presence || ""), false] }] : nil } %>
         <% menu.("cards", t("planniq.agile.saved.cards"), t("planniq.agile.saved.card_kinds.#{kind}"),
                   fields::CARDS.map { |k| [t("planniq.agile.saved.card_kinds.#{k}"), keep.(cards: k, columns_by: (k == "projects" ? "pstatus" : "status"), lanes: "portfolio", filter: nil), k == kind] }) %>
         <% menu.("columns", t("planniq.agile.saved.columns"), su[:by] ? flabel.(su[:by]) : t("planniq.agile.saved.choose"),
-                  fields.fields(kind).map { |f| [flabel.(f), keep.(columns_by: f), f == su[:by]] }) %>
+                  fields.fields(kind).map { |f| [flabel.(f), keep.(columns_by: f, hide_cols: ""), f == su[:by]] },
+                  hidden.(su[:hide_cols], :hide_cols, t("planniq.agile.saved.hidden_columns"))) %>
         <% menu.("rows", t("planniq.agile.saved.rows"), su[:lanes] == "none" ? t("planniq.agile.lanes.none") : flabel.(su[:lanes]),
-                  [[t("planniq.agile.lanes.none"), keep.(lanes: "none"), su[:lanes] == "none"]] + fields.fields(kind).map { |f| [flabel.(f), keep.(lanes: f), f == su[:lanes]] }) %>
+                  [[t("planniq.agile.lanes.none"), keep.(lanes: "none", hide_rows: ""), su[:lanes] == "none"]] + fields.fields(kind).map { |f| [flabel.(f), keep.(lanes: f, hide_rows: ""), f == su[:lanes]] },
+                  hidden.(su[:hide_rows], :hide_rows, t("planniq.agile.saved.hidden_rows")),
+                  [t("planniq.agile.saved.show_rows"), [[t("planniq.agile.saved.rows_bar"), keep.(row_style: "bar"), su[:row_style] == "bar"], [t("planniq.agile.saved.rows_side"), keep.(row_style: "side"), su[:row_style] != "bar"]]]) %>
         <% if defined?(Thematiq::Components::FilterComponent) && su[:by] %>
           <% list = kind == "projects" ? b[:project_rows] : su[:cards] %>
           <% facets = fields.fields(kind).to_h { |f| [flabel.(f), fields.order(list.map { |x| fields.value(x, f) }.uniq, f)] } %>
           <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: (kind == "projects" ? "[data-test-selector=planniq-projects-board]" : "[data-test-selector=planniq-board]"), facets:, off: su[:filters])) %>
+        <% end %>
+        <% if kind == "items" && su[:by] %>
+          <%= link_to t("planniq.agile.saved.dependencies"), keep.(deps: su[:deps] ? "0" : "1"), class: "button#{" -primary" if su[:deps]}", "aria-pressed": su[:deps].to_s, data: { test_selector: "planniq-board-deps" } %>
         <% end %>
         <%# Share and save as icons (11 November 2026, ADR 0039): Share copies the link and, on your own saved board, says who sees it. %>
         <details class="planniq-menu planniq-share" data-test-selector="planniq-board-share">
@@ -75,6 +84,14 @@
             <% end %>
           </div>
         </details>
+        <%# The star (11 November 2026): your favourite boards are under the star in the top bar. %>
+        <% if sb && sb.own?(User.current) %>
+          <%= button_to planniq_saved_board_path(sb), method: :patch, params: { favourite: sb.favourite ? "0" : "1" }, class: "button planniq-oneboard__icon-button planniq-board-star#{" is-on" if sb.favourite}",
+                        form: { class: "planniq-board-star__form" }, "aria-pressed": sb.favourite.to_s, title: t(sb.favourite ? "planniq.agile.saved.unfavourite" : "planniq.agile.saved.favourite_add"),
+                        "aria-label": t(sb.favourite ? "planniq.agile.saved.unfavourite" : "planniq.agile.saved.favourite_add"), data: { test_selector: "planniq-board-star" } do %><svg width="18" height="18" viewBox="0 0 24 24" fill="<%= sb.favourite ? "currentColor" : "none" %>" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><% end %>
+        <% else %>
+          <button type="button" class="button planniq-oneboard__icon-button planniq-board-star" data-planniq-board-save data-planniq-want-fav aria-pressed="false" title="<%= t("planniq.agile.saved.favourite_add") %>" aria-label="<%= t("planniq.agile.saved.favourite_add") %>" data-test-selector="planniq-board-star"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></button>
+        <% end %>
         <button type="button" class="button -primary planniq-oneboard__icon-button" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" aria-label="<%= t("planniq.agile.saved.save_board") %>" title="<%= t("planniq.agile.saved.save_board") %>" data-test-selector="planniq-board-save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
       <% end %>
     </div>
@@ -92,9 +109,11 @@
         </div>
       </section>
     <% elsif su[:kind] == "projects" %>
-      <%= render "planniq/boards/projects_board", rows: b[:project_rows], by: su[:by], lanes: su[:lanes], quiet: true %>
+      <%= render "planniq/boards/projects_board", rows: b[:project_rows], by: su[:by], lanes: su[:lanes], quiet: true, side: su[:row_style] != "bar",
+                 hide_col: ->(v) { keep.(hide_cols: (su[:hide_cols] + [v]).join("|")) }, hide_row: ->(v) { keep.(hide_rows: (su[:hide_rows] + [v]).join("|")) } %>
     <% else %>
-      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes], side: true) %>
+      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes], side: su[:row_style] != "bar", deps_pairs: su[:pairs], deps_on: su[:deps],
+                                                                 hide_col: ->(v) { keep.(hide_cols: (su[:hide_cols] + [v]).join("|")) }, hide_row: ->(v) { keep.(hide_rows: (su[:hide_rows] + [v]).join("|")) }) %>
     <% end %>
   <% else %>
     <% case b[:tab] %>
@@ -132,7 +151,7 @@
         <header class="planniq-builder__head"><h2 id="planniq-builder-title"><%= t("planniq.agile.saved.save_board") %></h2>
           <button type="button" class="planniq-builder__close" data-planniq-builder-close aria-label="<%= t("planniq.agile.saved.close") %>">×</button></header>
         <p class="planniq-builder__hint"><%= t("planniq.agile.saved.note", what: scope_label.(su[:scope], b[:scopes].to_h[su[:scope]]), by: (su[:by] ? flabel.(su[:by]).downcase : t("planniq.agile.saved.choose"))) %><% unless su[:lanes] == "none" %> <%= t("planniq.agile.saved.note_lanes", lanes: flabel.(su[:lanes]).downcase) %><% end %></p>
-        <input type="hidden" name="scope" value="<%= su[:scope] %>"><input type="hidden" name="cards" value="<%= su[:kind] %>"><input type="hidden" name="columns_by" value="<%= su[:by] %>"><input type="hidden" name="lanes" value="<%= su[:lanes] %>">
+        <input type="hidden" name="scope" value="<%= su[:scope] %>"><input type="hidden" name="cards" value="<%= su[:kind] %>"><input type="hidden" name="columns_by" value="<%= su[:by] %>"><input type="hidden" name="row_style" value="<%= su[:row_style] %>"><input type="hidden" name="hide_cols" value="<%= su[:hide_cols].join("|") %>"><input type="hidden" name="hide_rows" value="<%= su[:hide_rows].join("|") %>"><input type="hidden" name="deps" value="<%= su[:deps] ? 1 : 0 %>"><input type="hidden" name="lanes" value="<%= su[:lanes] %>">
         <input type="hidden" name="filters" value="{}" data-planniq-board-filters>
         <label class="planniq-builder__field"><%= t("planniq.agile.saved.name") %><input type="text" name="name" required maxlength="120" value="<%= sb&.name %>" placeholder="<%= t("planniq.agile.saved.name_hint") %>"></label>
         <fieldset class="planniq-builder__who"><legend><%= t("planniq.agile.saved.who") %></legend>
@@ -173,6 +192,7 @@
           var form = dlg.querySelector("form");
           if (e.target.closest("[data-planniq-board-save]")) {
             form.querySelector("[data-planniq-board-filters]").value = JSON.stringify(filters());
+            if (e.target.closest("[data-planniq-want-fav]") && form.elements.favourite) form.elements.favourite.checked = true;
             dlg.showModal(); form.elements.name.focus(); return;
           }
           if (e.target.closest("[data-planniq-builder-close]") || e.target === dlg) dlg.close();

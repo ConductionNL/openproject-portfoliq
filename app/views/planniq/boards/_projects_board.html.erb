@@ -12,19 +12,21 @@
 <% if rows.empty? %>
   <p class="planniq-card__empty"><%= t("planniq.agile.no_projects") %></p>
 <% else %>
-  <% side = local_assigns[:quiet] && lane_by != "none" %>
+  <% side = local_assigns[:quiet] && lane_by != "none" && local_assigns.fetch(:side, true) %>
   <div class="planniq-board planniq-board--projects<%= " planniq-board--side" if side %>" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board">
     <div class="planniq-board__heads" role="presentation">
       <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{lane_by}") %></div><% end %>
       <% cols.each do |c| %>
         <div class="planniq-board__head" data-test-selector="planniq-column"><% if by == "pstatus" %><span class="planniq-status planniq-status--<%= ids[c].to_s.tr("_", "-") %> planniq-board__pstatus"><%= c %></span><% else %><span class="planniq-board__title"><%= c %></span><% end %>
-          <span class="planniq-tabs__count"><%= rows.count { |r| fields.value(r, by) == c } %></span></div>
+          <span class="planniq-tabs__count"><%= rows.count { |r| fields.value(r, by) == c } %></span>
+          <% if local_assigns[:hide_col] %><%= link_to hide_col.(c.to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_column"), "aria-label": "#{t("planniq.agile.saved.hide_column")} #{c}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% end %>
     </div>
     <% lanes.each do |name, list| %>
       <% if side %>
       <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
-        <div class="planniq-lane__side"><strong><%= name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: list.length) %></span></div>
+        <div class="planniq-lane__side"><strong><%= name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: list.length) %></span>
+          <% if local_assigns[:hide_row] %><%= link_to hide_row.(name.to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{name}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
         <% if name %><summary class="planniq-lane__head"><span class="planniq-lane__title"><%= name %></span><span class="planniq-lane__count"><%= list.length %></span></summary><% end %>

@@ -21,6 +21,8 @@ module OpenProject
 
       # A work item card (Agile::Card) or a project row (AgilePages.projects_board) and a field: the value it shows.
       def value(card, field, today: Date.today)
+        return card.status.presence || I18n.t("planniq.agile.not_set") if field.to_s == "status" && !card.is_a?(Hash)
+
         v = if card.is_a?(Hash) then project_value(card, field)
             else item_value(card, field, today)
             end

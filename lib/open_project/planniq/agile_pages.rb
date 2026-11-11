@@ -78,11 +78,31 @@ module OpenProject
         end
 
         # The board the page opens on: all your work items by status, a swimlane per project, no filter.
-        MainBoard = Struct.new(:scope, :columns_by, :lanes, :filters, :cards)
-        MAIN_BOARD = MainBoard.new("all", "status", "project", {}, "items").freeze
+        MainBoard = Struct.new(:scope, :columns_by, :lanes, :filters, :cards, :row_style, :dependencies)
+        MAIN_BOARD = MainBoard.new("all", "status", "project", {}, "items", "side", false).freeze
         # New board (11 November 2026): no columns yet, built from scratch.
-        NEW_BOARD = MainBoard.new("all", nil, "none", {}, "items").freeze
+        NEW_BOARD = MainBoard.new("all", nil, "none", {}, "items", "side", false).freeze
         def main_board = MAIN_BOARD
+
+        # The cards (work items or project rows) without the columns and rows that are hidden.
+        def unhidden(list, setup)
+          return list if setup[:hide_cols].empty? && setup[:hide_rows].empty?
+
+          list.reject do |c|
+            (setup[:by] && setup[:hide_cols].include?(BoardFields.value(c, setup[:by]))) ||
+              (setup[:lanes] != "none" && setup[:hide_rows].include?(BoardFields.value(c, setup[:lanes])))
+          end
+        end
+
+        # What waits on what among these work items, from OpenProject's relations: [waiting id, delivering id].
+        def dependency_pairs(ids)
+          return [] if ids.empty?
+
+          ::Relation.where(from_id: ids, to_id: ids).where(relation_type: %w[follows precedes blocks]).pluck(:from_id, :to_id, :relation_type)
+                    .map { |from, to, type| type == "follows" ? [from, to] : [to, from] }.uniq
+        rescue StandardError
+          []
+        end
         def new_board = NEW_BOARD
 
         # The boards of the Saved menu as starting points: Projects (projects by status, a row per portfolio), Program
@@ -92,9 +112,9 @@ module OpenProject
           key = defined?(OpenProject::Thematiq::Components) ? OpenProject::Thematiq::Components.key(I18n.t("planniq.agile.saved.fields.type")) : "type"
           case tab
           when "new" then NEW_BOARD
-          when "projects" then MainBoard.new("all", "pstatus", "portfolio", {}, "projects")
-          when "program" then MainBoard.new("all", "version", "team", { key => types - ["Feature"] }, "items")
-          when "portfolio" then MainBoard.new("all", "status", "portfolio", { key => types - %w[Epic Capability] }, "items")
+          when "projects" then MainBoard.new("all", "pstatus", "portfolio", {}, "projects", "side", false)
+          when "program" then MainBoard.new("all", "version", "team", { key => types - %w[Feature Milestone] }, "items", "side", true)
+          when "portfolio" then MainBoard.new("all", "status", "portfolio", { key => types - %w[Epic Capability] }, "items", "side", false)
           else MAIN_BOARD
           end
         end
@@ -107,8 +127,16 @@ module OpenProject
           by = BoardFields.valid?(cards, params[:columns_by]) ? params[:columns_by].to_s : base_by
           base_lanes = BoardFields.valid?(cards, board.lanes) ? board.lanes : "none"
           lanes = params[:lanes].to_s == "none" || BoardFields.valid?(cards, params[:lanes]) ? params[:lanes].to_s : base_lanes
-          { scope:, kind: cards, by:, lanes:, filters: board.filters.to_h,
-            changed: [scope, cards, by, lanes] != [board.scope, board.cards.presence || "items", board.columns_by, board.lanes] }
+          # Rows as bars on top or a column on the side, and the dependencies on or off (11 November 2026).
+          row_style = %w[bar side].include?(params[:row_style].to_s) ? params[:row_style].to_s : (board.row_style.presence || "side")
+          deps = params.key?(:deps) ? params[:deps].to_s == "1" : !!board.dependencies
+          # Hidden columns and rows (11 November 2026): kept in the saved board's filters under __columns and __rows.
+          stored = board.filters.to_h
+          hide = ->(param, slot) { params.key?(param) ? params[param].to_s.split("|").compact_blank : Array(stored[slot]) }
+          hide_cols = hide.(:hide_cols, "__columns")
+          hide_rows = hide.(:hide_rows, "__rows")
+          { scope:, kind: cards, by:, lanes:, row_style:, deps:, hide_cols:, hide_rows:, filters: stored.except("__columns", "__rows"),
+            changed: [scope, cards, by, lanes, row_style, deps] != [board.scope, board.cards.presence || "items", board.columns_by, board.lanes, board.row_style.presence || "side", !!board.dependencies] }
         end
 
         # The cards of a board's scope: all, the person's own, or a portfolio, program or train with what is under it.
@@ -349,6 +377,8 @@ module OpenProject
             setup = AgilePages.saved_setup(board || AgilePages.board_preset(tab, cards), params)
             lanes = setup[:lanes]
             setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
+            setup[:cards] = AgilePages.unhidden(setup[:cards], setup)
+            setup[:pairs] = AgilePages.dependency_pairs(setup[:cards].map(&:id))
           end
           pf = tab == "portfolio" && !@project ? PortfoliosPage.load(user: User.current, tab: "kanban", view: params[:view].presence) : nil
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
@@ -357,7 +387,7 @@ module OpenProject
                              portfolio: pf&.dig(:kanban), portfolio_lanes: pf&.dig(:kanban_lanes),
                              saved:, board:, setup:, scopes: (@project ? [] : AgilePages.board_scopes),
                              projects: (@project ? [] : AgilePages.projects_board(User.current)),
-                             project_rows: (setup && setup[:kind] == "projects" ? AgilePages.projects_board(User.current, all_kinds: true) : nil) }
+                             project_rows: (setup && setup[:kind] == "projects" ? AgilePages.unhidden(AgilePages.projects_board(User.current, all_kinds: true), setup) : nil) }
           render(@project ? "planniq/boards/project" : "planniq/boards/index", layout: "base")
         end
 
