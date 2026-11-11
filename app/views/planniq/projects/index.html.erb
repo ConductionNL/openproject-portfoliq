@@ -40,18 +40,7 @@
     <% end %>
   <% end %>
 
-  <% tab_counts = { "all" => rows.length }.merge(@planniq_tabs[:counts].to_h) %>
-  <nav class="planniq-tabs" aria-label="<%= t("planniq.projects.title") %>" data-test-selector="planniq-projects-tabs">
-    <% OpenProject::Planniq::ProjectTabs::TABS.each do |tab| %>
-      <%= link_to projects_path(tab: (tab == "all" ? nil : tab), all: params[:all].presence), class: "planniq-tabs__tab", "aria-current": (tab == @planniq_tab ? "page" : nil) do %>
-        <%= t("planniq.projects.tabs.#{tab}") %><% if tab_counts[tab] %> <span class="planniq-tabs__count"><%= tab_counts[tab] %></span><% end %>
-      <% end %>
-    <% end %>
-  </nav>
-
-  <% if @planniq_tab != "all" %>
-    <%= render "planniq/projects/tab", tab: @planniq_tab, d: @planniq_tabs %>
-  <% else %>
+  <%# No tabs on Projects (12 November 2026): the page is what All was. %>
   <div class="planniq-projects__bar">
     <div class="planniq-projects__tools">
       <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.projects.search") %>"
@@ -111,7 +100,6 @@
     </table>
   <% end %>
 
-  <% end %>
 
   <% if User.current.admin? %>
     <p><%= link_to t("planniq.projects.advanced"), projects_path(filters: "[]"), data: { turbo: false } %></p>
