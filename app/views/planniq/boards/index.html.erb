@@ -68,10 +68,9 @@
         <% if defined?(Thematiq::Components::FilterComponent) && su[:by] %>
           <% list = kind == "projects" ? b[:project_rows] : su[:cards] %>
           <% facets = fields.fields(kind).to_h { |f| [flabel.(f), fields.order(list.map { |x| fields.value(x, f) }.uniq, f)] } %>
-          <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: (kind == "projects" ? "[data-test-selector=planniq-projects-board]" : "[data-test-selector=planniq-board]"), facets:, off: su[:filters])) %>
-        <% end %>
-        <% if kind == "items" && su[:by] %>
-          <%= link_to t("planniq.agile.saved.dependencies"), keep.(deps: su[:deps] ? "0" : "1"), class: "button#{" -primary" if su[:deps]}", "aria-pressed": su[:deps].to_s, data: { test_selector: "planniq-board-deps" } %>
+          <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: (kind == "projects" ? "[data-test-selector=planniq-projects-board]" : "[data-test-selector=planniq-board]"), facets:, off: su[:filters],
+                     # Dependencies is a choice of the filter (11 November 2026): lines between cards that depend on each other.
+                     links: (kind == "items" ? { name: t("planniq.agile.saved.dependencies"), items: [{ label: t("planniq.agile.saved.deps_on"), href: keep.(deps: "1"), on: su[:deps] }, { label: t("planniq.agile.saved.deps_off"), href: keep.(deps: "0"), on: !su[:deps] }] } : nil))) %>
         <% end %>
         <%# Share and save as icons (11 November 2026, ADR 0039): Share copies the link and, on your own saved board, says who sees it. %>
         <details class="planniq-menu planniq-share" data-test-selector="planniq-board-share">
