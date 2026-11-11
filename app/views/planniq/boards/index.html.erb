@@ -77,8 +77,7 @@
         <% end %>
         <% kind = su[:kind] %>
         <% hidden = ->(list, param, label) { list.any? ? [label, list.map { |v| [t("planniq.agile.saved.show_value", value: v), keep.(param => (list - [v]).join("|").presence || ""), false] }] : nil } %>
-        <% menu.("cards", t("planniq.agile.saved.cards"), t("planniq.agile.saved.card_kinds.#{kind}"),
-                  fields::CARDS.map { |k| [t("planniq.agile.saved.card_kinds.#{k}"), keep.(cards: k, columns_by: (k == "projects" ? "pstatus" : "status"), lanes: "portfolio", filter: nil), k == kind] }) %>
+        <%# No Cards menu (12 November 2026): the board says what its cards are; the Projects board has projects, the rest work items. %>
         <% menu.("columns", t("planniq.agile.saved.columns"), su[:by] ? flabel.(su[:by]) : t("planniq.agile.saved.choose"),
                   fields.fields(kind).map { |f| [flabel.(f), keep.(columns_by: f, hide_cols: ""), f == su[:by]] },
                   hidden.(su[:hide_cols], :hide_cols, t("planniq.agile.saved.hidden_columns"))) %>
