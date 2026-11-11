@@ -23,7 +23,7 @@
       <%= link_to t("planniq.timelines.earlier"), planniq_timelines_path(keep.merge(offset: d[:offset] - step)), class: "button" %>
       <%= link_to t("planniq.timelines.today"), planniq_timelines_path(keep.merge(offset: 0)), class: "button" %>
       <%= link_to t("planniq.timelines.later"), planniq_timelines_path(keep.merge(offset: d[:offset] + step)), class: "button" %>
-      <button type="button" class="button" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button>
+      <button type="button" class="button -primary" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button>
     </div>
   </header>
   <p class="planniq-overview__explanation"><%= t("planniq.timelines.intro", from: l(s[:from], format: weeks ? "%-d %B %Y" : "%B %Y"), to: l(s[:to], format: weeks ? "%-d %B %Y" : "%B %Y")) %></p>
