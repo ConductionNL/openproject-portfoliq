@@ -36,6 +36,7 @@
   <%# On the board builder the rows sit in a column on the left, a cell per row, as on a program board (11 November 2026). %>
   <% side = board[:side] && board[:lanes].to_s != "none" %>
   <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board"
+       <% if board[:scenario] %>data-scenario="<%= board[:scenario] %>" data-by="<%= by %>"<% end %>
        <% if board[:deps_pairs] %>data-deps="<%= board[:deps_pairs].to_json %>" data-deps-on="<%= board[:deps_on] ? 1 : 0 %>" data-needs="<%= t("planniq.agile.saved.needs") %>"<% end %>>
     <div class="planniq-board__heads" role="presentation">
       <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{board[:lanes]}", default: board[:lanes].to_s.humanize) %></div><% end %>
@@ -133,10 +134,23 @@
       window.addEventListener("resize", draw);
       document.addEventListener("change", function () { setTimeout(draw, 50); });
     })();
+    // A scenario board (11 November 2026): a move puts the card in the other cell and is kept in this browser for this
+    // board, not sent to OpenProject. Every load puts the moved cards back where they were played to.
+    function planniqScenario(board, cardSel, by) {
+      var key = "planniq-scenario-" + board.dataset.scenario, cells = function () { return board.querySelectorAll(".planniq-lane__cells, .planniq-board__cells"); };
+      function load() { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; } }
+      function where(cell) { var rows = Array.prototype.slice.call(cells()), row = cell.parentElement; return { by: by, lane: rows.indexOf(row), col: Array.prototype.indexOf.call(row.children, cell) }; }
+      function place(card, at) { var rows = cells(), row = rows[at.lane], cell = row && row.children[at.col]; if (cell && cell.matches(".planniq-board__cell")) { cell.appendChild(card); card.classList.add("planniq-bcard--played"); } }
+      var kept = load();
+      Object.keys(kept).forEach(function (id) { var c = board.querySelector(cardSel(id)); if (c && kept[id].by === by) place(c, kept[id]); });
+      Array.prototype.forEach.call(board.querySelectorAll("[data-wp-id], [data-project-id]"), function (c) { c.draggable = true; });
+      return function (card, cell, id) { var all = load(); all[id] = where(cell); try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {} place(card, all[id]); };
+    }
     (function () {
       var board = document.querySelector("[data-planniq-board]");
       if (!board) return;
       var dragged = null;
+      var play = board.dataset.scenario ? planniqScenario(board, function (id) { return '[data-wp-id="' + id + '"]'; }, board.dataset.by) : null;
       board.addEventListener("dragstart", function (e) {
         var card = e.target.closest(".planniq-bcard");
         if (!card) return;
@@ -144,10 +158,12 @@
         e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.dataset.wpId);
       });
       board.addEventListener("dragend", function () { if (dragged) dragged.removeAttribute("aria-grabbed"); dragged = null; });
-      board.addEventListener("dragover", function (e) { var c = e.target.closest(".planniq-board__cell"); if (dragged && c && c.dataset.dropId) e.preventDefault(); });
+      board.addEventListener("dragover", function (e) { var c = e.target.closest(".planniq-board__cell"); if (dragged && c && (c.dataset.dropId || play)) e.preventDefault(); });
       board.addEventListener("drop", function (e) {
         var cell = e.target.closest(".planniq-board__cell");
-        if (!cell || !dragged || !cell.dataset.dropId) return;
+        if (!cell || !dragged) return;
+        if (play) { e.preventDefault(); play(dragged, cell, dragged.dataset.wpId); document.dispatchEvent(new CustomEvent("planniq:scenario")); return; }
+        if (!cell.dataset.dropId) return;
         e.preventDefault();
         // The field the columns are by: status, assignee (none takes it off) or type; a card keeps its project.
         var id = dragged.dataset.wpId, by = cell.dataset.dropBy, to = cell.dataset.dropId, links = {};

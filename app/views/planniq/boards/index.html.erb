@@ -24,17 +24,28 @@
         <button type="button" class="button -primary planniq-oneboard__icon-button" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" aria-label="<%= t("planniq.agile.saved.save_board") %>" title="<%= t("planniq.agile.saved.save_board") %>" data-test-selector="planniq-board-save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
       <% end %>
       <%# The Board menu: the boards this page shows and the boards you saved. %>
+      <%# Live and scenario boards (11 November 2026): the default boards are live, a move on them changes the work
+          item and so the boards of its project; a new or saved board of your own is a scenario, its moves stay on it
+          (in this browser) to play with plans. %>
+      <% live = !sb && b[:tab] != "new" %>
+      <% scenario_key = sb ? "board-#{sb.id}" : ("new" unless live) %>
+      <% live_pill = capture do %><span class="planniq-live" title="<%= t("planniq.agile.saved.live_title") %>" data-test-selector="planniq-live"><%= t("planniq.agile.saved.live") %></span><% end %>
       <details class="planniq-menu" data-test-selector="planniq-board-menu">
-        <summary class="button"><%= t("planniq.agile.saved.board") %>: <strong><%= current %></strong><% if su && su[:changed] && sb %> <span class="planniq-saved__changed">· <%= t("planniq.agile.saved.changed_short") %></span><% end %><%= chevron %></summary>
+        <summary class="button"><%= t("planniq.agile.saved.board") %>: <strong><%= current %></strong><% if su && su[:changed] && sb %> <span class="planniq-saved__changed">· <%= t("planniq.agile.saved.changed_short") %></span><% end %>
+          <% if live %><%= live_pill %><% else %><span class="planniq-scenario" title="<%= t("planniq.agile.saved.scenario_title") %>" data-test-selector="planniq-scenario"><%= t("planniq.agile.saved.scenario") %></span><% end %><%= chevron %></summary>
         <ul class="planniq-menu__list" role="menu">
           <%# New board (11 November 2026): an empty board to build from scratch. %>
           <li role="none"><%= link_to "+ #{t("planniq.agile.saved.new_board")}", work_package_boards_path(tab: "new"), role: "menuitemradio", "aria-checked": (b[:tab] == "new").to_s, class: "planniq-menu__item", data: { test_selector: "planniq-new-board" } %></li>
           <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.boards") %></li>
           <% views.each do |key, label| %>
-            <li role="none"><%= link_to label, work_package_boards_path(tab: (key unless key == "all")), role: "menuitemradio", "aria-checked": (key == b[:tab] && !sb).to_s, class: "planniq-menu__item" %></li>
+            <li role="none"><%= link_to work_package_boards_path(tab: (key unless key == "all")), role: "menuitemradio", "aria-checked": (key == b[:tab] && !sb).to_s, class: "planniq-menu__item planniq-menu__item--live" do %><%= label %><%= live_pill %><% end %></li>
           <% end %>
           <li role="none" class="planniq-menu__heading"><%= t("planniq.agile.saved.saved_boards") %></li>
           <% if b[:saved].empty? %><li role="none" class="planniq-menu__note"><%= t("planniq.agile.saved.none_yet") %></li><% end %>
+          <% if scenario_key %>
+            <li role="none" class="planniq-menu__heading" data-scenario-undo hidden><%= t("planniq.agile.saved.this_scenario") %></li>
+            <li role="none" data-scenario-undo hidden><button type="button" class="planniq-menu__item" data-scenario-reset="<%= scenario_key %>"><%= t("planniq.agile.saved.undo_moves") %></button></li>
+          <% end %>
           <% b[:saved].each do |s| %>
             <li role="none"><%= link_to work_package_boards_path(tab: s.tab), role: "menuitemradio", "aria-checked": (sb == s).to_s, class: "planniq-menu__item", data: { test_selector: "planniq-saved-board-item" } do %>
               <% if s.favourite && s.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= s.name %><% unless s.shared %> <span class="planniq-tabs__count"><%= t("planniq.agile.saved.private") %></span><% end %>
@@ -111,10 +122,10 @@
         </div>
       </section>
     <% elsif su[:kind] == "projects" %>
-      <%= render "planniq/boards/projects_board", rows: b[:project_rows], by: su[:by], lanes: su[:lanes], quiet: true, side: su[:row_style] != "bar",
+      <%= render "planniq/boards/projects_board", rows: b[:project_rows], by: su[:by], lanes: su[:lanes], quiet: true, side: su[:row_style] != "bar", scenario: scenario_key,
                  hide_col: ->(v) { keep.(hide_cols: (su[:hide_cols] + [v]).join("|")) }, hide_row: ->(v) { keep.(hide_rows: (su[:hide_rows] + [v]).join("|")) } %>
     <% else %>
-      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes], side: su[:row_style] != "bar", deps_pairs: su[:pairs], deps_on: su[:deps],
+      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes], side: su[:row_style] != "bar", deps_pairs: su[:pairs], deps_on: su[:deps], scenario: scenario_key,
                                                                  hide_col: ->(v) { keep.(hide_cols: (su[:hide_cols] + [v]).join("|")) }, hide_row: ->(v) { keep.(hide_rows: (su[:hide_rows] + [v]).join("|")) }) %>
     <% end %>
   <% else %>
@@ -206,4 +217,14 @@
       })();
     <% end %>
   <% end %>
+<%# Undo the moves of a scenario board: shown once it has any. %>
+<%= nonced_javascript_tag do %>
+  (function () {
+    var reset = document.querySelector("[data-scenario-reset]"); if (!reset) return;
+    var key = "planniq-scenario-" + reset.dataset.scenarioReset;
+    function shown() { var any = false; try { any = Object.keys(JSON.parse(localStorage.getItem(key) || "{}") || {}).length > 0; } catch (e) {} document.querySelectorAll("[data-scenario-undo]").forEach(function (li) { li.hidden = !any; }); }
+    reset.addEventListener("click", function () { try { localStorage.removeItem(key); } catch (e) {} window.location.reload(); });
+    document.addEventListener("planniq:scenario", shown); shown();
+  })();
+<% end %>
 </div>

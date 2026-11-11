@@ -13,7 +13,8 @@
   <p class="planniq-card__empty"><%= t("planniq.agile.no_projects") %></p>
 <% else %>
   <% side = local_assigns[:quiet] && lane_by != "none" && local_assigns.fetch(:side, true) %>
-  <div class="planniq-board planniq-board--projects<%= " planniq-board--side" if side %>" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board">
+  <div class="planniq-board planniq-board--projects<%= " planniq-board--side" if side %>" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board"
+       <% if local_assigns[:scenario] %>data-scenario="<%= local_assigns[:scenario] %>" data-by="<%= by %>"<% end %>>
     <div class="planniq-board__heads" role="presentation">
       <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{lane_by}") %></div><% end %>
       <% cols.each do |c| %>
@@ -49,17 +50,31 @@
     <% end %>
   </div>
   <%= nonced_javascript_tag do %>
+    // A scenario board (11 November 2026): a move puts the card in the other cell and is kept in this browser for this
+    // board, not sent to OpenProject. Every load puts the moved cards back where they were played to.
+    function planniqScenario(board, cardSel, by) {
+      var key = "planniq-scenario-" + board.dataset.scenario, cells = function () { return board.querySelectorAll(".planniq-lane__cells, .planniq-board__cells"); };
+      function load() { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; } }
+      function where(cell) { var rows = Array.prototype.slice.call(cells()), row = cell.parentElement; return { by: by, lane: rows.indexOf(row), col: Array.prototype.indexOf.call(row.children, cell) }; }
+      function place(card, at) { var rows = cells(), row = rows[at.lane], cell = row && row.children[at.col]; if (cell && cell.matches(".planniq-board__cell")) { cell.appendChild(card); card.classList.add("planniq-bcard--played"); } }
+      var kept = load();
+      Object.keys(kept).forEach(function (id) { var c = board.querySelector(cardSel(id)); if (c && kept[id].by === by) place(c, kept[id]); });
+      Array.prototype.forEach.call(board.querySelectorAll("[data-wp-id], [data-project-id]"), function (c) { c.draggable = true; });
+      return function (card, cell, id) { var all = load(); all[id] = where(cell); try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {} place(card, all[id]); };
+    }
     (function () {
       var board = document.querySelector("[data-planniq-projects-board]");
       if (!board) return;
       var dragged = null;
+      var play = board.dataset.scenario ? planniqScenario(board, function (id) { return '[data-project-id="' + id + '"]'; }, board.dataset.by) : null;
       board.addEventListener("dragstart", function (e) { var c = e.target.closest("[data-project-id]"); if (c) { dragged = c; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.projectId); } });
       board.addEventListener("dragend", function () { dragged = null; });
-      board.addEventListener("dragover", function (e) { if (dragged && e.target.closest("[data-project-status]")) e.preventDefault(); });
+      board.addEventListener("dragover", function (e) { if (dragged && e.target.closest(play ? ".planniq-board__cell" : "[data-project-status]")) e.preventDefault(); });
       board.addEventListener("drop", function (e) {
-        var cell = e.target.closest("[data-project-status]");
+        var cell = e.target.closest(play ? ".planniq-board__cell" : "[data-project-status]");
         if (!cell || !dragged) return;
         e.preventDefault();
+        if (play) { play(dragged, cell, dragged.dataset.projectId); document.dispatchEvent(new CustomEvent("planniq:scenario")); return; }
         fetch("/api/v3/projects/" + dragged.dataset.projectId, { method: "PATCH", credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
           body: JSON.stringify({ _links: { status: { href: "/api/v3/project_statuses/" + cell.dataset.projectStatus.replace(/_/g, "_") } } }) })
