@@ -121,7 +121,172 @@
       function row(label, value) { var d = h('div', ''); d.className = 'planniq-wi-pane__row'; d.appendChild(h('span', '', label)); var v = h('span', ''); if (value && value.nodeType) v.appendChild(value); else v.textContent = value || '–'; d.appendChild(v); return d; }
       function link(l) { if (!l || !l.href) return null; var a = h('a', '', l.title); var m = RE.exec(l.href); a.href = m ? '/work_packages/' + m[1] : l.href.replace('/api/v3', ''); return a; }
       function section(title, rows) { var s = h('section', ''); s.className = 'planniq-wi-pane__section'; s.appendChild(h('h3', '', title)); rows.forEach(function (r) { s.appendChild(r); }); return s; }
+      // ---- Activity (11 November 2026): OpenProject's journal of the work item, oldest first: who changed what and
+      // when, and the comments as cards with a menu and emoji reactions. At the bottom a comment box; @ notifies people.
+      var AKEY = 'planniq-activity-view', aview = { show: 'all', order: 'asc' }, editing = null;
+      try { var av = JSON.parse(localStorage.getItem(AKEY) || 'null'); if (av) aview = av; } catch (e) {}
+      var EMO = [['thumbs_up', '\uD83D\uDC4D'], ['heart', '\u2764\uFE0F'], ['party_popper', '\uD83C\uDF89'], ['eyes', '\uD83D\uDC40'], ['grinning_face_with_smiling_eyes', '\uD83D\uDE04'], ['rocket', '\uD83D\uDE80'], ['thumbs_down', '\uD83D\uDC4E'], ['confused_face', '\uD83D\uDE15']];
+      function when(iso) { var d = new Date(iso); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+      function avatar(user, size) {
+        var name = (user && user.title) || '?', a = h('span', ''); a.className = 'planniq-activity__avatar'; a.style.width = a.style.height = size + 'px'; a.style.fontSize = Math.round(size * 0.4) + 'px';
+        a.textContent = name.split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase(); a.setAttribute('aria-hidden', 'true');
+        if (user && user.href) { var img = new Image(); img.alt = ''; img.onload = function () { a.textContent = ''; a.appendChild(img); }; img.src = user.href.replace('/api/v3', '/api/v3') + '/avatar'; }
+        return a;
+      }
+      function floating(anchor, build) {
+        var old = pane.querySelector('.planniq-activity__pop'); if (old) { var same = old.anchor === anchor; old.remove(); if (same) return; }
+        var m = h('div', ''); m.className = 'planniq-activity__pop'; m.anchor = anchor; build(m);
+        var r = anchor.getBoundingClientRect(), pr = pane.getBoundingClientRect();
+        m.style.top = (r.bottom - pr.top + 4) + 'px'; m.style.right = Math.max(8, pr.right - r.right) + 'px'; pane.appendChild(m);
+        setTimeout(function () { document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true); });
+      }
+      function small(text, label) { var b = h('button', '', text); b.type = 'button'; b.className = 'planniq-activity__small'; b.title = label; b.setAttribute('aria-label', label); return b; }
+      // The journal's user link has no name; it comes from the user, once per person.
+      var users = {};
+      function who(link) {
+        var el = h('strong', '', (link && link.title) || '…');
+        if (link && !link.title && link.href) {
+          users[link.href] = users[link.href] || api(link.href).catch(function () { return null; });
+          users[link.href].then(function (u) { el.textContent = (u && u.name) || 'Someone'; var av = el.previousSibling; if (av && av.className === 'planniq-activity__avatar' && !av.querySelector('img')) av.textContent = el.textContent.split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase(); });
+        }
+        return el;
+      }
+      function commentCard(a) {
+        var card = h('article', ''); card.className = 'planniq-activity__comment'; card.setAttribute('data-comment', a.id);
+        var hd = h('div', ''); hd.className = 'planniq-activity__head';
+        hd.appendChild(avatar(a._links.user, 28)); hd.appendChild(who(a._links.user)); hd.appendChild(h('span', '', when(a.updatedAt || a.createdAt)));
+        hd.appendChild(h('span', 'flex:1'));
+        var more = small('\u22EF', 'Comment actions'); hd.appendChild(more);
+        more.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          floating(more, function (m) {
+            var acts = [['Quote', function () { composerText('> ' + a.comment.raw.split('\n').join('\n> ') + '\n\n'); }], ['Copy text', function () { copy(a.comment.raw, 'Comment copied'); }]];
+            if (a._links.update) acts.push(['Edit', function () { editing = a.id; draw(); }]);
+            acts.forEach(function (x) { var b = h('button', '', x[0]); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', function () { m.remove(); x[1](); }); m.appendChild(b); });
+          });
+        });
+        card.appendChild(hd);
+        if (editing === a.id && a._links.update) {
+          var et = h('textarea', ''); et.className = 'planniq-activity__edit'; et.value = a.comment.raw; et.setAttribute('aria-label', 'Edit comment');
+          var row2 = h('div', ''); row2.className = 'planniq-activity__editbar';
+          var cancel = h('button', '', 'Cancel'); cancel.type = 'button'; cancel.className = 'button';
+          var ok = h('button', '', 'Save'); ok.type = 'button'; ok.className = 'button -primary';
+          cancel.addEventListener('click', function () { editing = null; draw(); });
+          ok.addEventListener('click', function () { var v = et.value.trim(); if (!v) return; api(a._links.update.href, { method: 'PATCH', body: JSON.stringify({ comment: { raw: v } }) }).then(function (r) { if (r && r._type === 'Error') { say(r.message); return; } editing = null; say('Comment saved'); draw(); }); });
+          row2.appendChild(cancel); row2.appendChild(ok); card.appendChild(et); card.appendChild(row2); setTimeout(function () { et.focus(); });
+        } else { var tx = h('div', ''); tx.className = 'planniq-activity__text op-uc-container'; tx.innerHTML = a.comment.html; card.appendChild(tx); }
+        var rx = h('div', ''); rx.className = 'planniq-activity__reactions'; card.appendChild(rx);
+        function drawReactions(list) {
+          rx.innerHTML = '';
+          (list || []).forEach(function (r) {
+            var users = (r._links && r._links.reactingUsers) || [], on = me && users.some(function (u) { return u.href === me._links.self.href; });
+            var chip = h('button', '', r.emoji + ' ' + (r.reactionsCount || users.length)); chip.type = 'button'; chip.className = 'planniq-activity__chip' + (on ? ' is-on' : '');
+            chip.title = users.map(function (u) { return u.title; }).join(', '); chip.setAttribute('aria-pressed', String(!!on)); chip.addEventListener('click', function () { toggle(r.reaction); });
+            rx.appendChild(chip);
+          });
+          var add = small('', 'Add a reaction'); add.setAttribute('data-react', '');
+          add.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/></svg>';
+          add.addEventListener('click', function (ev) { ev.stopPropagation(); floating(add, function (m) { m.classList.add('is-row'); EMO.forEach(function (e) { var b = small(e[1], 'React with ' + e[1]); b.addEventListener('click', function () { m.remove(); toggle(e[0]); }); m.appendChild(b); }); }); });
+          rx.appendChild(add);
+        }
+        var rlink = a._links.emojiReactions && a._links.emojiReactions.href;
+        function toggle(reaction) { if (!rlink) return; api(rlink, { method: 'PATCH', body: JSON.stringify({ reaction: reaction }) }).then(function (r) { if (r && r._type === 'Error') { say(r.message); return; } drawReactions(((r || {})._embedded || {}).elements); }); }
+        var embedded = a._embedded && a._embedded.emojiReactions;
+        if (embedded) drawReactions((embedded._embedded || {}).elements); else if (rlink) api(rlink).then(function (r) { drawReactions(((r || {})._embedded || {}).elements); }).catch(function () { drawReactions([]); }); else drawReactions([]);
+        return card;
+      }
+      function activity() {
+        var tools = h('div', ''); tools.className = 'planniq-activity__tools';
+        function pick(label, prop, opts) {
+          var sl = h('select', ''); sl.setAttribute('aria-label', label); sl.setAttribute('data-activity-' + prop, '');
+          opts.forEach(function (o) { var op = h('option', '', o[1]); op.value = o[0]; if (aview[prop] === o[0]) op.selected = true; sl.appendChild(op); });
+          sl.addEventListener('change', function () { aview[prop] = sl.value; try { localStorage.setItem(AKEY, JSON.stringify(aview)); } catch (e) {} draw(); });
+          tools.appendChild(sl);
+        }
+        pick('Show', 'show', [['all', 'Show everything'], ['comments', 'Show comments only'], ['changes', 'Show changes only']]);
+        pick('Sort', 'order', [['asc', 'Newest at the bottom'], ['desc', 'Newest on top']]);
+        body.appendChild(tools);
+        var tl = h('div', ''); tl.className = 'planniq-activity'; tl.setAttribute('data-activity', ''); body.appendChild(tl);
+        var shownFor = body;
+        api(L.activities.href).then(function (r) {
+          if (body !== shownFor || current !== 'Activity') return;
+          var els = ((r || {})._embedded || {}).elements || [], out = [];
+          els.forEach(function (a) {
+            var details = a.details || [];
+            if (details.length || a.version === 1) out.push({ kind: 'change', a: a, details: details });
+            if (a.comment && a.comment.raw) out.push({ kind: 'comment', a: a });
+          });
+          out = out.filter(function (e) { return aview.show === 'all' || (aview.show === 'comments' ? e.kind === 'comment' : e.kind === 'change'); });
+          if (aview.order === 'desc') out.reverse();
+          out.forEach(function (e) {
+            if (e.kind === 'comment') { tl.appendChild(commentCard(e.a)); return; }
+            var row3 = h('div', ''); row3.className = 'planniq-activity__change'; row3.setAttribute('data-change', '');
+            row3.appendChild(avatar(e.a._links.user, 28));
+            var c = h('div', ''); c.className = 'planniq-activity__what';
+            var top = h('div', ''); top.appendChild(who(e.a._links.user)); top.appendChild(document.createTextNode((e.a.version === 1 ? ' created on ' : ' updated on ') + when(e.a.createdAt))); c.appendChild(top);
+            if (e.details.length) { var ul = h('ul', ''); e.details.forEach(function (d) { var li = h('li', ''); li.innerHTML = d.html || ''; if (!d.html) li.textContent = d.raw; ul.appendChild(li); }); c.appendChild(ul); }
+            row3.appendChild(c); tl.appendChild(row3);
+          });
+          if (!out.length) tl.appendChild(h('p', '', aview.show === 'comments' ? 'No comments yet.' : 'Nothing yet.'));
+          if (aview.order !== 'desc') body.scrollTop = body.scrollHeight;
+        });
+      }
+      var composer = h('div', ''); composer.className = 'planniq-activity__composer'; composer.hidden = true; composer.setAttribute('data-comment-box', '');
+      var ctext = h('textarea', ''); ctext.rows = 1; ctext.placeholder = 'Add a comment. Type @ to notify people.'; ctext.setAttribute('aria-label', 'Add a comment');
+      var csend = h('button', ''); csend.type = 'button'; csend.className = 'planniq-activity__send'; csend.title = 'Send'; csend.setAttribute('aria-label', 'Send comment');
+      csend.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg>';
+      var mlist = h('div', ''); mlist.className = 'planniq-activity__mentions'; mlist.hidden = true; mlist.setAttribute('role', 'listbox'); mlist.setAttribute('aria-label', 'People to notify');
+      composer.appendChild(ctext); composer.appendChild(csend); composer.appendChild(mlist);
+      pane.insertBefore(composer, foot);
+      var picked = {};
+      function composerText(t) { ctext.value = t; ctext.focus(); fit(); }
+      function fit() { ctext.style.height = 'auto'; ctext.style.height = Math.min(160, Math.max(40, ctext.scrollHeight + 2)) + 'px'; }
+      var mpos = -1, msel = 0;
+      function mentionQuery() { var v = ctext.value.slice(0, ctext.selectionStart), m = /(^|\s)@([^\s@]*)$/.exec(v); return m ? { start: v.length - m[2].length - 1, q: m[2].toLowerCase() } : null; }
+      function mentionShow() {
+        var mq = mentionQuery(); mlist.innerHTML = '';
+        var names = mq ? (people || []).filter(function (u) { return u.title.toLowerCase().indexOf(mq.q) >= 0; }).slice(0, 8) : [];
+        if (!names.length) { mlist.hidden = true; mpos = -1; return; }
+        mpos = mq.start; msel = Math.min(msel, names.length - 1);
+        names.forEach(function (u, ix) {
+          var o = h('button', ''); o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(ix === msel)); o.dataset.mention = u.title; o.dataset.href = u.href;
+          o.appendChild(avatar(u, 22)); o.appendChild(document.createTextNode(u.title));
+          o.addEventListener('mousedown', function (ev) { ev.preventDefault(); mentionPick(u); });
+          mlist.appendChild(o);
+        });
+        mlist.hidden = false;
+      }
+      function mentionPick(u) { var end = ctext.selectionStart, v = ctext.value; ctext.value = v.slice(0, mpos) + '@' + u.title + ' ' + v.slice(end); var c = mpos + u.title.length + 2; ctext.setSelectionRange(c, c); picked[u.title] = u; mlist.hidden = true; mpos = -1; msel = 0; fit(); ctext.focus(); }
+      ctext.addEventListener('input', function () { msel = 0; fit(); mentionShow(); });
+      ctext.addEventListener('blur', function () { setTimeout(function () { mlist.hidden = true; }, 150); });
+      ctext.addEventListener('keydown', function (ev) {
+        if (!mlist.hidden) {
+          var opts = mlist.querySelectorAll('[data-mention]');
+          if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); msel = (msel + (ev.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length; mentionShow(); return; }
+          if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); var o = opts[msel]; mentionPick({ title: o.dataset.mention, href: o.dataset.href }); return; }
+          if (ev.key === 'Escape') { ev.stopPropagation(); mlist.hidden = true; return; }
+        }
+        if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); send(); }
+      });
+      // A mention is OpenProject's own <mention> tag, so the person gets a notification as from its own comment box.
+      function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function send() {
+        var tx = ctext.value.trim(); if (!tx || !L.addComment) { ctext.focus(); return; }
+        var who = [], rawText = tx;
+        Object.keys(picked).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+          var u = picked[n], uid = (/\/(\d+)$/.exec(u.href) || [])[1]; if (!uid || rawText.indexOf('@' + n) < 0) return;
+          who.push(n); rawText = rawText.split('@' + n).join('<mention class="mention" data-id="' + uid + '" data-type="user" data-text="@' + esc(n) + '">@' + esc(n) + '</mention>');
+        });
+        csend.disabled = true;
+        api(L.addComment.href, { method: 'POST', body: JSON.stringify({ comment: { raw: rawText } }) }).then(function (r) {
+          csend.disabled = false;
+          if (r && r._type === 'Error') { say(r.message); return; }
+          ctext.value = ''; picked = {}; fit(); say(who.length ? 'Comment added; ' + who.join(', ') + ' notified' : 'Comment added'); draw();
+        });
+      }
+      csend.addEventListener('click', send);
       function draw() {
+        composer.hidden = current !== 'Activity' || !L.addComment;
         Array.prototype.forEach.call(bar.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('is-on', b.dataset.tab === current); });
         body.innerHTML = '';
         if (L.parent && L.parent.href) { var crumbs = h('div', ''); crumbs.className = 'planniq-wi-pane__parent'; crumbs.appendChild(link(L.parent)); body.appendChild(crumbs); }
@@ -153,27 +318,7 @@
           var kids = (L.children || []).map(function (c) { var r = h('div', ''); r.className = 'planniq-wi-pane__child'; r.appendChild(link(c)); return r; });
           if (kids.length) body.appendChild(section('Children (' + kids.length + ')', kids));
         } else if (current === 'Activity') {
-          var cbox = h('div', ''); cbox.className = 'planniq-wi-pane__comment';
-          var ct = h('textarea', ''); ct.className = 'planniq-wi-pane__desc'; ct.placeholder = 'Add a comment'; ct.setAttribute('aria-label', 'Comment');
-          var cb = h('button', '', 'Comment'); cb.type = 'button'; cb.className = 'button -primary';
-          cb.addEventListener('click', function () {
-            var tx = ct.value.trim(); if (!tx) { ct.focus(); return; }
-            api(L.addComment.href, { method: 'POST', body: JSON.stringify({ comment: { raw: tx } }) }).then(function (r) { if (r && r._type === 'Error') { say(r.message); return; } say('Comment added'); draw(); });
-          });
-          cbox.appendChild(ct); if (L.addComment) cbox.appendChild(cb); body.appendChild(cbox);
-          var list = section('Activity', []); body.appendChild(list);
-          api(L.activities.href).then(function (r) {
-            var els = (((r || {})._embedded || {}).elements || []).slice().reverse();
-            els.forEach(function (a) {
-              var who = h('span', (a._links.user && a._links.user.title) || 'Someone'), when = new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-              var v = h('span', '');
-              if (a.comment && a.comment.raw) { v.innerHTML = a.comment.html; }
-              else { v.textContent = (a.details || []).map(function (d) { return d.raw; }).join('; ') || 'Created'; v.className = 'planniq-list__meta'; }
-              if (a._links.user && a._links.user.href && !a._links.user.title) api(a._links.user.href).then(function (u) { if (u && u.name) who.textContent = u.name; }).catch(function () {});
-              var lab = h('span', ''); lab.appendChild(who); lab.appendChild(document.createTextNode(', ' + when)); var rw = row('', v); rw.replaceChild(lab, rw.firstChild); list.appendChild(rw);
-            });
-            if (!els.length) list.appendChild(row('None', ''));
-          });
+          activity();
         } else {
           api('/api/v3/work_packages/' + id + '/relations').then(function (r) {
             var list = ((r || {})._embedded || {}).elements || [];
@@ -184,6 +329,7 @@
       }
       draw();
       loadSchema().then(function () { if (current === 'Overview') draw(); });
+      // When the pane opens on another tab than Overview, people for @ still load with the schema above.
       x.focus();
     });
   }
