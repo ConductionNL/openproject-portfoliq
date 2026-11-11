@@ -36,7 +36,8 @@ module OpenProject
         when "assignee" then card.assignee_name
         when "project" then card.project_name
         when "team" then card.team
-        when "train" then card.train
+        # Outside every release train (11 November 2026): named, not "not set".
+        when "train" then card.train.presence || I18n.t("planniq.agile.saved.no_train")
         when "portfolio" then card.portfolio
         when "version" then card.version
         when "priority" then card.priority
@@ -71,10 +72,11 @@ module OpenProject
                 when "due" then DUE.map { |d| I18n.t("planniq.agile.saved.due.#{d}") }
                 else []
                 end
-        unset = I18n.t("planniq.agile.not_set")
+        # Not set, and work outside every release train, come last.
+        last = [I18n.t("planniq.agile.saved.no_train"), I18n.t("planniq.agile.not_set")]
         # Natural order, so Sprint 2 comes before Sprint 19.
         natural = ->(v) { v.to_s.split(/(\d+)/).map { |part| part.match?(/\A\d+\z/) ? [1, part.to_i] : [0, part.downcase] } }
-        (known & values) + (values - known - [unset]).sort_by(&natural) + (values.include?(unset) ? [unset] : [])
+        (known & values) + (values - known - last).sort_by(&natural) + (last & values)
       end
     end
   end

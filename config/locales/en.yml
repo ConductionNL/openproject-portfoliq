@@ -3044,6 +3044,7 @@ en:
         favourite_add: "Add this board to your favourites"
         unfavourite: "Remove this board from your favourites"
         show_rows: "Show rows"
+        no_train: "Non-Agile work items"
         rows_bar: "As bars on top"
         rows_side: "As a column on the side"
         dependencies: "Dependencies"
