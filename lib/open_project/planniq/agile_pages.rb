@@ -109,13 +109,14 @@ module OpenProject
 
         # Sharing of your own saved board (11 November 2026): the people it is shared with, how many of its cards each
         # may see, and the people you may add.
-        def share_info(board, cards)
+        # members: [[user, role]]. A default board has the same, from its shares (12 November 2026).
+        def share_info(owner, members, cards)
           ids = cards.reject(&:locked).map(&:id)
-          members = board.members.includes(:user).to_a.select { |m| m.user&.active? }
-          sees = members.to_h { |m| [m.user_id, ::WorkPackage.visible(m.user).where(id: ids).count] }
-          taken = members.map(&:user_id) + [board.user_id]
-          people = ::User.active.where(type: "User").where.not(id: taken).order(:firstname, :lastname).limit(300).to_a
-          { members:, sees:, total: ids.size, people: }
+          members = members.select { |u, _| u&.active? }
+          sees = members.to_h { |u, _| [u.id, ::WorkPackage.visible(u).where(id: ids).count] }
+          taken = members.map { |u, _| u.id } + [owner.id]
+          people = ::User.active.where(type: "User").where.not(id: taken).order(:firstname, :lastname).limit(500).map { |u| { id: u.id, name: u.name } }
+          { owner:, members:, sees:, total: ids.size, people: }
         end
 
         # What waits on what among these work items, from OpenProject's relations: [waiting id, delivering id].
@@ -407,7 +408,14 @@ module OpenProject
             if board && !board.own?(User.current) && setup[:kind] == "items"
               setup[:cards] += AgilePages.unhidden(AgilePages.locked_cards(board, setup, cards.to_set(&:id)), setup)
             end
-            setup[:share] = AgilePages.share_info(board, setup[:cards]) if board&.own?(User.current)
+            if board&.own?(User.current)
+              setup[:share] = AgilePages.share_info(board.user, board.members.includes(:user).map { |m| [m.user, m.role] }, setup[:cards])
+            elsif !board && tab != "new"
+              # A default board is shared as it is now: its tab and its address (12 November 2026).
+              query = request.query_parameters.except("share", "tab").sort.to_h.to_query
+              shares = ::Planniq::BoardShare.where(from_user_id: User.current.id, tab:, query:).includes(:user).to_a
+              setup[:share] = AgilePages.share_info(User.current, shares.map { |s| [s.user, s.role] }, setup[:cards]).merge(live: { tab:, query: })
+            end
           end
           pf = tab == "portfolio" && !@project ? PortfoliosPage.load(user: User.current, tab: "kanban", view: params[:view].presence) : nil
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,
