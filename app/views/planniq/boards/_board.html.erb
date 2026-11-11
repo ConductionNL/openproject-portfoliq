@@ -28,8 +28,11 @@
 <% if cards.empty? %>
   <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
 <% else %>
-  <div class="planniq-board" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board">
+  <%# On the board builder the rows sit in a column on the left, a cell per row, as on a program board (11 November 2026). %>
+  <% side = board[:side] && board[:lanes].to_s != "none" %>
+  <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board">
     <div class="planniq-board__heads" role="presentation">
+      <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{board[:lanes]}", default: board[:lanes].to_s.humanize) %></div><% end %>
       <% columns.each do |column| %>
         <div class="planniq-board__head" data-test-selector="planniq-column">
           <% if by == "status" %><span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
@@ -44,8 +47,13 @@
     </div>
     <% lanes.each do |lane| %>
       <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
+      <% if side %>
+      <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
+        <div class="planniq-lane__side"><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span></div>
+      <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
-        <% if board[:lanes] != "none" %>
+      <% end %>
+        <% if board[:lanes] != "none" && !side %>
           <summary class="planniq-lane__head">
             <% if board[:lanes] == "project" && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
@@ -79,7 +87,7 @@
             </ol>
           <% end %>
         </div>
-      </details>
+      <% if side %></div><% else %></details><% end %>
     <% end %>
   </div>
   <%= nonced_javascript_tag do %>

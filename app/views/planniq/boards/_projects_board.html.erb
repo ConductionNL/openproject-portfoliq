@@ -12,16 +12,23 @@
 <% if rows.empty? %>
   <p class="planniq-card__empty"><%= t("planniq.agile.no_projects") %></p>
 <% else %>
-  <div class="planniq-board planniq-board--projects" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board">
+  <% side = local_assigns[:quiet] && lane_by != "none" %>
+  <div class="planniq-board planniq-board--projects<%= " planniq-board--side" if side %>" data-planniq-projects-board style="--planniq-columns: <%= cols.length %>" data-test-selector="planniq-projects-board">
     <div class="planniq-board__heads" role="presentation">
+      <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{lane_by}") %></div><% end %>
       <% cols.each do |c| %>
         <div class="planniq-board__head" data-test-selector="planniq-column"><% if by == "pstatus" %><span class="planniq-status planniq-status--<%= ids[c].to_s.tr("_", "-") %> planniq-board__pstatus"><%= c %></span><% else %><span class="planniq-board__title"><%= c %></span><% end %>
           <span class="planniq-tabs__count"><%= rows.count { |r| fields.value(r, by) == c } %></span></div>
       <% end %>
     </div>
     <% lanes.each do |name, list| %>
+      <% if side %>
+      <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
+        <div class="planniq-lane__side"><strong><%= name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: list.length) %></span></div>
+      <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
         <% if name %><summary class="planniq-lane__head"><span class="planniq-lane__title"><%= name %></span><span class="planniq-lane__count"><%= list.length %></span></summary><% end %>
+      <% end %>
         <div class="planniq-lane__cells">
           <% cols.each do |c| %>
             <ol class="planniq-board__cell" <% if by == "pstatus" %>data-project-status="<%= ids[c] %>"<% end %> aria-label="<%= c %>">
@@ -36,7 +43,7 @@
             </ol>
           <% end %>
         </div>
-      </details>
+      <% if side %></div><% else %></details><% end %>
     <% end %>
   </div>
   <%= nonced_javascript_tag do %>

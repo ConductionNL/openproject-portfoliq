@@ -8,7 +8,8 @@
 <% sb = b[:board] %>
 <% su = b[:setup] %>
 <% scope_label = ->(key, name) { name || t("planniq.agile.saved.scopes.#{key}") } %>
-<% keep = ->(**changes) { planniq_agile_url(**changes) } %>
+<%# A choice in the controls on the list of project boards opens the board itself. %>
+<% keep = ->(**changes) { planniq_agile_url(**{ tab: (b[:tab] == "boards" ? nil : b[:tab]) }.merge(changes)) } %>
 <% views = [["all", t("planniq.agile.tabs.all")], ["projects", t("planniq.agile.tabs.projects")], ["program", t("planniq.agile.tabs.program")], ["portfolio", t("planniq.agile.tabs.portfolio")], ["boards", t("planniq.agile.saved.project_boards")]] %>
 <% current = sb ? sb.name : b[:tab] == "new" ? t("planniq.agile.saved.new_board") : (views.to_h[b[:tab]] || views.first[1]) %>
 <% fields = OpenProject::Planniq::BoardFields %>
@@ -59,12 +60,27 @@
           <% facets = fields.fields(kind).to_h { |f| [flabel.(f), fields.order(list.map { |x| fields.value(x, f) }.uniq, f)] } %>
           <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-board-filter", target: (kind == "projects" ? "[data-test-selector=planniq-projects-board]" : "[data-test-selector=planniq-board]"), facets:, off: su[:filters])) %>
         <% end %>
-        <button type="button" class="button -primary" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" data-test-selector="planniq-board-save"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="planniq-oneboard__icon"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><%= t("planniq.agile.saved.save_board") %></button>
+        <%# Share and save as icons (11 November 2026, ADR 0039): Share copies the link and, on your own saved board, says who sees it. %>
+        <details class="planniq-menu planniq-share" data-test-selector="planniq-board-share">
+          <summary class="button planniq-oneboard__icon-button" aria-label="<%= t("planniq.agile.saved.share") %>" title="<%= t("planniq.agile.saved.share") %>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></summary>
+          <div class="planniq-menu__list planniq-share__panel" role="menu">
+            <button type="button" class="button planniq-share__copy" data-planniq-copy-link data-copied="<%= t("planniq.agile.saved.link_copied") %>"><%= t("planniq.agile.saved.copy_link") %></button>
+            <p class="planniq-list__meta"><%= sb ? t("planniq.agile.saved.share_saved", name: sb.name) : t("planniq.agile.saved.share_unsaved") %></p>
+            <% if sb && sb.own?(User.current) %>
+              <span class="planniq-menu__heading"><%= t("planniq.agile.saved.who") %></span>
+              <%= form_with url: planniq_saved_board_path(sb), method: :patch, class: "planniq-share__who" do %>
+                <button type="submit" name="shared" value="0" class="planniq-menu__item" role="menuitemradio" aria-checked="<%= !sb.shared %>"><%= t("planniq.agile.saved.only_me") %></button>
+                <button type="submit" name="shared" value="1" class="planniq-menu__item" role="menuitemradio" aria-checked="<%= sb.shared %>"><%= t("planniq.agile.saved.everyone") %></button>
+              <% end %>
+            <% end %>
+          </div>
+        </details>
+        <button type="button" class="button -primary planniq-oneboard__icon-button" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" aria-label="<%= t("planniq.agile.saved.save_board") %>" title="<%= t("planniq.agile.saved.save_board") %>" data-test-selector="planniq-board-save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
       <% end %>
     </div>
   </header>
 
-  <% if su %>
+  <% if su && b[:tab] != "boards" %>
     <p class="planniq-overview__explanation"><%= t("planniq.agile.saved.intro") %></p>
     <% if su[:by].nil? %>
       <%# A new board: nothing yet but the choice of its columns. %>
@@ -78,7 +94,7 @@
     <% elsif su[:kind] == "projects" %>
       <%= render "planniq/boards/projects_board", rows: b[:project_rows], by: su[:by], lanes: su[:lanes], quiet: true %>
     <% else %>
-      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes]) %>
+      <%= render "planniq/boards/board", cards: su[:cards], board: b.merge(show_project: true, limits: {}, by: su[:by], lanes: su[:lanes], side: true) %>
     <% end %>
   <% else %>
     <% case b[:tab] %>
@@ -160,6 +176,8 @@
             dlg.showModal(); form.elements.name.focus(); return;
           }
           if (e.target.closest("[data-planniq-builder-close]") || e.target === dlg) dlg.close();
+          var copyBtn = e.target.closest("[data-planniq-copy-link]");
+          if (copyBtn) { try { navigator.clipboard.writeText(window.location.href); } catch (x) {} copyBtn.textContent = copyBtn.dataset.copied; return; }
           var sure = e.target.closest("[data-planniq-confirm]");
           if (sure && !window.confirm(sure.dataset.planniqConfirm)) e.preventDefault();
         });

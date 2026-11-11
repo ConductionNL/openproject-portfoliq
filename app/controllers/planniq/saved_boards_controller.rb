@@ -19,8 +19,10 @@ module Planniq
     end
 
     def update
-      attrs = settings
+      # Share changes only who sees it (11 November 2026); Save changes the board itself.
+      attrs = params.key?(:columns_by) ? settings : {}
       attrs[:favourite] = params[:favourite] == "1" if params.key?(:favourite)
+      attrs[:shared] = params[:shared] == "1" if params.key?(:shared)
       @record.update!(attrs)
       redirect_to work_package_boards_path(tab: @record.tab)
     end

@@ -3035,6 +3035,11 @@ en:
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
         private: "Private"
+        share: "Share board"
+        copy_link: "Copy link"
+        link_copied: "Link copied"
+        share_saved: "The link opens %{name} for anyone who may see it."
+        share_unsaved: "Save the board first to share it as a board of its own; the link opens the board as it is now."
         new_board: "New board"
         cards: "Cards"
         card_kinds:

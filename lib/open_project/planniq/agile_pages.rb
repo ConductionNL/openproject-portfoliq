@@ -85,6 +85,20 @@ module OpenProject
         def main_board = MAIN_BOARD
         def new_board = NEW_BOARD
 
+        # The boards of the Saved menu as starting points: Projects (projects by status, a row per portfolio), Program
+        # (features by sprint, a row per team), Portfolio (epics and capabilities by status, a row per portfolio).
+        def board_preset(tab, cards)
+          types = cards.map(&:type).compact.uniq
+          key = defined?(OpenProject::Thematiq::Components) ? OpenProject::Thematiq::Components.key(I18n.t("planniq.agile.saved.fields.type")) : "type"
+          case tab
+          when "new" then NEW_BOARD
+          when "projects" then MainBoard.new("all", "pstatus", "portfolio", {}, "projects")
+          when "program" then MainBoard.new("all", "version", "team", { key => types - ["Feature"] }, "items")
+          when "portfolio" then MainBoard.new("all", "status", "portfolio", { key => types - %w[Epic Capability] }, "items")
+          else MAIN_BOARD
+          end
+        end
+
         # A saved board's settings, with what the address changes on the board (not saved until Save).
         def saved_setup(board, params)
           scope = params[:scope].to_s.match?(/\A(all|mine|p\d+)\z/) ? params[:scope].to_s : board.scope
@@ -330,8 +344,9 @@ module OpenProject
           filter = Agile::FILTERS.include?(params[:filter].to_s) ? params[:filter].to_s : nil
           cards = AgilePages.cards(user: User.current, project: @project)
           tab = "new" if params[:tab].to_s == "new" && !@project
-          if board || (%w[all new].include?(tab) && !@project)
-            setup = AgilePages.saved_setup(board || (tab == "new" ? AgilePages.new_board : AgilePages.main_board), params)
+          # Every board in the Saved menu is a starting point of the builder (11 November 2026): the controls stay on each.
+          if board || (%w[all new projects program portfolio boards].include?(tab) && !@project)
+            setup = AgilePages.saved_setup(board || AgilePages.board_preset(tab, cards), params)
             lanes = setup[:lanes]
             setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
           end
