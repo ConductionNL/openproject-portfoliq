@@ -121,10 +121,11 @@
       // A scenario board's own dependencies (12 November 2026), kept in this browser: [delivering, waiting].
       if (board.dataset.scenario) { try { (JSON.parse(localStorage.getItem("planniq-scenario-" + board.dataset.scenario) || "{}").__deps || []).forEach(function (p) { pairs.push([p[1], p[0]]); }); } catch (e) {} }
       function card(id) { return board.querySelector('[data-wp-id="' + id + '"]'); }
-      function key(c) { var k = c && c.querySelector(".planniq-bcard__meta span"); return k ? k.textContent.trim() : ""; }
+      // The key of a card: the last span of its meta line that is not its project (the first is its type).
+      function key(c) { var m = c && c.querySelector(".planniq-bcard__meta"), sp = m ? Array.prototype.filter.call(m.children, function (x) { return !x.classList.contains("planniq-bcard__project"); }) : []; return sp.length ? sp[sp.length - 1].textContent.trim() : ""; }
       pairs.forEach(function (p) {
         var w = card(p[0]), d = card(p[1]); if (!w || !d) return;
-        var b = document.createElement("span"); b.className = "planniq-dep-badge"; b.textContent = board.dataset.needs + " " + key(d); w.appendChild(b);
+        var k = p[2] || "needs", b = document.createElement("span"); b.className = "planniq-dep-badge is-" + k; b.textContent = ({ needs: board.dataset.needs, blocked: "blocked by", follows: "after" })[k] + " " + key(d); w.appendChild(b);
       });
       if (!on) return;
       board.style.position = "relative";
@@ -139,9 +140,11 @@
           var x1 = a.right - box.left + board.scrollLeft, y1 = a.top + a.height / 2 - box.top, x2 = z.left - box.left + board.scrollLeft, y2 = z.top + z.height / 2 - box.top;
           if (x2 < x1) { x1 = a.left - box.left + board.scrollLeft; x2 = z.right - box.left + board.scrollLeft; }
           var mx = (x1 + x2) / 2;
-          d += '<path d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2 + '"/>';
+          var k = p[2] || "needs";
+          d += '<path class="is-' + k + '" marker-end="url(#planniq-dep-' + k + ')" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2 + '"/>';
         });
-        svg.innerHTML = d;
+        // An arrowhead per kind of dependency, in its colour (12 November 2026).
+        svg.innerHTML = '<defs>' + [["needs", "#3669a5"], ["blocked", "#cc0000"], ["follows", "#7048e8"]].map(function (m) { return '<marker id="planniq-dep-' + m[0] + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:' + m[1] + ';stroke:none"/></marker>'; }).join("") + '</defs>' + d;
       }
       draw();
       window.addEventListener("resize", draw);
@@ -161,7 +164,8 @@
       document.body.appendChild(handle);
       var conn = null;
       board.addEventListener("mouseover", function (e) {
-        if (conn) return;
+        // Only with Relations › Dependencies on (12 November 2026).
+        if (conn || board.dataset.depsOn !== "1") return;
         var c = e.target.closest("[data-wp-id]"); if (!c) return;
         var r = c.getBoundingClientRect(); handle.from = c.dataset.wpId;
         handle.style.left = r.right + "px"; handle.style.top = (r.top + r.height / 2) + "px"; handle.hidden = false;

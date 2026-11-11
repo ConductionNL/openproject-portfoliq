@@ -138,13 +138,16 @@ module OpenProject
           date > pis.last[2] ? I18n.t("planniq.agile.saved.later_pi") : nil
         end
 
+        # The kind of a dependency, for its colour (12 November 2026): needs blue, blocked by red, follows purple.
+        DEP_KIND = { "requires" => "needs", "required" => "needs", "blocks" => "blocked", "follows" => "follows", "precedes" => "follows" }.freeze
+
         # What waits on what among these work items, from OpenProject's relations: [waiting id, delivering id].
         def dependency_pairs(ids)
           return [] if ids.empty?
 
           # Needs (requires) waits too (12 November 2026): what the work item needs comes first.
           ::Relation.where(from_id: ids, to_id: ids).where(relation_type: %w[follows precedes blocks requires required]).pluck(:from_id, :to_id, :relation_type)
-                    .map { |from, to, type| %w[follows requires].include?(type) ? [from, to] : [to, from] }.uniq
+                    .map { |from, to, type| (%w[follows requires].include?(type) ? [from, to] : [to, from]) + [DEP_KIND[type]] }.uniq { |p| p.first(2) }
         rescue StandardError
           []
         end
