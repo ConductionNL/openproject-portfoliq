@@ -11,7 +11,7 @@ module OpenProject
     # action (Planniq::SprintNote) and a Ready attribute.
     module Agile
       Card = Struct.new(:id, :subject, :type, :status, :closed, :project_id, :project_name, :portfolio, :team,
-                        :assignee_id, :assignee_name, :due, :points, :train, :version, :priority, :locked, keyword_init: true)
+                        :assignee_id, :assignee_name, :due, :points, :train, :version, :priority, :locked, :pi, keyword_init: true)
 
       LANES = %w[none project portfolio team assignee type train].freeze
       # The lanes the global page offers and the ones a project's board offers (OpAllBoards, OpBoards).

@@ -27,7 +27,7 @@
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
 <%# An iteration column says its dates (12 November 2026): the first and last day of the sprint of that name. %>
 <% fmt = ->(a, b) { a.month == b.month ? "#{a.day} – #{l(b, format: "%-d %b")}" : "#{l(a, format: "%-d %b")} – #{l(b, format: "%-d %b")}" } %>
-<% sprint_dates = by == "version" ? ::Sprint.where(name: columns.map { |c| c[:status] }).where.not(start_date: nil, finish_date: nil).group_by(&:name).transform_values { |ss| fmt.(ss.map(&:start_date).min, ss.map(&:finish_date).max) } : {} %>
+<% sprint_dates = by == "pi" ? OpenProject::Planniq::AgilePages.program_increments.to_h { |n, a, z| [n, fmt.(a, z)] } : by == "version" ? ::Sprint.where(name: columns.map { |c| c[:status] }).where.not(start_date: nil, finish_date: nil).group_by(&:name).transform_values { |ss| fmt.(ss.map(&:start_date).min, ss.map(&:finish_date).max) } : {} %>
 <%# A column or row that is a project, team, train or portfolio has its kind's icon before its name (11 November 2026):
     the tile of its initials, which the project icons script draws as the icon. %>
 <% projectish = %w[project team train portfolio] %>

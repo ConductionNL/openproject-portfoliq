@@ -7,7 +7,7 @@ module OpenProject
     # order of the values where they have one. A program board is work items, filter type Feature, columns version (the
     # sprint a work item is in; OpenProject 17 has sprints, not versions), rows team.
     module BoardFields
-      ITEM = %w[status type assignee project team train portfolio version priority due].freeze
+      ITEM = %w[status type assignee project team train portfolio pi version priority due].freeze
       PROJECT = %w[pstatus kind way portfolio].freeze
       CARDS = %w[items projects].freeze
       ALL = (ITEM + PROJECT).uniq.freeze
@@ -38,6 +38,8 @@ module OpenProject
         when "team" then card.team
         # Outside every release train (11 November 2026): named, not "not set".
         when "train" then card.train.presence || I18n.t("planniq.agile.saved.no_train")
+        # Program increments (12 November 2026): the PI of the sprint, else of the due date.
+        when "pi" then card.pi.presence || I18n.t("planniq.agile.saved.no_pi")
         when "portfolio" then card.portfolio
         when "version" then card.version
         when "priority" then card.priority
@@ -73,7 +75,7 @@ module OpenProject
                 else []
                 end
         # Not set, and work outside every release train, come last.
-        last = [I18n.t("planniq.agile.saved.no_train"), I18n.t("planniq.agile.not_set")]
+        last = [I18n.t("planniq.agile.saved.no_train"), I18n.t("planniq.agile.saved.later_pi"), I18n.t("planniq.agile.saved.no_pi"), I18n.t("planniq.agile.not_set")]
         # Natural order, so Sprint 2 comes before Sprint 19.
         natural = ->(v) { v.to_s.split(/(\d+)/).map { |part| part.match?(/\A\d+\z/) ? [1, part.to_i] : [0, part.downcase] } }
         (known & values) + (values - known - last).sort_by(&natural) + (last & values)

@@ -45,13 +45,15 @@ module OpenProject
           records = scope.includes(:type, :status, :assigned_to, :project, :sprint, :priority).order(updated_at: :desc).limit(CARD_LIMIT).to_a
           info = project_info(records.map(&:project_id).uniq)
           teams = teams_of_people(records.filter_map(&:assigned_to_id).uniq)
+          pis = program_increments
           records.map do |wp|
             p = info[wp.project_id] || {}
             Agile::Card.new(id: wp.id, subject: wp.subject, type: wp.type&.name, status: wp.status&.name, closed: false,
                             project_id: wp.project_id, project_name: wp.project&.name, portfolio: p[:portfolio],
                             team: p[:team] ? wp.project.name : teams[wp.assigned_to_id], assignee_id: wp.assigned_to_id,
                             assignee_name: wp.assigned_to&.name, due: wp.due_date, points: wp.try(:story_points),
-                            train: p[:train], version: wp.try(:sprint)&.name, priority: wp.priority&.name)
+                            train: p[:train], version: wp.try(:sprint)&.name, priority: wp.priority&.name,
+                            pi: pi_of(pis, wp.try(:sprint)&.start_date || wp.due_date))
           end
         end
 
@@ -117,6 +119,23 @@ module OpenProject
           taken = members.map { |u, _| u.id } + [owner.id]
           people = ::User.active.where(type: "User").where.not(id: taken).order(:firstname, :lastname).limit(500).map { |u| { id: u.id, name: u.name } }
           { owner:, members:, sees:, total: ids.size, people: }
+        end
+
+        # Program increments by name with their first and last day, over all trains (12 November 2026).
+        def program_increments
+          ::Planniq::ProgramIncrement.all.group_by(&:name).map { |name, list| [name, list.map(&:start_date).min, list.map(&:end_date).max] }.sort_by { |_, from, _| from }
+        rescue StandardError
+          []
+        end
+
+        # The PI a day falls in; after the last one Later.
+        def pi_of(pis, date)
+          return nil if date.nil? || pis.empty?
+
+          hit = pis.find { |_, from, to| date >= from && date <= to }
+          return hit[0] if hit
+
+          date > pis.last[2] ? I18n.t("planniq.agile.saved.later_pi") : nil
         end
 
         # What waits on what among these work items, from OpenProject's relations: [waiting id, delivering id].
