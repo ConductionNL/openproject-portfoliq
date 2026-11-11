@@ -25,7 +25,7 @@
     <% lanes.each do |name, list| %>
       <% if side %>
       <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
-        <div class="planniq-lane__side"><strong><%= name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: list.length) %></span>
+        <div class="planniq-lane__side<%= " planniq-lane__side--kind" if lane_by == "portfolio" && name %>"><% if lane_by == "portfolio" && name && name != t("planniq.agile.not_set") %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= name.to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %><strong><%= name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: list.length) %></span>
           <% if local_assigns[:hide_row] %><%= link_to hide_row.(name.to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{name}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">

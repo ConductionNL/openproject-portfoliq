@@ -25,6 +25,11 @@
            else groups = cards.group_by { |c| fields.value(c, board[:lanes]) }
                 fields.order(groups.keys, board[:lanes]).map { |k| { key: k.parameterize, title: k, count: groups[k].length, counts: groups[k].group_by(&:status).transform_values(&:length), cards: groups[k] } } end %>
 <% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
+<%# A column or row that is a project, team, train or portfolio has its kind's icon before its name (11 November 2026):
+    the tile of its initials, which the project icons script draws as the icon. %>
+<% projectish = %w[project team train portfolio] %>
+<% ini = ->(name) { name.to_s.split.first(2).map { |w| w[0] }.join.upcase.presence || "?" } %>
+<% none_label = t("planniq.agile.not_set") %>
 <% if cards.empty? %>
   <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
 <% else %>
@@ -41,7 +46,7 @@
           <%# A board may name its columns by step, with the status they hold under it (OpValueStreamBoards). %>
           <% step = board[:titles] && board[:titles][column[:status].to_s] %>
           <% if step %><span class="planniq-board__title planniq-board__title--step"><%= step %><span class="planniq-board__status"><%= t("planniq.agile.status_of", status: column[:status].to_s.downcase) %></span></span>
-          <% else %><span class="planniq-board__title"><%= column[:status] %></span><% end %>
+          <% else %><% if projectish.include?(by) && column[:status] != none_label %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(column[:status]) %></span><% end %><span class="planniq-board__title"><%= column[:status] %></span><% end %>
           <%= planniq_wip_count(column[:count], column[:limit]) %>
           <% if board[:hide_col] %><%= link_to board[:hide_col].(column[:status].to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_column"), "aria-label": "#{t("planniq.agile.saved.hide_column")} #{column[:status]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
         </div>
@@ -51,14 +56,14 @@
       <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
       <% if side %>
       <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
-        <div class="planniq-lane__side"><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span>
+        <div class="planniq-lane__side<%= " planniq-lane__side--kind" if projectish.include?(board[:lanes].to_s) && lane[:title] %>"><% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(lane[:title]) %></span><% end %><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span>
           <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane">
       <% end %>
         <% if board[:lanes] != "none" && !side %>
           <summary class="planniq-lane__head">
-            <% if board[:lanes] == "project" && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
+            <% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
             <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
             <span class="planniq-lane__count"><%= lane[:count] %></span>
             <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
