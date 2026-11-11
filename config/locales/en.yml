@@ -3142,6 +3142,9 @@ en:
           assignee: "Assignee"
           type: "Type"
           project: "Project"
+      deps:
+        drag: "Drag to the card that needs this one"
+        failed: "The dependency could not be made."
       share:
         title: "Share %{name}"
         share_board: "Share board"

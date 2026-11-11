@@ -142,8 +142,9 @@ module OpenProject
         def dependency_pairs(ids)
           return [] if ids.empty?
 
-          ::Relation.where(from_id: ids, to_id: ids).where(relation_type: %w[follows precedes blocks]).pluck(:from_id, :to_id, :relation_type)
-                    .map { |from, to, type| type == "follows" ? [from, to] : [to, from] }.uniq
+          # Needs (requires) waits too (12 November 2026): what the work item needs comes first.
+          ::Relation.where(from_id: ids, to_id: ids).where(relation_type: %w[follows precedes blocks requires required]).pluck(:from_id, :to_id, :relation_type)
+                    .map { |from, to, type| %w[follows requires].include?(type) ? [from, to] : [to, from] }.uniq
         rescue StandardError
           []
         end

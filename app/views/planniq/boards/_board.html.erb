@@ -118,6 +118,8 @@
       var board = document.querySelector("[data-planniq-board][data-deps]");
       if (!board) return;
       var pairs = JSON.parse(board.dataset.deps || "[]"), on = board.dataset.depsOn === "1";
+      // A scenario board's own dependencies (12 November 2026), kept in this browser: [delivering, waiting].
+      if (board.dataset.scenario) { try { (JSON.parse(localStorage.getItem("planniq-scenario-" + board.dataset.scenario) || "{}").__deps || []).forEach(function (p) { pairs.push([p[1], p[0]]); }); } catch (e) {} }
       function card(id) { return board.querySelector('[data-wp-id="' + id + '"]'); }
       function key(c) { var k = c && c.querySelector(".planniq-bcard__meta span"); return k ? k.textContent.trim() : ""; }
       pairs.forEach(function (p) {
@@ -144,6 +146,50 @@
       draw();
       window.addEventListener("resize", draw);
       document.addEventListener("change", function () { setTimeout(draw, 50); });
+      // The filter hides cards after this script and a scenario moves them (12 November 2026): draw again once they settle.
+      var soon = null; new MutationObserver(function (ms) { if (!ms.some(function (m) { return m.target !== svg && !svg.contains(m.target); })) return; clearTimeout(soon); soon = setTimeout(draw, 60); }).observe(board, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+      window.addEventListener("load", draw); setTimeout(draw, 300);
+    })();
+    // Draw a dependency (12 November 2026): a dot on the right of a card under the pointer; drag it to the card that
+    // needs this one. On a live board that is OpenProject's relation "needs" (requires); on a scenario board it stays on
+    // that board, in this browser. The board then opens with its dependencies as arrows.
+    (function () {
+      var board = document.querySelector("[data-planniq-board][data-deps]");
+      if (!board || window.planniqConnect === board) return;
+      window.planniqConnect = board;
+      var handle = document.createElement("span"); handle.className = "planniq-dep-handle"; handle.title = "<%= j t("planniq.agile.deps.drag") %>"; handle.hidden = true;
+      document.body.appendChild(handle);
+      var conn = null;
+      board.addEventListener("mouseover", function (e) {
+        if (conn) return;
+        var c = e.target.closest("[data-wp-id]"); if (!c) return;
+        var r = c.getBoundingClientRect(); handle.from = c.dataset.wpId;
+        handle.style.left = r.right + "px"; handle.style.top = (r.top + r.height / 2) + "px"; handle.hidden = false;
+      });
+      document.addEventListener("mouseover", function (e) { if (!conn && !board.contains(e.target) && e.target !== handle) handle.hidden = true; });
+      function reopen() { var u = new URL(window.location.href); u.searchParams.set("deps", "1"); window.location.href = u.toString(); }
+      handle.addEventListener("mousedown", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var x0 = parseFloat(handle.style.left), y0 = parseFloat(handle.style.top), ns = "http://www.w3.org/2000/svg", ov = document.createElementNS(ns, "svg");
+        ov.setAttribute("class", "planniq-dep-drag"); document.body.appendChild(ov); conn = { from: handle.from }; document.body.style.cursor = "crosshair";
+        function move(ev) { var x = ev.clientX, y = ev.clientY, mx = (x0 + x) / 2; ov.innerHTML = '<path d="M' + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y + " " + x + " " + y + '"/><circle cx="' + x + '" cy="' + y + '" r="4"/>'; }
+        function up(ev) {
+          document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+          ov.remove(); document.body.style.cursor = ""; var from = conn.from; conn = null; handle.hidden = true;
+          var t = document.elementFromPoint(ev.clientX, ev.clientY), c = t && t.closest && t.closest("[data-planniq-board] [data-wp-id]");
+          var to = c && c.dataset.wpId; if (!to || to === from) return;
+          if (board.dataset.scenario) {
+            var k = "planniq-scenario-" + board.dataset.scenario, sc = {}; try { sc = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (x) {}
+            sc.__deps = (sc.__deps || []).filter(function (p) { return !(p[0] === from && p[1] === to); }).concat([[from, to]]);
+            try { localStorage.setItem(k, JSON.stringify(sc)); } catch (x) {}
+            reopen(); return;
+          }
+          fetch("/api/v3/work_packages/" + to + "/relations", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            body: JSON.stringify({ type: "requires", _links: { to: { href: "/api/v3/work_packages/" + from } } }) })
+            .then(function (r) { if (r.ok) { reopen(); return; } return r.json().then(function (b) { window.alert(b.message || "<%= j t("planniq.agile.deps.failed") %>"); }); });
+        }
+        document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+      });
     })();
     // A scenario board (11 November 2026): a move puts the card in the other cell and is kept in this browser for this
     // board, not sent to OpenProject. Every load puts the moved cards back where they were played to.

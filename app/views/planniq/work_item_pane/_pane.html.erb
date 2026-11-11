@@ -285,6 +285,84 @@
         });
       }
       csend.addEventListener('click', send);
+      // ---- Relations (12 November 2026): what this work item needs and what needs it, and its other relations, from
+      // OpenProject's relations; Add relation makes one through its API, × deletes one.
+      var RT = { requires: 'Needs', required: 'Needed by', blocked: 'Blocked by', blocks: 'Blocks', follows: 'Follows', precedes: 'Precedes',
+                 relates: 'Relates to', duplicates: 'Duplicates', duplicated: 'Duplicated by', partof: 'Part of', includes: 'Includes' };
+      var WAITS = { requires: 1, blocked: 1, follows: 1 }, GIVES = { required: 1, blocks: 1, precedes: 1 }, relAdding = false;
+      function relationsTab() {
+        var top = h('div', ''); top.className = 'planniq-rel__top';
+        top.appendChild(h('span', '', 'Dependencies draw as arrows on boards with Relations › Dependencies on.'));
+        var addB = h('button', '', '+ Add relation'); addB.type = 'button'; addB.className = 'button -primary'; addB.setAttribute('data-rel-add', '');
+        addB.addEventListener('click', function () { relAdding = !relAdding; draw(); });
+        top.appendChild(addB); body.appendChild(top);
+        if (relAdding) body.appendChild(relForm());
+        var holder = h('div', ''); body.appendChild(holder);
+        api('/api/v3/work_packages/' + id + '/relations').then(function (r) {
+          var list = ((r || {})._embedded || {}).elements || [], groups = { waits: [], gives: [], other: [] };
+          list.forEach(function (rel) {
+            var mineFrom = new RegExp('/work_packages/' + id + '$').test(rel._links.from.href);
+            var t = mineFrom ? rel.type : rel.reverseType, other = mineFrom ? rel._links.to : rel._links.from;
+            var rw = h('div', ''); rw.className = 'planniq-rel__row'; rw.setAttribute('data-rel-row', rel.id);
+            var txt = h('div', ''); txt.className = 'planniq-rel__text'; txt.appendChild(link(other));
+            txt.appendChild(h('span', 'font-size:12px;color:var(--thematiq-muted)', [RT[t] || rel.name, rel.description].filter(Boolean).join(' · ')));
+            rw.appendChild(txt);
+            var x2 = h('button', '', '×'); x2.type = 'button'; x2.className = 'planniq-rel__remove'; x2.title = 'Remove this relation'; x2.setAttribute('aria-label', x2.title);
+            x2.addEventListener('click', function () { api('/api/v3/relations/' + rel.id, { method: 'DELETE' }).catch(function () {}).then(function () { say('Relation removed'); draw(); }); });
+            rw.appendChild(x2);
+            (WAITS[t] ? groups.waits : GIVES[t] ? groups.gives : groups.other).push(rw);
+          });
+          [['Needs', groups.waits], ['Needed by', groups.gives], ['Other relations', groups.other]].forEach(function (g) { if (g[1].length) holder.appendChild(section(g[0], g[1])); });
+          if (!list.length && !relAdding) holder.appendChild(h('p', 'margin:0;color:var(--thematiq-muted)', 'No relations yet. Add one, or on a board drag from the dot on a card to the card that needs it.'));
+        });
+      }
+      function relForm() {
+        var f = h('div', ''); f.className = 'planniq-rel__form'; f.setAttribute('data-rel-form', '');
+        var r1 = h('div', ''); r1.className = 'planniq-rel__line';
+        var ty = h('select', ''); ty.setAttribute('aria-label', 'Kind of relation');
+        [['Dependencies', ['requires', 'required', 'blocked', 'blocks', 'follows', 'precedes']], ['Other', ['relates', 'duplicates', 'duplicated', 'partof', 'includes']]].forEach(function (g) { var og = h('optgroup', ''); og.label = g[0]; g[1].forEach(function (t) { var o = h('option', '', RT[t]); o.value = t; og.appendChild(o); }); ty.appendChild(og); });
+        var sw = h('div', ''); sw.className = 'planniq-rel__search';
+        var q = h('input', ''); q.type = 'search'; q.placeholder = 'Search a work item by number or subject'; q.setAttribute('aria-label', 'Work item'); q.autocomplete = 'off'; q.setAttribute('data-rel-search', '');
+        var res = h('div', ''); res.className = 'planniq-rel__found'; res.hidden = true;
+        sw.appendChild(q); sw.appendChild(res); r1.appendChild(ty); r1.appendChild(sw); f.appendChild(r1);
+        var r2 = h('label', ''); r2.className = 'planniq-rel__line'; r2.appendChild(h('span', '', 'Needed by'));
+        var by = h('input', ''); by.type = 'text'; by.placeholder = 'An iteration or a date, optional'; by.setAttribute('aria-label', 'Needed by'); r2.appendChild(by); f.appendChild(r2);
+        function showBy() { r2.style.display = { requires: 1, required: 1, blocked: 1, blocks: 1, follows: 1, precedes: 1 }[ty.value] ? 'flex' : 'none'; } ty.addEventListener('change', showBy); showBy();
+        var chosen = null, timer = null;
+        function search() {
+          var t = q.value.trim(); if (!t) { res.hidden = true; return; }
+          var filters = JSON.stringify([{ subjectOrId: { operator: '**', values: [t] } }]);
+          api('/api/v3/work_packages?pageSize=8&filters=' + encodeURIComponent(filters)).then(function (r) {
+            var els = (((r || {})._embedded || {}).elements || []).filter(function (w) { return String(w.id) !== String(id); });
+            res.innerHTML = '';
+            els.forEach(function (w) {
+              var o = h('button', ''); o.type = 'button'; o.setAttribute('data-rel-pick', w.id);
+              o.appendChild(h('strong', '', (w._links.type && w._links.type.title || '') + ' #' + w.id)); o.appendChild(h('span', '', w.subject));
+              o.addEventListener('mousedown', function (e) { e.preventDefault(); chosen = w.id; q.value = '#' + w.id + ' ' + w.subject; res.hidden = true; });
+              res.appendChild(o);
+            });
+            res.hidden = !els.length;
+          });
+        }
+        q.addEventListener('input', function () { chosen = null; clearTimeout(timer); timer = setTimeout(search, 200); });
+        q.addEventListener('blur', function () { setTimeout(function () { res.hidden = true; }, 150); });
+        var r3 = h('div', ''); r3.className = 'planniq-rel__buttons';
+        var cancel = h('button', '', 'Cancel'); cancel.type = 'button'; cancel.className = 'button';
+        var ok = h('button', '', 'Add'); ok.type = 'button'; ok.className = 'button -primary'; ok.setAttribute('data-rel-save', '');
+        cancel.addEventListener('click', function () { relAdding = false; draw(); });
+        ok.addEventListener('click', function () {
+          if (!chosen) { q.focus(); return; }
+          var payload = { type: ty.value, _links: { to: { href: '/api/v3/work_packages/' + chosen } } };
+          if (by.value.trim() && r2.style.display !== 'none') payload.description = 'Needed by ' + by.value.trim();
+          api('/api/v3/work_packages/' + id + '/relations', { method: 'POST', body: JSON.stringify(payload) }).then(function (r) {
+            if (r && r._type === 'Error') { say(r.message); return; }
+            relAdding = false; say(RT[ty.value] + ' #' + chosen + ' added'); draw();
+          });
+        });
+        r3.appendChild(cancel); r3.appendChild(ok); f.appendChild(r3);
+        setTimeout(function () { q.focus(); });
+        return f;
+      }
       function draw() {
         composer.hidden = current !== 'Activity' || !L.addComment;
         Array.prototype.forEach.call(bar.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('is-on', b.dataset.tab === current); });
@@ -320,11 +398,7 @@
         } else if (current === 'Activity') {
           activity();
         } else {
-          api('/api/v3/work_packages/' + id + '/relations').then(function (r) {
-            var list = ((r || {})._embedded || {}).elements || [];
-            var rows = list.map(function (rel) { var other = rel._links.from.href.indexOf('/' + id) === rel._links.from.href.length - String(id).length - 1 ? rel._links.to : rel._links.from; return row(rel.name || rel.type, link(other)); });
-            body.appendChild(section('Relations', rows.length ? rows : [row('None', '')]));
-          });
+          relationsTab();
         }
       }
       draw();
