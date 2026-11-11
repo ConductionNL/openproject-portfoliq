@@ -94,6 +94,30 @@ module OpenProject
           end
         end
 
+        # The cards of a shared board that its owner sees and you do not (11 November 2026): their type and status
+        # stay, everything that would tell what or whose they are becomes "No access".
+        def locked_cards(board, setup, yours)
+          owner = board.user
+          theirs = ::User.execute_as(owner) { scoped(cards(user: owner), setup[:scope], owner) }
+          na = I18n.t("planniq.agile.share.no_access")
+          theirs.reject { |c| yours.include?(c.id) }.map do |c|
+            Agile::Card.new(id: nil, subject: na, type: c.type, status: c.status, closed: false, project_id: nil, project_name: na,
+                            portfolio: na, team: na, train: na, assignee_id: nil, assignee_name: na, due: c.due,
+                            version: c.version, priority: c.priority, locked: true)
+          end
+        end
+
+        # Sharing of your own saved board (11 November 2026): the people it is shared with, how many of its cards each
+        # may see, and the people you may add.
+        def share_info(board, cards)
+          ids = cards.reject(&:locked).map(&:id)
+          members = board.members.includes(:user).to_a.select { |m| m.user&.active? }
+          sees = members.to_h { |m| [m.user_id, ::WorkPackage.visible(m.user).where(id: ids).count] }
+          taken = members.map(&:user_id) + [board.user_id]
+          people = ::User.active.where(type: "User").where.not(id: taken).order(:firstname, :lastname).limit(300).to_a
+          { members:, sees:, total: ids.size, people: }
+        end
+
         # What waits on what among these work items, from OpenProject's relations: [waiting id, delivering id].
         def dependency_pairs(ids)
           return [] if ids.empty?
@@ -379,6 +403,11 @@ module OpenProject
             setup[:cards] = AgilePages.scoped(cards, setup[:scope], User.current)
             setup[:cards] = AgilePages.unhidden(setup[:cards], setup)
             setup[:pairs] = AgilePages.dependency_pairs(setup[:cards].map(&:id))
+            # A board shared with you (11 November 2026): its cards in projects you may not see show grey.
+            if board && !board.own?(User.current) && setup[:kind] == "items"
+              setup[:cards] += AgilePages.unhidden(AgilePages.locked_cards(board, setup, cards.to_set(&:id)), setup)
+            end
+            setup[:share] = AgilePages.share_info(board, setup[:cards]) if board&.own?(User.current)
           end
           pf = tab == "portfolio" && !@project ? PortfoliosPage.load(user: User.current, tab: "kanban", view: params[:view].presence) : nil
           @planniq_board = { tab:, lanes:, filter:, all: cards, statuses: AgilePages.status_order, status_ids: AgilePages.status_ids,

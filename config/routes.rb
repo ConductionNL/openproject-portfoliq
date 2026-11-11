@@ -170,6 +170,9 @@ Rails.application.routes.draw do
   post "saved_boards", to: "planniq/saved_boards#create", as: :planniq_saved_boards
   patch "saved_boards/:id", to: "planniq/saved_boards#update", as: :planniq_saved_board
   delete "saved_boards/:id", to: "planniq/saved_boards#destroy"
+  # Sharing a saved board (11 November 2026): who, and the link (a flat page, or a way in for contributors).
+  patch "saved_boards/:id/share", to: "planniq/saved_boards#share", as: :planniq_saved_board_share
+  get "shared_boards/:token", to: "planniq/shared_boards#show", as: :planniq_shared_board
   post "finance_dashboards", to: "planniq/finance_dashboards#create", as: :planniq_finance_dashboards
   patch "finance_dashboards/:id", to: "planniq/finance_dashboards#update", as: :planniq_finance_dashboard
   delete "finance_dashboards/:id", to: "planniq/finance_dashboards#destroy"

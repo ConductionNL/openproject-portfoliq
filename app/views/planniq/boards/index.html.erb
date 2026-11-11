@@ -47,8 +47,10 @@
             <li role="none" data-scenario-undo hidden><button type="button" class="planniq-menu__item" data-scenario-reset="<%= scenario_key %>"><%= t("planniq.agile.saved.undo_moves") %></button></li>
           <% end %>
           <% b[:saved].each do |s| %>
-            <li role="none"><%= link_to work_package_boards_path(tab: s.tab), role: "menuitemradio", "aria-checked": (sb == s).to_s, class: "planniq-menu__item", data: { test_selector: "planniq-saved-board-item" } do %>
-              <% if s.favourite && s.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= s.name %><% unless s.shared %> <span class="planniq-tabs__count"><%= t("planniq.agile.saved.private") %></span><% end %>
+            <%# Your boards are scenarios (11 November 2026): the Scenario pill; a private one has a small lock. %>
+            <li role="none"><%= link_to work_package_boards_path(tab: s.tab), role: "menuitemradio", "aria-checked": (sb == s).to_s, class: "planniq-menu__item planniq-menu__item--live", data: { test_selector: "planniq-saved-board-item" } do %>
+              <span class="planniq-menu__name"><% if s.favourite && s.own?(User.current) %><span class="planniq-saved__star" aria-label="<%= t("planniq.agile.saved.favourite") %>">★</span><% end %><%= s.name %><% unless s.shared %><span class="planniq-saved__lock" title="<%= t("planniq.agile.saved.private") %>" aria-label="<%= t("planniq.agile.saved.private") %>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><% end %></span>
+              <span class="planniq-scenario"><%= t("planniq.agile.saved.scenario") %></span>
             <% end %></li>
           <% end %>
         </ul>
@@ -83,21 +85,9 @@
                      # Relations, Dependencies in the filter (11 November 2026): lines between cards that depend on each other.
                      links: (kind == "items" ? { name: t("planniq.agile.saved.relations"), items: [{ label: t("planniq.agile.saved.dependencies"), href: keep.(deps: su[:deps] ? "0" : "1"), on: su[:deps] }] } : nil))) %>
         <% end %>
-        <%# Share and save as icons (11 November 2026, ADR 0039): Share copies the link and, on your own saved board, says who sees it. %>
-        <details class="planniq-menu planniq-share" data-test-selector="planniq-board-share">
-          <summary class="button planniq-oneboard__icon-button" aria-label="<%= t("planniq.agile.saved.share") %>" title="<%= t("planniq.agile.saved.share") %>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></summary>
-          <div class="planniq-menu__list planniq-share__panel" role="menu">
-            <button type="button" class="button planniq-share__copy" data-planniq-copy-link data-copied="<%= t("planniq.agile.saved.link_copied") %>"><%= t("planniq.agile.saved.copy_link") %></button>
-            <p class="planniq-list__meta"><%= sb ? t("planniq.agile.saved.share_saved", name: sb.name) : t("planniq.agile.saved.share_unsaved") %></p>
-            <% if sb && sb.own?(User.current) %>
-              <span class="planniq-menu__heading"><%= t("planniq.agile.saved.who") %></span>
-              <%= form_with url: planniq_saved_board_path(sb), method: :patch, class: "planniq-share__who" do %>
-                <button type="submit" name="shared" value="0" class="planniq-menu__item" role="menuitemradio" aria-checked="<%= !sb.shared %>"><%= t("planniq.agile.saved.only_me") %></button>
-                <button type="submit" name="shared" value="1" class="planniq-menu__item" role="menuitemradio" aria-checked="<%= sb.shared %>"><%= t("planniq.agile.saved.everyone") %></button>
-              <% end %>
-            <% end %>
-          </div>
-        </details>
+        <%# Share (11 November 2026, ADR 0039): a dialog with the people it is shared with, its link and its export. %>
+        <button type="button" class="button planniq-oneboard__icon-button" data-planniq-share-open aria-haspopup="dialog" aria-controls="planniq-share"
+                aria-label="<%= t("planniq.agile.saved.share") %>" title="<%= t("planniq.agile.saved.share") %>" data-test-selector="planniq-board-share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
         <%# The star (11 November 2026): your favourite boards are under the star in the top bar. %>
         <% if sb && sb.own?(User.current) %>
           <%= button_to planniq_saved_board_path(sb), method: :patch, params: { favourite: sb.favourite ? "0" : "1" }, class: "button planniq-oneboard__icon-button planniq-board-star#{" is-on" if sb.favourite}",
@@ -214,6 +204,126 @@
           var sure = e.target.closest("[data-planniq-confirm]");
           if (sure && !window.confirm(sure.dataset.planniqConfirm)) e.preventDefault();
         });
+      })();
+    <% end %>
+  <% end %>
+  <% if su %>
+    <%# Share (11 November 2026, ADR 0039): people on this instance who may view or edit the board, with how much of it
+        each may see (the rest shows grey to them); a link, as a flat page for anyone or for contributors with an
+        account; and the board as PDF or CSV. %>
+    <% sh = su[:share] %>
+    <dialog id="planniq-share" class="planniq-builder planniq-sharebox" aria-labelledby="planniq-share-title" data-test-selector="planniq-share-dialog"<%= " data-open" if params[:share].present? %>>
+      <header class="planniq-builder__head"><h2 id="planniq-share-title"><%= t("planniq.agile.share.title", name: current) %></h2>
+        <button type="button" class="planniq-builder__close" data-planniq-share-close aria-label="<%= t("planniq.agile.saved.close") %>">×</button></header>
+
+      <section class="planniq-sharebox__part" aria-labelledby="planniq-share-people">
+        <h3 id="planniq-share-people"><%= t("planniq.agile.share.people") %></h3>
+        <% if sb && sh %>
+          <%= form_with url: planniq_saved_board_share_path(sb), method: :patch, class: "planniq-sharebox__add", data: { test_selector: "planniq-share-add" } do %>
+            <select name="add_user" required aria-label="<%= t("planniq.agile.share.person") %>">
+              <option value=""><%= t("planniq.agile.share.add_person") %></option>
+              <% sh[:people].each do |u| %><option value="<%= u.id %>"><%= u.name %></option><% end %>
+            </select>
+            <select name="role" aria-label="<%= t("planniq.agile.share.role") %>"><option value="view"><%= t("planniq.agile.share.can_view") %></option><option value="edit"><%= t("planniq.agile.share.can_edit") %></option></select>
+            <button type="submit" class="button -primary"><%= t("planniq.agile.saved.share") %></button>
+          <% end %>
+          <%= form_with url: planniq_saved_board_share_path(sb), method: :patch, class: "planniq-sharebox__people", data: { planniq_share_roles: "" } do %>
+            <ul>
+              <li><span class="planniq-sharebox__who"><strong><%= sb.user.name %></strong><span class="planniq-list__meta"><%= t("planniq.agile.share.sees_all", n: sh[:total]) %></span></span><span class="planniq-sharebox__role"><%= t("planniq.agile.share.owner") %></span></li>
+              <% sh[:members].each do |m| %>
+                <% n = sh[:sees][m.user_id].to_i %>
+                <li data-test-selector="planniq-share-member">
+                  <span class="planniq-sharebox__who"><strong><%= m.user.name %></strong>
+                    <span class="planniq-list__meta<%= " planniq-sharebox__partial" if n < sh[:total] %>"><%= n < sh[:total] ? t("planniq.agile.share.sees_some", n:, total: sh[:total], grey: sh[:total] - n) : t("planniq.agile.share.sees_all", n: sh[:total]) %></span></span>
+                  <select name="roles[<%= m.user_id %>]" aria-label="<%= t("planniq.agile.share.role_of", name: m.user.name) %>" data-planniq-autosubmit>
+                    <option value="view" <%= "selected" if m.role == "view" %>><%= t("planniq.agile.share.can_view") %></option>
+                    <option value="edit" <%= "selected" if m.role == "edit" %>><%= t("planniq.agile.share.can_edit") %></option>
+                    <option value="remove"><%= t("planniq.agile.share.remove") %></option>
+                  </select>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+          <p class="planniq-list__meta"><%= t("planniq.agile.share.grey_note") %></p>
+          <%= form_with url: planniq_saved_board_path(sb), method: :patch, class: "planniq-sharebox__general" do %>
+            <span><%= t("planniq.agile.share.general") %></span>
+            <select name="shared" aria-label="<%= t("planniq.agile.share.general") %>" data-planniq-autosubmit>
+              <option value="0" <%= "selected" unless sb.shared %>><%= t("planniq.agile.share.only_people") %></option>
+              <option value="1" <%= "selected" if sb.shared %>><%= t("planniq.agile.saved.everyone") %></option>
+            </select>
+          <% end %>
+        <% elsif sb %>
+          <p class="planniq-list__meta"><%= t("planniq.agile.share.shared_with_you", name: sb.user.name, role: (sb.member(User.current)&.role == "edit" ? t("planniq.agile.share.can_edit") : t("planniq.agile.share.can_view")).downcase) %></p>
+        <% else %>
+          <p class="planniq-list__meta"><%= t("planniq.agile.share.save_first") %></p>
+          <button type="button" class="button" data-planniq-share-save><%= t("planniq.agile.saved.save_board") %></button>
+        <% end %>
+      </section>
+
+      <section class="planniq-sharebox__part" aria-labelledby="planniq-share-link">
+        <h3 id="planniq-share-link"><%= t("planniq.agile.share.link") %></h3>
+        <% if sb && sh %>
+          <%= form_with url: planniq_saved_board_share_path(sb), method: :patch, class: "planniq-sharebox__modes", data: { test_selector: "planniq-share-link-modes" } do %>
+            <% %w[off flat members].each do |mode| %>
+              <label class="planniq-sharebox__mode"><input type="radio" name="link_mode" value="<%= mode %>" <%= "checked" if sb.link_mode == mode %> data-planniq-autosubmit>
+                <span><strong><%= t("planniq.agile.share.link_#{mode}") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.share.link_#{mode}_text") %></span></span></label>
+            <% end %>
+          <% end %>
+          <% if sb.link_mode != "off" && sb.share_token.present? %>
+            <% url = planniq_shared_board_url(sb.share_token) %>
+            <div class="planniq-sharebox__url"><input type="text" readonly value="<%= url %>" aria-label="<%= t("planniq.agile.share.link") %>" data-test-selector="planniq-share-url">
+              <button type="button" class="button" data-planniq-copy-text="<%= url %>" data-copied="<%= t("planniq.agile.saved.link_copied") %>"><%= t("planniq.agile.saved.copy_link") %></button></div>
+          <% end %>
+        <% else %>
+          <p class="planniq-list__meta"><%= sb ? t("planniq.agile.saved.share_saved", name: sb.name) : t("planniq.agile.share.link_unsaved") %></p>
+          <button type="button" class="button" data-planniq-copy-link data-copied="<%= t("planniq.agile.saved.link_copied") %>"><%= t("planniq.agile.saved.copy_link") %></button>
+        <% end %>
+      </section>
+
+      <section class="planniq-sharebox__part" aria-labelledby="planniq-share-export">
+        <h3 id="planniq-share-export"><%= t("planniq.agile.share.export") %></h3>
+        <p class="planniq-list__meta"><%= t("planniq.agile.share.export_text") %></p>
+        <div class="planniq-sharebox__exports">
+          <button type="button" class="button" data-planniq-share-pdf><%= planniq_icon(:export) %> PDF</button>
+          <button type="button" class="button" data-planniq-share-csv data-name="<%= current.to_s.parameterize.presence || "board" %>"><%= planniq_icon(:export) %> CSV</button>
+        </div>
+      </section>
+    </dialog>
+    <%= nonced_javascript_tag do %>
+      (function () {
+        if (window.planniqShareBox) return;
+        window.planniqShareBox = true;
+        function dlg() { return document.getElementById("planniq-share"); }
+        function cell(t) { return '"' + String(t || "").replace(/\s+/g, " ").trim().replace(/"/g, '""') + '"'; }
+        // The board as CSV: one line per card you can see on it, with its column and row.
+        function csv() {
+          var rows = [["Key", "Title", "Type", "Project", "Column", "Row"]];
+          document.querySelectorAll("[data-planniq-board] .planniq-bcard, [data-planniq-projects-board] .planniq-bcard").forEach(function (c) {
+            if (!c.offsetParent) return;
+            var meta = c.querySelector(".planniq-bcard__meta"), sp = meta ? Array.prototype.filter.call(meta.children, function (x) { return !x.classList.contains("planniq-bcard__project"); }) : [];
+            var key = sp.length > 1 ? sp[sp.length - 1] : null, type = sp.length > 1 ? sp[0].textContent : (meta ? meta.childNodes[0].textContent : "");
+            var lane = c.closest(".planniq-lane, .planniq-lane--side"), lt = lane && lane.querySelector(".planniq-lane__title, .planniq-lane__side strong");
+            var col = c.closest(".planniq-board__cell");
+            rows.push([key ? key.textContent : "", (c.querySelector(".planniq-bcard__subject, strong") || {}).textContent, type,
+                       (c.querySelector(".planniq-bcard__project") || {}).textContent, col ? col.getAttribute("aria-label") : "", lt ? lt.textContent : ""]);
+          });
+          var blob = new Blob(["\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
+          var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (document.querySelector("[data-planniq-share-csv]").dataset.name || "board") + ".csv";
+          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        }
+        document.addEventListener("click", function (e) {
+          var d = dlg(); if (!d) return;
+          if (e.target.closest("[data-planniq-share-open]")) { d.showModal(); return; }
+          if (e.target.closest("[data-planniq-share-close]")) { d.close(); return; }
+          if (e.target.closest("[data-planniq-share-save]")) { d.close(); var s = document.querySelector("[data-planniq-board-save]"); if (s) s.click(); return; }
+          if (e.target.closest("[data-planniq-share-pdf]")) { d.close(); setTimeout(function () { window.print(); }, 50); return; }
+          if (e.target.closest("[data-planniq-share-csv]")) { csv(); return; }
+          var cp = e.target.closest("[data-planniq-copy-text]");
+          if (cp) { try { navigator.clipboard.writeText(cp.dataset.planniqCopyText); } catch (x) {} cp.textContent = cp.dataset.copied; }
+        });
+        document.addEventListener("change", function (e) { var t = e.target; if (t.matches && t.matches("[data-planniq-autosubmit]") && t.form) t.form.requestSubmit(); });
+        function opened() { var d = dlg(); if (d && d.hasAttribute("data-open") && !d.open) { d.showModal(); d.removeAttribute("data-open"); } }
+        opened(); document.addEventListener("turbo:load", opened);
       })();
     <% end %>
   <% end %>

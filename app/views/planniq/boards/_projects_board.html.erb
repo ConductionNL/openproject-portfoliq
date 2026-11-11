@@ -36,7 +36,7 @@
           <% cols.each do |c| %>
             <ol class="planniq-board__cell" <% if by == "pstatus" %>data-project-status="<%= ids[c] %>"<% end %> aria-label="<%= c %>">
               <% list.select { |r| fields.value(r, by) == c }.each do |r| %>
-                <li class="planniq-bcard planniq-bcard--project" draggable="<%= by == "pstatus" %>" data-project-id="<%= r[:project].id %>" data-test-selector="planniq-project-card"
+                <li class="planniq-bcard planniq-bcard--project" draggable="<%= by == "pstatus" && !local_assigns[:flat] %>" data-project-id="<%= r[:project].id %>" data-test-selector="planniq-project-card"
                     <%= planniq_filter_attrs(fields::PROJECT.to_h { |f| [t("planniq.agile.saved.fields.#{f}"), fields.value(r, f)] }) %>>
                   <span class="planniq-bcard__meta"><%= fields.value(r, "kind") %> <span>#<%= r[:project].id %></span></span>
                   <%= link_to r[:project].name, project_path(r[:project]), class: "planniq-bcard__subject" %>

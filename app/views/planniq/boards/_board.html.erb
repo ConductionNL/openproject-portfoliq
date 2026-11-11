@@ -79,12 +79,20 @@
           <% columns.each do |column| %>
             <ol class="planniq-board__cell" data-drop-by="<%= by %>" data-drop-id="<%= drop_ids[column[:status]] %>" data-status-id="<%= board[:status_ids][column[:status]] if by == "status" %>" aria-label="<%= column[:status] %>">
               <% lane[:cards].select { |c| val.(c) == column[:status] }.each do |c| %>
-                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="true" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set"), t("planniq.work_items.columns.status") => c.status) %>
+                <% if c.locked %>
+                  <%# A card of a shared board in a project you may not see (11 November 2026): grey, its type only. %>
+                  <li class="planniq-bcard planniq-bcard--locked" data-test-selector="planniq-bcard-locked" title="<%= t("planniq.agile.share.no_access_title") %>">
+                    <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %></span>
+                    <span class="planniq-bcard__subject"><%= t("planniq.agile.share.no_access") %></span>
+                  </li>
+                  <% next %>
+                <% end %>
+                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="<%= !board[:flat] %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set"), t("planniq.work_items.columns.status") => c.status) %>
                     data-search="<%= "#{OpenProject::Planniq::ItemKeys.of(c)} #{c.subject} #{c.assignee_name}".downcase %>"
                     style="<%= planniq_colour_style("type", planniq_type_colours[c.type.to_s]) %>" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
                   <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span><%= OpenProject::Planniq::ItemKeys.of(c) %></span>
                     <% if board[:show_project] && board[:lanes] != "project" %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
-                  <%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %>
+                  <% if board[:flat] %><span class="planniq-bcard__subject"><%= c.subject %></span><% else %><%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %><% end %>
                   <span class="planniq-bcard__foot">
                     <% soon = c.due && c.due >= Date.today && c.due <= Date.today + 2 %>
                     <span class="<%= ["planniq-bcard__due", ("planniq-bcard__due--late" if c.due && c.due < Date.today), ("planniq-bcard__due--soon" if soon)].compact.join(" ") %>"><%= c.due ? l(c.due, format: "%-d %b") : t("planniq.agile.no_date") %></span>
