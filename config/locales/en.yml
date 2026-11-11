@@ -3218,6 +3218,8 @@ en:
       personal_limit: "Your limit is %{limit} in progress at a time:"
       no_cards: "No open work items here."
       move_failed: "The work item could not be moved."
+      moved: "Moved."
+      moved_unassigned: "Moved. Its assignee is not a member of that project, so it has none now."
       boards_in_projects: "%{boards} boards in %{projects} projects"
       cards_per_status: "Open cards of its project per status"
       cards:
@@ -3404,6 +3406,8 @@ en:
         retrospective: "Retrospective"
         planning: "Sprint planning"
     work_items:
+      move_hint: "Drag to move: above, below or under another work item"
+      move_failed: "The work item could not be moved."
       title: "Work items"
       lead: "All work items across all your projects."
       lead_project: "All work items of %{name}."

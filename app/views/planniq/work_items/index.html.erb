@@ -80,3 +80,97 @@
     });
   })();
 <% end %>
+
+<%# Moving work items (12 November 2026, ADR 0039): a grip on the left of a row; drop it on another row: in its upper
+    part the work item goes above it, in its lower part below it, both on its level, in its middle under it as its
+    child. A drop on a group's row puts it at the top of that group. Its parent and project change through
+    OpenProject's API, so the project pages follow; the order on this list is kept in this browser. %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const table = document.getElementById('planniq-work-items-list');
+    if (!table || table.dataset.moveReady) return;
+    table.dataset.moveReady = '1';
+    const OKEY = 'planniq-wi-order';
+    const idOf = (r) => (r.querySelector('td[data-sort]') || {}).dataset?.sort || '';
+    const level = (r) => +(r.dataset.level || 0);
+    const rowsOf = (tb) => Array.from(tb.querySelectorAll('tr.thematiq-list__row'));
+    const block = (r) => { const out = [r]; let n = r.nextElementSibling; while (n && n.classList.contains('thematiq-list__row') && level(n) > level(r)) { out.push(n); n = n.nextElementSibling; } return out; };
+    const parentOf = (r) => { let x = r.previousElementSibling; while (x && x.classList.contains('thematiq-list__row')) { if (level(x) < level(r)) return idOf(x); x = x.previousElementSibling; } return ''; };
+    const headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    const api = (path, opts) => fetch(path, Object.assign({ credentials: 'same-origin', headers }, opts || {})).then((r) => r.json());
+
+    // the order kept before: siblings in the order they were left in
+    let order = []; try { order = JSON.parse(localStorage.getItem(OKEY) || '[]'); } catch (e) {}
+    if (order.length) {
+      const rank = {}; order.forEach((id, i) => { rank[id] = i; });
+      table.querySelectorAll('tbody').forEach((tb) => {
+        const rows = rowsOf(tb); if (!rows.length) return;
+        const root = { kids: [] }, stack = [{ node: root, level: -1 }];
+        rows.forEach((r, i) => {
+          const node = { row: r, i, kids: [] };
+          while (stack.length > 1 && stack[stack.length - 1].level >= level(r)) stack.pop();
+          stack[stack.length - 1].node.kids.push(node); stack.push({ node, level: level(r) });
+        });
+        const key = (n) => (rank[idOf(n.row)] ?? 1e6 + n.i);
+        const flat = (n) => n.kids.sort((a, b) => key(a) - key(b)).flatMap((k) => [k.row, ...flat(k)]);
+        flat(root).forEach((r) => tb.appendChild(r));
+      });
+    }
+    // What the last move did, said once after the page reloads.
+    try { const n = sessionStorage.getItem('planniq-wi-note'); if (n) { sessionStorage.removeItem('planniq-wi-note'); const t = document.createElement('div'); t.className = 'planniq-wi-move-hint planniq-wi-toast'; t.textContent = n; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); } } catch (x) {}
+    const save = () => { try { localStorage.setItem(OKEY, JSON.stringify(Array.from(table.querySelectorAll('tr.thematiq-list__row')).map(idOf))); } catch (e) {} };
+
+    const hint = document.createElement('div'); hint.className = 'planniq-wi-move-hint'; hint.hidden = true; document.body.appendChild(hint);
+    table.querySelectorAll('tr.thematiq-list__row').forEach((r) => {
+      const cell = r.querySelector('td'); if (!cell) return;
+      const g = document.createElement('span'); g.className = 'planniq-wi-grip'; g.title = '<%= j t("planniq.work_items.move_hint") %>'; g.setAttribute('aria-hidden', 'true');
+      g.innerHTML = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';
+      g.addEventListener('mousedown', () => { r.draggable = true; });
+      cell.prepend(g);
+    });
+    let drag = null;
+    const clear = () => { table.querySelectorAll('[data-wi-drop]').forEach((r) => r.removeAttribute('data-wi-drop')); hint.hidden = true; };
+    const zone = (r, e) => { if (r.classList.contains('thematiq-list__group')) return 'top'; const b = r.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'into'; };
+    table.addEventListener('dragstart', (e) => { const r = e.target.closest && e.target.closest('tr.thematiq-list__row'); if (!r || !r.draggable) return; drag = r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', idOf(r)); block(r).forEach((x) => x.classList.add('is-moving')); });
+    table.addEventListener('dragend', () => { if (drag) { block(drag).forEach((x) => x.classList.remove('is-moving')); drag.draggable = false; } drag = null; clear(); });
+    table.addEventListener('dragover', (e) => {
+      if (!drag) return;
+      const t = e.target.closest && e.target.closest('tr.thematiq-list__row, tr.thematiq-list__group');
+      if (!t || block(drag).includes(t)) { clear(); return; }
+      e.preventDefault(); clear();
+      const z = zone(t, e); t.dataset.wiDrop = z;
+      const name = t.classList.contains('thematiq-list__group') ? (t.querySelector('.thematiq-list__group-name') || t).textContent.trim() : (t.querySelector('td a') || t).textContent.trim();
+      hint.textContent = ({ before: 'Above ', after: 'Below ', into: 'Under ', top: 'At the top of ' })[z] + name + (z === 'into' ? ', as its child' : '');
+      hint.style.left = (e.clientX + 14) + 'px'; hint.style.top = (e.clientY + 10) + 'px'; hint.hidden = false;
+    });
+    table.addEventListener('drop', async (e) => {
+      const t = table.querySelector('[data-wi-drop]'); if (!drag || !t) return; e.preventDefault();
+      const z = t.dataset.wiDrop, id = idOf(drag), moved = block(drag); clear();
+      // place it on the page, keep the order, then save parent and project
+      if (z === 'before') moved.forEach((r) => t.before(r));
+      else { let at = z === 'top' ? t : block(t).slice(-1)[0]; moved.forEach((r) => { at.after(r); at = r; }); }
+      save();
+      const parent = z === 'into' ? idOf(t) : z === 'top' ? '' : parentOf(t);
+      let projectHref = null;
+      if (z === 'top') { const gid = ((t.querySelector('.thematiq-list__id') || {}).textContent || '').replace(/[^0-9]/g, ''); if (gid) projectHref = '/api/v3/projects/' + gid; }
+      else { const tw = await api('/api/v3/work_packages/' + idOf(t)); projectHref = tw && tw._links && tw._links.project && tw._links.project.href; }
+      const wp = await api('/api/v3/work_packages/' + id);
+      const links = { parent: { href: parent ? '/api/v3/work_packages/' + parent : null } };
+      if (projectHref && wp._links.project.href !== projectHref) links.project = { href: projectHref };
+      const patch = (l) => fetch('/api/v3/work_packages/' + id, { method: 'PATCH', credentials: 'same-origin', headers, body: JSON.stringify({ lockVersion: wp.lockVersion, _links: l }) });
+      let r = await patch(links), note = '';
+      if (!r.ok) {
+        // In another project the assignee or accountable may not be a member: the move goes on without them, and says so.
+        const b = await r.json().catch(() => ({})), msg = String(b.message || '');
+        if (links.project && /Assignee|Accountable/i.test(msg)) {
+          if (/Assignee/i.test(msg)) links.assignee = { href: null };
+          if (/Accountable/i.test(msg)) links.responsible = { href: null };
+          r = await patch(links); note = '<%= j t("planniq.work_items.moved_unassigned") %>';
+        }
+        if (!r.ok) { const b2 = await r.json().catch(() => ({})); note = b2.message || msg || '<%= j t("planniq.work_items.move_failed") %>'; }
+      }
+      try { sessionStorage.setItem('planniq-wi-note', note || '<%= j t("planniq.work_items.moved") %>'); } catch (x) {}
+      window.location.reload();
+    });
+  })();
+<% end %>
