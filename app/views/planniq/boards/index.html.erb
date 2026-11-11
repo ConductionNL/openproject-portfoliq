@@ -19,6 +19,10 @@
   <header class="planniq-agile__head">
     <h1 class="planniq-overview__title"><%= t("planniq.agile.boards") %></h1>
     <div class="planniq-agile__actions planniq-oneboard__actions">
+      <%# Save first, left of Saved (11 November 2026). %>
+      <% if su %>
+        <button type="button" class="button -primary planniq-oneboard__icon-button" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" aria-label="<%= t("planniq.agile.saved.save_board") %>" title="<%= t("planniq.agile.saved.save_board") %>" data-test-selector="planniq-board-save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+      <% end %>
       <%# The Board menu: the boards this page shows and the boards you saved. %>
       <details class="planniq-menu" data-test-selector="planniq-board-menu">
         <summary class="button"><%= t("planniq.agile.saved.board") %>: <strong><%= current %></strong><% if su && su[:changed] && sb %> <span class="planniq-saved__changed">· <%= t("planniq.agile.saved.changed_short") %></span><% end %><%= chevron %></summary>
@@ -92,7 +96,6 @@
         <% else %>
           <button type="button" class="button planniq-oneboard__icon-button planniq-board-star" data-planniq-board-save data-planniq-want-fav aria-pressed="false" title="<%= t("planniq.agile.saved.favourite_add") %>" aria-label="<%= t("planniq.agile.saved.favourite_add") %>" data-test-selector="planniq-board-star"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></button>
         <% end %>
-        <button type="button" class="button -primary planniq-oneboard__icon-button" data-planniq-board-save aria-haspopup="dialog" aria-controls="planniq-board-builder" aria-label="<%= t("planniq.agile.saved.save_board") %>" title="<%= t("planniq.agile.saved.save_board") %>" data-test-selector="planniq-board-save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
       <% end %>
     </div>
   </header>
