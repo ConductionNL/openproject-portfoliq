@@ -3035,8 +3035,7 @@ en:
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
         private: "Private"
-        deps_on: "Show"
-        deps_off: "Hide"
+        relations: "Relations"
         hide_column: "Hide this column"
         hide_row: "Hide this row"
         hidden_columns: "Hidden columns"
