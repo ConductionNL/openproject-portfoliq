@@ -73,6 +73,15 @@ class HomeTest < Minitest::Test
     assert_equal %w[files mail], groups["nextcloud"]
   end
 
+  # A title the person gave a widget stays with it, trimmed to 80 characters; an empty one is dropped (12 November 2026).
+  def test_a_widget_keeps_its_own_title
+    layout = [{ "key" => "assigned", "size" => "third", "title" => "  My work  " }, { "key" => "due_week", "size" => "full", "title" => "" }, { "key" => "news", "title" => "x" * 90 }]
+    out = H.normalise(layout)
+    assert_equal "My work", out[0]["title"]
+    refute out[1].key?("title")
+    assert_equal 80, out[2]["title"].length
+  end
+
   def test_greeting_and_week
     assert_equal %i[morning afternoon evening], [8, 13, 20].map { |h| H.greeting(h) }
     assert_equal [Date.new(2026, 10, 12), Date.new(2026, 10, 16)], H.week(Date.new(2026, 10, 14)).values_at(0, -1)

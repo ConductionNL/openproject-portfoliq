@@ -2716,6 +2716,7 @@ en:
       move: "Move"
       delete: "Delete"
     home:
+      rename: "Rename %{title}"
       all: "All"
       log_time: "Log time"
       title: "Home"

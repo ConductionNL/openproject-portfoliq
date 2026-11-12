@@ -131,7 +131,7 @@
     <div class="planniq-widgets planniq-reports__widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_dashboard_layout_path(d, tab: @tab)}" if editable %> data-test-selector="planniq-report-widgets">
       <% widgets.each do |w| %>
         <% title = t("planniq.reports.widgets.#{w["key"]}") %>
-        <%= planniq_widget(w["key"], w["size"], title: d.project ? "#{title}, #{d.project.name}" : title, movable: editable, filter: { t("planniq.reports.report") => t("planniq.reports.widgets.#{w["key"]}") }) do %>
+        <%= planniq_widget(w["key"], w["size"], title: d.project ? "#{title}, #{d.project.name}" : title, own_title: w["title"], movable: editable, filter: { t("planniq.reports.report") => t("planniq.reports.widgets.#{w["key"]}") }) do %>
           <p class="planniq-reports__sub"><%= t("planniq.reports.subtitles.#{w["key"]}") %></p>
           <% data = @data[w["key"]] || {} %>
           <% if data[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %><%= render "planniq/reports/widgets/#{w["key"]}", d: data %><% end %>

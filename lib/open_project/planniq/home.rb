@@ -51,6 +51,12 @@ module OpenProject
         end
 
         # A stored layout cleaned up: known widgets once each, with a known size.
+        # A title the person gave the widget (12 November 2026): kept with its key and size, at most 80 characters.
+        def own_title(item)
+          title = (item["title"] || item[:title]).to_s.strip[0, 80]
+          title.empty? ? {} : { "title" => title }
+        end
+
         def normalise(layout)
           seen = {}
           Array(layout).filter_map do |item|
@@ -59,7 +65,7 @@ module OpenProject
 
             seen[key] = true
             size = (item["size"] || item[:size]).to_s
-            { "key" => key, "size" => SIZES.include?(size) ? size : WIDGETS[key][1] }
+            { "key" => key, "size" => SIZES.include?(size) ? size : WIDGETS[key][1] }.merge(own_title(item))
           end
         end
 

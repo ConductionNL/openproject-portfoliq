@@ -4,10 +4,12 @@ module Planniq
   # The frame of a Home widget (change home): its title, a link to its page, and the handle, resize and remove
   # controls thematiq's widget grid works with (data-widget-*). Only markup; the look and the moving are thematiq's.
   module HomeHelper
-    def planniq_widget(key, size, title:, link: nil, note: nil, movable: true, removable: movable, filter: {}, &)
+    def planniq_widget(key, size, title:, own_title: nil, link: nil, note: nil, movable: true, removable: movable, filter: {}, &)
       facets = filter.to_h { |name, value| [:"data-f-#{OpenProject::Thematiq::Components.key(name)}", value] } if filter.any? && defined?(OpenProject::Thematiq::Components)
       facets = facets ? facets.merge("data-filter-row": "") : {}
-      tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, test_selector: "planniq-widget-#{key}" },
+      # A title of the person's own (12 November 2026, ADR 0039) replaces the widget's name; the pencil beside it renames.
+      own_title = own_title.to_s.strip.presence
+      tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, widget_own_title: own_title, test_selector: "planniq-widget-#{key}" },
                   "aria-labelledby": "planniq-widget-#{key}", **facets) do
         safe_join([
                     tag.header(class: "planniq-widget__head") do
@@ -16,7 +18,16 @@ module Planniq
                            tag.button(type: "button", class: "planniq-widget__handle", data: { widget_handle: "" },
                                       "aria-label": t("planniq.home.move", title:))
                          end),
-                        tag.h2(title, id: "planniq-widget-#{key}", class: "planniq-widget__title", data: { widget_title: "" }),
+                        tag.h2(id: "planniq-widget-#{key}", class: "planniq-widget__title", data: { widget_title: "" }) do
+                          safe_join([
+                            tag.span(own_title || title, class: "planniq-widget__name", data: { widget_name: "", widget_default: title }),
+                            tag.button(type: "button", class: "planniq-widget__rename", data: { widget_action: "rename" },
+                                       title: t("planniq.home.rename", title: own_title || title), "aria-label": t("planniq.home.rename", title: own_title || title)) do
+                              tag.svg(tag.path(d: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"), width: 14, height: 14, viewBox: "0 0 24 24", fill: "none",
+                                      stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
+                            end
+                          ])
+                        end,
                         (link_to(link[0], link[1], class: "planniq-widget__link") if link),
                         (tag.span(note, class: "planniq-widget__note") if note && !link),
                         # A widget takes its size from its corners (ADR 0022), so the head has no resize button.

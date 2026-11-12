@@ -41,7 +41,7 @@ module Planniq
       reports = OpenProject::Planniq::Reports
       # A tab shows part of the dashboard: what is on the other tabs stays.
       others = reports.normalise(@record.layout).reject { |w| reports::WIDGETS[w["key"]][0] == params[:tab] }
-      @record.update!(layout: reports.normalise(params.permit(layout: %i[key size]).to_h.fetch("layout", []) + others))
+      @record.update!(layout: reports.normalise(params.permit(layout: %i[key size title]).to_h.fetch("layout", []) + others))
       head :no_content
     end
 
