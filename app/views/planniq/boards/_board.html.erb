@@ -39,6 +39,7 @@
   <%# On the board builder the rows sit in a column on the left, a cell per row, as on a program board (11 November 2026). %>
   <% side = board[:side] && board[:lanes].to_s != "none" %>
   <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board"
+       <% if board[:rows_key] && board[:lanes].to_s != "none" %>data-rows-key="<%= board[:rows_key] %>"<% end %>
        <% if board[:scenario] %>data-scenario="<%= board[:scenario] %>" data-by="<%= by %>"<% end %>
        <% if board[:deps_pairs] %>data-deps="<%= board[:deps_pairs].to_json %>" data-deps-on="<%= board[:deps_on] ? 1 : 0 %>" data-needs="<%= t("planniq.agile.saved.needs") %>"<% end %>>
     <div class="planniq-board__heads" role="presentation">
@@ -59,11 +60,11 @@
     <% lanes.each do |lane| %>
       <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
       <% if side %>
-      <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane">
+      <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
         <div class="planniq-lane__side<%= " planniq-lane__side--kind" if projectish.include?(board[:lanes].to_s) && lane[:title] %>"><% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(lane[:title]) %></span><% end %><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span>
           <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
-      <details class="planniq-lane" open data-test-selector="planniq-lane">
+      <details class="planniq-lane" open data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
       <% end %>
         <% if board[:lanes] != "none" && !side %>
           <summary class="planniq-lane__head">

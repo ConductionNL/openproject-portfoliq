@@ -3035,6 +3035,16 @@ en:
         other: "%{count} open work items"
       # Boards you build and save on the global Boards page (10 November 2026, ADR 0039).
       saved:
+        rows_sort:
+          default: "Default order"
+          az: "A to Z"
+          za: "Z to A"
+          most: "Most cards first"
+          fewest: "Fewest cards first"
+          custom: "Your order"
+        rows_sort_title: "Rows: %{order}. Click to sort them another way."
+        rows_label: "Rows"
+        move_row: "Drag to move this row above or below another"
         private: "Private"
         relations: "Relations"
         hide_column: "Hide this column"
