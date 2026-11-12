@@ -118,4 +118,29 @@ class ProjectRowsTest < Minitest::Test
                   ["Records", 0, "No phases set"], ["OSPO", 0, "Agile, no phases"], ["Workplace ART", 0, "Agile, no phases"]],
                  result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
   end
+  # Grouped by portfolio phase (12 November 2026): the phases of the portfolio run across its projects; a project sits
+  # in the one it starts in, or the one its attribute names; a team where its programme is.
+  def test_rows_group_by_the_portfolio_phase_projects_start_in
+    d = ->(s) { Date.parse(s) }
+    life = [{ name: "Analysis", from: d.("2026-01-01"), to: d.("2026-03-31"), position: 1 },
+            { name: "Migration", from: d.("2026-04-01"), to: d.("2027-12-31"), position: 2 }]
+    result = R.build([
+                       entry(1, "Sovereignty", nil, :portfolio, phases: life),
+                       entry(10, "Compliance", 1, :project, way: :waterfall, start: d.("2026-01-15")),
+                       entry(20, "Migration programme", 1, :program, way: :hybrid, start: d.("2026-05-01")),
+                       entry(21, "Team Mail", 20, :scrum_team, way: :scrum, start: d.("2026-01-02")),
+                       entry(30, "Licence exit", 1, :project, way: :pm2, start: d.("2026-02-01"), portfolio_phase: "Migration"),
+                       entry(40, "Records", 1, :project, way: :waterfall),
+                       entry(2, "Rollouts", nil, :portfolio),
+                       entry(50, "Lyon", 2, :project, way: :pm2)
+                     ], by: :portfolio_phase)
+
+    assert_equal ["Rollouts", "Sovereignty · Analysis", "Sovereignty · Migration", "Sovereignty · Portfolio phase not set"], result[:groups].keys
+    assert_equal ["Phase", "Analysis", "Sovereignty"], result[:groups]["Sovereignty · Analysis"].values_at(:kind, :label, :note)
+    assert_equal "no portfolio phases", result[:groups]["Rollouts"][:note]
+    assert_equal [["Lyon", 0, "Rollouts"], ["Compliance", 0, "Sovereignty · Analysis"], ["Licence exit", 0, "Sovereignty · Migration"],
+                  ["Migration programme", 0, "Sovereignty · Migration"], ["Team Mail", 1, "Sovereignty · Migration"],
+                  ["Records", 0, "Sovereignty · Portfolio phase not set"]],
+                 result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
+  end
 end

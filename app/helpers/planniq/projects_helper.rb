@@ -79,8 +79,9 @@ module Planniq
     # The group rows for thematiq's ListTable.
     def planniq_table_groups(groups)
       groups.transform_values do |group|
-        { id: group[:id], kind: group[:kind], owner: group[:owner] && t("planniq.projects.owner", name: group[:owner]),
-          href: group[:identifier] && project_path(group[:identifier]) }
+        # A portfolio phase names its portfolio after it (note), a portfolio without phases says so (12 November 2026).
+        owner = [group[:owner] && t("planniq.projects.owner", name: group[:owner]), group[:note]].compact.join(" · ").presence
+        { id: group[:id], kind: group[:kind], label: group[:label], owner:, href: group[:identifier] && project_path(group[:identifier]) }
       end
     end
 

@@ -7,9 +7,9 @@
 <% active = rows.reject { |row| %i[archived requested].include?(row[:status_key]) } %>
 <% counted = active.reject { |row| OpenProject::Planniq::ProjectRows::LONG_LIVED_KINDS.include?(row[:kind]) } %>
 <% attention = active.select { |row| OpenProject::Planniq::ProjectRows::ATTENTION.include?(row[:status_key]) } %>
-<% by_phase = @planniq_group_by == "phase" %>
+<% by_phase = @planniq_group_by != "portfolio" %>
 <% portfolios = by_phase ? rows.map { |row| row[:facets]["Portfolio"] }.uniq - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] : @planniq_groups.keys - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] %>
-<% grouped = by_phase ? t("planniq.projects.group_by.grouped_phase") : t("planniq.projects.grouped") %>
+<% grouped = t("planniq.projects.group_by.grouped.#{@planniq_group_by}") %>
 
 
 <div class="planniq-projects" data-test-selector="planniq-projects">
@@ -52,8 +52,9 @@
               id: "planniq-projects-filter", target: "#planniq-projects-list", facets: @planniq_facets,
               mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {},
               toggle: { name: t("planniq.projects.group_by.grouped_by"),
-                        choices: [{ label: t("planniq.projects.group_by.portfolio"), href: projects_path(request.query_parameters.except("group")), on: !by_phase },
-                                  { label: t("planniq.projects.group_by.phase"), href: projects_path(request.query_parameters.merge("group" => "phase")), on: by_phase }] })) %>
+                        choices: %w[portfolio portfolio_phase phase].map { |key|
+                          { label: t("planniq.projects.group_by.#{key}"), on: @planniq_group_by == key,
+                            href: projects_path(key == "portfolio" ? request.query_parameters.except("group") : request.query_parameters.merge("group" => key)) } } })) %>
       <% end %>
       <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
     </div>

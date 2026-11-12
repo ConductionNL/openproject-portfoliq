@@ -12,7 +12,7 @@ module OpenProject
     # portfolio sits in the group "No portfolio".
     module ProjectRows
       Entry = Struct.new(:id, :identifier, :name, :parent_id, :kind, :way, :lead_id, :lead_name, :lead_role, :members, :explanation,
-                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, :phases, keyword_init: true)
+                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, :phases, :start, :portfolio_phase, keyword_init: true)
 
       NO_PORTFOLIO = "Uncategorized"
       # Work item types that steer a project instead of doing its work; they do not count for its progress.
@@ -29,6 +29,13 @@ module OpenProject
       PHASED_FAMILIES = %w[Classic Hybrid].freeze
       NO_PHASES = "No phases set"
       AGILE = "Agile, no phases"
+      # Grouped by portfolio phase (12 November 2026): the phases of a portfolio's own life cycle run across its
+      # projects (the ministry's analysis, inventory, plan, migration, operations). A project sits in the portfolio phase
+      # it starts in, unless the project attribute "Portfolio phase" names one; a team or subproject without a start
+      # sits where its parent does.
+      PORTFOLIO_PHASE_FIELD = "Portfolio phase"
+      NO_PORTFOLIO_PHASES = "no portfolio phases"
+      PHASE_NOT_SET = "Portfolio phase not set"
 
       class << self
         # entries: Entry or hashes. Returns { groups: { name => { id:, kind:, owner:, href: } }, rows: [...] } with
@@ -38,7 +45,75 @@ module OpenProject
         def build(entries, by: :portfolio, today: Date.today)
           entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
           built = by_portfolio(entries)
-          by.to_s == "phase" ? by_phase(entries, built[:rows], today) : built
+          case by.to_s
+          when "phase" then by_phase(entries, built[:rows], today)
+          when "portfolio_phase" then by_portfolio_phase(entries, built, today)
+          else built
+          end
+        end
+
+        # The phases of a portfolio in their order, with dates: [{ name:, from:, to: }].
+        def portfolio_phases(entry)
+          (entry&.phases || []).select { |p| p[:from] }.sort_by { |p| [p[:from], p[:position].to_i] }
+        end
+
+        # The portfolio phase a day falls in: before the first the first, after the last the last, between two the next.
+        def phase_on(list, day)
+          return nil if list.empty? || day.nil?
+
+          (list.find { |p| day <= (p[:to] || p[:from]) } || list.last)[:name]
+        end
+
+        def by_portfolio_phase(entries, built, today)
+          by_id = entries.to_h { |entry| [entry.id, entry] }
+          tops = built[:groups].to_h { |name, info| [name, info[:id] && by_id[info[:id]]] }
+          lists = tops.transform_values { |portfolio| portfolio_phases(portfolio) }
+          chosen = {}
+          phase_of = lambda do |row|
+            return chosen[row[:id]] if chosen.key?(row[:id])
+
+            entry = by_id[row[:id]]
+            list = lists[row[:group]] || []
+            names = list.map { |p| p[:name] }
+            parent = entry.parent_id && by_id[entry.parent_id]
+            chosen[row[:id]] =
+              if list.empty? then nil
+              elsif names.include?(entry.portfolio_phase.to_s) then entry.portfolio_phase
+              elsif parent && parent.kind != :portfolio && (!phased?(entry) || entry.start.nil?)
+                phase_of.call({ id: parent.id, group: row[:group] })
+              elsif entry.start then phase_on(list, entry.start)
+              else PHASE_NOT_SET
+              end
+          end
+          keyed = built[:rows].map do |row|
+            phase = phase_of.call(row)
+            key = phase ? "#{row[:group]} · #{phase}" : row[:group]
+            [row, key, phase]
+          end
+          groups = {}
+          order = []
+          tops.each do |name, portfolio|
+            if lists[name].empty?
+              order << name
+              groups[name] = built[:groups][name].merge(note: portfolio ? NO_PORTFOLIO_PHASES : nil)
+            else
+              (lists[name].map { |p| p[:name] } + [PHASE_NOT_SET]).each do |phase|
+                key = "#{name} · #{phase}"
+                order << key
+                groups[key] = { id: portfolio.id, kind: phase == PHASE_NOT_SET ? nil : "Phase", label: phase, owner: nil, note: name, identifier: portfolio.identifier }
+              end
+            end
+          end
+          placed = keyed.each_with_index.sort_by { |(_, key, _), i| [order.index(key) || order.length, i] }.map(&:first)
+          levels = {}
+          rows = placed.map do |row, key, _|
+            parent = by_id[row[:id]].parent_id
+            level = parent && levels.key?(parent) && levels[parent][1] == key ? levels[parent][0] + 1 : 0
+            levels[row[:id]] = [level, key]
+            row.merge(level:, group: key)
+          end
+          used = rows.map { |row| row[:group] }.uniq
+          { groups: groups.select { |key, _| used.include?(key) }, rows: }
         end
 
         # Whether a project's way of working has phases: classic and hybrid ways, or no way set; agile ones have none,
@@ -136,6 +211,8 @@ module OpenProject
           requested = requested_ids(projects)
           streams = defined?(ValueStreams) ? ValueStreams.project_values(ids, settings) : {}
           phases = phases_by_project(ids, user)
+          starts = ::WorkPackage.where(project_id: ids).where.not(start_date: nil).group(:project_id).minimum(:start_date)
+          chosen = portfolio_phase_values(ids)
 
           projects.map do |project|
             v = values[project.id] || {}
@@ -147,7 +224,9 @@ module OpenProject
                       status: project.status_code&.to_sym, archived: !project.active?, requested: requested.include?(project.id),
                       work: work.dig(project.id, :work), done: work.dig(project.id, :done),
                       closed_share: work.dig(project.id, :closed_share), finish: finish[project.id], owner: lead&.name,
-                      stream: streams[project.id], phases: phases[project.id] || [])
+                      stream: streams[project.id], phases: phases[project.id] || [],
+                      start: [starts[project.id], *(phases[project.id] || []).filter_map { |p| p[:from] }].compact.min,
+                      portfolio_phase: chosen[project.id])
           end
         end
 
@@ -228,11 +307,28 @@ module OpenProject
         def phases_by_project(ids, user)
           return {} unless defined?(::Project::Phase)
 
-          ::Project::Phase.visible(user).where(project_id: ids).includes(:definition).to_a.group_by(&:project_id).transform_values do |list|
+          # An archived project's phases are not visible in OpenProject; the list shows the project, so its phases count too.
+          archived = ::Project.where(id: ids, active: false).pluck(:id)
+          found = ::Project::Phase.visible(user).where(project_id: ids).includes(:definition).to_a
+          found += ::Project::Phase.active.where(project_id: archived).includes(:definition).to_a if archived.any?
+          found.uniq(&:id).group_by(&:project_id).transform_values do |list|
             list.map { |p| { name: p.name, from: p.start_date, to: p.finish_date || p.start_date, position: p.position } }
           end
         rescue StandardError => e
           Rails.logger.error("[openproject-planniq] Project phases: #{e.class}: #{e.message}")
+          {}
+        end
+
+        # { project_id => name }: the project attribute "Portfolio phase", when an administrator made one (a list or text).
+        def portfolio_phase_values(ids)
+          field = ::ProjectCustomField.find_by(name: PORTFOLIO_PHASE_FIELD)
+          return {} unless field
+
+          options = field.field_format == "list" ? ::CustomOption.where(custom_field_id: field.id).pluck(:id, :value).to_h { |id, v| [id.to_s, v] } : {}
+          ::CustomValue.where(customized_type: "Project", customized_id: ids, custom_field_id: field.id).where.not(value: [nil, ""])
+                       .pluck(:customized_id, :value).to_h { |id, value| [id, options[value.to_s] || value.to_s] }
+        rescue StandardError => e
+          Rails.logger.error("[openproject-planniq] Portfolio phase: #{e.class}: #{e.message}")
           {}
         end
 

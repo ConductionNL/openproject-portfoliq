@@ -64,8 +64,9 @@ module OpenProject
           return unless ProjectsPage.ours?(format: request.format.symbol, params:)
 
           @planniq_all = User.current.admin? && params[:all].present?
-          # Grouped by portfolio, or by the phase each project is in (?group=phase, 12 November 2026).
-          @planniq_group_by = params[:group] == "phase" ? "phase" : "portfolio"
+          # Grouped by portfolio, by portfolio phase (?group=portfolio_phase) or by the phase each project is in
+          # (?group=phase), 12 November 2026.
+          @planniq_group_by = %w[phase portfolio_phase].include?(params[:group]) ? params[:group] : "portfolio"
           built = ProjectRows.build(ProjectRows.load(user: User.current, archived: true, all: @planniq_all), by: @planniq_group_by)
           rows = built[:rows]
           @planniq_groups = built[:groups]

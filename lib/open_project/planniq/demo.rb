@@ -129,6 +129,7 @@ module OpenProject
             seed_sprint_rows(report)
             seed_northwind_phases(report)
             seed_netzausbau_phases(report)
+            seed_portfolio_phases(report)
             seed_agifall(report)
             seed_agifall_lead(report)
             seed_agifall_milestone(report)
@@ -912,6 +913,21 @@ module OpenProject
                                .where(due_date: ...today).to_a
           moved.each { |wp| wp.update_columns(due_date: wp.due_date + shift, start_date: wp.start_date && (wp.start_date + shift)) }
           report << "Olivia's open work: #{moved.length} moved to this week" if moved.any?
+        end
+
+        # Grouped by portfolio phase on Projects (12 November 2026): Customer rollouts runs its rollouts in the PM² phases
+        # of the portfolio, from the first customer in autumn 2025 to the last go-live in spring 2027.
+        PORTFOLIO_PHASES = { "customer-rollouts" => [:pm2, "2025-09-01", "2027-03-31"] }.freeze
+
+        def seed_portfolio_phases(report)
+          PORTFOLIO_PHASES.each do |identifier, (way, start, finish)|
+            project = ::Project.find_by(identifier:) || next
+            next if ::Project::Phase.where(project:, active: true).where.not(start_date: nil).exists?
+
+            LifeCycle.activate!(project, way, start: Date.parse(start), finish: Date.parse(finish))
+            report << "Portfolio phases: #{project.name}"
+          end
+          report
         end
 
         # OpProjectOverview: Northwind is executing, with closing next. Its phases are OpenProject's, so they follow the day.
