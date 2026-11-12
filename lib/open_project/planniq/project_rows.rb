@@ -12,7 +12,7 @@ module OpenProject
     # portfolio sits in the group "No portfolio".
     module ProjectRows
       Entry = Struct.new(:id, :identifier, :name, :parent_id, :kind, :way, :lead_id, :lead_name, :lead_role, :members, :explanation,
-                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, keyword_init: true)
+                         :status, :archived, :requested, :work, :done, :closed_share, :finish, :owner, :stream, :phases, keyword_init: true)
 
       NO_PORTFOLIO = "Uncategorized"
       # Work item types that steer a project instead of doing its work; they do not count for its progress.
@@ -24,13 +24,76 @@ module OpenProject
       NOT_SET = "Not set"
       NO_LEAD = "No lead"
       NO_DATE = "No date"
+      # Grouped by phase (12 November 2026, ADR 0039): only classic and hybrid ways of working have phases; an agile
+      # team or train has none and sits in the phase of the phased project or programme it belongs to, else apart.
+      PHASED_FAMILIES = %w[Classic Hybrid].freeze
+      NO_PHASES = "No phases set"
+      AGILE = "Agile, no phases"
 
       class << self
         # entries: Entry or hashes. Returns { groups: { name => { id:, kind:, owner:, href: } }, rows: [...] } with
         # rows in tree order: { id:, identifier:, name:, note:, level:, group:, label:, way:, lead_name:, lead_role:,
         # status_key:, status:, progress:, progress_text:, finish:, finish_text:, finish_sort:, facets: { ... } }.
-        def build(entries)
+        # by: :phase groups the same rows by the phase each project is in today instead of by portfolio.
+        def build(entries, by: :portfolio, today: Date.today)
           entries = entries.map { |entry| entry.is_a?(Entry) ? entry : Entry.new(**entry) }
+          built = by_portfolio(entries)
+          by.to_s == "phase" ? by_phase(entries, built[:rows], today) : built
+        end
+
+        # Whether a project's way of working has phases: classic and hybrid ways, or no way set; agile ones have none,
+        # and neither have trains and teams, whatever their way.
+        def phased?(entry)
+          return false if LONG_LIVED_KINDS.include?(entry.kind)
+          return true if entry.way.nil?
+
+          PHASED_FAMILIES.include?(WaysOfWorking.way(entry.way)&.family)
+        end
+
+        # The phase a project is in today: [name, index in its own order, position], from its phases
+        # ([{ name:, from:, to:, position: }]); before the first the first, after the last the last, between two the next.
+        # Phases without dates: the first. Nil for a project without phases, or one that works agile.
+        def current_phase(entry, today: Date.today)
+          return nil unless phased?(entry)
+
+          list = (entry.phases || []).sort_by { |p| [p[:from] || Date.new(9999), p[:position].to_i] }
+          return nil if list.empty?
+
+          index = list.index { |p| p[:from] && p[:from] > today || p[:to] && today <= p[:to] } || (list.length - 1)
+          index = 0 if list[index][:from].nil?
+          [list[index][:name], index, list[index][:position].to_i]
+        end
+
+        def by_phase(entries, rows, today)
+          by_id = entries.to_h { |entry| [entry.id, entry] }
+          own = entries.to_h { |entry| [entry.id, current_phase(entry, today:)] }
+          phase_of = lambda do |entry|
+            seen = entry
+            seen = by_id[seen.parent_id] while seen && own[seen.id].nil?
+            seen ? own[seen.id][0] : (phased?(entry) ? NO_PHASES : AGILE)
+          end
+          # The phases in their order: by where they come in the projects' own order, then by their position.
+          ranks = own.values.compact.group_by(&:first).transform_values { |l| [l.sum { |x| x[1] }.fdiv(l.length), l.map(&:last).min] }
+          names = ranks.keys.sort_by { |name| [*ranks[name], name] }
+          group_of = rows.to_h { |row| [row[:id], phase_of.call(by_id[row[:id]])] }
+          order = names + [NO_PHASES, AGILE]
+          placed = rows.each_with_index.sort_by { |row, i| [order.index(group_of[row[:id]]), i] }.map(&:first)
+          levels = {}
+          out = placed.map do |row|
+            parent = by_id[row[:id]].parent_id
+            level = parent && levels.key?(parent) && group_of[parent] == group_of[row[:id]] ? levels[parent] + 1 : 0
+            levels[row[:id]] = level
+            row.merge(level:, group: group_of[row[:id]], facets: row[:facets].merge("Phase" => group_of[row[:id]]))
+          end
+          used = out.map { |row| row[:group] }.uniq
+          groups = order.select { |name| used.include?(name) }.to_h do |name|
+            special = [NO_PHASES, AGILE].include?(name)
+            [name, { id: nil, kind: special ? nil : "Phase", owner: nil, identifier: nil }]
+          end
+          { groups:, rows: out }
+        end
+
+        def by_portfolio(entries)
           by_id = entries.to_h { |entry| [entry.id, entry] }
           children = entries.group_by(&:parent_id)
           groups = {}
@@ -72,6 +135,7 @@ module OpenProject
           finish = finish_by_project(ids)
           requested = requested_ids(projects)
           streams = defined?(ValueStreams) ? ValueStreams.project_values(ids, settings) : {}
+          phases = phases_by_project(ids, user)
 
           projects.map do |project|
             v = values[project.id] || {}
@@ -83,7 +147,7 @@ module OpenProject
                       status: project.status_code&.to_sym, archived: !project.active?, requested: requested.include?(project.id),
                       work: work.dig(project.id, :work), done: work.dig(project.id, :done),
                       closed_share: work.dig(project.id, :closed_share), finish: finish[project.id], owner: lead&.name,
-                      stream: streams[project.id])
+                      stream: streams[project.id], phases: phases[project.id] || [])
           end
         end
 
@@ -157,6 +221,19 @@ module OpenProject
             facets: { "Way of working" => way&.label || NOT_SET, "Label" => label(entry.kind), "Lead" => entry.lead_name || NO_LEAD,
                       "Status" => (key && STATUS[key]) || NOT_SET, "Portfolio" => group, "Finishes" => finish_facet || NO_DATE }
           }
+        end
+
+        # { project_id => [{ name:, from:, to:, position: }] }: the active phases of OpenProject's project life cycle
+        # the user may see.
+        def phases_by_project(ids, user)
+          return {} unless defined?(::Project::Phase)
+
+          ::Project::Phase.visible(user).where(project_id: ids).includes(:definition).to_a.group_by(&:project_id).transform_values do |list|
+            list.map { |p| { name: p.name, from: p.start_date, to: p.finish_date || p.start_date, position: p.position } }
+          end
+        rescue StandardError => e
+          Rails.logger.error("[openproject-planniq] Project phases: #{e.class}: #{e.message}")
+          {}
         end
 
         # { project_id => { level:, way:, lead: } } from the custom values of planniq's three attributes.

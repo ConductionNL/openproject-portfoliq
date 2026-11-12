@@ -94,4 +94,28 @@ class ProjectRowsTest < Minitest::Test
     assert_equal({ "Way of working" => "Scrum", "Label" => "Scrum team", "Lead" => "No lead", "Status" => "Not set",
                    "Portfolio" => "Digital Schleswig-Holstein", "Finishes" => "Long-lived" }, row[:facets])
   end
+  # Grouped by phase (12 November 2026): the phase each classic or hybrid project is in today; agile teams in the
+  # phase of the project they belong to, else apart.
+  def test_rows_group_by_the_phase_projects_are_in_and_agile_teams_have_none
+    d = ->(s) { Date.parse(s) }
+    life = ->(*names) { names.each_with_index.map { |(n, f, t), i| { name: n, from: f && d.(f), to: t && d.(t), position: i + 1 } } }
+    result = R.build([
+                       entry(1, "Sovereignty", nil, :portfolio),
+                       entry(10, "Inventory", 1, :project, way: :waterfall,
+                                                          phases: life.(["Initiating", "2026-01-01", "2026-03-31"], ["Executing", "2026-04-01", "2026-12-31"])),
+                       entry(11, "Compliance", 1, :project, way: :pm2,
+                                                            phases: life.(["Initiating", "2026-10-01", "2026-12-31"], ["Executing", "2027-01-01", "2027-06-30"])),
+                       entry(20, "Migration", 1, :program, way: :hybrid, phases: life.(["Initiating", "2025-01-01", "2025-06-30"], ["Executing", "2025-07-01", "2027-12-31"])),
+                       entry(21, "Team Mail", 20, :scrum_team, way: :scrum, phases: life.(["Initiating", "2026-10-01", "2026-12-31"])),
+                       entry(30, "OSPO", 1, :kanban_team, way: :kanban),
+                       entry(31, "Workplace ART", 1, :release_train),
+                       entry(40, "Records", 1, :project, way: :waterfall)
+                     ], by: :phase, today: d.("2026-11-12"))
+
+    assert_equal ["Initiating", "Executing", "No phases set", "Agile, no phases"], result[:groups].keys
+    assert_equal "Phase", result[:groups]["Executing"][:kind]
+    assert_equal [["Compliance", 0, "Initiating"], ["Inventory", 0, "Executing"], ["Migration", 0, "Executing"], ["Team Mail", 1, "Executing"],
+                  ["Records", 0, "No phases set"], ["OSPO", 0, "Agile, no phases"], ["Workplace ART", 0, "Agile, no phases"]],
+                 result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
+  end
 end

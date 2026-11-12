@@ -3496,6 +3496,13 @@ en:
       search: "Search by name, key or lead"
       advanced: "Advanced list: OpenProject's own project list"
       grouped: "Grouped by portfolio"
+      group_by:
+        label: "Group by"
+        portfolio: "Portfolio"
+        phase: "Phase"
+        grouped_phase: "Grouped by phase"
+        without_phases: "Without phases"
+        help: "Phases come from each project's life cycle. Only classic and hybrid projects have phases; an agile team sits in the phase of the project it belongs to."
       portfolios_toggle:
         name: "Portfolios"
         without: "Without portfolios"

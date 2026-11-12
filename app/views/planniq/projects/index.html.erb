@@ -7,7 +7,10 @@
 <% active = rows.reject { |row| %i[archived requested].include?(row[:status_key]) } %>
 <% counted = active.reject { |row| OpenProject::Planniq::ProjectRows::LONG_LIVED_KINDS.include?(row[:kind]) } %>
 <% attention = active.select { |row| OpenProject::Planniq::ProjectRows::ATTENTION.include?(row[:status_key]) } %>
-<% portfolios = @planniq_groups.keys - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] %>
+<% by_phase = @planniq_group_by == "phase" %>
+<% portfolios = by_phase ? rows.map { |row| row[:facets]["Portfolio"] }.uniq - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] : @planniq_groups.keys - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] %>
+<% grouped = by_phase ? t("planniq.projects.group_by.grouped_phase") : t("planniq.projects.grouped") %>
+<% without = by_phase ? t("planniq.projects.group_by.without_phases") : t("planniq.projects.portfolios_toggle.without") %>
 
 
 <div class="planniq-projects" data-test-selector="planniq-projects">
@@ -49,13 +52,23 @@
         <%= render(Thematiq::Components::FilterComponent.new(
               id: "planniq-projects-filter", target: "#planniq-projects-list", facets: @planniq_facets,
               mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {},
-              toggle: { key: "portfolios", name: t("planniq.projects.portfolios_toggle.name"), on: t("planniq.projects.grouped"),
-                        off: t("planniq.projects.portfolios_toggle.without"), hides: "#planniq-projects-list .thematiq-list__group" })) %>
+              toggle: { key: "portfolios", name: by_phase ? t("planniq.projects.group_by.phase") : t("planniq.projects.portfolios_toggle.name"), on: grouped,
+                        off: without, hides: "#planniq-projects-list .thematiq-list__group" })) %>
       <% end %>
       <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
     </div>
     <div class="planniq-projects__tools">
-      <span class="planniq-projects__grouped" data-thematiq-show-label="portfolios" data-on="<%= t("planniq.projects.grouped") %>" data-off="<%= t("planniq.projects.portfolios_toggle.without") %>"><%= t("planniq.projects.grouped") %></span>
+      <%# Group by portfolio or by phase (12 November 2026, ADR 0039): phases are those of OpenProject's project life
+          cycle, for classic and hybrid projects only; agile teams sit in the phase of the project they belong to. %>
+      <label class="planniq-projects__group-by" title="<%= t("planniq.projects.group_by.help") %>">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M7 12h14M7 18h14M3 12h.01M3 18h.01"/></svg>
+        <span><%= t("planniq.projects.group_by.label") %></span>
+        <select data-planniq-group-by data-test-selector="planniq-group-by" aria-label="<%= t("planniq.projects.group_by.label") %>">
+          <option value="portfolio" <%= "selected" unless by_phase %>><%= t("planniq.projects.group_by.portfolio") %></option>
+          <option value="phase" <%= "selected" if by_phase %>><%= t("planniq.projects.group_by.phase") %></option>
+        </select>
+      </label>
+      <span class="planniq-projects__grouped" data-thematiq-show-label="portfolios" data-on="<%= grouped %>" data-off="<%= without %>"><%= grouped %></span>
       <% saved = params[:view].present? ? @planniq_my_views[params[:view].to_i] : nil %>
       <% if thematiq %>
         <details class="planniq-menu planniq-projects__save" data-test-selector="planniq-save-view">
@@ -121,6 +134,14 @@
       if (event.target.closest('[data-planniq-close="planniq-new-project-dialog"]')) dialog.close();
     });
     if (dialog.hasAttribute('data-planniq-open-now')) dialog.showModal();
+
+    // Group by portfolio or phase: the page again with ?group=phase, keeping the other parameters.
+    const groupBy = document.querySelector('[data-planniq-group-by]');
+    if (groupBy) groupBy.addEventListener('change', () => {
+      const url = new URL(window.location.href);
+      if (groupBy.value === 'phase') url.searchParams.set('group', 'phase'); else url.searchParams.delete('group');
+      window.location.assign(url.toString());
+    });
 
     // Search on name, identifier and lead, in the browser.
     const search = document.querySelector('[data-planniq-search]');
