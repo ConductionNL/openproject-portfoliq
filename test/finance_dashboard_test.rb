@@ -45,7 +45,7 @@ class FinanceDashboardTest < Minitest::Test
   end
 
   def test_teams_are_the_ones_with_costs
-    lines = [{ name: "a", kind: :scrum_team, spent: 5 }, { name: "b", kind: :project, spent: 9 }, { name: "c", kind: :kanban_team, spent: 7 }, { name: "d", kind: :scrum_team, spent: 0 }]
+    lines = [{ name: "a", kind: :scrum_team, spent: 5 }, { name: "b", kind: :project, spent: 9 }, { name: "c", kind: :scrum_team, spent: 7 }, { name: "d", kind: :scrum_team, spent: 0 }]
     assert_equal %w[c a], F.teams(lines).map { |l| l[:name] }
   end
 

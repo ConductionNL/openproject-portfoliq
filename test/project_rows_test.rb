@@ -107,7 +107,7 @@ class ProjectRowsTest < Minitest::Test
                                                             phases: life.(["Initiating", "2026-10-01", "2026-12-31"], ["Executing", "2027-01-01", "2027-06-30"])),
                        entry(20, "Migration", 1, :program, way: :hybrid, phases: life.(["Initiating", "2025-01-01", "2025-06-30"], ["Executing", "2025-07-01", "2027-12-31"])),
                        entry(21, "Team Mail", 20, :scrum_team, way: :scrum, phases: life.(["Initiating", "2026-10-01", "2026-12-31"])),
-                       entry(30, "OSPO", 1, :kanban_team, way: :kanban),
+                       entry(30, "OSPO", 1, :scrum_team, way: :kanban),
                        entry(31, "Workplace ART", 1, :release_train),
                        entry(40, "Records", 1, :project, way: :waterfall)
                      ], by: :phase, today: d.("2026-11-12"))

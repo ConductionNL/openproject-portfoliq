@@ -11,7 +11,7 @@ module OpenProject
       # The widgets of the Dashboards tab, in the order of the board.
       WIDGETS = %w[burn types months what_if health alerts invoicing items split teams people].freeze
 
-      TEAMS = %i[scrum_team kanban_team].freeze
+      TEAMS = %i[scrum_team].freeze
       MONTHS = 6
 
       module_function

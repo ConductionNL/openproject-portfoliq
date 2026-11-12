@@ -386,7 +386,7 @@ module OpenProject
         # filtered to one train or program and what is under it.
         # What delivers, as OpDelivery lists it: release trains, teams and projects, in the order of Projects. Portfolios,
         # solution trains and programs have no Delivery of their own.
-        DELIVERS = %i[release_train scrum_team kanban_team project subproject].freeze
+        DELIVERS = %i[release_train scrum_team project subproject].freeze
 
         def overview(user, parent: nil)
           order = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]

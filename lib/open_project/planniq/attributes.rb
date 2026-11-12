@@ -30,6 +30,7 @@ module OpenProject
           FIELDS.each do |key, spec|
             field = field_for(settings, key) || create_field(spec[:name], section)
             settings["#{key}_field"] = field.id
+            merge_kanban_teams!(field, settings) if key == :level
             settings["#{key}_options"] = options_for(field, settings["#{key}_options"] || {}, spec[:values])
           end
           settings["lead_field"] = (field_for(settings, :lead) || create_field(LEAD, section, format: "user")).id
@@ -118,6 +119,18 @@ module OpenProject
         def create_field(name, section, format: "list")
           ::ProjectCustomField.create!(name:, field_format: format, is_for_all: true, is_required: false,
                                        multi_value: false, admin_only: false, project_custom_field_section: section)
+        end
+
+        # There is no Kanban team level any more (12 November 2026): a Kanban team becomes a Scrum team that works in
+        # Kanban, and the option goes.
+        def merge_kanban_teams!(field, settings)
+          options = settings["level_options"] || {}
+          kanban = options.delete("kanban_team")
+          return if kanban.blank?
+
+          scrum = options["scrum_team"]
+          ::CustomValue.where(custom_field_id: field.id, value: kanban.to_s).update_all(value: scrum.to_s) if scrum.present?
+          ::CustomOption.where(id: kanban, custom_field_id: field.id).delete_all if scrum.present?
         end
 
         # { "release_train" => id, ... }: the stored option when it still exists, else a new option with the label.

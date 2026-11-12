@@ -379,7 +379,7 @@ module OpenProject
           ::Project.where(id: ids).to_a.to_h do |project|
             portfolio = portfolios.find { |p| p.lft < project.lft && p.rgt > project.rgt }
             train = project.self_and_ancestors.to_a.reverse.find { |a| Attributes.kind_of(a).to_s == "release_train" }
-            [project.id, { portfolio: portfolio&.name, team: %i[scrum_team kanban_team].include?(values.dig(project.id, :level)), train: train&.name }]
+            [project.id, { portfolio: portfolio&.name, team: %i[scrum_team].include?(values.dig(project.id, :level)), train: train&.name }]
           end
         end
 
@@ -389,7 +389,7 @@ module OpenProject
           return {} if user_ids.empty?
 
           values = ProjectRows.attribute_values(::Project.active.ids, Attributes.read)
-          team_ids = values.select { |_, v| %i[scrum_team kanban_team].include?(v[:level]) }.keys
+          team_ids = values.select { |_, v| %i[scrum_team].include?(v[:level]) }.keys
           names = ::Project.where(id: team_ids).pluck(:id, :name).to_h
           ::Member.where(project_id: team_ids, user_id: user_ids).order(:project_id).pluck(:user_id, :project_id)
                   .each_with_object({}) { |(user, project), out| out[user] ||= names[project] }

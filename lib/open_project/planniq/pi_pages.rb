@@ -9,7 +9,7 @@ module OpenProject
     # changes an RTE decides on. The rules are in Pi; this module loads from OpenProject. Needs Rails.
     module PiPages
       TRAINS = %i[solution_train release_train].freeze
-      TEAMS = %i[scrum_team kanban_team].freeze
+      TEAMS = %i[scrum_team].freeze
       OBJECTIVE = "PI objective"
       FEATURE_TYPES = ["Feature", "Capability", "Milestone", "Enabler"].freeze
       FIELDS = {

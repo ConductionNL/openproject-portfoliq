@@ -55,7 +55,7 @@ module OpenProject
 
         # Where a line's money comes from (OpFinances): trains share the lean budget, Scrum teams only show what they cost.
         def funding(kind, budget)
-          return :cost if %i[scrum_team kanban_team].include?(kind&.to_sym) && !budget.positive?
+          return :cost if %i[scrum_team].include?(kind&.to_sym) && !budget.positive?
           return :share if %i[release_train solution_train].include?(kind&.to_sym)
 
           :fixed

@@ -140,7 +140,7 @@ module OpenProject
           versions = ::Version.where(project_id: ids).where.not(effective_date: nil).to_a.group_by(&:project_id)
           sprints = defined?(::Sprint) ? ::Sprint.where(project_id: ids).to_a.group_by(&:project_id) : {}
           rows.to_h do |row|
-            list = if %i[scrum_team kanban_team].include?(row[:kind])
+            list = if %i[scrum_team].include?(row[:kind])
                      (sprints[row[:id]] || []).map { |s| { name: s.name.sub("Sprint ", "S"), start: s.start_date, finish: s.finish_date, kind: :sprint } }
                    elsif row[:phases].any?
                      row[:phases].map { |p| p.slice(:name, :start, :finish).merge(kind: :phase) }

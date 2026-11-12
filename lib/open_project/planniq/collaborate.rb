@@ -18,7 +18,7 @@ module OpenProject
       # everyone in it.
       NEWS_GROUPS = {
         projects: %i[project subproject program], trains: %i[solution_train release_train],
-        teams: %i[scrum_team kanban_team], everyone: %i[portfolio]
+        teams: %i[scrum_team], everyone: %i[portfolio]
       }.freeze
 
       class << self

@@ -17,7 +17,7 @@ module OpenProject
       NO_PORTFOLIO = "Uncategorized"
       # Work item types that steer a project instead of doing its work; they do not count for its progress.
       NOT_WORK = ["Decision", "Change request", "Sprint change", "Request", "Risk", "Issue", "Goal", "Key result", "PI objective"].freeze
-      LONG_LIVED_KINDS = %i[solution_train release_train scrum_team kanban_team].freeze
+      LONG_LIVED_KINDS = %i[solution_train release_train scrum_team].freeze
       STATUS = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not started",
                  finished: "Finished", discontinued: "Discontinued", requested: "Requested", archived: "Archived" }.freeze
       ATTENTION = %i[at_risk off_track].freeze

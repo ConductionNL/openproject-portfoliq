@@ -37,12 +37,12 @@ module OpenProject
             over: people.count { |p| p[:weeks].any? { |w| w[:over] } } }
         end
 
-        # The Scrum and Kanban teams among the visible projects, each with its members' load in the two weeks from week
+        # The Scrum teams among the visible projects, each with its members' load in the two weeks from week
         # start: [{ project:, members: [{ user:, allocated:, capacity: }], allocated:, capacity: }].
         def teams(user, people, start)
           settings = Attributes.read
           by_user = people.index_by { |p| p[:user].id }
-          ::Project.visible(user).active.order(:name).select { |p| %i[scrum_team kanban_team].include?(Attributes.kind_of(p, settings)) }.map do |project|
+          ::Project.visible(user).active.order(:name).select { |p| %i[scrum_team].include?(Attributes.kind_of(p, settings)) }.map do |project|
             members = ::Member.where(project:).includes(:principal).filter_map { |m| m.principal if m.principal.is_a?(::User) }.uniq.map do |member|
               weeks = by_user[member.id]&.dig(:weeks).to_a[start, 2].to_a
               { user: member, allocated: weeks.sum { |w| w[:allocated].to_f }, capacity: weeks.sum { |w| w[:capacity].to_f } }

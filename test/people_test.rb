@@ -32,7 +32,6 @@ class PeopleTest < Minitest::Test
   def test_role_chips_take_the_colour_of_where_the_role_is_held
     assert_equal "stream", P.role_group(:portfolio)
     assert_equal "train", P.role_group("release_train")
-    assert_equal "team", P.role_group(:kanban_team)
     assert_equal "project", P.role_group(:program)
     assert_equal "project", P.role_group(nil)
   end

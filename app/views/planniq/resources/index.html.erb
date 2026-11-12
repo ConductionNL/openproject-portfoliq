@@ -83,7 +83,7 @@
       <ul class="planniq-list"><% d[:roles].each do |r| %><li><strong><%= r[:principal].name %></strong> <span class="planniq-list__meta"><%= r[:projects].map(&:name).join(", ") %> · <%= t("planniq.resources.hours_week", hours: r[:hours].round) %></span></li><% end %></ul>
     </section>
   <% when "teams" %>
-    <%# The Scrum and Kanban teams people work in, with each member's load in the fortnight shown. %>
+    <%# The Scrum teams people work in, with each member's load in the fortnight shown. %>
     <div class="planniq-resources__teams" data-test-selector="planniq-resource-teams">
       <% teams.each do |team| %>
         <section class="planniq-card">

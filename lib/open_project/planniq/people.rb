@@ -48,7 +48,7 @@ module OpenProject
           case kind&.to_sym
           when :portfolio then "stream"
           when :solution_train, :release_train then "train"
-          when :scrum_team, :kanban_team then "team"
+          when :scrum_team then "team"
           else "project"
           end
         end

@@ -85,7 +85,7 @@ module OpenProject
         when :portfolio then "portfolio"
         when :program then "program"
         when :release_train, :solution_train then "train"
-        when :scrum_team, :kanban_team then "team"
+        when :scrum_team then "team"
         else "project"
         end
       end
@@ -99,7 +99,7 @@ module OpenProject
         kind = Attributes.kind_of(project)&.to_sym
         kind = if kind == :portfolio || project.workspace_type.to_s == "portfolio" then :portfolio
                elsif %i[release_train solution_train].include?(kind) then :train
-               elsif %i[scrum_team kanban_team].include?(kind) then :team
+               elsif %i[scrum_team].include?(kind) then :team
                elsif kind == :simple_project then :simple
                else :project
                end
@@ -135,7 +135,7 @@ module OpenProject
       end
 
       def team_of(project, user)
-        %i[scrum_team kanban_team].include?(Attributes.kind_of(project)&.to_sym) ? { project:, team: AgilePages.team(project, user) } : { project: nil }
+        %i[scrum_team].include?(Attributes.kind_of(project)&.to_sym) ? { project:, team: AgilePages.team(project, user) } : { project: nil }
       end
 
       def scope(project) = [project.id] + project.descendants.where(active: true).pluck(:id)

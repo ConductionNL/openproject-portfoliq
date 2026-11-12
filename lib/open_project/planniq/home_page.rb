@@ -222,7 +222,7 @@ module OpenProject
           rows = values.group_by { |_, v| v[:way] }.filter_map do |way, pairs|
             next if way.nil?
 
-            teams, projects = pairs.partition { |_, v| %i[scrum_team kanban_team].include?(v[:level]) }
+            teams, projects = pairs.partition { |_, v| %i[scrum_team].include?(v[:level]) }
             { way: WaysOfWorking.way(way)&.label || way.to_s, projects: projects.length, teams: teams.length,
               users: pairs.sum { |id, _| people[id].to_i } }
           end

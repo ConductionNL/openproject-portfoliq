@@ -42,7 +42,7 @@ module OpenProject
           @rows ||= ProjectRows.build(ProjectRows.load(user: @user, archived: false))[:rows].select { |r| @ids.include?(r[:id]) }
         end
 
-        def projects = rows.reject { |r| %i[scrum_team kanban_team].include?(r[:kind]&.to_sym) }
+        def projects = rows.reject { |r| %i[scrum_team].include?(r[:kind]&.to_sym) }
 
         def open_work = ::WorkPackage.visible(@user).where(project_id: @ids).joins(:status).where(statuses: { is_closed: false })
 
@@ -88,7 +88,7 @@ module OpenProject
           hours = ::TimeEntry.where(project_id: @ids, spent_on: month).group(:project_id).sum(:hours)
           lines = money.index_by { |l| l[:id] }
           rows.group_by { |r| r[:group] }.map do |name, list|
-            plain = list.reject { |r| %i[scrum_team kanban_team].include?(r[:kind]&.to_sym) }
+            plain = list.reject { |r| %i[scrum_team].include?(r[:kind]&.to_sym) }
             ids = list.map { |r| r[:id] }
             { name:, projects: plain.length,
               on: plain.count { |r| r[:status_key] == :on_track }, risk: plain.count { |r| r[:status_key] == :at_risk }, off: plain.count { |r| r[:status_key] == :off_track },
@@ -208,7 +208,7 @@ module OpenProject
         # Agile
 
         def agile_tiles
-          teams = rows.select { |r| %i[scrum_team kanban_team].include?(r[:kind]&.to_sym) }
+          teams = rows.select { |r| %i[scrum_team].include?(r[:kind]&.to_sym) }
           velocities = teams.filter_map { |r| AgilePages.sprints(::Project.find(r[:id]))[:velocity] }
           features = ::WorkPackage.visible(@user).where(project_id: @ids).joins(:type).where(types: { name: %w[Feature Enabler] })
           done = features.joins(:status).where(statuses: { is_closed: true }).count

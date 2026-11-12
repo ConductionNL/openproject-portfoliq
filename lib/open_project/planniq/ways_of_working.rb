@@ -64,7 +64,7 @@ module OpenProject
                 help: "A plan with stages and milestones, delivered by an agile team in sprints.",
                 summary: ["Roadmaps (Gantt)", "Milestones", "Delivered by a team", "Backlogs and sprints", "Budgets"],
                 modules: %w[work_package_tracking gantt backlogs board_view budgets costs meetings]),
-        Way.new(key: :pm2agile, family: "Hybrid", label: "PM²-Agile", choices: %i[project],
+        Way.new(key: :pm2agile, family: "Hybrid", label: "PM²-Agile", choices: %i[project team],
                 help: "PM² governance and phases, with an agile team that executes in iterations.",
                 summary: ["Phases and gates", "Steering committee", "Delivered by a team", "Backlogs and sprints", "Budgets"],
                 modules: %w[work_package_tracking gantt backlogs board_view budgets costs meetings documents]),
@@ -106,8 +106,12 @@ module OpenProject
       STAGED = %i[waterfall prince2 pmbok].freeze
       def self.staged?(key) = STAGED.include?(key.to_s.to_sym) && !key.to_s.empty?
 
+      # A team works in Scrum, Kanban or PM²-Agile, in that order (12 November 2026).
+      TEAM_ORDER = %i[scrum kanban pm2agile].freeze
+
       def self.for_choice(key)
-        WAYS.select { |way| way.choices.include?(key.to_sym) }
+        list = WAYS.select { |way| way.choices.include?(key.to_sym) }
+        key.to_sym == :team ? list.sort_by { |way| TEAM_ORDER.index(way.key) || TEAM_ORDER.length } : list
       end
 
       # The way that is selected when the choice changes: the first that fits, as the twin does.
@@ -124,7 +128,6 @@ module OpenProject
           raise ArgumentError, "unknown portfolio level #{level}" unless PORTFOLIO_LEVELS.include?(level)
 
           level == :solution_train ? ["project", :solution_train] : [level.to_s, nil]
-        in [:team, :kanban] then ["project", :kanban_team]
         in [:team, _] then ["project", :scrum_team]
         in [:subproject, :art] then ["project", :release_train]
         in [:subproject, _] then ["project", :subproject]

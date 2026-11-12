@@ -5,7 +5,7 @@ module Planniq
   # lead with OpenProject's avatar (thematiq turns it into the twin's portrait) and the progress as a bar. Only markup
   # and class names: the look is thematiq's (ADR 0015, stylesheets/components/20-planniq-pages.css).
   module ProjectsHelper
-    KIND_GROUP = { solution_train: "solution", release_train: "trains", scrum_team: "teams", kanban_team: "teams",
+    KIND_GROUP = { solution_train: "solution", release_train: "trains", scrum_team: "teams",
                    portfolio: "portfolio-level", program: "program" }.freeze
 
     def planniq_kind_cell(row)
