@@ -74,8 +74,13 @@ module Planniq
     end
 
     def planniq_work_item_groups(groups)
-      groups.transform_values do |group|
-        { id: group[:id], kind: group[:kind], owner: group[:owner], href: group[:identifier] && project_path(group[:identifier]) }
+      # A group that is a project or a portfolio shows its icon (12 November 2026): a tile of its letters, which the
+      # project icons turn into the icon of its kind and way of working.
+      flat = %w[Type Status Assignee Priority]
+      groups.to_h do |name, group|
+        tile = !flat.include?(group[:kind]) && name != OpenProject::Planniq::WorkItemRows::UNCATEGORIZED &&
+               tag.span(name.to_s.split.map { |w| w[0] }.join.first(2).upcase, class: "planniq-home__initials planniq-portfolio__tile", "aria-hidden": "true")
+        [name, { id: group[:id], kind: group[:kind], owner: group[:owner], href: group[:identifier] && project_path(group[:identifier]), icon: tile || nil }]
       end
     end
   end

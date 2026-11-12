@@ -3416,6 +3416,14 @@ en:
         retrospective: "Retrospective"
         planning: "Sprint planning"
     work_items:
+      group_by:
+        name: "Grouped by"
+        project: "Project"
+        portfolio: "Portfolio"
+        type: "Type"
+        status: "Status"
+        assignee: "Assignee"
+        priority: "Priority"
       move_hint: "Drag to move: above, below or under another work item"
       move_failed: "The work item could not be moved."
       title: "Work items"

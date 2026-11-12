@@ -36,6 +36,22 @@ class WorkItemRowsTest < Minitest::Test
     assert_equal "Portfolio", built[:groups]["Digital Schleswig-Holstein"][:kind]
   end
 
+  # Grouped by (12 November 2026): by type the work items are flat and name their project; not grouped has no groups.
+  def test_grouped_by_type_status_portfolio_or_not_at_all
+    built = W.build(entries, projects)
+    by_type = W.regroup(built, "type", projects)
+    assert_equal %w[Goal Key\ result Task Feature].map { |t| t.tr("\\", "") }, by_type[:groups].keys
+    assert_equal "Type", by_type[:groups]["Task"][:kind]
+    assert(by_type[:rows].all? { |r| r[:level].zero? })
+    assert_equal "Digital Schleswig-Holstein", by_type[:rows].find { |r| r[:id] == 11 }[:from]
+    assert_equal ["Uncategorized", "Customer rollouts"], W.regroup(built, "portfolio", projects)[:groups].keys
+    assert_equal ["In development", "New"], W.regroup(built, "status", projects)[:groups].keys
+    none = W.regroup(built, "none", projects)
+    assert_empty none[:groups]
+    assert(none[:rows].all? { |r| r[:group].nil? })
+    assert_same built, W.regroup(built, "project", projects)
+  end
+
   def test_work_in_no_portfolio_gathers_last_under_uncategorized
     entries = [{ id: 5, subject: "Ticket", project_id: 44, type: "Task" },
                { id: 6, subject: "Sub-ticket", project_id: 44, parent_id: 5, type: "Task" },

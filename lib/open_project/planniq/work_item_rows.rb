@@ -27,6 +27,10 @@ module OpenProject
       # Above this many open work items the list shows the first ones and says how many there are.
       LIMIT = 2000
 
+      # Grouped by (12 November 2026, ADR 0039): see regroup.
+      GROUP_BY = %w[project portfolio type status assignee priority none].freeze
+      GROUP_KIND = { "portfolio" => "Portfolio", "type" => "Type", "status" => "Status", "assignee" => "Assignee", "priority" => "Priority" }.freeze
+
       class << self
         # The entries of one view: everything open, assigned to the person, due this week, or overdue.
         def view(entries, name, user_id:, today: Date.today)
@@ -77,6 +81,32 @@ module OpenProject
             loose.each { |project| walk(tops[project.id] || [], 0, UNCATEGORIZED, nil, children, rows, names) }
           end
           { groups:, rows: }
+        end
+
+        # Grouped by (12 November 2026, ADR 0039): project (the list's own grouping), portfolio, type, status, assignee,
+        # priority or not grouped. Another grouping than by project or portfolio lists the work items flat, each naming
+        # its project; the groups follow the order in which their values first come.
+        def regroup(built, by, projects)
+          by = by.to_s
+          return built if by == "project" || !GROUP_BY.include?(by)
+          return { groups: {}, rows: built[:rows].map { |row| row.merge(group: nil) } } if by == "none"
+
+          portfolio = projects.to_h { |project| [project.name, project.portfolio] }
+          value = lambda do |row|
+            case by
+            when "portfolio" then portfolio[row[:group]] || UNCATEGORIZED
+            when "type" then row[:type] || "Not set"
+            when "status" then row[:status] || "Not set"
+            when "assignee" then row[:assignee_name] || "Unassigned"
+            else row[:priority] || "Not set"
+            end
+          end
+          keyed = built[:rows].map { |row| [row, value.call(row)] }
+          order = keyed.map(&:last).uniq
+          rows = keyed.each_with_index.sort_by { |(_, v), i| [order.index(v), i] }.map do |(row, v), _|
+            by == "portfolio" ? row.merge(group: v) : row.merge(group: v, level: 0, from: row[:from] || row[:group])
+          end
+          { groups: order.to_h { |v| [v, { id: nil, identifier: nil, kind: GROUP_KIND[by], owner: nil }] }, rows: }
         end
 
         # The Filter's Start date (9 November 2026): started, this week, later, or none.

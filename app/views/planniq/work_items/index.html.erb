@@ -37,7 +37,13 @@
       <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
                                                             facets: @planniq_facets,
                                                             views: planniq_work_item_views(@planniq_view, @planniq_state, @planniq_counts, @planniq_release, @planniq_queries),
-                                                            heads: { "Status" => planniq_work_item_states(@planniq_view, @planniq_state) })) %>
+                                                            heads: { "Status" => planniq_work_item_states(@planniq_view, @planniq_state) },
+                                                            # Grouped by (12 November 2026): the pressed choice clicked again lists the work items without groups.
+                                                            toggle: { name: t("planniq.work_items.group_by.name"),
+                                                                      choices: (OpenProject::Planniq::WorkItemRows::GROUP_BY - ["none"]).map { |key|
+                                                                        target = @planniq_group_by == key ? "none" : key
+                                                                        { label: t("planniq.work_items.group_by.#{key}"), on: @planniq_group_by == key,
+                                                                          href: url_for(request.query_parameters.merge("group" => target)) } } })) %>
     <% end %>
   </div>
 

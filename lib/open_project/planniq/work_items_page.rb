@@ -54,6 +54,8 @@ module OpenProject
           @planniq_release = WorkItemRows.release_epic(entries.map { |e| e.is_a?(WorkItemRows::Entry) ? e : WorkItemRows::Entry.new(**e) })&.subject
           @planniq_counts["open"] = loaded[:total]
           built = WorkItemRows.build(WorkItemRows.view(entries, view, user_id: User.current.id), loaded[:projects], gather_loose: within.nil?)
+          @planniq_group_by = WorkItemRows::GROUP_BY.include?(params[:group].to_s) ? params[:group].to_s : "project"
+          built = WorkItemRows.regroup(built, @planniq_group_by, loaded[:projects])
           @planniq_view = view
           @planniq_groups = built[:groups]
           @planniq_rows = built[:rows]
