@@ -39,6 +39,12 @@ module OpenProject
                 help: "Projects grouped by portfolio or program, with status, budget and milestones.",
                 summary: ["Strategic goals", "Project list", "Roadmaps", "Budgets", "Status reports"],
                 modules: %w[work_package_tracking gantt budgets wiki news]),
+        # Mixed (13 November 2026, design-system ADR 0039): release trains and teams next to projects with phases and
+        # gates, in one portfolio, as Digital Sovereignty runs.
+        Way.new(key: :mixed, family: "Hybrid", label: "Mixed", choices: %i[portfolio],
+                help: "Release trains and teams next to projects with phases and gates, in one portfolio.",
+                summary: ["Strategic goals", "Portfolio backlog", "Project list", "Roadmaps", "Budgets", "Lean budget"],
+                modules: %w[work_package_tracking board_view gantt budgets wiki news]),
         Way.new(key: :waterfall, family: "Classic", label: "Waterfall", choices: %i[project subproject],
                 help: "Stages one after another, with a board, tolerances and a fixed budget.",
                 summary: ["Roadmaps (Gantt)", "Stages and gates", "Project board", "Budgets with SPI and CPI", "Risk and issue register", "Meetings"],
