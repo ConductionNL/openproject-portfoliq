@@ -31,6 +31,12 @@
 <%# A column or row that is a project, team, train or portfolio has its kind's icon before its name (11 November 2026):
     the tile of its initials, which the project icons script draws as the icon. %>
 <% projectish = %w[project team train portfolio] %>
+<%# Under a row that is a project, program, train or team: what it is (12 November 2026), not how many cards it has. %>
+<% kind_of_lane = lambda do |name|
+     project = name && ::Project.find_by(name: name.to_s)
+     kind = project && OpenProject::Planniq::Attributes.kind_of(project)
+     kind && (OpenProject::Planniq::Hierarchy.label(kind) || kind.to_s.tr("_", " ").capitalize)
+   end %>
 <% ini = ->(name) { name.to_s.split.first(2).map { |w| w[0] }.join.upcase.presence || "?" } %>
 <% none_label = t("planniq.agile.not_set") %>
 <% if cards.empty? %>
@@ -61,7 +67,7 @@
       <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
       <% if side %>
       <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
-        <div class="planniq-lane__side<%= " planniq-lane__side--kind" if projectish.include?(board[:lanes].to_s) && lane[:title] %>"><% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(lane[:title]) %></span><% end %><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= t("planniq.agile.cards", count: lane[:count]) %></span>
+        <div class="planniq-lane__side<%= " planniq-lane__side--kind" if projectish.include?(board[:lanes].to_s) && lane[:title] %>"><% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(lane[:title]) %></span><% end %><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= (projectish.include?(board[:lanes].to_s) && kind_of_lane.(lane[:title])) || t("planniq.agile.cards", count: lane[:count]) %></span>
           <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
       <% else %>
       <details class="planniq-lane" open data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
