@@ -48,6 +48,8 @@ module OpenProject
           case by.to_s
           when "phase" then by_phase(entries, built[:rows], today)
           when "portfolio_phase" then by_portfolio_phase(entries, built, today)
+          # Not grouped (12 November 2026): one long list in the same order, without group rows.
+          when "none" then { groups: {}, rows: built[:rows].map { |row| row.merge(group: nil) } }
           else built
           end
         end

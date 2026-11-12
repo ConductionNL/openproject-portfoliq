@@ -53,8 +53,10 @@
               mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {},
               toggle: { name: t("planniq.projects.group_by.grouped_by"),
                         choices: %w[portfolio portfolio_phase phase].map { |key|
+                          # the pressed choice clicked again leaves the list without groups (group=none)
+                          target = @planniq_group_by == key ? "none" : key
                           { label: t("planniq.projects.group_by.#{key}"), on: @planniq_group_by == key,
-                            href: projects_path(key == "portfolio" ? request.query_parameters.except("group") : request.query_parameters.merge("group" => key)) } } })) %>
+                            href: projects_path(target == "portfolio" ? request.query_parameters.except("group") : request.query_parameters.merge("group" => target)) } } })) %>
       <% end %>
       <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
     </div>

@@ -120,6 +120,13 @@ class ProjectRowsTest < Minitest::Test
   end
   # Grouped by portfolio phase (12 November 2026): the phases of the portfolio run across its projects; a project sits
   # in the one it starts in, or the one its attribute names; a team where its programme is.
+  def test_rows_without_groups_are_one_list
+    result = R.build([entry(1, "Sovereignty", nil, :portfolio), entry(10, "Compliance", 1, :project), entry(20, "Programme", 1, :program), entry(21, "Team", 20, :scrum_team)], by: :none)
+
+    assert_empty result[:groups]
+    assert_equal [["Compliance", 0, nil], ["Programme", 0, nil], ["Team", 1, nil]], result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
+  end
+
   def test_rows_group_by_the_portfolio_phase_projects_start_in
     d = ->(s) { Date.parse(s) }
     life = [{ name: "Analysis", from: d.("2026-01-01"), to: d.("2026-03-31"), position: 1 },

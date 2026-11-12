@@ -3505,6 +3505,7 @@ en:
           portfolio: "Grouped by portfolio"
           portfolio_phase: "Grouped by portfolio phase"
           phase: "Grouped by project phase"
+          none: "Not grouped"
         without_phases: "Without phases"
         help: "Phases come from each project's life cycle. Only classic and hybrid projects have phases; an agile team sits in the phase of the project it belongs to."
       portfolios_toggle:
