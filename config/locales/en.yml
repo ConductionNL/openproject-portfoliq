@@ -3497,6 +3497,7 @@ en:
       advanced: "Advanced list: OpenProject's own project list"
       grouped: "Grouped by portfolio"
       group_by:
+        grouped_by: "Grouped by"
         label: "Group by"
         portfolio: "Portfolio"
         phase: "Phase"
