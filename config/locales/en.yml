@@ -971,7 +971,7 @@ en:
         yours: "Your team: open My team"
         about_default: "People who share a home team, whatever projects they work in."
         about:
-          delivery_and_projects: "Runs the customer rollouts, the programme and its projects, and the product roles of the trains."
+          delivery_and_projects: "Runs the customer rollouts, the program and its projects, and the product roles of the trains."
           platform: "Builds and runs OpenProject, Keycloak and the integrations; its developers work in the Scrum teams."
           field_and_data: "Surveys, cable data and maps for the grid projects."
           web_and_ux: "Design, accessibility and the pages citizens see."

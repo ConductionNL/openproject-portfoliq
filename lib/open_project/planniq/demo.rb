@@ -1861,7 +1861,7 @@ module OpenProject
         WELCOME_TEXT = <<~TEXT.freeze
           **Welcome to the shared workspace of Digital Schleswig-Holstein and its partners.**
 
-          Portfolios, programmes, release trains, teams and projects plan and track their work here, whether they work agile, classic or hybrid. Files, mail and meetings live in Nextcloud and are linked to the work items.
+          Portfolios, programs, release trains, teams and projects plan and track their work here, whether they work agile, classic or hybrid. Files, mail and meetings live in Nextcloud and are linked to the work items.
 
           What do you want to do?
 

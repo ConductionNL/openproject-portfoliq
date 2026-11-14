@@ -119,12 +119,12 @@ class ProjectRowsTest < Minitest::Test
                  result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
   end
   # Grouped by portfolio phase (12 November 2026): the phases of the portfolio run across its projects; a project sits
-  # in the one it starts in, or the one its attribute names; a team where its programme is.
+  # in the one it starts in, or the one its attribute names; a team where its program is.
   def test_rows_without_groups_are_one_list
-    result = R.build([entry(1, "Sovereignty", nil, :portfolio), entry(10, "Compliance", 1, :project), entry(20, "Programme", 1, :program), entry(21, "Team", 20, :scrum_team)], by: :none)
+    result = R.build([entry(1, "Sovereignty", nil, :portfolio), entry(10, "Compliance", 1, :project), entry(20, "Program", 1, :program), entry(21, "Team", 20, :scrum_team)], by: :none)
 
     assert_empty result[:groups]
-    assert_equal [["Compliance", 0, nil], ["Programme", 0, nil], ["Team", 1, nil]], result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
+    assert_equal [["Compliance", 0, nil], ["Program", 0, nil], ["Team", 1, nil]], result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
   end
 
   def test_rows_group_by_the_portfolio_phase_projects_start_in
@@ -134,7 +134,7 @@ class ProjectRowsTest < Minitest::Test
     result = R.build([
                        entry(1, "Sovereignty", nil, :portfolio, phases: life),
                        entry(10, "Compliance", 1, :project, way: :waterfall, start: d.("2026-01-15")),
-                       entry(20, "Migration programme", 1, :program, way: :hybrid, start: d.("2026-05-01")),
+                       entry(20, "Migration program", 1, :program, way: :hybrid, start: d.("2026-05-01")),
                        entry(21, "Team Mail", 20, :scrum_team, way: :scrum, start: d.("2026-01-02")),
                        entry(30, "Licence exit", 1, :project, way: :pm2, start: d.("2026-02-01"), portfolio_phase: "Migration"),
                        entry(40, "Records", 1, :project, way: :waterfall),
@@ -146,7 +146,7 @@ class ProjectRowsTest < Minitest::Test
     assert_equal ["Phase", "Analysis", "Sovereignty"], result[:groups]["Sovereignty · Analysis"].values_at(:kind, :label, :note)
     assert_equal "no portfolio phases", result[:groups]["Rollouts"][:note]
     assert_equal [["Lyon", 0, "Rollouts"], ["Compliance", 0, "Sovereignty · Analysis"], ["Licence exit", 0, "Sovereignty · Migration"],
-                  ["Migration programme", 0, "Sovereignty · Migration"], ["Team Mail", 1, "Sovereignty · Migration"],
+                  ["Migration program", 0, "Sovereignty · Migration"], ["Team Mail", 1, "Sovereignty · Migration"],
                   ["Records", 0, "Sovereignty · Portfolio phase not set"]],
                  result[:rows].map { |row| [row[:name], row[:level], row[:group]] }
   end

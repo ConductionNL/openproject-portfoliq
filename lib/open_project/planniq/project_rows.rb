@@ -25,7 +25,7 @@ module OpenProject
       NO_LEAD = "No lead"
       NO_DATE = "No date"
       # Grouped by phase (12 November 2026, ADR 0039): only classic and hybrid ways of working have phases; an agile
-      # team or train has none and sits in the phase of the phased project or programme it belongs to, else apart.
+      # team or train has none and sits in the phase of the phased project or program it belongs to, else apart.
       PHASED_FAMILIES = %w[Classic Hybrid].freeze
       NO_PHASES = "No phases set"
       AGILE = "Agile, no phases"
