@@ -55,7 +55,10 @@ test("the sprint board widget has the columns of Boards and cards of the sprint'
     const heads = w.locator(".planniq-wsb__head");
     await expect(heads.locator(".planniq-wsb__name").first()).toBeVisible();
     const names = await heads.locator(".planniq-wsb__name").allTextContents();
-    for (const n of ["New", "In development", "In review"]) expect(names).toContain(n);
+    // New, the working column and In review first, in that order.
+    expect(["New", "In review"].every((n, i) => names.indexOf(n) === i * 2)).toBe(true);
+    for (const n of ["New", "In review"]) expect(names).toContain(n);
+    expect(names.filter((n) => ["In development", "In progress"].includes(n))).toHaveLength(1);
     await expect(w.locator(".planniq-wsb__dot")).toHaveCount(names.length);
     const chips = await heads.locator(".planniq-wsb__chip").allTextContents();
     chips.forEach((c) => expect(c).toMatch(/^\d+ pts? · \d+$/));

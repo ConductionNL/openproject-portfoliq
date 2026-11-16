@@ -26,6 +26,17 @@ class WidgetBoardsTest < Minitest::Test
     assert_equal ["New", "In development", "In review", "Needs clarification", "Done", "Closed", "Rejected"], cols.map { |c| c[:status] }
   end
 
+  # The ministry works In progress: that is the working column, also when the instance still has In development.
+  def test_the_working_column_is_the_one_the_sprint_uses
+    # As the instance orders them: In progress is not one of Boards' columns, so it comes late.
+    order = ["New", "In development", "In review", "On hold", "Done", "In progress"]
+    cols = B.sprint_columns([{ status: "In progress", points: 3 }, { status: "Waiting", points: 2 }], order:, done: "Done")
+    assert_equal ["New", "In progress", "In review", "Done"], cols.map { |c| c[:status] }
+    assert_equal [0, 5, 0, 0], cols.map { |c| c[:points] }
+    assert_equal ["New", "In progress", "In review", "Done"], B.sprint_columns([], order:, done: "Done").map { |c| c[:status] }
+    assert_equal "In development", B.sprint_columns([{ status: "In development" }], order:, done: "Done")[1][:status]
+  end
+
   def test_on_hold_is_its_own_column_without_a_development_column
     cols = B.sprint_columns([{ status: "On hold", points: 1 }], order: ["New", "On hold"], done: nil)
     assert_equal ["New", "On hold"], cols.map { |c| c[:status] }

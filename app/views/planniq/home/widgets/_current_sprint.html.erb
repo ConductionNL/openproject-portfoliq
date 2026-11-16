@@ -1,7 +1,7 @@
 <%# The sprint as on Boards, made for a widget (16 November 2026, design-system ADR 0039): the sprint, its dates and goal
     with the day and the points done on one line; then a column per state, its head with the state's dot, the points
     and the count; cards edged in their type's colour with the type, key, title, assignee and points. A card on hold
-    sits in In development, marked. WidgetBoards works out the columns. %>
+    sits in the working column (In development or In progress), marked. WidgetBoards works out the columns. %>
 <% s = d[:project] && d[:team][:sprint] %>
 <% if s.nil? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
   <% wb = OpenProject::Planniq::WidgetBoards %>

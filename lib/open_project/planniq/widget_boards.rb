@@ -8,8 +8,8 @@ module OpenProject
     # design-system ADR 0039). This works out their columns and blocks; the views draw them. Plain Ruby.
     module WidgetBoards
       ON_HOLD = ["On hold", "Waiting", "Blocked"].freeze
-      # The columns a sprint board always has, as on Boards, when the instance has these statuses.
-      BASE = ["New", "In development", "In review"].freeze
+      # The column of work being done: In development on Boards, In progress at the ministry.
+      WORKING = ["In development", "In progress"].freeze
       # The working day the calendar shows, 9:00 to 17:00.
       FROM = 9
       TO = 17
@@ -18,18 +18,23 @@ module OpenProject
       module_function
 
       # items: [{ status:, closed:, points: }] of the running sprint. order: the instance's statuses in board order;
-      # done: the closed status a sprint ends in. Returns [{ status:, items:, points:, count: }]: New, In development
-      # and In review even when empty, then any other open status a card is in, then the closed ones, the first of them
-      # always. A card on hold is in the In development column (or In progress), marked; a status the instance does
-      # not order comes after the ones it does.
+      # done: the closed status a sprint ends in. Returns [{ status:, items:, points:, count: }]: New, the working
+      # column and In review even when empty, then any other open status a card is in, then the closed ones, the first
+      # of them always. The working column is In development or In progress, whichever the sprint's cards are in (In
+      # progress when neither, as at the ministry). A card on hold is in it, marked; a status the instance does not
+      # order comes after the ones it does.
       def sprint_columns(items, order:, done: nil)
         order = Array(order)
-        hold_into = (["In development", "In progress"] & order).first
-        status = ->(item) { ON_HOLD.include?(item[:status]) && hold_into ? hold_into : item[:status].to_s }
-        open_names = (BASE & order) + items.reject { |i| i[:closed] }.map(&status)
+        candidates = WORKING & order
+        used = items.map { |i| i[:status].to_s }
+        working = candidates.find { |n| used.include?(n) } || (candidates.include?("In progress") ? "In progress" : candidates.first)
+        status = ->(item) { ON_HOLD.include?(item[:status]) && working ? working : item[:status].to_s }
+        fixed = ["New", working, "In review"].compact & order
+        open_names = fixed + items.reject { |i| i[:closed] }.map(&status)
         closed_names = [done].compact + items.select { |i| i[:closed] }.map(&status)
         rank = ->(name) { order.index(name) || order.length }
-        names = open_names.uniq.sort_by { |n| [rank.(n), n] } + (closed_names.uniq - open_names).sort_by { |n| [n == done ? 0 : 1, rank.(n), n] }
+        # The fixed columns first in their own order, then the other open states in the instance's.
+        names = fixed + (open_names.uniq - fixed).sort_by { |n| [rank.(n), n] } + (closed_names.uniq - open_names).sort_by { |n| [n == done ? 0 : 1, rank.(n), n] }
         groups = items.group_by(&status)
         names.map do |name|
           list = groups.fetch(name, [])
