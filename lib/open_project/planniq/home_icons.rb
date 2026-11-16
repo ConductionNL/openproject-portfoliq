@@ -13,6 +13,9 @@ module OpenProject
         "delivery_prs" => '<path d="M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM13 6h3a2 2 0 0 1 2 2v7M6 9v12"></path>',
         "delivery_pipelines" => '<path d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"></path>',
         "delivery_tests" => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3"></path>',
+        # The Meetings calendar and Text (16 November 2026, design-system ADR 0039)
+        "meetings_calendar" => '<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3v3H8z"></path>',
+        "custom_text" => '<path d="M4 7V4h16v3M9 20h6M12 4v16"></path>',
         "project_health" => '<path d="M12 22V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5zM7 22h10"></path>',
         "project_hours" => '<path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2"></path>',
         "assigned" => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>',

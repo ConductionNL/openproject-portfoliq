@@ -2901,6 +2901,43 @@ en:
           burn_label: "Burndown of %{sprint}: %{now} of %{total} points left on day %{day}"
           velocity_label: "Velocity per sprint: points committed and done"
           bar_title: "%{name}: %{planned} points committed, %{done} done"
+        # The sprint board, the Meetings calendar and Text made for a widget (16 November 2026, design-system ADR 0039).
+        board:
+          sprint: "%{name}, %{from} to %{to}"
+          goal: "Goal"
+          day: "Day"
+          day_value: "%{day} of %{of}"
+          done: "Done"
+          done_value: "%{done} of %{total} points"
+          pts:
+            one: "%{count} pt"
+            other: "%{count} pts"
+          head: "%{points} · %{count}"
+          head_label: "%{status}: %{count} work items, %{points} points"
+          none: "No work items"
+          unassigned: "Unassigned"
+          on_hold: "On hold"
+        cal:
+          week: "%{from} to %{to}"
+          meetings:
+            zero: "No meetings"
+            one: "1 meeting"
+            other: "%{count} meetings"
+          before: "Week before"
+          after: "Next week"
+          now: "Now"
+          kinds:
+            refinement: "Refinement"
+            review: "Review"
+            retrospective: "Retrospective"
+            planning: "Planning"
+            other: "Other"
+        text:
+          empty: "A text of your own for everyone who opens %{project}, a welcome or the team’s agreements. Click to write it."
+          click: "Click to edit"
+          label: "Your text about %{project}"
+          save: "Save"
+          cancel: "Cancel"
         # Delivery widgets (16 November 2026, design-system ADR 0039).
         delivery:
           none: "Nothing delivers here yet."
@@ -2995,7 +3032,7 @@ en:
         train_teams: { name: "Scrum teams", desc: "The teams on a train, with load and home teams", from: "From Release train overview" }
         pi_roadmap: { name: "PI roadmap", desc: "Epics and features planned per PI", from: "From Roadmaps" }
         pi_planner: { name: "PI planner", desc: "Features and dependencies per team and iteration", from: "From PI planner" }
-        current_sprint: { name: "Current sprint", desc: "The sprint goal and its stories with status", from: "From Team overview" }
+        current_sprint: { name: "Current sprint", desc: "The sprint as on Boards: its goal, columns and cards", from: "From Team overview" }
         burndown: { name: "Burndown", desc: "Remaining points of the sprint against the ideal line", from: "From Team overview" }
         velocity: { name: "Velocity", desc: "Points done in the last sprints", from: "From Team overview" }
         team_backlog: { name: "Team backlog", desc: "The next stories in priority order", from: "From Team overview" }
@@ -3024,6 +3061,8 @@ en:
         budget_per_project: { name: "Budget per project", desc: "Spent hours and costs against the budget", from: "From Budgets" }
         news: { name: "Project news", desc: "The latest news from your projects", from: "From News" }
         meetings: { name: "Next meetings", desc: "Upcoming meetings with their agenda", from: "From Meetings" }
+        meetings_calendar: { name: "Meetings calendar", desc: "The week’s meetings at their time, as on Meetings", from: "From Meetings" }
+        custom_text: { name: "Text", desc: "A text of your own, like a welcome or the team’s agreements", from: "Your own text" }
         wiki_page: { name: "Wiki page", desc: "One wiki page, such as the working agreements", from: "From Wiki" }
         activity: { name: "Latest activity", desc: "What changed in your projects", from: "From Project overview" }
         welcome: { name: "Custom text", desc: "A text of your own, like the welcome message", from: "From the administrator" }

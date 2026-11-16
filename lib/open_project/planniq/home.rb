@@ -24,7 +24,7 @@ module OpenProject
         "delivery_teams" => %w[delivery two_thirds], "delivery_releases" => %w[delivery half], "delivery_prs" => %w[delivery half],
         "delivery_pipelines" => %w[delivery half], "delivery_tests" => %w[delivery third],
         "time_week" => %w[time third], "log_time" => %w[time third], "budget_per_project" => %w[time half],
-        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third], "activity" => %w[collaborate half], "welcome" => %w[collaborate third], "mood" => %w[collaborate third],
+        "news" => %w[collaborate third], "meetings" => %w[collaborate third], "meetings_calendar" => %w[collaborate two_thirds], "wiki_page" => %w[collaborate third], "activity" => %w[collaborate half], "welcome" => %w[collaborate third], "mood" => %w[collaborate third],
         "files" => %w[nextcloud third], "mail" => %w[nextcloud third]
       }.freeze
 

@@ -1,11 +1,48 @@
+<%# The sprint as on Boards, made for a widget (16 November 2026, design-system ADR 0039): the sprint, its dates and goal
+    with the day and the points done on one line; then a column per state, its head with the state's dot, the points
+    and the count; cards edged in their type's colour with the type, key, title, assignee and points. A card on hold
+    sits in In development, marked. WidgetBoards works out the columns. %>
 <% s = d[:project] && d[:team][:sprint] %>
 <% if s.nil? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
-  <p class="planniq-list__meta"><%= link_to d[:project].name, project_path(d[:project]) %> · <%= s[:sprint].name %> · <%= t("planniq.agile.day_of", day: s[:day], of: s[:of]) %> ·
-    <%= s[:capacity] ? t("planniq.agile.points_of_capacity", points: s[:planned], capacity: s[:capacity]) : planniq_points(s[:planned]) %></p>
-  <% if s[:goal].present? %><p class="planniq-sprint__goal"><strong><%= t("planniq.agile.sprint_goal") %></strong> <%= s[:goal] %></p><% end %>
-  <ul class="planniq-list">
-    <% s[:items].first(6).each do |row| %>
-      <li class="planniq-home__row"><span><%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]) %></span><span><%= planniq_status_pill(row[:status]) %></span></li>
-    <% end %>
-  </ul>
+  <% wb = OpenProject::Planniq::WidgetBoards %>
+  <% order = OpenProject::Planniq::AgilePages.status_order %>
+  <% done = (["Done"] & order).first || ::Status.where(is_closed: true).order(:position).pick(:name) %>
+  <% columns = wb.sprint_columns(s[:items], order:, done:) %>
+  <% sprint = s[:sprint] %>
+  <% pts = ->(n) { t("planniq.home.w.board.pts", count: n.to_i) } %>
+  <div class="planniq-wsb" data-test-selector="planniq-sprint-board">
+    <div class="planniq-wsb__top">
+      <p class="planniq-wsb__sprint">
+        <strong><%= link_to_if d[:project] != @project, t("planniq.home.w.board.sprint", name: sprint.name, from: (sprint.start_date ? l(sprint.start_date, format: "%-d %b") : "–"), to: (sprint.finish_date ? l(sprint.finish_date, format: "%-d %b") : "–")), project_path(d[:project]) %></strong>
+        <% if s[:goal].present? %> · <span class="planniq-wsb__muted"><%= t("planniq.home.w.board.goal") %></span> <%= s[:goal] %><% end %>
+      </p>
+      <p class="planniq-wchart__facts">
+        <span><%= t("planniq.home.w.board.day") %> <strong><%= t("planniq.home.w.board.day_value", day: s[:day], of: s[:of]) %></strong></span>
+        <span><%= t("planniq.home.w.board.done") %> <strong><%= t("planniq.home.w.board.done_value", done: s[:done].to_i, total: s[:planned].to_i) %></strong></span>
+      </p>
+    </div>
+    <div class="planniq-wsb__cols" style="--planniq-columns: <%= columns.length %>">
+      <% columns.each do |c| %>
+        <div class="planniq-wsb__col" data-test-selector="planniq-sprint-column">
+          <h3 class="planniq-wsb__head" title="<%= t("planniq.home.w.board.head_label", status: c[:status], count: c[:count], points: c[:points]) %>">
+            <span class="planniq-wsb__dot" aria-hidden="true" style="<%= planniq_colour_style("status", planniq_status_colours[c[:status]]) %>"></span>
+            <span class="planniq-wsb__name"><%= c[:status] %></span>
+            <span class="planniq-wsb__chip"><%= t("planniq.home.w.board.head", points: pts.(c[:points]), count: c[:count]) %></span>
+          </h3>
+          <% c[:items].each do |it| %>
+            <% key = OpenProject::Planniq::ItemKeys.of(it[:id]) %>
+            <%= link_to work_package_path(it[:id]), class: "planniq-wsb__card", title: "#{key} #{it[:subject]}", style: planniq_colour_style("type", planniq_type_colours[it[:type].to_s]), data: { test_selector: "planniq-sprint-card" } do %>
+              <span class="planniq-wsb__line"><span class="planniq-wsb__type"><%= it[:type] %></span><span><%= key %></span></span>
+              <span class="planniq-wsb__title"><%= it[:subject] %></span>
+              <span class="planniq-wsb__line">
+                <span class="planniq-wsb__who"><% if wb.on_hold?(it) %><span class="planniq-wsb__hold"><%= it[:status] %> · </span><% end %><%= it[:assignee]&.name || t("planniq.home.w.board.unassigned") %></span>
+                <span class="planniq-wsb__pts"><%= pts.(it[:points]) %></span>
+              </span>
+            <% end %>
+          <% end %>
+          <% if c[:items].empty? %><span class="planniq-wsb__none"><%= t("planniq.home.w.board.none") %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
 <% end %>

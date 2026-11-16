@@ -26,7 +26,9 @@ module OpenProject
         "current_sprint" => %w[sprint two_thirds], "burndown" => %w[sprint third], "velocity" => %w[sprint third], "sprint_backlog" => %w[sprint third],
         "team_members" => %w[sprint third], "members" => %w[team third], "project_hours" => %w[team half],
         "budget_per_project" => %w[money half],
-        "activity" => %w[collaborate half], "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third]
+        "activity" => %w[collaborate half], "news" => %w[collaborate third], "meetings" => %w[collaborate third], "wiki_page" => %w[collaborate third],
+        # The Meetings calendar and a Text of your own (16 November 2026, design-system ADR 0039).
+        "meetings_calendar" => %w[collaborate two_thirds], "custom_text" => %w[collaborate third]
       }.freeze
       DEFAULT = %w[project_health milestones risks].freeze
       # The start per kind of project: what it is about first.
@@ -150,6 +152,29 @@ module OpenProject
         %i[scrum_team].include?(Attributes.kind_of(project)&.to_sym) ? { project:, team: AgilePages.team(project, user) } : { project: nil }
       end
 
+      # The Meetings calendar (16 November 2026, ADR 0039): the working weeks from WEEKS_BACK before this one to
+      # WEEKS_ON after it, each with its meetings at their time; the widget shows this week and ‹ › go between them.
+      WEEKS_BACK = 4
+      WEEKS_ON = 8
+
+      def meeting_calendar(meetings, user, today)
+        zone = user.respond_to?(:time_zone) && user.time_zone || Time.zone
+        first = WidgetBoards.monday(today, -WEEKS_BACK)
+        last = WidgetBoards.monday(today, WEEKS_ON) + 5
+        list = meetings ? meetings.where(start_time: zone.local(first.year, first.month, first.day)..zone.local(last.year, last.month, last.day)).includes(:project).order(:start_time).to_a : []
+        list = list.reject { |m| m.respond_to?(:templated?) && m.templated? }
+        rows = list.map do |m|
+          start = m.start_time.in_time_zone(zone)
+          { meeting: m, title: m.title, start:, finish: m.respond_to?(:duration) && m.duration ? start + (m.duration.to_f * 3600) : nil }
+        end
+        now = Time.current.in_time_zone(zone)
+        weeks = (-WEEKS_BACK..WEEKS_ON).map do |offset|
+          monday = WidgetBoards.monday(today, offset)
+          { monday:, offset:, days: WidgetBoards.meeting_week(rows, monday:, now:) }
+        end
+        { weeks:, kinds: (WidgetBoards::KINDS - [:other]) + (rows.any? { |r| WidgetBoards.meeting_kind(r[:title]) == :other } ? [:other] : []) }
+      end
+
       def scope(project) = [project.id] + project.descendants.where(active: true).pluck(:id)
 
       def load(key, user, project, today)
@@ -173,6 +198,8 @@ module OpenProject
         when "meetings"
           meetings = defined?(::Meeting) ? ::Meeting.visible(user).where(project_id: ids).where(start_time: Time.current..).order(:start_time).limit(5).to_a : []
           { items: meetings }
+        when "meetings_calendar" then meeting_calendar(defined?(::Meeting) ? ::Meeting.visible(user).where(project_id: ids) : nil, user, today)
+        when "custom_text" then { project:, body: ::Planniq::ProjectText.find_by(user_id: user.id, project_id: project.id)&.body }
         when "project_hours"
           month = today.beginning_of_month..today
           hours = ::TimeEntry.where(project_id: ids, spent_on: month).group(:user_id).sum(:hours)

@@ -60,15 +60,15 @@ class HomeTest < Minitest::Test
     assert_equal "half", H.next_size("odd")
   end
 
-  # OpHome's widget picker: all its widgets in its eleven categories (Delivery since 16 November 2026), each with a name, a line, where it comes from, an
+  # OpHome's widget picker: all its widgets in its eleven categories (Delivery and the Meetings calendar since 16 November 2026), each with a name, a line, where it comes from, an
   # icon, a data source and a partial.
   def test_the_picker_holds_every_widget_of_the_twin
     assert_equal %w[work portfolio train team control projects planning delivery time collaborate nextcloud], H::CATEGORIES
-    assert_equal 63, H::WIDGETS.length
+    assert_equal 64, H::WIDGETS.length
     texts = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "home")
     views = File.expand_path("../app/views/planniq/home/widgets", __dir__)
     loaded = %w[assigned due_week overdue status_per_project mentions projects project_status milestones ways_of_working directorates
-                today_tomorrow time_week news meetings activity welcome mood files mail quick_tasks] + OpenProject::Planniq::HomePage::TEAM
+                today_tomorrow time_week news meetings meetings_calendar activity welcome mood files mail quick_tasks] + OpenProject::Planniq::HomePage::TEAM
     H::WIDGETS.each do |key, (category, size)|
       assert_includes H::CATEGORIES, category, key
       assert_includes H::SIZES, size, key

@@ -60,6 +60,8 @@ Rails.application.routes.draw do
   # A person's widgets on a project's Overview (OpProjectOverview).
   put "projects/:project_id/overview_widgets/layout", to: "planniq/project_widgets#layout", as: :planniq_project_widgets_layout
   post "projects/:project_id/overview_widgets", to: "planniq/project_widgets#add", as: :planniq_project_widgets
+  # The Text widget: a person's own text about the project (16 November 2026, design-system ADR 0039).
+  post "projects/:project_id/overview_widgets/text", to: "planniq/project_widgets#text", as: :planniq_project_widgets_text
   # The global Timelines page and its what-if scenarios (change timelines).
   get "timelines", to: "planniq/timelines#index", as: :planniq_timelines
   post "timelines/scenarios", to: "planniq/timelines#create_scenario", as: :planniq_timeline_scenarios

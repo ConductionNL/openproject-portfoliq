@@ -87,4 +87,13 @@ class ProjectHealthTest < Minitest::Test
     assert_equal W::DELIVERY, W.offered({ kind: :team, delivers: true }) & W::DELIVERY
     assert_equal %w[delivery_overview delivery_releases delivery_prs delivery_pipelines delivery_tests], W.by_category(W.offered({ kind: :project, delivers: true }))["delivery"]
   end
+
+  # The Meetings calendar and Text on every project's Overview (16 November 2026, ADR 0039); the calendar on Home too.
+  def test_meetings_calendar_and_text_on_every_overview
+    %i[portfolio train team project simple].each do |kind|
+      assert_equal [], %w[meetings_calendar custom_text] - W.by_category(W.offered({ kind: }))["collaborate"], kind
+    end
+    require "open_project/planniq/home"
+    assert OpenProject::Planniq::Home::WIDGETS.key?("meetings_calendar")
+  end
 end

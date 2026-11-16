@@ -135,6 +135,8 @@ module OpenProject
           when "time_week" then time_week(user, today)
           when "news" then { items: ::News.latest_for(user, count: 4).to_a }
           when "meetings" then { items: meetings(user).where(start_time: Time.current..).order(:start_time).limit(5).to_a }
+          # The Meetings calendar (16 November 2026, design-system ADR 0039): your meetings, week by week.
+          when "meetings_calendar" then ProjectWidgets.meeting_calendar(meetings(user), user, today)
           when "activity"
             ids = ::WorkPackage.visible(user).where(project_id: my_project_ids(user)).select(:id)
             { items: ::Journal.where(journable_type: "WorkPackage", journable_id: ids).includes(:user, :journable).order(created_at: :desc).limit(LIST).to_a }

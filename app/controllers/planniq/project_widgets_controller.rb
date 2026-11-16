@@ -6,7 +6,7 @@ module Planniq
   class ProjectWidgetsController < ::ApplicationController
     before_action :require_login
     before_action :find_visible_project
-    no_authorization_required! :layout, :add
+    no_authorization_required! :layout, :add, :text
 
     def layout
       record = ProjectLayout.for(User.current, @project)
@@ -25,6 +25,17 @@ module Planniq
       record.layout = OpenProject::Planniq::ProjectWidgets.add(current, keys & offered)
       record.save!
       redirect_to project_path(@project, anchor: "project-widgets")
+    end
+
+    # The Text widget's text is each person's own on each project (16 November 2026, ADR 0039); empty takes it away.
+    def text
+      body = params[:body].to_s.strip.presence&.first(20_000)
+      if body
+        ProjectText.for(User.current, @project).update!(body:)
+      else
+        ProjectText.where(user_id: User.current.id, project_id: @project.id).delete_all
+      end
+      redirect_to project_path(@project, anchor: "planniq-widget-custom_text")
     end
 
     private
