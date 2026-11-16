@@ -26,16 +26,25 @@ module Planniq
       end
     end
 
+    # A value of a row that a click changes in place: the field, the work item and, for a date, its ISO date.
+    def planniq_wi_edit(row, field, content, date: nil)
+      tag.span(content, class: "planniq-wi-val", data: { wi_edit: field, wi_id: row[:id], wi_date: date }, tabindex: 0, role: "button",
+                        "aria-label": t("planniq.work_items.edit.change", field: t("planniq.work_items.columns.#{field}")))
+    end
+
     # The rows for thematiq's ListTable. A row's name opens it beside OpenProject's list (its split view).
     def planniq_work_item_rows(rows, users)
       rows.map do |row|
         # Every work item shows its key (T-440, F-412): # is for projects and teams (ADR 0035).
         { id: row[:id], key: OpenProject::Planniq::ItemKeys.of(row[:id]), href: "#{planniq_work_items_base}/details/#{row[:id]}/overview", level: row[:level], group: row[:group],
           name: row[:subject], line: row[:from],
-          cells: { type: tag.span(row[:type], class: "planniq-type", style: planniq_colour_style("type", planniq_type_colours[row[:type]])),
-                   status: tag.span(row[:status], class: "planniq-status planniq-status--#{planniq_slug(row[:status])}",
-                                                  style: planniq_colour_style("status", planniq_status_colours[row[:status]])),
-                   assignee: planniq_assignee_cell(row, users), priority: row[:priority].to_s.downcase, start: row[:start_text], due: row[:due_text] },
+          # Each value can be changed in place (16 November 2026, design-system ADR 0039): work_items/_inline_edit.
+          cells: { type: planniq_wi_edit(row, :type, tag.span(row[:type], class: "planniq-type", style: planniq_colour_style("type", planniq_type_colours[row[:type]]))),
+                   status: planniq_wi_edit(row, :status, tag.span(row[:status], class: "planniq-status planniq-status--#{planniq_slug(row[:status])}",
+                                                                              style: planniq_colour_style("status", planniq_status_colours[row[:status]]))),
+                   assignee: planniq_wi_edit(row, :assignee, planniq_assignee_cell(row, users)), priority: planniq_wi_edit(row, :priority, row[:priority].to_s.downcase.presence || "–"),
+                   start: planniq_wi_edit(row, :start, row[:start_text].presence || "–", date: row[:start_sort]),
+                   due: planniq_wi_edit(row, :due, row[:due_text].presence || "–", date: row[:due_sort]) },
           sort: { type: row[:type].to_s, status: row[:status].to_s, assignee: row[:assignee_name].to_s,
                   priority: row[:priority].to_s, start: row[:start_sort] || "9999", due: row[:due_sort] || "9999" },
           filters: row[:facets] }

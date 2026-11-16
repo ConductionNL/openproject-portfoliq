@@ -3486,6 +3486,17 @@ en:
         priority: "Priority"
         start: "Start date"
         due: "Due date"
+      # Changing a value in the list (16 November 2026, design-system ADR 0039).
+      edit:
+        change: "Change %{field}"
+        search: "Search people"
+        nobody: "Nobody"
+        no_date: "No date"
+        save: "Save"
+        cancel: "Cancel"
+        not_allowed: "You cannot change this here."
+        failed: "Not saved: %{message}"
+        loading: "Loading…"
     projects:
       tabs:
         all: "All"

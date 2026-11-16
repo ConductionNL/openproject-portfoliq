@@ -89,7 +89,8 @@ test.describe.serial("Work items", () => {
 
   test("a row opens beside OpenProject's list, and its own table stays reachable", async ({ page }) => {
     await page.goto("/work_packages");
-    await page.locator("tr.thematiq-list__row", { hasText: `Epic ${run}` }).getByRole("link", { name: `Epic ${run}` }).click();
+    // The key opens it; a click on the subject changes the subject in place (16 November 2026, ADR 0039).
+    await page.locator("tr.thematiq-list__row", { hasText: `Epic ${run}` }).locator("td.thematiq-list__id a").click();
     await expect(page).toHaveURL(new RegExp(`/work_packages/details/${made.epic.id}/overview`));
     await expect(page.locator('[data-test-selector="planniq-work-items"]')).toHaveCount(0);
     await page.goto("/projects/northwind-rollout-lyon/work_packages");

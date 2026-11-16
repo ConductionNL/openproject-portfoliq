@@ -51,6 +51,7 @@
     <%= render(Thematiq::Components::ListTableComponent.new(
           id: "planniq-work-items-list", label: t("planniq.work_items.title"), columns: planniq_work_item_columns,
           rows: planniq_work_item_rows(@planniq_rows, @planniq_assignees), groups: planniq_work_item_groups(@planniq_groups))) %>
+    <%= render "planniq/work_items/inline_edit" %>
   <% else %>
     <table id="planniq-work-items-list" class="Box width-full">
       <thead><tr><th>ID</th><% planniq_work_item_columns.each do |column| %><th><%= column[:label] %></th><% end %></tr></thead>

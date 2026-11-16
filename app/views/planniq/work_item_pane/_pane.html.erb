@@ -10,6 +10,8 @@
   function idOf(t) {
     if (!t || !t.closest) return null;
     if (t.closest('#planniq-wi-pane, header, #main-menu, #menu-sidebar, [role="dialog"], dialog, [popover], button, select, input, textarea, label, wp-table, .work-package-table--container, .wp-table--row, .op-app-header')) return null;
+    // In the Work items list a click on the subject or a value changes it in place (16 November 2026); the key opens the pane.
+    if (t.closest('[data-edit-ready] a.thematiq-list__title, .planniq-wi-val, .planniq-wi-pop, .planniq-wi-subject')) return null;
     if (!t.closest('#content, main')) return null;
     var a = t.closest('a[href*="/work_packages/"]'), m = a && RE.exec(a.getAttribute('href'));
     if (m && !/\/(new|edit|copy)/.test(a.getAttribute('href'))) return { id: m[1], el: a };
