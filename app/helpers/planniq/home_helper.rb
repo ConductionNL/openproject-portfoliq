@@ -4,12 +4,12 @@ module Planniq
   # The frame of a Home widget (change home): its title, a link to its page, and the handle, resize and remove
   # controls thematiq's widget grid works with (data-widget-*). Only markup; the look and the moving are thematiq's.
   module HomeHelper
-    def planniq_widget(key, size, title:, own_title: nil, link: nil, note: nil, movable: true, removable: movable, filter: {}, &)
+    def planniq_widget(key, size, title:, own_title: nil, tail: nil, link: nil, note: nil, movable: true, removable: movable, filter: {}, &)
       facets = filter.to_h { |name, value| [:"data-f-#{OpenProject::Thematiq::Components.key(name)}", value] } if filter.any? && defined?(OpenProject::Thematiq::Components)
       facets = facets ? facets.merge("data-filter-row": "") : {}
       # A title of the person's own (12 November 2026, ADR 0039) replaces the widget's name; the pencil beside it renames.
       own_title = own_title.to_s.strip.presence
-      tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, widget_own_title: own_title, test_selector: "planniq-widget-#{key}" },
+      tag.section(class: "planniq-widget", data: { widget_key: key, widget_size: size, widget_own_title: own_title, widget_tail: tail.to_i.positive? ? tail.to_i : nil, test_selector: "planniq-widget-#{key}" },
                   "aria-labelledby": "planniq-widget-#{key}", **facets) do
         safe_join([
                     tag.header(class: "planniq-widget__head") do

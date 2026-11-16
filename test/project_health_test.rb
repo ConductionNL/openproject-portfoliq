@@ -44,7 +44,7 @@ class ProjectHealthTest < Minitest::Test
     end
     W::CATEGORIES.each { |c| assert texts.dig("project_widgets", "categories", c), c }
     assert_equal W::DEFAULT, W.default_layout.map { |w| w["key"] }
-    assert_equal %w[risks project_health], W.add([{ "key" => "project_health" }], %w[risks project_health nope]).map { |w| w["key"] }
+    assert_equal %w[project_health risks], W.add([{ "key" => "project_health" }], %w[risks project_health nope]).map { |w| w["key"] }
   end
 
   def test_each_kind_of_project_offers_its_own_widgets
@@ -70,5 +70,14 @@ class ProjectHealthTest < Minitest::Test
                  [:portfolio, :program, :release_train, :solution_train, :scrum_team, :project, nil].map { |k| W.noun(k) }
     titles = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "project_widgets", "health", "titles")
     %w[portfolio program train team project].each { |n| assert_equal "#{n.capitalize} health", titles[n] }
+  end
+
+  # A widget from Add widget goes under all the others on a project's Overview too (16 November 2026, ADR 0039).
+  def test_an_added_widget_goes_under_the_others
+    keys = W::WIDGETS.keys.first(3)
+    layout = W.add(W.add([{ "key" => keys[0], "size" => "half" }], [keys[1]]), [keys[2], keys[0]])
+    assert_equal keys, layout.map { |w| w["key"] }
+    assert_equal [0, 1, 2], layout.map { |w| w["tail"].to_i }
+    assert_equal [keys[0], keys[1], keys[2]], W.normalise([layout[2], layout[1], layout[0]]).map { |w| w["key"] }
   end
 end

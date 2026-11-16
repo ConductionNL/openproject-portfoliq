@@ -9,7 +9,7 @@
   <div class="planniq-widgets" data-thematiq-widgets data-save-url="<%= planniq_project_widgets_layout_path(project.identifier) %>">
     <% layout.each do |w| %>
       <% d = data[w["key"]] || {} %>
-      <%= planniq_widget(w["key"], w["size"], title: (health.dig(w["key"], :name) || t("planniq.home.widgets.#{w["key"]}.name")), own_title: w["title"], movable: true, removable: false) do %>
+      <%= planniq_widget(w["key"], w["size"], title: (health.dig(w["key"], :name) || t("planniq.home.widgets.#{w["key"]}.name")), own_title: w["title"], tail: w["tail"], movable: true, removable: false) do %>
         <% if d[:error] %><p class="planniq-card__empty"><%= t("planniq.home.failed") %></p><% else %>
           <%= render (w["key"] == "project_health" ? "planniq/overviews/health" : "planniq/home/widgets/#{w["key"]}"), d: %>
         <% end %>

@@ -70,13 +70,7 @@ test.describe.serial("Home", () => {
     await expect(page.locator('[data-widget-key="time_week"]')).toHaveCount(0);
   });
 
-  test("Add widget by category puts it on top", async ({ page }) => {
-    await openAdd(page);
-    await page.getByLabel(/Overdue work items/).check();
-    await page.getByLabel(/Velocity/).check();
-    await page.locator('[data-test-selector="planniq-add-widget"]').getByRole("button", { name: "Add widget" }).click();
-    await expect.poll(async () => (await keys(page)).slice(0, 2).sort()).toEqual(["overdue", "velocity"]);
-  });
+  // Where an added widget goes (under the others, 16 November 2026) is in widgets-added-under.spec.js.
 
   test("There is no simplified mode: who wants less removes widgets", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Simplified mode" })).toHaveCount(0);

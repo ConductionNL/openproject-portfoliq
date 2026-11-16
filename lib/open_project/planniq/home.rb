@@ -57,23 +57,28 @@ module OpenProject
           title.empty? ? {} : { "title" => title }
         end
 
+        # A widget put on through Add widget (16 November 2026, ADR 0039) carries "tail", the order in which it was
+        # added: it stays under every other widget, the later one under the earlier, until it is moved by hand.
         def normalise(layout)
           seen = {}
-          Array(layout).filter_map do |item|
+          list = Array(layout).filter_map do |item|
             key = (item["key"] || item[:key]).to_s
             next if !WIDGETS.key?(key) || seen[key]
 
             seen[key] = true
             size = (item["size"] || item[:size]).to_s
-            { "key" => key, "size" => SIZES.include?(size) ? size : WIDGETS[key][1] }.merge(own_title(item))
+            tail = (item["tail"] || item[:tail]).to_i
+            { "key" => key, "size" => SIZES.include?(size) ? size : WIDGETS[key][1] }.merge(own_title(item)).merge(tail.positive? ? { "tail" => tail } : {})
           end
+          list.each_with_index.sort_by { |w, index| [w["tail"].to_i, index] }.map(&:first)
         end
 
-        # Adds widgets at the top that are not on the page yet.
+        # Adds the widgets that are not on the page yet under all the others (16 November 2026, ADR 0039).
         def add(layout, keys)
           layout = normalise(layout)
           fresh = Array(keys).map(&:to_s).uniq.select { |key| WIDGETS.key?(key) && layout.none? { |w| w["key"] == key } }
-          fresh.map { |key| { "key" => key, "size" => WIDGETS[key][1] } } + layout
+          last = layout.map { |w| w["tail"].to_i }.max.to_i
+          layout + fresh.each_with_index.map { |key, n| { "key" => key, "size" => WIDGETS[key][1], "tail" => last + n + 1 } }
         end
 
         def remove(layout, key) = normalise(layout).reject { |w| w["key"] == key.to_s }

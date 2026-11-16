@@ -9,7 +9,7 @@ module Planniq
 
     def layout
       record = HomeLayout.for(User.current)
-      record.layout = OpenProject::Planniq::Home.normalise(params.permit(layout: %i[key size title]).to_h.fetch("layout", []))
+      record.layout = OpenProject::Planniq::Home.normalise(params.permit(layout: %i[key size title tail]).to_h.fetch("layout", []))
       record.save!
       head :no_content
     end
@@ -19,7 +19,7 @@ module Planniq
       current = record.layout.presence || OpenProject::Planniq::HomePage.layout_for(User.current)[:layout]
       keys = Array(params[:keys]).map(&:to_s)
       # mode=set (9 November 2026): a click on a card puts its widget on the page or takes it off; Close keeps exactly
-      # the ticked widgets, in their place, and adds the new ones at the top.
+      # the ticked widgets, in their place, and adds the new ones under all the others (16 November 2026).
       current = OpenProject::Planniq::Home.normalise(current).select { |w| keys.include?(w["key"]) } if params[:mode] == "set"
       record.layout = OpenProject::Planniq::Home.add(current, keys)
       record.simple = false

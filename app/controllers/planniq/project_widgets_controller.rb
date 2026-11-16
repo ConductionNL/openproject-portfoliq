@@ -10,7 +10,7 @@ module Planniq
 
     def layout
       record = ProjectLayout.for(User.current, @project)
-      record.layout = OpenProject::Planniq::ProjectWidgets.normalise(params.permit(layout: %i[key size title]).to_h.fetch("layout", []))
+      record.layout = OpenProject::Planniq::ProjectWidgets.normalise(params.permit(layout: %i[key size title tail]).to_h.fetch("layout", []))
       record.save!
       head :no_content
     end

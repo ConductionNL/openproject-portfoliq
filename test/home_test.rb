@@ -35,10 +35,22 @@ class HomeTest < Minitest::Test
     assert_equal %w[quick_tasks mood assigned due_week projects time_week today_tomorrow news welcome files mail], H.default_layout(:member).map { |w| w["key"] }
   end
 
-  def test_add_puts_new_widgets_on_top_once
+  # A widget from Add widget goes under all the others and stays there (16 November 2026, ADR 0039).
+  def test_add_puts_new_widgets_under_the_others_once
     layout = H.add([{ "key" => "assigned", "size" => "half" }], %w[news assigned unknown news])
-    assert_equal %w[news assigned], layout.map { |w| w["key"] }
-    assert_equal %w[news], H.remove(layout, "assigned").map { |w| w["key"] }
+    assert_equal %w[assigned news], layout.map { |w| w["key"] }
+    assert_equal [nil, 1], layout.map { |w| w["tail"] }
+    assert_equal %w[assigned], H.remove(layout, "news").map { |w| w["key"] }
+  end
+
+  def test_a_later_widget_goes_under_an_earlier_one_and_a_moved_one_stays
+    layout = H.add(H.add([{ "key" => "assigned", "size" => "half" }], %w[news]), %w[mood])
+    assert_equal [%w[assigned], %w[news 1], %w[mood 2]], layout.map { |w| [w["key"], w["tail"]&.to_s].compact }
+    # The grid sends the order back: a widget dragged above the added ones keeps them under it.
+    saved = [layout[1], layout[2], { "key" => "due_week", "size" => "third" }]
+    assert_equal %w[due_week news mood], H.normalise(saved).map { |w| w["key"] }
+    # Moved by hand, an added widget loses its tail and stays where it was put.
+    assert_equal %w[news assigned], H.normalise([{ "key" => "news", "size" => "third" }, { "key" => "assigned", "size" => "half" }]).map { |w| w["key"] }
   end
 
   def test_resize_goes_round
