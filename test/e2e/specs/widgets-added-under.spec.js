@@ -53,6 +53,8 @@ test.describe.serial("A widget from Add widget goes under the others", () => {
 
   test("on Home", async ({ page }) => {
     await page.goto("/");
+    // A widget comes off only through Add widget: no remove button in any head (16 November 2026).
+    await expect(page.locator('[data-thematiq-widgets] [data-widget-action="remove"]')).toHaveCount(0);
     await offAndOn(page, ".planniq-home");
   });
 
@@ -65,6 +67,7 @@ test.describe.serial("A widget from Add widget goes under the others", () => {
       if (await page.locator("#project-widgets [data-wpick-open]").count()) { found = p; break; }
     }
     expect(found, "a project with widgets").toBeTruthy();
+    await expect(page.locator('#project-widgets [data-widget-action="remove"]')).toHaveCount(0);
     await offAndOn(page, "#project-widgets");
   });
 });
