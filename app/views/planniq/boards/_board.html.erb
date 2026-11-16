@@ -139,16 +139,22 @@
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "planniq-dep-lines"); svg.setAttribute("aria-hidden", "true");
       board.appendChild(svg);
       function draw() {
-        var box = board.getBoundingClientRect(), d = "";
+        var box = board.getBoundingClientRect(), d = "", zoom = (board.offsetWidth && box.width / board.offsetWidth) || 1;
         svg.setAttribute("width", board.scrollWidth); svg.setAttribute("height", board.scrollHeight);
         pairs.forEach(function (p) {
           var w = card(p[0]), f = card(p[1]); if (!w || !f || !w.offsetParent || !f.offsetParent) return;
-          var a = f.getBoundingClientRect(), z = w.getBoundingClientRect();
-          var x1 = a.right - box.left + board.scrollLeft, y1 = a.top + a.height / 2 - box.top, x2 = z.left - box.left + board.scrollLeft, y2 = z.top + z.height / 2 - box.top;
-          if (x2 < x1) { x1 = a.left - box.left + board.scrollLeft; x2 = z.right - box.left + board.scrollLeft; }
-          var mx = (x1 + x2) / 2;
+          // From the screen to the board's own pixels (16 November 2026, design-system ADR 0039): the page is drawn at
+          // 90 %, so a line measured on the screen without the zoom ended beside its cards.
+          var a = f.getBoundingClientRect(), z = w.getBoundingClientRect(), x1, x2, c;
+          var X = function (v) { return (v - box.left) / zoom + board.scrollLeft; }, Y = function (v) { return (v - box.top) / zoom + board.scrollTop; };
+          var y1 = Y(a.top + a.height / 2), y2 = Y(z.top + z.height / 2);
+          if (z.left >= a.right - 4) { x1 = X(a.right); x2 = X(z.left); c = (x1 + x2) / 2; }
+          else if (z.right <= a.left + 4) { x1 = X(a.left); x2 = X(z.right); c = (x1 + x2) / 2; }
+          // In the same column: out of the right side of the one, through the gap beside the column, into the right
+          // side of the other, the arrow pointing at it.
+          else { x1 = X(a.right); x2 = X(z.right); c = Math.max(x1, x2) + 16; }
           var k = p[2] || "needs";
-          d += '<path class="is-' + k + '" marker-end="url(#planniq-dep-' + k + ')" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2 + '"/>';
+          d += '<path class="is-' + k + '" marker-end="url(#planniq-dep-' + k + ')" d="M' + x1 + " " + y1 + " C" + c + " " + y1 + " " + c + " " + y2 + " " + x2 + " " + y2 + '"/>';
         });
         // An arrowhead per kind of dependency, in its colour (12 November 2026).
         svg.innerHTML = '<defs>' + [["needs", "#3669a5"], ["blocked", "#cc0000"], ["follows", "#7048e8"]].map(function (m) { return '<marker id="planniq-dep-' + m[0] + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:' + m[1] + ';stroke:none"/></marker>'; }).join("") + '</defs>' + d;
@@ -170,12 +176,14 @@
       var handle = document.createElement("span"); handle.className = "planniq-dep-handle"; handle.title = "<%= j t("planniq.agile.deps.drag") %>"; handle.hidden = true;
       document.body.appendChild(handle);
       var conn = null;
+      // The page is drawn at 90 % (16 November 2026): the screen's pixels divided by that are the handle's own.
+      function zoom() { var w = board.getBoundingClientRect().width; return (board.offsetWidth && w / board.offsetWidth) || 1; }
       board.addEventListener("mouseover", function (e) {
         // Only with Relations › Dependencies on (12 November 2026).
         if (conn || board.dataset.depsOn !== "1") return;
         var c = e.target.closest("[data-wp-id]"); if (!c) return;
-        var r = c.getBoundingClientRect(); handle.from = c.dataset.wpId;
-        handle.style.left = r.right + "px"; handle.style.top = (r.top + r.height / 2) + "px"; handle.hidden = false;
+        var r = c.getBoundingClientRect(), zm = zoom(); handle.from = c.dataset.wpId;
+        handle.style.left = (r.right / zm) + "px"; handle.style.top = ((r.top + r.height / 2) / zm) + "px"; handle.hidden = false;
       });
       document.addEventListener("mouseover", function (e) { if (!conn && !board.contains(e.target) && e.target !== handle) handle.hidden = true; });
       function reopen() { var u = new URL(window.location.href); u.searchParams.set("deps", "1"); window.location.href = u.toString(); }
@@ -183,7 +191,8 @@
         e.preventDefault(); e.stopPropagation();
         var x0 = parseFloat(handle.style.left), y0 = parseFloat(handle.style.top), ns = "http://www.w3.org/2000/svg", ov = document.createElementNS(ns, "svg");
         ov.setAttribute("class", "planniq-dep-drag"); document.body.appendChild(ov); conn = { from: handle.from }; document.body.style.cursor = "crosshair";
-        function move(ev) { var x = ev.clientX, y = ev.clientY, mx = (x0 + x) / 2; ov.innerHTML = '<path d="M' + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y + " " + x + " " + y + '"/><circle cx="' + x + '" cy="' + y + '" r="4"/>'; }
+        var zm = zoom();
+        function move(ev) { var x = ev.clientX / zm, y = ev.clientY / zm, mx = (x0 + x) / 2; ov.innerHTML = '<path d="M' + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y + " " + x + " " + y + '"/><circle cx="' + x + '" cy="' + y + '" r="4"/>'; }
         function up(ev) {
           document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
           ov.remove(); document.body.style.cursor = ""; var from = conn.from; conn = null; handle.hidden = true;
