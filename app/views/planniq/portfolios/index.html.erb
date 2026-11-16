@@ -61,14 +61,15 @@
         <table class="planniq-subprojects">
           <thead><tr><th><%= t("planniq.home.dg") %></th><th><%= t("planniq.portfolios.tabs.all") %></th></tr></thead>
           <tbody><% d[:by_dg].each do |dg, names| %><tr><td><%= dg || t("planniq.agile.not_set") %></td>
-            <td><%= safe_join(names.map { |n| link_to(n, project_path(d[:groups][n][:identifier])) }, ", ") %></td></tr><% end %></tbody>
+            <td><%= safe_join(names.map { |n| (id = d[:groups][n][:identifier]) ? link_to(n, project_path(id)) : n }, ", ") %></td></tr><% end %></tbody>
         </table>
       </section>
     <% end %>
   <% when "goals" %>
     <% d[:groups].each do |name, group| %>
       <section class="planniq-card" data-test-selector="planniq-portfolio-goals">
-        <h2 class="planniq-card__title"><%= link_to name, project_path(group[:identifier]) %></h2>
+        <%# Uncategorized has no project of its own to link to (16 November 2026). %>
+        <h2 class="planniq-card__title"><%= group[:identifier] ? link_to(name, project_path(group[:identifier])) : name %></h2>
         <% list = d[:goals][name] || [] %>
         <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.portfolios.no_goals") %></p><% else %>
           <%= render "planniq/portfolios/goals", list: %>

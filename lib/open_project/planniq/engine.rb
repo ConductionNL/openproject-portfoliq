@@ -150,6 +150,7 @@ module OpenProject
         require "open_project/planniq/projects_page"
         require "open_project/planniq/project_tabs"
         require "open_project/planniq/demo"
+        require "open_project/planniq/ministry_seed"
         require "open_project/planniq/work_item_rows"
         require "open_project/planniq/work_items_page"
         require "open_project/planniq/project_items_page"

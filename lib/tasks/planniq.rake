@@ -47,6 +47,12 @@ namespace :planniq do
     abort e.message
   end
 
+  desc "Fills the instance with the Ministry of Digital Affairs of the twin (ADR 0039); PURGE=1 first deletes every " \
+       "project, every person but admin and tester, and planniq's records"
+  task ministry: :environment do
+    OpenProject::Planniq::MinistrySeed.run!(purge: ENV["PURGE"] == "1").each { |line| puts line }
+  end
+
   desc "Moves the demo's dates forward to this week, in whole weeks; WEEKS=n moves by n weeks (the first time)"
   task demo_refresh: :environment do
     weeks = OpenProject::Planniq::DemoClock.refresh!(weeks: ENV["WEEKS"].presence)
