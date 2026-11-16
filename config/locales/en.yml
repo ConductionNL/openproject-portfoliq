@@ -2879,6 +2879,32 @@ en:
           one: "1 member"
           other: "%{count} members"
         left: "%{points} of %{total} points left"
+        # Burndown and Velocity made for a widget (16 November 2026, design-system ADR 0039).
+        chart:
+          day_of: "day %{day} of %{days}"
+          states:
+            on_track: "On track"
+            behind: "Behind"
+            at_risk: "At risk"
+          points_left: "Points left"
+          ideal: "Ideal"
+          today: "Today"
+          left: "Left"
+          left_value: "%{now} of %{total} points"
+          ideal_today: "Ideal today"
+          done: "Done"
+          done_value: "%{points} points"
+          committed: "Committed"
+          average: "Average %{points}"
+          now: "%{name} (now)"
+          burn_label: "Burndown of %{sprint}: %{now} of %{total} points left on day %{day}"
+          velocity_label: "Velocity per sprint: points committed and done"
+          bar_title: "%{name}: %{planned} points committed, %{done} done"
+        # Meetings made for a widget (16 November 2026, design-system ADR 0039).
+        meet:
+          today: "Today"
+          video_call: "Video call"
+          join: "Join"
         no_phases: "No phases set."
         no_requests: "No project requests waiting."
         no_roadmap: "No versions or milestones coming."

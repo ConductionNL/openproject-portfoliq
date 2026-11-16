@@ -171,6 +171,7 @@ module OpenProject
         require "open_project/planniq/agile_pages"
         require "open_project/planniq/home"
         require "open_project/planniq/home_page"
+        require "open_project/planniq/widget_charts"
         require "open_project/planniq/home_widgets"
         require "open_project/planniq/home_icons"
         require "open_project/planniq/timeline"
