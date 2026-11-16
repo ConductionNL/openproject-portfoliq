@@ -7,6 +7,8 @@ module Planniq
     before_action :find_train
     no_authorization_required! :index, :vote, :create_change, :approve, :decline
     menu_item :planniq_pi
+    # A release train's Team cadence is its Iterations in the menu (16 November 2026, design-system ADR 0039).
+    current_menu_item(:index) { |c| c.params[:tab] == "cadence" && OpenProject::Planniq::Attributes.kind_of(c.instance_variable_get(:@project)).to_s == "release_train" ? :planniq_iterations : :planniq_pi }
     helper ::Planniq::ProjectsHelper
     helper ::Planniq::AgileHelper
 

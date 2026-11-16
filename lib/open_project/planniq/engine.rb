@@ -308,6 +308,17 @@ module OpenProject
           menu.push(:all_sprints, { controller: "/backlogs/sprints", action: :index }, param: :project_id, after: :backlogs,
                                   caption: :"planniq.agile.sprints_menu", icon: "op-backlogs",
                                   if: ->(project) { project.module_enabled?(:backlogs) && OpenProject::Planniq::Attributes.kind_of(project).to_s == "scrum_team" })
+          # Retrospectives under Track, after Meetings, for a Scrum team (16 November 2026, design-system ADR 0039): the
+          # Retrospectives tab of its Sprints page, the next retrospective and what each one agreed.
+          menu.push(:planniq_retros, { controller: "/backlogs/sprints", action: :index, tab: "retros" }, param: :project_id, after: :meetings,
+                                     caption: :"planniq.agile.retros_menu", icon: "comment-discussion",
+                                     if: ->(project) { project.module_enabled?(:backlogs) && OpenProject::Planniq::Attributes.kind_of(project).to_s == "scrum_team" })
+          # Iterations under Work, after Backlogs, for a release train (16 November 2026, design-system ADR 0039): the
+          # train's Team cadence, its iterations against the sprints of its teams.
+          menu.push(:planniq_iterations, { controller: "/planniq/pi", action: :index, tab: "cadence" }, param: :project_id, after: :backlogs,
+                                         caption: :"planniq.pi.iterations_menu", icon: "op-backlogs", skip_permissions_check: true,
+                                         if: ->(project) { OpenProject::Planniq::Attributes.kind_of(project).to_s == "release_train" &&
+                                                           User.current.allowed_in_project?(:view_work_packages, project) })
         end
       end
 

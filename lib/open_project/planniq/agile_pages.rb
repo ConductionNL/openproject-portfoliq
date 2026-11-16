@@ -497,7 +497,11 @@ module OpenProject
 
       # All sprints of a team: goal, goal met, carry-over and the retrospective action, sprint by sprint.
       module SprintsCallbacks
-        def self.attach(controller, action) = controller.before_action(:planniq_sprints, only: action)
+        def self.attach(controller, action)
+          controller.before_action(:planniq_sprints, only: action)
+          # The Retrospectives tab is the menu's Retrospectives (16 November 2026); the other tabs stay Sprints.
+          controller.current_menu_item(action) { |c| c.params[:tab] == "retros" ? :planniq_retros : :all_sprints }
+        end
 
         private
 
