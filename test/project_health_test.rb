@@ -80,4 +80,11 @@ class ProjectHealthTest < Minitest::Test
     assert_equal [0, 1, 2], layout.map { |w| w["tail"].to_i }
     assert_equal [keys[0], keys[1], keys[2]], W.normalise([layout[2], layout[1], layout[0]]).map { |w| w["key"] }
   end
+
+  # The Delivery widgets only where the project menu has Delivery (16 November 2026, ADR 0039).
+  def test_delivery_widgets_where_the_project_delivers
+    assert_empty W.offered({ kind: :project }) & W::DELIVERY
+    assert_equal W::DELIVERY, W.offered({ kind: :team, delivers: true }) & W::DELIVERY
+    assert_equal %w[delivery_overview delivery_releases delivery_prs delivery_pipelines delivery_tests], W.by_category(W.offered({ kind: :project, delivers: true }))["delivery"]
+  end
 end

@@ -37,6 +37,7 @@ module OpenProject
           keys.to_h do |key|
             [key, if TEAM.include?(key) then (crew ||= team(user))
                   elsif HomeWidgets.handles?(key) then HomeWidgets.load(key, user, today:)
+                  elsif DeliveryWidgets.handles?(key) then DeliveryWidgets.load(key, user, nil, today:)
                   else load(key, user, today)
                   end]
           rescue StandardError => e

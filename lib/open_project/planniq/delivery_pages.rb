@@ -388,8 +388,9 @@ module OpenProject
         # solution trains and programs have no Delivery of their own.
         DELIVERS = %i[release_train scrum_team project subproject].freeze
 
-        def overview(user, parent: nil)
-          order = ProjectRows.build(ProjectRows.load(user:, archived: false))[:rows]
+        # all: every project the person can see, not only an administrator's own (a project's Delivery widgets).
+        def overview(user, parent: nil, all: false)
+          order = ProjectRows.build(ProjectRows.load(user:, archived: false, all:))[:rows]
           levels = order.to_h { |row| [row[:id], row] }
           projects = ::Project.visible(user).active.where(id: levels.keys).to_a.select { |p| DELIVERS.include?(Attributes.kind_of(p)) }
           projects = projects.select { |p| p == parent || p.ancestors.include?(parent) } if parent

@@ -2901,6 +2901,37 @@ en:
           burn_label: "Burndown of %{sprint}: %{now} of %{total} points left on day %{day}"
           velocity_label: "Velocity per sprint: points committed and done"
           bar_title: "%{name}: %{planned} points committed, %{done} done"
+        # Delivery widgets (16 November 2026, design-system ADR 0039).
+        delivery:
+          none: "Nothing delivers here yet."
+          no_releases: "No releases with a date."
+          no_pulls: "No pull requests in the linked repositories."
+          no_deploys: "No deploys yet."
+          no_tests: "No test plans or test runs yet."
+          next: "Next %{name}, %{date}"
+          no_next: "No release planned"
+          production: "In production: %{version}"
+          not_live: "Nothing in production"
+          tests: "Tests %{rate} %"
+          ready: "%{done} of %{total} done"
+          no_work: "No work items"
+          waits: "Waits for a go"
+          waiting_for: "%{version} to %{environment}"
+          latest: "Latest deploys"
+          counts: "%{passed} passed · %{failed} failed · %{blocked} blocked"
+          pipeline_states:
+            failing: "Failing"
+            running: "Running"
+            healthy: "Healthy"
+            none: "No runs"
+          release_states:
+            in_production: "In production"
+            in_test: "In test"
+            in_development: "In development"
+            open: "Planned"
+            locked: "Locked"
+            closed: "Closed"
+            past: "Past"
         # Meetings made for a widget (16 November 2026, design-system ADR 0039).
         meet:
           today: "Today"
@@ -2936,6 +2967,7 @@ en:
         control: "Project control"
         projects: "Projects"
         planning: "Planning"
+        delivery: "Delivery"
         time: "Time and budgets"
         collaborate: "Collaborate"
         nextcloud: "Nextcloud"
@@ -3000,6 +3032,12 @@ en:
         mail: { name: "Unread linked mail", desc: "Mail threads linked to your work items", from: "From Nextcloud Mail" }
         ways_of_working: { name: "Ways of working", desc: "Projects, teams and users per way of working", from: "From Projects" }
         directorates: { name: "Directorates-general", desc: "Portfolios, projects and users per DG", from: "From Projects" }
+        delivery_overview: { name: "Delivery overview", desc: "Next release, pipelines, tests and what runs in production", from: "From Delivery" }
+        delivery_teams: { name: "Delivery by team", desc: "Next release, pipelines, tests and what runs in production, per team", from: "From Delivery" }
+        delivery_releases: { name: "Releases", desc: "The coming releases with their readiness", from: "From Delivery" }
+        delivery_prs: { name: "Pull requests", desc: "Open pull requests with the work item they are about", from: "From Delivery" }
+        delivery_pipelines: { name: "Pipelines", desc: "The release pipeline and its stages", from: "From Delivery" }
+        delivery_tests: { name: "Test plans", desc: "The test plans with what passed, failed and is blocked", from: "From Delivery" }
     project_widgets:
       title: "Widgets"
       intro: "Widgets about %{project} and what is under it. Click a widget to put it on the page or take it off; Close keeps your choice."
@@ -3011,6 +3049,7 @@ en:
         train: "Release train"
         sprint: "Sprint"
         work: "Work items"
+        delivery: "Delivery"
         planning: "Planning"
         control: "Project control"
         team: "Team and people"

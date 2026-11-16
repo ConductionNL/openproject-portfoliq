@@ -1,0 +1,36 @@
+<%# Pipelines (16 November 2026, design-system ADR 0039): on a project the version in each stage of its release
+    pipeline and what waits for a go; on Home the latest deploys of every team. Locals: d { stages:, waiting:, recent:, global: }. %>
+<% w = "planniq.home.w.delivery" %>
+<% env = ->(dep) { t("#{w}.waiting_for", version: dep.version, environment: t("planniq.delivery.environments.#{dep.environment}")) } %>
+<% if d[:recent].blank? %><p class="planniq-card__empty"><%= t("#{w}.no_deploys") %></p><% else %>
+  <% unless d[:global] %>
+    <ol class="planniq-wdel__stages">
+      <% d[:stages].each do |name, latest| %>
+        <li class="<%= "is-on" if latest %>"><span class="planniq-wdel__stage"><%= t("planniq.delivery.environments.#{name}") %></span>
+          <strong><%= latest ? latest[:version] : "–" %></strong></li>
+      <% end %>
+    </ol>
+  <% end %>
+  <% if d[:waiting].any? %>
+    <p class="planniq-wdel__head"><%= t("#{w}.waits") %></p>
+    <ul class="planniq-wdel">
+      <% d[:waiting].each do |dep| %>
+        <li class="planniq-wdel__row"><span class="planniq-wdel__text">
+          <%= dep.work_package ? link_to(dep.work_package.subject, planniq_decision_path(dep.work_package), class: "planniq-wdel__title") : tag.span(env.call(dep), class: "planniq-wdel__title") %>
+          <span class="planniq-wdel__meta"><%= safe_join([(dep.project.name if d[:global]), env.call(dep)].compact, " · ") %></span></span>
+          <span class="planniq-chip planniq-wdel__state is-waiting"><%= t("planniq.delivery.deploy_states.waiting") %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if d[:global] %>
+    <p class="planniq-wdel__head"><%= t("#{w}.latest") %></p>
+    <ul class="planniq-wdel">
+      <% (d[:recent] - d[:waiting]).first(5).each do |dep| %>
+        <li class="planniq-wdel__row"><span class="planniq-wdel__text">
+          <%= link_to dep.project.name, planniq_project_delivery_path(dep.project, tab: "pipelines"), class: "planniq-wdel__title" %>
+          <span class="planniq-wdel__meta"><%= env.call(dep) %> · <%= format_time(dep.updated_at) %></span></span>
+          <span class="planniq-chip planniq-wdel__state is-<%= dep.state %>"><%= t("planniq.delivery.deploy_states.#{dep.state}") %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

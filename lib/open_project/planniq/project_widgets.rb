@@ -8,7 +8,7 @@ module OpenProject
     # health, Overdue, Milestones, Activity, News, Meetings, Hours and Budget are the project's own. Needs Rails for `data`.
     module ProjectWidgets
       SIZES = %w[third half two_thirds full].freeze
-      CATEGORIES = %w[health portfolio train sprint work planning control team money collaborate].freeze
+      CATEGORIES = %w[health portfolio train sprint work delivery planning control team money collaborate].freeze
       # key => [category, default size]
       WIDGETS = {
         "project_health" => %w[health third],
@@ -17,6 +17,9 @@ module OpenProject
         "pi_objectives" => %w[train half], "pi_features" => %w[train half], "train_teams" => %w[train half], "pi_roadmap" => %w[train two_thirds],
         "pi_planner" => %w[train half],
         "work_table" => %w[work two_thirds], "overdue" => %w[work half], "hierarchy" => %w[work half], "dependencies" => %w[work half],
+        # Delivery (16 November 2026, design-system ADR 0039): on a project with Delivery in its menu.
+        "delivery_overview" => %w[delivery half], "delivery_releases" => %w[delivery half], "delivery_prs" => %w[delivery half],
+        "delivery_pipelines" => %w[delivery half], "delivery_tests" => %w[delivery third],
         "milestones" => %w[planning third], "board" => %w[planning full], "roadmap" => %w[planning half], "calendar" => %w[planning half],
         "phases" => %w[control full], "stages" => %w[control full], "earned_value" => %w[control third], "tolerances" => %w[control half],
         "work_packages" => %w[control half], "project_board" => %w[control third], "risks" => %w[control half],
@@ -40,6 +43,7 @@ module OpenProject
         phased: %w[phases]
       }.freeze
       TEAM = %w[current_sprint burndown velocity sprint_backlog team_members].freeze
+      DELIVERY = %w[delivery_overview delivery_releases delivery_prs delivery_pipelines delivery_tests].freeze
       LIST = 6
 
       module_function
@@ -80,6 +84,7 @@ module OpenProject
         kinds << :staged if traits[:staged]
         kinds << :phased if traits[:phased]
         hidden = KIND_ONLY.reject { |k, _| kinds.include?(k) }.values.flatten
+        hidden += DELIVERY unless traits[:delivers]
         WIDGETS.keys - hidden
       end
 
@@ -109,7 +114,9 @@ module OpenProject
                else :project
                end
         { kind:, staged: kind == :project && ::Planniq::Stage.of(project).exists?,
-          phased: kind == :project && ::Project::Phase.where(project:, active: true).exists? }
+          phased: kind == :project && ::Project::Phase.where(project:, active: true).exists?,
+          # as the project menu offers Delivery
+          delivers: !%i[program solution_train simple_project].include?(Attributes.kind_of(project)&.to_sym) }
       end
 
       # A simple project starts with its work items table across the page (10 November 2026): its list is the point.
@@ -147,6 +154,7 @@ module OpenProject
 
       def load(key, user, project, today)
         return yield if TEAM.include?(key)
+        return DeliveryWidgets.load(key, user, project, today:) if DELIVERY.include?(key)
 
         ids = scope(project)
         open = ::WorkPackage.visible(user).where(project_id: ids).joins(:status).where(statuses: { is_closed: false })

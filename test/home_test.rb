@@ -3,6 +3,7 @@
 require "test_helper"
 require "date"
 require "open_project/planniq/home"
+require "open_project/planniq/delivery_widgets"
 require "open_project/planniq/home_icons"
 require "open_project/planniq/home_widgets"
 require "open_project/planniq/home_page"
@@ -59,11 +60,11 @@ class HomeTest < Minitest::Test
     assert_equal "half", H.next_size("odd")
   end
 
-  # OpHome's widget picker: all its widgets in its ten categories, each with a name, a line, where it comes from, an
+  # OpHome's widget picker: all its widgets in its eleven categories (Delivery since 16 November 2026), each with a name, a line, where it comes from, an
   # icon, a data source and a partial.
   def test_the_picker_holds_every_widget_of_the_twin
-    assert_equal %w[work portfolio train team control projects planning time collaborate nextcloud], H::CATEGORIES
-    assert_equal 58, H::WIDGETS.length
+    assert_equal %w[work portfolio train team control projects planning delivery time collaborate nextcloud], H::CATEGORIES
+    assert_equal 63, H::WIDGETS.length
     texts = YAML.load_file(File.expand_path("../config/locales/en.yml", __dir__)).dig("en", "planniq", "home")
     views = File.expand_path("../app/views/planniq/home/widgets", __dir__)
     loaded = %w[assigned due_week overdue status_per_project mentions projects project_status milestones ways_of_working directorates
@@ -73,7 +74,7 @@ class HomeTest < Minitest::Test
       assert_includes H::SIZES, size, key
       %w[name desc from].each { |part| assert texts.dig("widgets", key, part).to_s.strip != "", "#{key}.#{part}" }
       assert OpenProject::Planniq::HomeIcons::ICONS.key?(key), "icon #{key}"
-      assert loaded.include?(key) || OpenProject::Planniq::HomeWidgets.handles?(key), "data #{key}"
+      assert loaded.include?(key) || OpenProject::Planniq::HomeWidgets.handles?(key) || OpenProject::Planniq::DeliveryWidgets.handles?(key), "data #{key}"
       assert File.exist?(File.join(views, "_#{key}.html.erb")), "partial #{key}"
     end
     H::CATEGORIES.each { |category| assert texts.dig("categories", category), category }

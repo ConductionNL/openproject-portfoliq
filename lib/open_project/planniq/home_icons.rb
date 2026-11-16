@@ -6,6 +6,13 @@ module OpenProject
     # stroke icon. Written from the board; plain data.
     module HomeIcons
       ICONS = {
+        # Delivery (16 November 2026, design-system ADR 0039)
+        "delivery_overview" => '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"></path>',
+        "delivery_teams" => '<path d="M3 3h7v18H3zM14 3h7v10h-7z"></path>',
+        "delivery_releases" => '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>',
+        "delivery_prs" => '<path d="M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM13 6h3a2 2 0 0 1 2 2v7M6 9v12"></path>',
+        "delivery_pipelines" => '<path d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"></path>',
+        "delivery_tests" => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3"></path>',
         "project_health" => '<path d="M12 22V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5zM7 22h10"></path>',
         "project_hours" => '<path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2"></path>',
         "assigned" => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>',

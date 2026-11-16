@@ -42,8 +42,16 @@ module Planniq
       end
     end
 
+    # A Delivery widget's head links to the Delivery page and its tab (16 November 2026): the project's on an Overview.
+    def planniq_delivery_link(key, project = nil)
+      tab = { "delivery_releases" => "releases", "delivery_prs" => "code", "delivery_pipelines" => "pipelines", "delivery_tests" => "tests" }[key.to_s]
+      [t("planniq.delivery.title"), project ? planniq_project_delivery_path(project, part: tab) : planniq_delivery_path(tab:)]
+    end
+
     # The link in a widget's head, as OpHome draws it ("All 5" over the list it opens), or nil.
     def planniq_home_link(key, data)
+      return planniq_delivery_link(key) if key.to_s.start_with?("delivery_")
+
       case key
       when "assigned" then [t("planniq.home.all_count", count: data[:total]), work_packages_path(view: "mine")] if data[:total]
       when "projects" then [t("planniq.home.all_count", count: data[:total]), projects_path] if data[:total]
