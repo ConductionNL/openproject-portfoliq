@@ -1,0 +1,111 @@
+<%# Home as OpHome draws it (change home): a greeting with the sparkle and the day's summary, Simplified mode, the
+    person's grid of widgets that thematiq's script moves, resizes and removes (OpWidgets), and the + under the grid
+    that adds widgets by category. In Simple mode only work, hours and projects (OpHomeSimple). See
+    OpenProject::Planniq::HomePage. %>
+<% h = @planniq_home %>
+<% s = @planniq_summary %>
+<% home = OpenProject::Planniq::Home %>
+<% thematiq = defined?(Thematiq::Components::InsightsComponent) %>
+<% html_title t("planniq.home.title") %>
+<div class="planniq-home" data-test-selector="planniq-home">
+  <header class="planniq-agile__head">
+    <div>
+      <h1 class="planniq-overview__title"><%= t("planniq.home.greeting.#{home.greeting(Time.zone.now.hour)}", name: User.current.firstname) %>
+        <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
+      <p class="planniq-home__summary" data-test-selector="planniq-home-summary">
+        <%= l(Date.today, format: "%A %-d %B %Y") %>
+      </p>
+    </div>
+  </header>
+  <%= render "planniq/onboarding/home" %>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: s[:open], label: t("planniq.home.insights.open"),
+            advice: t("planniq.home.insights.open_advice", due: s[:due]))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: s[:mentions], label: t("planniq.home.insights.mentions"),
+            advice: t("planniq.home.insights.mentions_advice"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: planniq_hours(s[:hours]), label: t("planniq.home.insights.hours"),
+            advice: t("planniq.home.insights.hours_advice"))) %>
+    <% end %>
+  <% end %>
+
+  <div class="planniq-widgets" data-thematiq-widgets <%= "data-save-url=#{planniq_home_layout_path}" %> data-test-selector="planniq-widgets">
+    <% h[:layout].each do |w| %>
+      <% d = @planniq_data[w["key"]] || {} %>
+      <% title = (w["key"] == "welcome" && d[:title]) || t("planniq.home.widgets.#{w["key"]}.name") %>
+      <% note = { "welcome" => (d[:own] ? t("planniq.home.text_own") : t("planniq.home.from_admin")), "files" => t("planniq.home.from_files"), "mail" => t("planniq.home.from_mail"), "mood" => t("planniq.home.mood.note") }[w["key"]] %>
+      <%= planniq_widget(w["key"], w["size"], title:, own_title: w["title"], tail: w["tail"], note:, link: (planniq_home_link(w["key"], d) unless d[:error]), movable: true, removable: false) do %>
+        <% if d[:error] %>
+          <p class="planniq-card__empty"><%= t("planniq.home.failed") %></p>
+        <% else %>
+          <%= render "planniq/home/widgets/#{w["key"]}", d: %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+    <%# Add widget as OpHome's picker: a dialog with search and a chip per category over cards in groups; a widget on
+        the page cannot be chosen; the footer counts the choice. Without script the cards are plain checkboxes. %>
+    <%= render "planniq/home/picker", url: planniq_home_widgets_path, groups: home.by_category, on_page: h[:layout].map { |w| w["key"] },
+               categories: "planniq.home.categories", intro: t("planniq.home.toggle_intro"), toggle: true %>
+</div>
+<%# How are we feeling today?: a face posts the mood and the widget comes back in place (9 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-planniq-mood-form]');
+    if (!form) { return; }
+    event.preventDefault();
+    const body = new FormData(form);
+    if (event.submitter && event.submitter.name) { body.set(event.submitter.name, event.submitter.value); }
+    fetch(form.action, { method: 'POST', body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => r.ok ? r.text() : Promise.reject(r.status))
+      .then((html) => {
+        const box = form.closest('[data-planniq-mood]');
+        const wrap = document.createElement('div'); wrap.innerHTML = html;
+        const fresh = wrap.querySelector('[data-planniq-mood]');
+        if (box && fresh) { box.replaceWith(fresh); const on = fresh.querySelector('.planniq-mood__face.is-on'); if (on) on.focus(); }
+      })
+      .catch(() => form.submit());
+  });
+<% end %>
+<%# Quick tasks: add, tick off and move post to Home and the widget comes back in place (10 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('click', (event) => {
+    const move = event.target.closest('[data-planniq-quick-move]');
+    if (!move) { return; }
+    const to = document.getElementById(move.getAttribute('aria-controls'));
+    const open = to.hidden;
+    to.hidden = !open; move.setAttribute('aria-expanded', String(open));
+    if (open) { to.querySelector('select').focus(); }
+  });
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-planniq-quick-form]');
+    if (!form) { return; }
+    event.preventDefault();
+    fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => r.ok ? r.text() : Promise.reject(r.status))
+      .then((html) => {
+        const box = form.closest('[data-planniq-quick]');
+        const wrap = document.createElement('div'); wrap.innerHTML = html;
+        const fresh = wrap.querySelector('[data-planniq-quick]');
+        if (box && fresh) { box.replaceWith(fresh); const input = fresh.querySelector('[data-planniq-quick-input]'); if (input) input.focus(); }
+      })
+      .catch(() => form.submit());
+  });
+<% end %>
+<%# A click on the welcome widget's text shows its form in place of the text, Cancel the text again (9 November 2026). %>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('click', (event) => {
+    const reset = event.target.closest('[data-planniq-welcome-reset]');
+    if (reset) { reset.form.querySelector('[data-planniq-welcome-reset-field]').value = '1'; return; }
+    const open = !event.target.closest('a') && event.target.closest('[data-planniq-welcome-edit]');
+    const cancel = event.target.closest('[data-planniq-welcome-cancel]');
+    if (!open && !cancel) { return; }
+    const box = (open || cancel).closest('.planniq-widget');
+    box.querySelectorAll('[data-planniq-welcome-view]').forEach((el) => { el.hidden = !!open; });
+    const form = box.querySelector('[data-planniq-welcome-form]');
+    form.hidden = !open;
+    if (open) { const editable = form.querySelector('.ck-editor__editable'); (editable || form.querySelector('input[name=title]')).focus(); }
+  });
+<% end %>

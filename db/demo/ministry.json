@@ -1,0 +1,7403 @@
+{
+ "projects": {
+  "600": {
+   "id": 600,
+   "code": "DS",
+   "name": "Digital Sovereignty",
+   "kind": "Portfolio",
+   "parent": null,
+   "page": "OpMinDs.dc.html",
+   "lead": "Sophia Kovač",
+   "way": "Agifall",
+   "status": "On track",
+   "desc": "The one portfolio of the ministry for digital sovereignty: open source alternatives for the workplace and its platform, in five phases with gates. 15 projects and teams · budget € 9.6m to 2028 · Waterfall, PM², SAFe, Scrum, Kanban.",
+   "dg": "CIO office",
+   "wiki": [
+    [
+     "Portfolio charter",
+     [
+      [
+       "p",
+       "Digital Sovereignty is the one portfolio of the Ministry of Digital Affairs that makes the ministry digitally sovereign: our data stays under EU jurisdiction, we can leave any supplier without losing our work, and we run the critical services ourselves on open source."
+      ],
+      [
+       "h",
+       "Why"
+      ],
+      [
+       "p",
+       "In 2025 the ministry spent € 11.8m a year on licences of four non-EU vendors. 168 of our 212 applications depend on one of them, and the contracts give no exit within a year. NIS2, the GDPR and the Data Act ask us to know and control where our data is and who can reach it."
+      ],
+      [
+       "h",
+       "Goals"
+      ],
+      [
+       "ul",
+       [
+        "A sovereign digital workplace for all 14,200 staff by the end of 2027 (G-1)",
+        "Our data under EU jurisdiction, in our own data centre or with an EU provider (G-2)",
+        "Compliant and secure by design: every service mapped to NIS2 and the GDPR (G-3)"
+       ]
+      ],
+      [
+       "h",
+       "Scope"
+      ],
+      [
+       "p",
+       "Files, documents, mail and calendar, chat and video, identity, the platform under them, and the exit from the current licences. Business applications (HR, finance, GIS) are assessed now and follow in 2028."
+      ],
+      [
+       "h",
+       "Budget"
+      ],
+      [
+       "table",
+       [
+        "",
+        "2026",
+        "2027",
+        "2028"
+       ],
+       [
+        [
+         "Investment",
+         "€ 3.1m",
+         "€ 4.9m",
+         "€ 1.6m"
+        ],
+        [
+         "Licence savings",
+         "–",
+         "€ 1.2m",
+         "€ 4.1m a year"
+        ],
+        [
+         "Run cost of own services",
+         "€ 0.3m",
+         "€ 1.4m",
+         "€ 1.9m a year"
+        ]
+       ]
+      ],
+      [
+       "h",
+       "Governance"
+      ],
+      [
+       "p",
+       "The portfolio board (secretary-general, CIO, CISO, director of operations, the works council as observer) meets every four weeks and decides at each gate. Between gates the program runs in sprints of two weeks."
+      ]
+     ]
+    ],
+    [
+     "Roadmap to sovereignty",
+     [
+      [
+       "p",
+       "Five phases, each closed by a gate of the portfolio board. The first three are planned and closed like a project; from phase 4 the teams deliver in sprints, while the gates and the go-live dates stay fixed: agifall."
+      ],
+      [
+       "table",
+       [
+        "Phase",
+        "When",
+        "What it delivers",
+        "Gate"
+       ],
+       [
+        [
+         "1. Analysis",
+         "Jan to Apr 2026",
+         "What binds us: NIS2, GDPR, Data Act, AI Act, the EU Cloud Sovereignty Framework and our own baseline; sovereignty criteria; data classification",
+         "Gate 1, 24 Apr: passed"
+        ],
+        [
+         "2. Inventory",
+         "Mar to Jul 2026",
+         "All 212 applications, 46 vendors, contracts and exit terms, data flows, a lock-in score per application; open source alternatives with proofs of concept",
+         "Gate 2, 17 Jul: passed"
+        ],
+        [
+         "3. Plan",
+         "Jun to Sep 2026",
+         "Roadmap 2026-2028, business case, teams and skills, the go-live dates",
+         "Gate 3, 30 Sep: passed"
+        ],
+        [
+         "4. Migration",
+         "Oct 2026 to Dec 2027",
+         "Five Scrum teams build and move: identity, platform, files and office, mail and calendar, chat and video. 2,000 staff by 31 Mar 2027, all staff by 30 Sep 2027",
+         "Gate 4, 31 Mar 2027: 2,000 staff live"
+        ],
+        [
+         "5. Operations",
+         "From Jan 2027",
+         "Run, support and improve the services; the OSPO keeps us upstream; licences end",
+         "Gate 5, Jan 2028: handed over"
+        ]
+       ]
+      ],
+      [
+       "h",
+       "Where we are"
+      ],
+      [
+       "p",
+       "Phase 4, sprint 4 of the migration. Chat and video are live for the pilot departments, identity is in review, files run in the pilot, and the mail migration is late by a sprint (R-2)."
+      ],
+      [
+       "wi",
+       "M-4"
+      ],
+      [
+       "wi",
+       "R-2"
+      ]
+     ]
+    ],
+    [
+     "Agifall: how we work",
+     [
+      [
+       "p",
+       "The gates, the budget per phase and the go-live dates are fixed and decided by the portfolio board. Inside phase 4 the teams plan and deliver in sprints of two weeks, and the program board looks at the migration burnup every sprint."
+      ],
+      [
+       "h",
+       "Rhythm"
+      ],
+      [
+       "ul",
+       [
+        "Sprint planning every other Monday, review and retrospective every other Friday",
+        "Program sync every Tuesday: dependencies, risks and the migration burnup",
+        "Portfolio board every four weeks, and at every gate",
+        "Architecture board on Thursdays for decisions that cross teams"
+       ]
+      ],
+      [
+       "h",
+       "Tolerances"
+      ],
+      [
+       "table",
+       [
+        "",
+        "Tolerance",
+        "Escalates to"
+       ],
+       [
+        [
+         "Time to a go-live",
+         "+ 4 weeks",
+         "Portfolio board"
+        ],
+        [
+         "Cost of a phase",
+         "+ 10 %",
+         "Portfolio board"
+        ],
+        [
+         "Scope within a PI",
+         "Teams swap features of equal size",
+         "Program board"
+        ]
+       ]
+      ],
+      [
+       "h",
+       "Definition of done of a migrated service"
+      ],
+      [
+       "ul",
+       [
+        "Runs on our own platform, backed up and restored once",
+        "Single sign-on with Keycloak, two-factor where data is confidential",
+        "NIS2 and GDPR controls mapped and the DPIA signed",
+        "Runbook handed to Operations, and the service desk trained",
+        "Users trained and the old service read-only"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Frameworks we comply with",
+     [
+      [
+       "p",
+       "What phase 1 found binds us, and how each new service shows it complies."
+      ],
+      [
+       "table",
+       [
+        "Framework",
+        "What it asks of us",
+        "Where it is checked"
+       ],
+       [
+        [
+         "NIS2",
+         "Risk management, incident reporting within 24 hours, supply chain security",
+         "Security baseline per service, supplier assessment"
+        ],
+        [
+         "GDPR",
+         "Lawful processing, DPIA for high risk, no transfers without safeguards",
+         "DPIA per service, records of processing"
+        ],
+        [
+         "Data Act",
+         "Switching between cloud providers, no lock-in, export of data",
+         "Exit plan and export test per service"
+        ],
+        [
+         "AI Act",
+         "Inventory and risk class of AI systems",
+         "AI register, none in high risk yet"
+        ],
+        [
+         "EU Cloud Sovereignty Framework",
+         "Sovereignty level per service, from supply chain to jurisdiction",
+         "Level 3 minimum for confidential data (DN-1)"
+        ],
+        [
+         "National security baseline",
+         "Controls for government information systems",
+         "Baseline check before go-live"
+        ],
+        [
+         "Open source policy",
+         "Open source unless, publish our own code",
+         "OSPO review of every new component"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "Glossary",
+     [
+      [
+       "table",
+       [
+        "Word",
+        "Meaning"
+       ],
+       [
+        [
+         "Sovereignty level",
+         "How far a service is under our control, from 0 (none) to 4 (fully ours), after the EU Cloud Sovereignty Framework"
+        ],
+        [
+         "Coexistence",
+         "The time both the old and the new service run, with bridges between them"
+        ],
+        [
+         "Gate",
+         "A decision of the portfolio board to close a phase and start the next"
+        ],
+        [
+         "OSPO",
+         "Open Source Program Office: skills, contributions upstream and support contracts"
+        ],
+        [
+         "openDesk",
+         "The set of open source workplace components we build on: Nextcloud, Collabora, Open-Xchange, Element, Jitsi, Keycloak, OpenProject"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "docs": [
+    [
+     "Portfolio charter",
+     "pdf",
+     "Charter"
+    ],
+    [
+     "Roadmap to sovereignty 2026-2028",
+     "pptx",
+     "Plan"
+    ],
+    [
+     "Business case digital sovereignty",
+     "xlsx",
+     "Budget"
+    ],
+    [
+     "Gate 3 decision, 30 September",
+     "pdf",
+     "Minutes"
+    ],
+    [
+     "Portfolio board minutes, 3 November",
+     "pdf",
+     "Minutes"
+    ],
+    [
+     "Sovereignty criteria and scoring model",
+     "xlsx",
+     "Guide"
+    ]
+   ]
+  },
+  "601": {
+   "id": 601,
+   "code": "",
+   "name": "Compliance and frameworks analysis",
+   "kind": "Project",
+   "parent": 600,
+   "page": "OpMinProject601.dc.html",
+   "lead": "Jonas Weber",
+   "way": "Waterfall",
+   "status": "Done",
+   "desc": "Phase 1. What binds us: NIS2, GDPR, Data Act, AI Act, the EU Cloud Sovereignty Framework and the national security baseline. Closed at gate 1 on 24 April.",
+   "dg": "Legal affairs",
+   "wiki": [
+    [
+     "Regulatory map",
+     [
+      [
+       "p",
+       "The summary of DL-1: per framework what it asks, for which services, and who checks it."
+      ],
+      [
+       "table",
+       [
+        "Framework",
+        "Applies to",
+        "Owner"
+       ],
+       [
+        [
+         "NIS2",
+         "All services, the ministry is an essential entity",
+         "CISO"
+        ],
+        [
+         "GDPR",
+         "148 applications with personal data",
+         "Data protection officer"
+        ],
+        [
+         "Data Act",
+         "Every cloud service, switching and export",
+         "Legal affairs"
+        ],
+        [
+         "AI Act",
+         "3 systems, none high risk",
+         "Legal affairs"
+        ],
+        [
+         "EU Cloud Sovereignty Framework",
+         "Every service, level per data class",
+         "CIO office"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "DL-1"
+      ],
+      [
+       "wi",
+       "DN-1"
+      ]
+     ]
+    ],
+    [
+     "Data classes",
+     [
+      [
+       "table",
+       [
+        "Class",
+        "Example",
+        "Minimum sovereignty level"
+       ],
+       [
+        [
+         "Public",
+         "Press releases, open data",
+         "1"
+        ],
+        [
+         "Internal",
+         "Mail, files of a team",
+         "2"
+        ],
+        [
+         "Confidential",
+         "Personnel files, policy drafts",
+         "3"
+        ],
+        [
+         "Secret",
+         "Crisis plans",
+         "4, own data centre only"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  "602": {
+   "id": 602,
+   "code": "",
+   "name": "IT landscape inventory",
+   "kind": "Project",
+   "parent": 600,
+   "page": "OpMinProject602.dc.html",
+   "lead": "Priya Raman",
+   "way": "Waterfall",
+   "status": "Done",
+   "desc": "Phase 2. All 212 applications, 46 vendors, contracts with their exit terms, the data flows of critical systems and a lock-in score per application. Closed at gate 2 on 17 July.",
+   "dg": "Enterprise architecture",
+   "wiki": [
+    [
+     "Inventory method",
+     [
+      [
+       "p",
+       "Every application was recorded with its owner, its data class, its vendor, where it runs and how hard it is to leave. The lock-in score adds five factors from 1 to 5: data format, integrations, contract term, skills and user habit."
+      ],
+      [
+       "table",
+       [
+        "Lock-in",
+        "Applications",
+        "Example"
+       ],
+       [
+        [
+         "Very high (21-25)",
+         "14",
+         "Mail and calendar, the records system plug-in"
+        ],
+        [
+         "High (16-20)",
+         "38",
+         "Office documents with macros, SharePoint sites"
+        ],
+        [
+         "Medium (11-15)",
+         "71",
+         "Chat, video meetings"
+        ],
+        [
+         "Low (5-10)",
+         "89",
+         "Web forms, small tools"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "DL-6"
+      ]
+     ]
+    ]
+   ]
+  },
+  "603": {
+   "id": 603,
+   "code": "",
+   "name": "Open source alternatives",
+   "kind": "Scrum team",
+   "parent": 600,
+   "page": "OpMinProject603.dc.html",
+   "lead": "Tomás Ortega",
+   "way": "Kanban",
+   "status": "On track",
+   "desc": "Phase 2 and on. Market scans and proofs of concept of open source alternatives; now on the business applications. Continuous flow, WIP 3 of 4.",
+   "dg": "Enterprise architecture",
+   "wiki": [
+    [
+     "Alternatives catalogue",
+     [
+      [
+       "p",
+       "What we replace, with what, and how sure we are. A proof of concept ran for every line marked tested."
+      ],
+      [
+       "table",
+       [
+        "Today",
+        "Open source alternative",
+        "Sovereignty level",
+        "State"
+       ],
+       [
+        [
+         "SharePoint, OneDrive",
+         "Nextcloud Hub",
+         "4",
+         "Tested, chosen"
+        ],
+        [
+         "Word, Excel, PowerPoint",
+         "Collabora Online, LibreOffice",
+         "4",
+         "Tested, chosen"
+        ],
+        [
+         "Exchange, Outlook",
+         "Open-Xchange",
+         "4",
+         "Tested, chosen"
+        ],
+        [
+         "Entra ID",
+         "Keycloak",
+         "4",
+         "Tested, chosen"
+        ],
+        [
+         "Teams chat",
+         "Element (Matrix)",
+         "4",
+         "Tested, live in the pilot"
+        ],
+        [
+         "Teams meetings",
+         "Jitsi",
+         "4",
+         "Tested, live in the pilot"
+        ],
+        [
+         "Jira, MS Project",
+         "OpenProject",
+         "4",
+         "Tested, chosen"
+        ],
+        [
+         "ArcGIS",
+         "QGIS",
+         "4",
+         "In assessment"
+        ],
+        [
+         "SAP HR",
+         "Odoo HR or a national shared service",
+         "2 to 4",
+         "In assessment"
+        ],
+        [
+         "Windows desktop",
+         "Linux desktop",
+         "4",
+         "Later, after 2027"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "DL-9"
+      ],
+      [
+       "wi",
+       "DN-2"
+      ]
+     ]
+    ]
+   ],
+   "cadence": "kanban",
+   "sprints": [
+    [
+     "In flow",
+     "",
+     "",
+     "Running"
+    ],
+    [
+     "Replenishment 18 Nov",
+     "2026-11-18",
+     "2026-11-18",
+     "In planning"
+    ],
+    [
+     "Replenishment 25 Nov",
+     "2026-11-25",
+     "2026-11-25",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Business applications",
+     "Scans and proofs of concept still to start"
+    ],
+    [
+     "Desktop",
+     "The Linux desktop and what runs on it"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "October",
+     "date": "2026-10-28",
+     "time": "14:00",
+     "place": "Video call",
+     "format": "Start, stop, continue",
+     "by": "Tomás Ortega",
+     "mood": [
+      4,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "The openDesk decision taken and written down",
+       "T-10"
+      ]
+     ],
+     "change": [
+      [
+       "Assessments wait for the departments’ requirements",
+       "T-12"
+      ]
+     ],
+     "actions": [
+      "RA-17"
+     ]
+    },
+    {
+     "for": "September",
+     "date": "2026-09-30",
+     "time": "14:00",
+     "place": "Video call",
+     "format": "Mad, sad, glad",
+     "by": "Tomás Ortega",
+     "mood": [
+      4,
+      4,
+      3
+     ],
+     "well": [
+      [
+       "Six proofs of concept finished in June and July",
+       "DL-9"
+      ]
+     ],
+     "change": [
+      [
+       "Too many assessments in progress at once",
+       "T-11"
+      ]
+     ],
+     "actions": [
+      "RA-18"
+     ]
+    }
+   ],
+   "retroNext": [
+    "2026-11-25",
+    "14:00",
+    "Video call",
+    "November"
+   ]
+  },
+  "604": {
+   "id": 604,
+   "code": "",
+   "name": "Sovereignty roadmap and business case",
+   "kind": "Project",
+   "parent": 600,
+   "page": "OpMinProject604.dc.html",
+   "lead": "Lea Hoffmann",
+   "way": "PM²",
+   "status": "Done",
+   "desc": "Phase 3. The roadmap 2026-2028, the business case, the teams and skills plan and the go-live dates. Gate 3 passed on 30 September.",
+   "dg": "CIO office",
+   "wiki": [
+    [
+     "Business case in short",
+     [
+      [
+       "table",
+       [
+        "",
+        "Amount"
+       ],
+       [
+        [
+         "Investment 2026-2028",
+         "€ 9.6m"
+        ],
+        [
+         "Licence savings from 2028",
+         "€ 4.1m a year"
+        ],
+        [
+         "Own run cost from 2028",
+         "€ 1.9m a year"
+        ],
+        [
+         "Break-even",
+         "2031"
+        ],
+        [
+         "Sovereignty level of the workplace",
+         "from 1 to 4"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "DL-11"
+      ],
+      [
+       "wi",
+       "DN-3"
+      ]
+     ]
+    ]
+   ]
+  },
+  "605": {
+   "id": 605,
+   "code": "",
+   "name": "Open Source Program Office",
+   "kind": "Scrum team",
+   "parent": 600,
+   "page": "OpMinProject605.dc.html",
+   "lead": "Elif Demir",
+   "way": "Scrum",
+   "status": "On track",
+   "desc": "Teams and skills, contributions upstream, the contribution policy and the community of practice. Sprints of 2 weeks, sprint 10 runs 9 to 20 November.",
+   "dg": "CIO office",
+   "wiki": [
+    [
+     "OSPO charter",
+     [
+      [
+       "p",
+       "The OSPO helps the ministry use, contribute to and publish open source well. It owns the contribution policy, keeps the list of components we depend on, and builds the skills the teams need."
+      ],
+      [
+       "ul",
+       [
+        "Contribute fixes upstream instead of patching locally",
+        "Publish our own code under EUPL-1.2 unless it is secret",
+        "Pay for support where a component is critical"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Skills plan",
+     [
+      [
+       "table",
+       [
+        "Skill",
+        "Have",
+        "Need by Jun 2027",
+        "How"
+       ],
+       [
+        [
+         "Kubernetes operations",
+         "3",
+         "9",
+         "Hire 6, train 4"
+        ],
+        [
+         "Keycloak",
+         "1",
+         "3",
+         "Train"
+        ],
+        [
+         "Matrix and Element",
+         "1",
+         "2",
+         "Train, vendor support"
+        ],
+        [
+         "Collabora and Nextcloud",
+         "2",
+         "4",
+         "Train, vendor support"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "T-21"
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 9",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 10",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 11",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 12",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Contributions",
+     "Upstream work and the contribution policy"
+    ],
+    [
+     "Community",
+     "The community of practice and talks"
+    ],
+    [
+     "Teams and skills",
+     "Hiring and training, outside the sprints"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 9",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Room 3.02",
+     "format": "Start, stop, continue",
+     "by": "Elif Demir",
+     "mood": [
+      4,
+      3
+     ],
+     "well": [
+      [
+       "The contribution policy is published",
+       "T-20"
+      ]
+     ],
+     "change": [
+      [
+       "Upstream reviews take longer than a sprint",
+       "T-23"
+      ]
+     ],
+     "actions": [
+      "RA-13"
+     ]
+    },
+    {
+     "for": "Sprint 8",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Room 3.02",
+     "format": "Mad, sad, glad",
+     "by": "Elif Demir",
+     "mood": [
+      3,
+      4
+     ],
+     "well": [
+      [
+       "The first upstream fix sent to Collabora",
+       "T-23"
+      ]
+     ],
+     "change": [
+      [
+       "Hiring takes most of the product owner’s week",
+       "T-21"
+      ]
+     ],
+     "actions": [
+      "RA-14"
+     ]
+    }
+   ]
+  },
+  "606": {
+   "id": 606,
+   "code": "",
+   "name": "Migration program",
+   "kind": "Release train",
+   "parent": 600,
+   "page": "OpMinProject606.dc.html",
+   "lead": "Daniel Novak",
+   "way": "SAFe",
+   "status": "At risk",
+   "desc": "Phase 4. An Agile release train: five Scrum teams and two projects move the workplace: 2,000 staff by 31 March 2027, all staff by 30 September 2027. PI 26.4 (the pilot), iteration 3 of 2 weeks, 9 to 20 November.",
+   "dg": "CIO office",
+   "wiki": [
+    [
+     "Go-live dates",
+     [
+      [
+       "p",
+       "After the pilot, the migration moves departments on two dates: 2,000 staff by 31 March 2027 and all others by 30 September 2027. A department moves when identity and the platform are ready for it, and is done when the old service is read-only."
+      ],
+      [
+       "table",
+       [
+        "Go-live",
+        "Who",
+        "Staff",
+        "Live by"
+       ],
+       [
+        [
+         "Pilot",
+         "CIO office, Legal",
+         "420",
+         "Nov 2026"
+        ],
+        [
+         "March 2027",
+         "Legal, Finance, Communication, Policy unit Digital",
+         "2,000",
+         "31 Mar 2027"
+        ],
+        [
+         "September 2027",
+         "All other departments and the regional offices",
+         "12,200",
+         "30 Sep 2027"
+        ]
+       ]
+      ],
+      [
+       "wi",
+       "M-4"
+      ],
+      [
+       "wi",
+       "M-5"
+      ]
+     ]
+    ],
+    [
+     "Coexistence rules",
+     [
+      [
+       "ul",
+       [
+        "Mail and calendar: free/busy runs both ways between Exchange and Open-Xchange until September 2027",
+        "Files: SharePoint sites are read-only one week after they move; links point to Nextcloud",
+        "Chat: a bridge to Teams stays for external partners until 30 Sep 2027",
+        "Identity: Entra ID stays for the old services only and is retired with them"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Story accepted by the product owner in the sprint review",
+        "Tested on the acceptance platform with real data of the pilot",
+        "Security baseline and DPIA items closed",
+        "Runbook updated for Operations",
+        "No open bug of priority high"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "docs": [
+    [
+     "Program plan to September 2027",
+     "pdf",
+     "Plan"
+    ],
+    [
+     "Migration burnup, sprint 4",
+     "xlsx",
+     "Report"
+    ],
+    [
+     "Coexistence design",
+     "docx",
+     "Specification"
+    ],
+    [
+     "Program board minutes, 10 November",
+     "pdf",
+     "Minutes"
+    ]
+   ],
+   "pi": {
+    "name": "PI 26.4",
+    "theme": "The pilot",
+    "start": "2026-10-12",
+    "end": "2027-01-08",
+    "iters": [
+     [
+      "I1",
+      "2026-10-12",
+      "2026-10-23"
+     ],
+     [
+      "I2",
+      "2026-10-26",
+      "2026-11-06"
+     ],
+     [
+      "I3",
+      "2026-11-09",
+      "2026-11-20"
+     ],
+     [
+      "I4",
+      "2026-11-23",
+      "2026-12-04"
+     ],
+     [
+      "I5",
+      "2026-12-07",
+      "2026-12-18"
+     ],
+     [
+      "IP",
+      "2026-12-21",
+      "2027-01-08"
+     ]
+    ],
+    "objectives": [
+     [
+      "M-8",
+      606,
+      10,
+      null,
+      false
+     ],
+     [
+      "F-1",
+      611,
+      8,
+      null,
+      false
+     ],
+     [
+      "F-2",
+      611,
+      6,
+      null,
+      true
+     ],
+     [
+      "F-5",
+      612,
+      9,
+      null,
+      false
+     ],
+     [
+      "F-8",
+      613,
+      9,
+      null,
+      false
+     ],
+     [
+      "F-10",
+      614,
+      8,
+      null,
+      false
+     ],
+     [
+      "F-14",
+      615,
+      7,
+      7,
+      false
+     ]
+    ],
+    "votes": {
+     "611": 4,
+     "612": 3,
+     "613": 4,
+     "614": 4,
+     "615": 5
+    },
+    "history": [
+     [
+      "PI 26.3",
+      {
+       "612": [
+        9,
+        7
+       ],
+       "613": [
+        10,
+        9
+       ],
+       "614": [
+        9,
+        8
+       ],
+       "615": [
+        8,
+        8
+       ]
+      }
+     ]
+    ],
+    "roam": {
+     "R-2": [
+      "Owned",
+      4,
+      4
+     ],
+     "R-3": [
+      "Mitigated",
+      3,
+      3
+     ],
+     "R-4": [
+      "Owned",
+      3,
+      3
+     ],
+     "R-5": [
+      "Mitigated",
+      2,
+      4
+     ],
+     "I-2": [
+      "Accepted",
+      5,
+      2
+     ]
+    }
+   },
+   "retros": [
+    {
+     "for": "PI 26.3",
+     "date": "2026-10-09",
+     "time": "13:00",
+     "place": "Room 0.01, the large hall",
+     "format": "Inspect and adapt",
+     "by": "Daniel Novak",
+     "mood": [
+      4,
+      3,
+      4,
+      4,
+      3
+     ],
+     "well": [
+      [
+       "Jitsi video meetings delivered for all staff",
+       "F-14"
+      ]
+     ],
+     "change": [
+      [
+       "The mail move hangs on one migration server",
+       "F-5"
+      ],
+      [
+       "The records system plug-in works only in Outlook",
+       "I-2"
+      ]
+     ],
+     "actions": [
+      "RA-21",
+      "RA-22"
+     ]
+    }
+   ],
+   "retroNext": [
+    "2027-01-07",
+    "13:00",
+    "Room 0.01, the large hall",
+    "PI 26.4"
+   ],
+   "buckets": [
+    [
+     "March go-live",
+     "The features the 2,000 staff of the March wave need"
+    ],
+    [
+     "Platform for 2027",
+     "The second site and self-service for the teams"
+    ]
+   ],
+   "cadence": "iterations",
+   "sprints": [
+    [
+     "I1",
+     "2026-10-12",
+     "2026-10-23",
+     "Closed"
+    ],
+    [
+     "I2",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "I3",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "I4",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "I5",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ],
+    [
+     "IP",
+     "2026-12-21",
+     "2027-01-08",
+     "In planning"
+    ]
+   ]
+  },
+  "611": {
+   "id": 611,
+   "code": "",
+   "name": "Workplace",
+   "kind": "Scrum team",
+   "parent": 606,
+   "page": "OpMinProject611.dc.html",
+   "lead": "Sofia Lindqvist",
+   "way": "Scrum",
+   "status": "On track",
+   "desc": "Files in Nextcloud, documents in Collabora Online. Sprints of 2 weeks.",
+   "dg": "IT operations",
+   "wiki": [
+    [
+     "Team working agreement",
+     [
+      [
+       "p",
+       "Workplace builds and runs Nextcloud and Collabora Online. We work in sprints of two weeks, from Monday to the Friday after."
+      ],
+      [
+       "ul",
+       [
+        "Daily stand-up at 9:30, 15 minutes, at the board",
+        "Work in progress at most one story per pair",
+        "We pair on everything that touches production",
+        "Every story has acceptance criteria before planning"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Code reviewed and merged, the pipeline green",
+        "Deployed to acceptance and tested with pilot users",
+        "Documented in the runbook",
+        "Upstream issue filed for every bug we find in the open source component"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 3",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 4",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 5",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 6",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "velocity": 10,
+   "buckets": [
+    [
+     "Files and documents",
+     "The stories and bugs of F-1 and F-2 still to plan"
+    ],
+    [
+     "openDesk portal",
+     "The stories of F-3, for January"
+    ],
+    [
+     "Accessibility audit",
+     "The stories of F-4, for February"
+    ]
+   ],
+   "sprintHistory": [
+    [
+     "Sprint 1",
+     "2026-09-28",
+     "2026-10-09",
+     9,
+     7,
+     "Partly met",
+     "Nextcloud ready for the pilot and the sites of Legal mapped",
+     []
+    ],
+    [
+     "Sprint 2",
+     "2026-10-12",
+     "2026-10-23",
+     10,
+     10,
+     "Met",
+     "The pilot's Nextcloud set up and the folder plan agreed with Legal and Finance",
+     []
+    ],
+    [
+     "Sprint 3",
+     "2026-10-26",
+     "2026-11-06",
+     12,
+     11,
+     "Met",
+     "Legal works from Nextcloud and edits .docx with track changes in Collabora",
+     [
+      "US-2"
+     ]
+    ]
+   ],
+   "goals": {
+    "Sprint 4": "Finance's OneDrive folders in Nextcloud and the ministry templates in Collabora",
+    "Sprint 5": "Mail attachments open in Collabora and Legal's OneDrive folders move",
+    "Sprint 6": "The 40 most used macros replaced and a first page of the openDesk portal"
+   },
+   "team": [
+    [
+     "Sofia Lindqvist",
+     "Product owner"
+    ],
+    [
+     "Kai Schneider",
+     "Scrum master and developer"
+    ],
+    [
+     "Lotte Smit",
+     "Developer"
+    ],
+    [
+     "Noor Haddad",
+     "UX designer, two days a week"
+    ],
+    [
+     "Femke de Boer",
+     "Developer, migrations"
+    ],
+    [
+     "Sven Larsen",
+     "Developer"
+    ],
+    [
+     "Amira Haddou",
+     "Tester, accessibility"
+    ]
+   ],
+   "breaks": [
+    [
+     "Innovation and planning iteration, with Christmas",
+     "2026-12-21",
+     "2027-01-08"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 3",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Room 1.08",
+     "format": "Mad, sad, glad",
+     "by": "Kai Schneider",
+     "mood": [
+      4,
+      3,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "Legal works from Nextcloud",
+       "US-1"
+      ],
+      [
+       "Track changes in a .docx work in Collabora",
+       "US-4"
+      ]
+     ],
+     "change": [
+      [
+       "The Finance move was too big for one sprint and carried over",
+       "US-2"
+      ],
+      [
+       "Files over 15 GB stop the Finance move",
+       "B-1"
+      ]
+     ],
+     "actions": [
+      "RA-2",
+      "RA-3"
+     ]
+    },
+    {
+     "for": "Sprint 2",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Room 1.08",
+     "format": "Start, stop, continue",
+     "by": "Kai Schneider",
+     "mood": [
+      4,
+      4,
+      3,
+      5
+     ],
+     "well": [
+      [
+       "All ten points done, the sprint goal met",
+       null
+      ],
+      [
+       "The folder plan agreed with Legal and Finance in one meeting",
+       "F-1"
+      ]
+     ],
+     "change": [
+      [
+       "Two days waiting for Legal on the structure of their sites",
+       "US-1"
+      ]
+     ],
+     "actions": [
+      "RA-1"
+     ]
+    }
+   ]
+  },
+  "612": {
+   "id": 612,
+   "code": "",
+   "name": "Mail and calendar",
+   "kind": "Scrum team",
+   "parent": 606,
+   "page": "OpMinProject612.dc.html",
+   "lead": "Marek Wójcik",
+   "way": "Scrum",
+   "status": "At risk",
+   "desc": "Open-Xchange for mail and calendar. The pilot mailboxes move slower than planned. Sprints of 2 weeks.",
+   "dg": "IT operations",
+   "wiki": [
+    [
+     "Team working agreement",
+     [
+      [
+       "p",
+       "Mail and calendar builds and runs Open-Xchange. We work in sprints of two weeks, from Monday to the Friday after."
+      ],
+      [
+       "ul",
+       [
+        "Daily stand-up at 9:30, 15 minutes, at the board",
+        "Work in progress at most one story per pair",
+        "We pair on everything that touches production",
+        "Every story has acceptance criteria before planning"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Code reviewed and merged, the pipeline green",
+        "Deployed to acceptance and tested with pilot users",
+        "Documented in the runbook",
+        "Upstream issue filed for every bug we find in the open source component"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 2",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 3",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 4",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 5",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Mail pilot",
+     "What is left for the pilot mailboxes of F-5"
+    ],
+    [
+     "Mail archive",
+     "The stories of F-6, for March"
+    ],
+    [
+     "Mail on mobile",
+     "The stories of F-7, for February"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 2",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Room 2.14",
+     "format": "Start, stop, continue",
+     "by": "Marek Wójcik",
+     "mood": [
+      3,
+      2,
+      3
+     ],
+     "well": [
+      [
+       "Free/busy with Exchange works in the test",
+       "US-9"
+      ]
+     ],
+     "change": [
+      [
+       "One migration server is too slow for 420 mailboxes",
+       "US-7"
+      ],
+      [
+       "Mailbox problems reach us a day late",
+       "US-7"
+      ]
+     ],
+     "actions": [
+      "RA-4",
+      "RA-5"
+     ]
+    },
+    {
+     "for": "Sprint 1",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Room 2.14",
+     "format": "Mad, sad, glad",
+     "by": "Marek Wójcik",
+     "mood": [
+      4,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "Test mailboxes in Open-Xchange on day two",
+       "F-5"
+      ]
+     ],
+     "change": [
+      [
+       "Invites from outside the ministry were not tested",
+       "B-2"
+      ]
+     ],
+     "actions": [
+      "RA-6"
+     ]
+    }
+   ]
+  },
+  "613": {
+   "id": 613,
+   "code": "",
+   "name": "Identity and access",
+   "kind": "Scrum team",
+   "parent": 606,
+   "page": "OpMinProject613.dc.html",
+   "lead": "Anna Bauer",
+   "way": "Scrum",
+   "status": "On track",
+   "desc": "Keycloak for single sign-on and two-factor, replacing Entra ID. Sprints of 2 weeks.",
+   "dg": "Information security",
+   "wiki": [
+    [
+     "Team working agreement",
+     [
+      [
+       "p",
+       "Identity and access builds and runs Keycloak. We work in sprints of two weeks, from Monday to the Friday after."
+      ],
+      [
+       "ul",
+       [
+        "Daily stand-up at 9:30, 15 minutes, at the board",
+        "Work in progress at most one story per pair",
+        "We pair on everything that touches production",
+        "Every story has acceptance criteria before planning"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Code reviewed and merged, the pipeline green",
+        "Deployed to acceptance and tested with pilot users",
+        "Documented in the runbook",
+        "Upstream issue filed for every bug we find in the open source component"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 4",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 5",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 6",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 7",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Single sign-on",
+     "What is left for F-8"
+    ],
+    [
+     "Entra ID exit",
+     "The stories of F-9, for March"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 4",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Video call",
+     "format": "Start, stop, continue",
+     "by": "Anna Bauer",
+     "mood": [
+      4,
+      4,
+      3
+     ],
+     "well": [
+      [
+       "Single sign-on for Nextcloud and Open-Xchange done",
+       "US-10"
+      ]
+     ],
+     "change": [
+      [
+       "The HR export for joiners and leavers arrives late",
+       "US-12"
+      ]
+     ],
+     "actions": [
+      "RA-7"
+     ]
+    },
+    {
+     "for": "Sprint 3",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Video call",
+     "format": "Mad, sad, glad",
+     "by": "Anna Bauer",
+     "mood": [
+      3,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "A Keycloak test realm ready in two days",
+       "F-8"
+      ]
+     ],
+     "change": [
+      [
+       "No smart card readers to test two-factor with",
+       "US-11"
+      ]
+     ],
+     "actions": [
+      "RA-8"
+     ]
+    }
+   ]
+  },
+  "614": {
+   "id": 614,
+   "code": "",
+   "name": "Sovereign platform",
+   "kind": "Scrum team",
+   "parent": 606,
+   "page": "OpMinProject614.dc.html",
+   "lead": "Luca Moretti",
+   "way": "Scrum",
+   "status": "On track",
+   "desc": "Kubernetes in the government data centre, backup, monitoring and a second site. Sprints of 2 weeks.",
+   "dg": "IT operations",
+   "wiki": [
+    [
+     "Team working agreement",
+     [
+      [
+       "p",
+       "Sovereign platform builds and runs the Kubernetes platform. We work in sprints of two weeks, from Monday to the Friday after."
+      ],
+      [
+       "ul",
+       [
+        "Daily stand-up at 9:30, 15 minutes, at the board",
+        "Work in progress at most one story per pair",
+        "We pair on everything that touches production",
+        "Every story has acceptance criteria before planning"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Code reviewed and merged, the pipeline green",
+        "Deployed to acceptance and tested with pilot users",
+        "Documented in the runbook",
+        "Upstream issue filed for every bug we find in the open source component"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 8",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 9",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 10",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 11",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Second site",
+     "The stories of F-11, for March"
+    ],
+    [
+     "Self-service",
+     "The stories of F-12, for February"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 8",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Room 0.12",
+     "format": "Start, stop, continue",
+     "by": "Luca Moretti",
+     "mood": [
+      4,
+      3,
+      3
+     ],
+     "well": [
+      [
+       "Monitoring with Prometheus and Grafana is live",
+       "US-14"
+      ]
+     ],
+     "change": [
+      [
+       "The restore test was put off twice",
+       "US-13"
+      ]
+     ],
+     "actions": [
+      "RA-9"
+     ]
+    },
+    {
+     "for": "Sprint 7",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Room 0.12",
+     "format": "Mad, sad, glad",
+     "by": "Luca Moretti",
+     "mood": [
+      4,
+      4,
+      4
+     ],
+     "well": [
+      [
+       "The cluster built from code in one afternoon",
+       "F-10"
+      ]
+     ],
+     "change": [
+      [
+       "Nobody knew what the security baseline asks",
+       "T-31"
+      ]
+     ],
+     "actions": [
+      "RA-10"
+     ]
+    }
+   ]
+  },
+  "615": {
+   "id": 615,
+   "code": "",
+   "name": "Chat and video",
+   "kind": "Scrum team",
+   "parent": 606,
+   "page": "OpMinProject615.dc.html",
+   "lead": "Noor Haddad",
+   "way": "Scrum",
+   "status": "On track",
+   "desc": "Element (Matrix) and Jitsi, live for the pilot since 19 October. Sprints of 2 weeks.",
+   "dg": "IT operations",
+   "wiki": [
+    [
+     "Team working agreement",
+     [
+      [
+       "p",
+       "Chat and video builds and runs Element and Jitsi. We work in sprints of two weeks, from Monday to the Friday after."
+      ],
+      [
+       "ul",
+       [
+        "Daily stand-up at 9:30, 15 minutes, at the board",
+        "Work in progress at most one story per pair",
+        "We pair on everything that touches production",
+        "Every story has acceptance criteria before planning"
+       ]
+      ]
+     ]
+    ],
+    [
+     "Definition of done",
+     [
+      [
+       "ul",
+       [
+        "Code reviewed and merged, the pipeline green",
+        "Deployed to acceptance and tested with pilot users",
+        "Documented in the runbook",
+        "Upstream issue filed for every bug we find in the open source component"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "sprints": [
+    [
+     "Sprint 14",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 15",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 16",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 17",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Element for all staff",
+     "The rest of F-13, for March"
+    ],
+    [
+     "Requests and bugs",
+     "From the pilot users, not looked at yet"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 14",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Video call",
+     "format": "Start, stop, continue",
+     "by": "Noor Haddad",
+     "mood": [
+      5,
+      3
+     ],
+     "well": [
+      [
+       "Jitsi meetings for all staff",
+       "F-14"
+      ],
+      [
+       "A room for every department",
+       "US-16"
+      ]
+     ],
+     "change": [
+      [
+       "Users found the echo in large meetings before we did",
+       "B-3"
+      ]
+     ],
+     "actions": [
+      "RA-11"
+     ]
+    },
+    {
+     "for": "Sprint 13",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Video call",
+     "format": "Mad, sad, glad",
+     "by": "Noor Haddad",
+     "mood": [
+      4,
+      3
+     ],
+     "well": [
+      [
+       "Element rooms set up for the pilot",
+       "US-16"
+      ]
+     ],
+     "change": [
+      [
+       "The Teams bridge waits for the partners to agree",
+       "US-15"
+      ]
+     ],
+     "actions": [
+      "RA-12"
+     ]
+    }
+   ]
+  },
+  "607": {
+   "id": 607,
+   "code": "",
+   "name": "Change and training",
+   "kind": "Project",
+   "parent": 606,
+   "page": "OpMinProject607.dc.html",
+   "lead": "Hanna Virtanen",
+   "way": "PM²-Agile",
+   "status": "On track",
+   "desc": "Training, champions and communication for each go-live. Executing phase, in sprints with the teams.",
+   "dg": "HR and communication",
+   "sprints": [
+    [
+     "Sprint 7",
+     "2026-10-26",
+     "2026-11-06",
+     "Closed"
+    ],
+    [
+     "Sprint 8",
+     "2026-11-09",
+     "2026-11-20",
+     "Running"
+    ],
+    [
+     "Sprint 9",
+     "2026-11-23",
+     "2026-12-04",
+     "In planning"
+    ],
+    [
+     "Sprint 10",
+     "2026-12-07",
+     "2026-12-18",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "March go-live",
+     "Training for the 2,600 staff of the March wave"
+    ],
+    [
+     "After the pilot",
+     "What follows the pilot of 30 November"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "Sprint 7",
+     "date": "2026-11-06",
+     "time": "15:30",
+     "place": "Room 1.04",
+     "format": "Start, stop, continue",
+     "by": "Hanna Virtanen",
+     "mood": [
+      4,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "The training plan agreed for the pilot and March",
+       "DL-13"
+      ]
+     ],
+     "change": [
+      [
+       "Too few champions signed up in Finance",
+       "T-40"
+      ]
+     ],
+     "actions": [
+      "RA-15"
+     ]
+    },
+    {
+     "for": "Sprint 6",
+     "date": "2026-10-23",
+     "time": "15:30",
+     "place": "Room 1.04",
+     "format": "Mad, sad, glad",
+     "by": "Hanna Virtanen",
+     "mood": [
+      3,
+      3,
+      4
+     ],
+     "well": [
+      [
+       "The campaign name chosen with the staff council",
+       "T-41"
+      ]
+     ],
+     "change": [
+      [
+       "The e-learning waits for screenshots of the final Collabora theme",
+       "DL-14"
+      ]
+     ],
+     "actions": [
+      "RA-16"
+     ]
+    }
+   ]
+  },
+  "608": {
+   "id": 608,
+   "code": "",
+   "name": "Licence exit and procurement",
+   "kind": "Project",
+   "parent": 606,
+   "page": "OpMinProject608.dc.html",
+   "lead": "Claire Dubois",
+   "way": "PRINCE2",
+   "status": "At risk",
+   "desc": "The exit from the current licences and the framework contract for open source support. The tender is in standstill until 15 January.",
+   "dg": "Procurement",
+   "cadence": "stages",
+   "sprints": [
+    [
+     "Stage 2: Exit plan",
+     "2026-06-01",
+     "2026-10-02",
+     "Closed"
+    ],
+    [
+     "Stage 3: Tender",
+     "2026-10-05",
+     "2027-01-15",
+     "Running"
+    ],
+    [
+     "Stage 4: Award and transition",
+     "2027-01-18",
+     "2027-06-30",
+     "In planning"
+    ],
+    [
+     "Stage 5: Exit",
+     "2027-07-01",
+     "2027-12-17",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "To authorise",
+     "Work packages the project board has not given to a stage yet"
+    ]
+   ]
+  },
+  "609": {
+   "id": 609,
+   "code": "",
+   "name": "Operations and support",
+   "kind": "Scrum team",
+   "parent": 600,
+   "page": "OpMinProject609.dc.html",
+   "lead": "Pieter Janssens",
+   "way": "Kanban",
+   "status": "On track",
+   "desc": "Phase 5. Runs the services that are live, the service desk and the on-call rota. Continuous flow, WIP 5 of 6.",
+   "dg": "IT operations",
+   "wiki": [
+    [
+     "Service catalogue",
+     [
+      [
+       "table",
+       [
+        "Service",
+        "Live since",
+        "Support hours",
+        "Sovereignty level"
+       ],
+       [
+        [
+         "Chat (Element)",
+         "19 Oct 2026",
+         "Mon-Fri 7-19",
+         "4"
+        ],
+        [
+         "Video meetings (Jitsi)",
+         "19 Oct 2026",
+         "Mon-Fri 7-19",
+         "4"
+        ],
+        [
+         "Files (Nextcloud), pilot",
+         "2 Nov 2026",
+         "Mon-Fri 7-19",
+         "4"
+        ],
+        [
+         "Single sign-on (Keycloak)",
+         "Dec 2026",
+         "24/7",
+         "4"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "On-call",
+     [
+      [
+       "p",
+       "The platform team and Operations share one on-call rota from 1 December: one engineer of each, a week at a time. Priority 1 incidents are reported to the CISO within an hour, so we can report to the national CSIRT within 24 hours (NIS2)."
+      ]
+     ]
+    ]
+   ],
+   "cadence": "kanban",
+   "sprints": [
+    [
+     "In flow",
+     "",
+     "",
+     "Running"
+    ],
+    [
+     "Replenishment 18 Nov",
+     "2026-11-18",
+     "2026-11-18",
+     "In planning"
+    ],
+    [
+     "Replenishment 25 Nov",
+     "2026-11-25",
+     "2026-11-25",
+     "In planning"
+    ]
+   ],
+   "buckets": [
+    [
+     "Service requests",
+     "Requests from staff, waiting to be pulled"
+    ],
+    [
+     "Improvements",
+     "Work on the services themselves"
+    ]
+   ],
+   "retros": [
+    {
+     "for": "October",
+     "date": "2026-10-28",
+     "time": "14:00",
+     "place": "Room 0.08",
+     "format": "Start, stop, continue",
+     "by": "Pieter Janssens",
+     "mood": [
+      4,
+      3
+     ],
+     "well": [
+      [
+       "Runbooks for Element and Jitsi done",
+       "T-50"
+      ]
+     ],
+     "change": [
+      [
+       "Nobody is on call at night for the platform",
+       "T-51"
+      ]
+     ],
+     "actions": [
+      "RA-20"
+     ]
+    },
+    {
+     "for": "September",
+     "date": "2026-09-30",
+     "time": "14:00",
+     "place": "Room 0.08",
+     "format": "Mad, sad, glad",
+     "by": "Pieter Janssens",
+     "mood": [
+      3,
+      4
+     ],
+     "well": [
+      [
+       "Service requests answered within a day",
+       null
+      ]
+     ],
+     "change": [
+      [
+       "New requests waited days for an owner",
+       "SR-1"
+      ]
+     ],
+     "actions": [
+      "RA-19"
+     ]
+    }
+   ],
+   "retroNext": [
+    "2026-11-25",
+    "14:00",
+    "Room 0.08",
+    "November"
+   ]
+  },
+  "616": {
+   "id": 616,
+   "code": "",
+   "name": "My tasks",
+   "kind": "Simple project",
+   "parent": null,
+   "page": null,
+   "lead": "Sophia Kovač",
+   "way": "Task list",
+   "status": "On track",
+   "desc": "Sophia Kovač's tasks and reminders.",
+   "dg": "CIO office"
+  }
+ },
+ "items": {
+  "G-1": {
+   "key": "G-1",
+   "title": "A sovereign digital workplace for all staff by the end of 2027",
+   "type": "Goal",
+   "project": 600,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Sophia Kovač",
+   "due": "Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "Files, documents, mail, chat, video and identity on open source we run ourselves.",
+   "num": null
+  },
+  "KR-1": {
+   "key": "KR-1",
+   "title": "80 % of 14,200 staff work on the open source workplace",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-1",
+   "status": "In progress",
+   "assignee": "Daniel Novak",
+   "due": "30 Sep 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "3 % now: the pilot of 420 staff.",
+   "num": null,
+   "start": "1 Jul 2027",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "KR-2": {
+   "key": "KR-2",
+   "title": "Every critical system has a tested exit plan",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-1",
+   "status": "In progress",
+   "assignee": "Priya Raman",
+   "due": "30 Jun 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "9 of 14 exit plans tested.",
+   "num": null,
+   "start": "1 Apr 2027",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "G-2": {
+   "key": "G-2",
+   "title": "Our data stays under EU jurisdiction",
+   "type": "Goal",
+   "project": 600,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Sophia Kovač",
+   "due": "Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "In our own data centre or with an EU provider at sovereignty level 3 or more.",
+   "num": null
+  },
+  "KR-3": {
+   "key": "KR-3",
+   "title": "No confidential data with non-EU cloud providers",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-2",
+   "status": "In progress",
+   "assignee": "Jonas Weber",
+   "due": "31 Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "61 of 148 applications with personal data moved or cleared.",
+   "num": null,
+   "start": "1 Oct 2027",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "KR-4": {
+   "key": "KR-4",
+   "title": "All identities in our own Keycloak",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-2",
+   "status": "In progress",
+   "assignee": "Anna Bauer",
+   "due": "31 Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "Pilot of 420 staff signs in with Keycloak from 4 December.",
+   "num": null,
+   "start": "1 Jan 2027",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "G-3": {
+   "key": "G-3",
+   "title": "Compliant and secure by design",
+   "type": "Goal",
+   "project": 600,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Sophia Kovač",
+   "due": "Dec 2028",
+   "priority": null,
+   "relations": [],
+   "desc": "Every service mapped to NIS2, the GDPR and the Data Act before it goes live.",
+   "num": null
+  },
+  "KR-5": {
+   "key": "KR-5",
+   "title": "NIS2 and GDPR controls mapped for every new service",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-3",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "30 Jun 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "The control map is part of the definition of done.",
+   "num": null,
+   "start": "1 Apr 2026",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "KR-6": {
+   "key": "KR-6",
+   "title": "Licence spend down 40 %",
+   "type": "Key result",
+   "project": 600,
+   "parent": "G-3",
+   "status": "New",
+   "assignee": "Claire Dubois",
+   "due": "31 Dec 2028",
+   "priority": null,
+   "relations": [],
+   "desc": "From € 11.8m to € 7.1m a year.",
+   "num": null,
+   "start": "1 Oct 2028",
+   "edited": {
+    "at": "2026-11-14T19:26:00Z",
+    "fields": [
+     "start",
+     "due"
+    ]
+   }
+  },
+  "M-1": {
+   "key": "M-1",
+   "title": "Gate 1: analysis accepted",
+   "type": "Milestone",
+   "project": 600,
+   "parent": "E-1",
+   "status": "Done",
+   "assignee": "Sophia Kovač",
+   "due": "2026-04-24",
+   "priority": null,
+   "relations": [],
+   "desc": "The portfolio board accepted the compliance gap report and the sovereignty criteria.",
+   "num": null
+  },
+  "M-2": {
+   "key": "M-2",
+   "title": "Gate 2: inventory and alternatives accepted",
+   "type": "Milestone",
+   "project": 600,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Sophia Kovač",
+   "due": "2026-07-17",
+   "priority": null,
+   "relations": [],
+   "desc": "The board accepted the inventory, the lock-in scores and the alternatives catalogue.",
+   "num": null
+  },
+  "M-3": {
+   "key": "M-3",
+   "title": "Gate 3: roadmap and business case approved",
+   "type": "Milestone",
+   "project": 600,
+   "parent": "E-3",
+   "status": "Done",
+   "assignee": "Sophia Kovač",
+   "due": "2026-09-30",
+   "priority": null,
+   "relations": [],
+   "desc": "The board approved € 9.6m and the go-live dates.",
+   "num": null
+  },
+  "E-1": {
+   "key": "E-1",
+   "title": "Phase 1: analysis of what binds us",
+   "type": "Epic",
+   "project": 600,
+   "parent": "KR-3",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "Apr 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "What binds us: NIS2, GDPR, Data Act, AI Act, the EU Cloud Sovereignty Framework and our baseline; sovereignty criteria; data classes",
+   "num": null
+  },
+  "E-2": {
+   "key": "E-2",
+   "title": "Phase 2: inventory of IT and alternatives",
+   "type": "Epic",
+   "project": 600,
+   "parent": "KR-2",
+   "status": "Done",
+   "assignee": "Priya Raman",
+   "due": "Jul 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "212 applications, 46 vendors, contracts and exit terms, data flows, a lock-in score each; open source alternatives with proofs of concept",
+   "num": null
+  },
+  "E-3": {
+   "key": "E-3",
+   "title": "Phase 3: roadmap, business case and teams",
+   "type": "Epic",
+   "project": 600,
+   "parent": "KR-1",
+   "status": "Done",
+   "assignee": "Lea Hoffmann",
+   "due": "Sep 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "Roadmap 2026-2028, business case of € 9.6m, teams and skills, go-live dates",
+   "num": null
+  },
+  "E-4": {
+   "key": "E-4",
+   "title": "Phase 4: migration of all staff",
+   "type": "Epic",
+   "project": 600,
+   "parent": "KR-1",
+   "status": "In progress",
+   "assignee": "Daniel Novak",
+   "due": "Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "Identity, platform, files and documents, mail and calendar, chat and video; training; the exit from the licences",
+   "num": null
+  },
+  "E-5": {
+   "key": "E-5",
+   "title": "Phase 5: operations and continuous improvement",
+   "type": "Epic",
+   "project": 600,
+   "parent": "KR-6",
+   "status": "In progress",
+   "assignee": "Pieter Janssens",
+   "due": "Jan 2028",
+   "priority": null,
+   "relations": [],
+   "desc": "Run, support and improve the services; the OSPO keeps us upstream; Microsoft 365 switched off",
+   "num": null
+  },
+  "DN-1": {
+   "key": "DN-1",
+   "title": "Sovereignty level 3 is the minimum for confidential data",
+   "type": "Decision",
+   "project": 600,
+   "parent": "E-1",
+   "status": "Decided",
+   "assignee": "Sophia Kovač",
+   "due": "2026-04-24",
+   "priority": null,
+   "relations": [],
+   "desc": "After the EU Cloud Sovereignty Framework; level 4 for secret data. Portfolio board, gate 1.",
+   "num": null
+  },
+  "DN-2": {
+   "key": "DN-2",
+   "title": "Build on the openDesk components and run them ourselves",
+   "type": "Decision",
+   "project": 600,
+   "parent": "E-3",
+   "status": "Decided",
+   "assignee": "Sophia Kovač",
+   "due": "2026-09-30",
+   "priority": null,
+   "relations": [],
+   "desc": "Nextcloud, Collabora, Open-Xchange, Element, Jitsi and Keycloak, on our own platform, with vendor support.",
+   "num": null
+  },
+  "DN-3": {
+   "key": "DN-3",
+   "title": "Migrate the pilot first, then all staff by September 2027",
+   "type": "Decision",
+   "project": 600,
+   "parent": "E-3",
+   "status": "Decided",
+   "assignee": "Sophia Kovač",
+   "due": "2026-09-30",
+   "priority": null,
+   "relations": [],
+   "desc": "2,000 staff by 31 March 2027, the rest by 30 September 2027.",
+   "num": null
+  },
+  "DN-4": {
+   "key": "DN-4",
+   "title": "Business applications follow in 2028",
+   "type": "Decision",
+   "project": 600,
+   "parent": "E-3",
+   "status": "Decided",
+   "assignee": "Sophia Kovač",
+   "due": "2026-09-30",
+   "priority": null,
+   "relations": [],
+   "desc": "HR, finance and GIS are assessed now and planned after the workplace.",
+   "num": null
+  },
+  "CR-1": {
+   "key": "CR-1",
+   "title": "Add GIS (ArcGIS to QGIS) to the September go-live",
+   "type": "Change request",
+   "project": 600,
+   "parent": "E-4",
+   "status": "Waiting",
+   "assignee": "Tomás Ortega",
+   "due": "26 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "The spatial planning unit asks to move with its colleagues in September 2027; adds € 0.4m. On the portfolio board of 26 November.",
+   "num": null,
+   "column": "On hold"
+  },
+  "R-1": {
+   "key": "R-1",
+   "title": "A court ruling ends data transfers to non-EU providers early",
+   "type": "Risk",
+   "project": 600,
+   "parent": "E-1",
+   "status": "Owned",
+   "assignee": "Jonas Weber",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Would force the exit before September 2027. Mitigation: exit plans for the 14 critical systems tested first.",
+   "num": null
+  },
+  "DL-1": {
+   "key": "DL-1",
+   "title": "Regulatory map: NIS2, GDPR, Data Act and AI Act",
+   "type": "Deliverable",
+   "project": 601,
+   "parent": "E-1",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "2026-03-13",
+   "priority": null,
+   "relations": [],
+   "desc": "Per framework what it asks, for which services and who checks it.",
+   "num": null
+  },
+  "DL-2": {
+   "key": "DL-2",
+   "title": "Sovereignty criteria and scoring model",
+   "type": "Deliverable",
+   "project": 601,
+   "parent": "E-1",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "2026-03-27",
+   "priority": null,
+   "relations": [],
+   "desc": "Levels 0 to 4 after the EU Cloud Sovereignty Framework: supply chain, operations, data, jurisdiction, technology.",
+   "num": null
+  },
+  "DL-3": {
+   "key": "DL-3",
+   "title": "Data classification of 212 applications",
+   "type": "Deliverable",
+   "project": 601,
+   "parent": "E-1",
+   "status": "Done",
+   "assignee": "Sara Lind",
+   "due": "2026-04-10",
+   "priority": null,
+   "relations": [],
+   "desc": "Public, internal, confidential, secret.",
+   "num": null
+  },
+  "DL-4": {
+   "key": "DL-4",
+   "title": "Compliance gap report",
+   "type": "Deliverable",
+   "project": 601,
+   "parent": "E-1",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "2026-04-24",
+   "priority": null,
+   "relations": [],
+   "desc": "41 gaps, 12 of them in services of non-EU vendors.",
+   "num": null
+  },
+  "T-1": {
+   "key": "T-1",
+   "title": "Legal opinion on the US CLOUD Act exposure",
+   "type": "Task",
+   "project": 601,
+   "parent": "DL-4",
+   "status": "Done",
+   "assignee": "Jonas Weber",
+   "due": "2026-04-03",
+   "priority": null,
+   "relations": [],
+   "desc": "By the State Attorney.",
+   "num": null
+  },
+  "T-2": {
+   "key": "T-2",
+   "title": "DPIA template for new services",
+   "type": "Task",
+   "project": 601,
+   "parent": "DL-1",
+   "status": "Done",
+   "assignee": "Sara Lind",
+   "due": "2026-03-20",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-3": {
+   "key": "T-3",
+   "title": "Check procurement law on paid support for open source",
+   "type": "Task",
+   "project": 601,
+   "parent": "DL-4",
+   "status": "Done",
+   "assignee": "Claire Dubois",
+   "due": "2026-04-17",
+   "priority": null,
+   "relations": [],
+   "desc": "Support may be tendered per component or as a framework.",
+   "num": null
+  },
+  "DL-5": {
+   "key": "DL-5",
+   "title": "Application inventory: 212 applications, 46 vendors",
+   "type": "Deliverable",
+   "project": 602,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Priya Raman",
+   "due": "2026-06-05",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "DL-6": {
+   "key": "DL-6",
+   "title": "Lock-in score per application",
+   "type": "Deliverable",
+   "project": 602,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Priya Raman",
+   "due": "2026-06-26",
+   "priority": null,
+   "relations": [],
+   "desc": "14 very high, 38 high, 71 medium, 89 low.",
+   "num": null
+  },
+  "DL-7": {
+   "key": "DL-7",
+   "title": "Register of contracts and exit terms",
+   "type": "Deliverable",
+   "project": 602,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Claire Dubois",
+   "due": "2026-07-03",
+   "priority": null,
+   "relations": [],
+   "desc": "The enterprise agreement ends 30 June 2027.",
+   "num": null
+  },
+  "DL-8": {
+   "key": "DL-8",
+   "title": "Data flows of the critical systems",
+   "type": "Deliverable",
+   "project": 602,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Ahmed Benali",
+   "due": "2026-07-10",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-4": {
+   "key": "T-4",
+   "title": "Survey of shadow IT in 14 departments",
+   "type": "Task",
+   "project": 602,
+   "parent": "DL-5",
+   "status": "Done",
+   "assignee": "Ahmed Benali",
+   "due": "2026-05-22",
+   "priority": null,
+   "relations": [],
+   "desc": "37 tools nobody had recorded.",
+   "num": null
+  },
+  "I-1": {
+   "key": "I-1",
+   "title": "31 applications without an owner",
+   "type": "Issue",
+   "project": 602,
+   "parent": "DL-5",
+   "status": "Resolved",
+   "assignee": "Priya Raman",
+   "due": "2026-06-19",
+   "priority": null,
+   "relations": [],
+   "desc": "The secretary-general named an owner for each.",
+   "num": null
+  },
+  "DL-9": {
+   "key": "DL-9",
+   "title": "Alternatives catalogue, version 1",
+   "type": "Deliverable",
+   "project": 603,
+   "parent": "E-2",
+   "status": "Done",
+   "assignee": "Tomás Ortega",
+   "due": "2026-07-17",
+   "priority": null,
+   "relations": [],
+   "desc": "Ten lines, seven tested with a proof of concept.",
+   "num": null
+  },
+  "T-5": {
+   "key": "T-5",
+   "title": "Proof of concept: Nextcloud against SharePoint",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Tomás Ortega",
+   "due": "2026-06-12",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-6": {
+   "key": "T-6",
+   "title": "Proof of concept: Collabora Online and LibreOffice",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Ines Carvalho",
+   "due": "2026-06-19",
+   "priority": null,
+   "relations": [],
+   "desc": "Track changes and templates fine, macros need rework.",
+   "num": null
+  },
+  "T-7": {
+   "key": "T-7",
+   "title": "Proof of concept: Open-Xchange and SOGo",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Tomás Ortega",
+   "due": "2026-06-26",
+   "priority": null,
+   "relations": [],
+   "desc": "Open-Xchange chosen for its calendar and support.",
+   "num": null
+  },
+  "T-8": {
+   "key": "T-8",
+   "title": "Proof of concept: Keycloak and authentik",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Anna Bauer",
+   "due": "2026-06-26",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-9": {
+   "key": "T-9",
+   "title": "Proof of concept: Element and Jitsi against Teams",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Noor Haddad",
+   "due": "2026-07-03",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-10": {
+   "key": "T-10",
+   "title": "openDesk as a package or our own stack",
+   "type": "Task",
+   "project": 603,
+   "parent": "DL-9",
+   "status": "Done",
+   "assignee": "Tomás Ortega",
+   "due": "2026-07-10",
+   "priority": null,
+   "relations": [],
+   "desc": "Led to DN-2.",
+   "num": null
+  },
+  "T-11": {
+   "key": "T-11",
+   "title": "Assess QGIS for the spatial planning unit",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Ines Carvalho",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "For CR-1.",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "T-12": {
+   "key": "T-12",
+   "title": "Assess HR alternatives: Odoo or a national shared service",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Tomás Ortega",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "T-13": {
+   "key": "T-13",
+   "title": "Feasibility of a Linux desktop pilot",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "New",
+   "assignee": "Ines Carvalho",
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Desktop"
+  },
+  "T-14": {
+   "key": "T-14",
+   "title": "Replacement for the records system Outlook plug-in",
+   "type": "Task",
+   "project": 603,
+   "parent": "I-2",
+   "status": "In progress",
+   "assignee": "Tomás Ortega",
+   "due": "26 Nov",
+   "priority": "High",
+   "relations": [],
+   "desc": "The supplier offers a web add-in for Open-Xchange in Q1.",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "DL-10": {
+   "key": "DL-10",
+   "title": "Roadmap 2026-2028",
+   "type": "Deliverable",
+   "project": 604,
+   "parent": "E-3",
+   "status": "Done",
+   "assignee": "Lea Hoffmann",
+   "due": "2026-09-11",
+   "priority": null,
+   "relations": [],
+   "desc": "Five phases, gates and go-live dates.",
+   "num": null
+  },
+  "DL-11": {
+   "key": "DL-11",
+   "title": "Business case: € 9.6m, break-even in 2031",
+   "type": "Deliverable",
+   "project": 604,
+   "parent": "E-3",
+   "status": "Done",
+   "assignee": "Lea Hoffmann",
+   "due": "2026-09-18",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "DL-12": {
+   "key": "DL-12",
+   "title": "Teams and skills plan",
+   "type": "Deliverable",
+   "project": 604,
+   "parent": "E-3",
+   "status": "Done",
+   "assignee": "Elif Demir",
+   "due": "2026-09-25",
+   "priority": null,
+   "relations": [],
+   "desc": "Five Scrum teams, the OSPO, 6 engineers to hire.",
+   "num": null
+  },
+  "T-15": {
+   "key": "T-15",
+   "title": "Works council consulted on the roadmap",
+   "type": "Task",
+   "project": 604,
+   "parent": "DL-10",
+   "status": "Done",
+   "assignee": "Hanna Virtanen",
+   "due": "2026-09-04",
+   "priority": null,
+   "relations": [],
+   "desc": "Positive advice, with a training guarantee for all staff.",
+   "num": null
+  },
+  "I-3": {
+   "key": "I-3",
+   "title": "Business case left out the run cost of the second site",
+   "type": "Issue",
+   "project": 604,
+   "parent": "DL-11",
+   "status": "Resolved",
+   "assignee": "Lea Hoffmann",
+   "due": "2026-09-24",
+   "priority": null,
+   "relations": [],
+   "desc": "Added: € 0.3m a year.",
+   "num": null
+  },
+  "T-20": {
+   "key": "T-20",
+   "title": "Contribution policy published",
+   "type": "Task",
+   "project": 605,
+   "parent": "E-5",
+   "status": "Done",
+   "assignee": "Elif Demir",
+   "due": "2026-10-09",
+   "priority": null,
+   "relations": [],
+   "desc": "EUPL-1.2 for our own code.",
+   "num": null
+  },
+  "T-21": {
+   "key": "T-21",
+   "title": "Hire 6 platform engineers",
+   "type": "Task",
+   "project": 605,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Elif Demir",
+   "due": "Jan 2027",
+   "priority": "High",
+   "relations": [],
+   "desc": "3 signed, 2 in the last round.",
+   "num": null,
+   "bucket": "Teams and skills"
+  },
+  "T-22": {
+   "key": "T-22",
+   "title": "Kubernetes training for 4 operations staff",
+   "type": "Task",
+   "project": 605,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Elif Demir",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Teams and skills"
+  },
+  "T-23": {
+   "key": "T-23",
+   "title": "Upstream fix: screen reader labels in Collabora",
+   "type": "Task",
+   "project": 605,
+   "parent": "F-2",
+   "status": "In review",
+   "assignee": "Ines Carvalho",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "Pull request open with the Collabora maintainers.",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "T-24": {
+   "key": "T-24",
+   "title": "Inner source guidelines for the teams",
+   "type": "Task",
+   "project": 605,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Elif Demir",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "T-25": {
+   "key": "T-25",
+   "title": "Community of practice, first meeting",
+   "type": "Task",
+   "project": 605,
+   "parent": null,
+   "status": "New",
+   "assignee": "Elif Demir",
+   "due": "10 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "M-4": {
+   "key": "M-4",
+   "title": "March go-live: 2,000 staff on the new workplace",
+   "type": "Milestone",
+   "project": 606,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Daniel Novak",
+   "due": "2027-03-31",
+   "priority": null,
+   "relations": [
+    "D-1",
+    "D-2"
+   ],
+   "desc": "Gate 4. Identity, files, office, mail, chat and video for Legal, Finance, Communication and the Policy unit Digital.",
+   "num": null
+  },
+  "M-5": {
+   "key": "M-5",
+   "title": "September go-live: all staff on the new workplace",
+   "type": "Milestone",
+   "project": 606,
+   "parent": "E-4",
+   "status": "New",
+   "assignee": "Daniel Novak",
+   "due": "2027-09-30",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "M-6": {
+   "key": "M-6",
+   "title": "Microsoft 365 switched off",
+   "type": "Milestone",
+   "project": 606,
+   "parent": "E-4",
+   "status": "New",
+   "assignee": "Daniel Novak",
+   "due": "2027-12-17",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "M-8": {
+   "key": "M-8",
+   "title": "Pilot of 420 staff live",
+   "type": "Milestone",
+   "project": 606,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Daniel Novak",
+   "due": "2026-11-30",
+   "priority": null,
+   "relations": [],
+   "desc": "Chat and video live, files live, single sign-on from 4 December, mail late.",
+   "num": null
+  },
+  "R-2": {
+   "key": "R-2",
+   "title": "Mailbox migration slower than planned",
+   "type": "Risk",
+   "project": 606,
+   "parent": "F-5",
+   "status": "At risk",
+   "assignee": "Marek Wójcik",
+   "due": "2026-12-04",
+   "priority": "High",
+   "relations": [],
+   "desc": "180 mailboxes a day instead of 400: large archives. Mitigation: a second migration server, archives over 10 GB later.",
+   "num": null
+  },
+  "R-3": {
+   "key": "R-3",
+   "title": "Too few Kubernetes skills for the second site",
+   "type": "Risk",
+   "project": 606,
+   "parent": "F-11",
+   "status": "Owned",
+   "assignee": "Luca Moretti",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Mitigated by T-21 and T-22 and vendor support.",
+   "num": null
+  },
+  "R-4": {
+   "key": "R-4",
+   "title": "Staff keep Office files with macros",
+   "type": "Risk",
+   "project": 606,
+   "parent": "F-2",
+   "status": "Open",
+   "assignee": "Sofia Lindqvist",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "2,300 files with macros in Finance alone.",
+   "num": null,
+   "column": "New"
+  },
+  "I-2": {
+   "key": "I-2",
+   "title": "The records system plug-in works only in Outlook",
+   "type": "Issue",
+   "project": 606,
+   "parent": "F-5",
+   "status": "Open",
+   "assignee": "Daniel Novak",
+   "due": "26 Nov",
+   "priority": "High",
+   "relations": [],
+   "desc": "Legal files mail into the records system from Outlook. Workaround: upload from Nextcloud.",
+   "num": null,
+   "column": "New"
+  },
+  "DN-5": {
+   "key": "DN-5",
+   "title": "Archives over 10 GB move after the pilot",
+   "type": "Decision",
+   "project": 606,
+   "parent": "R-2",
+   "status": "Decided",
+   "assignee": "Daniel Novak",
+   "due": "2026-11-10",
+   "priority": null,
+   "relations": [],
+   "desc": "Program board, 10 November.",
+   "num": null
+  },
+  "CR-3": {
+   "key": "CR-3",
+   "title": "Start the mail move for March one sprint later",
+   "type": "Change request",
+   "project": 606,
+   "parent": "F-5",
+   "status": "In review",
+   "assignee": "Marek Wójcik",
+   "due": "17 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "The mail move for March starts in sprint 7 instead of 6; 31 March stays.",
+   "num": null
+  },
+  "E-10": {
+   "key": "E-10",
+   "title": "Open source workplace: files and documents",
+   "type": "Epic",
+   "project": 611,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Sofia Lindqvist",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-1": {
+   "key": "F-1",
+   "title": "Files in Nextcloud for the pilot departments",
+   "type": "Feature",
+   "project": 611,
+   "parent": "E-10",
+   "status": "In progress",
+   "assignee": "Sofia Lindqvist",
+   "due": "2026-11-27",
+   "priority": null,
+   "relations": [
+    "D-2"
+   ],
+   "desc": "",
+   "num": null
+  },
+  "US-1": {
+   "key": "US-1",
+   "title": "Move the SharePoint sites of Legal",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-1",
+   "status": "Done",
+   "assignee": "Kai Schneider",
+   "due": "2026-11-06",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 3"
+  },
+  "US-2": {
+   "key": "US-2",
+   "title": "Move the OneDrive folders of 640 Finance staff",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-1",
+   "status": "In progress",
+   "assignee": "Kai Schneider",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "Sprint 4.",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "US-3": {
+   "key": "US-3",
+   "title": "Share a link outside the ministry with an expiry date",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-1",
+   "status": "In review",
+   "assignee": "Lotte Smit",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "T-30": {
+   "key": "T-30",
+   "title": "Map retention labels to Nextcloud tags",
+   "type": "Task",
+   "project": 611,
+   "parent": "F-1",
+   "status": "In progress",
+   "assignee": "Lotte Smit",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "B-1": {
+   "key": "B-1",
+   "title": "Files over 15 GB stop syncing",
+   "type": "Bug",
+   "project": 611,
+   "parent": "F-1",
+   "status": "In progress",
+   "assignee": "Kai Schneider",
+   "due": "13 Nov",
+   "priority": "High",
+   "relations": [],
+   "desc": "Upstream issue filed.",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "F-2": {
+   "key": "F-2",
+   "title": "Documents in Collabora Online",
+   "type": "Feature",
+   "project": 611,
+   "parent": "E-10",
+   "status": "In progress",
+   "assignee": "Sofia Lindqvist",
+   "due": "2026-12-18",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "US-4": {
+   "key": "US-4",
+   "title": "Edit a .docx with track changes",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-2",
+   "status": "Done",
+   "assignee": "Lotte Smit",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 3"
+  },
+  "US-5": {
+   "key": "US-5",
+   "title": "The ministry templates in Collabora",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-2",
+   "status": "In progress",
+   "assignee": "Lotte Smit",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "Letter, memo and note to the minister.",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "US-6": {
+   "key": "US-6",
+   "title": "Replace the 40 most used macros",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-2",
+   "status": "New",
+   "assignee": null,
+   "due": "11 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 6"
+  },
+  "F-3": {
+   "key": "F-3",
+   "title": "The openDesk portal as start page",
+   "type": "Feature",
+   "project": 611,
+   "parent": "E-10",
+   "status": "New",
+   "assignee": "Sofia Lindqvist",
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "F-4": {
+   "key": "F-4",
+   "title": "Accessibility audit, WCAG 2.1 AA",
+   "type": "Feature",
+   "project": 611,
+   "parent": "E-10",
+   "status": "New",
+   "assignee": "Lotte Smit",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "E-11": {
+   "key": "E-11",
+   "title": "Mail and calendar on Open-Xchange",
+   "type": "Epic",
+   "project": 612,
+   "parent": "E-4",
+   "status": "At risk",
+   "assignee": "Marek Wójcik",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-5": {
+   "key": "F-5",
+   "title": "Open-Xchange for the pilot mailboxes",
+   "type": "Feature",
+   "project": 612,
+   "parent": "E-11",
+   "status": "At risk",
+   "assignee": "Marek Wójcik",
+   "due": "2026-12-04",
+   "priority": "High",
+   "relations": [
+    "D-1"
+   ],
+   "desc": "",
+   "num": null
+  },
+  "US-7": {
+   "key": "US-7",
+   "title": "Move 420 pilot mailboxes",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-5",
+   "status": "At risk",
+   "assignee": "Jan Kowalski",
+   "due": "4 Dec",
+   "priority": "High",
+   "relations": [],
+   "desc": "160 moved.",
+   "num": null,
+   "sprint": "Sprint 3"
+  },
+  "US-8": {
+   "key": "US-8",
+   "title": "Shared mailboxes and delegates",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-5",
+   "status": "In progress",
+   "assignee": "Jan Kowalski",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 3"
+  },
+  "US-9": {
+   "key": "US-9",
+   "title": "Free/busy both ways with Exchange",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-5",
+   "status": "In review",
+   "assignee": "Eva Horvat",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 3"
+  },
+  "B-2": {
+   "key": "B-2",
+   "title": "Invites from external Outlook lose their time zone",
+   "type": "Bug",
+   "project": 612,
+   "parent": "F-5",
+   "status": "New",
+   "assignee": "Eva Horvat",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "F-6": {
+   "key": "F-6",
+   "title": "Mail archive linked to the records system",
+   "type": "Feature",
+   "project": 612,
+   "parent": "E-11",
+   "status": "New",
+   "assignee": "Marek Wójcik",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "F-7": {
+   "key": "F-7",
+   "title": "Mail on mobile without ActiveSync",
+   "type": "Feature",
+   "project": 612,
+   "parent": "E-11",
+   "status": "New",
+   "assignee": "Eva Horvat",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "E-12": {
+   "key": "E-12",
+   "title": "Identity and access on Keycloak",
+   "type": "Epic",
+   "project": 613,
+   "parent": "KR-4",
+   "status": "In progress",
+   "assignee": "Anna Bauer",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-8": {
+   "key": "F-8",
+   "title": "Single sign-on with Keycloak",
+   "type": "Feature",
+   "project": 613,
+   "parent": "E-12",
+   "status": "In review",
+   "assignee": "Anna Bauer",
+   "due": "2026-12-04",
+   "priority": null,
+   "relations": [
+    "D-1"
+   ],
+   "desc": "",
+   "num": null
+  },
+  "US-10": {
+   "key": "US-10",
+   "title": "Single sign-on for Nextcloud and Open-Xchange",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-8",
+   "status": "Done",
+   "assignee": "Tim Vos",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "US-11": {
+   "key": "US-11",
+   "title": "Two-factor with the existing smart cards",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-8",
+   "status": "In progress",
+   "assignee": "Tim Vos",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "US-12": {
+   "key": "US-12",
+   "title": "Joiners and leavers from the HR system",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-8",
+   "status": "In review",
+   "assignee": "Ana Ruiz",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "F-9": {
+   "key": "F-9",
+   "title": "Entra ID retired for the March go-live",
+   "type": "Feature",
+   "project": 613,
+   "parent": "E-12",
+   "status": "New",
+   "assignee": "Anna Bauer",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "E-13": {
+   "key": "E-13",
+   "title": "Sovereign platform in our own data centre",
+   "type": "Epic",
+   "project": 614,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Luca Moretti",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-10": {
+   "key": "F-10",
+   "title": "Production Kubernetes cluster",
+   "type": "Feature",
+   "project": 614,
+   "parent": "E-13",
+   "status": "In progress",
+   "assignee": "Luca Moretti",
+   "due": "2026-11-27",
+   "priority": null,
+   "relations": [
+    "D-2"
+   ],
+   "desc": "",
+   "num": null
+  },
+  "US-13": {
+   "key": "US-13",
+   "title": "Backup and restore tested",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-10",
+   "status": "In progress",
+   "assignee": "Bram Peters",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 9"
+  },
+  "US-14": {
+   "key": "US-14",
+   "title": "Monitoring with Prometheus and Grafana",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-10",
+   "status": "Done",
+   "assignee": "Bram Peters",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 8"
+  },
+  "T-31": {
+   "key": "T-31",
+   "title": "Harden the cluster to the security baseline",
+   "type": "Task",
+   "project": 614,
+   "parent": "F-10",
+   "status": "In review",
+   "assignee": "Mila Novak",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 9"
+  },
+  "F-11": {
+   "key": "F-11",
+   "title": "A second site for disaster recovery",
+   "type": "Feature",
+   "project": 614,
+   "parent": "E-13",
+   "status": "New",
+   "assignee": "Luca Moretti",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Platform for 2027"
+  },
+  "F-12": {
+   "key": "F-12",
+   "title": "Self-service namespaces for teams",
+   "type": "Feature",
+   "project": 614,
+   "parent": "E-13",
+   "status": "New",
+   "assignee": "Mila Novak",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Platform for 2027"
+  },
+  "E-14": {
+   "key": "E-14",
+   "title": "Chat and video on Element and Jitsi",
+   "type": "Epic",
+   "project": 615,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Noor Haddad",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-13": {
+   "key": "F-13",
+   "title": "Element chat for all staff",
+   "type": "Feature",
+   "project": 615,
+   "parent": "E-14",
+   "status": "In progress",
+   "assignee": "Noor Haddad",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "Live for the pilot since 19 October.",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "US-15": {
+   "key": "US-15",
+   "title": "Bridge to Teams for external partners",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "In progress",
+   "assignee": "Oskar Berg",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 15"
+  },
+  "US-16": {
+   "key": "US-16",
+   "title": "A room for every department",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "Done",
+   "assignee": "Oskar Berg",
+   "due": "2026-10-16",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "F-14": {
+   "key": "F-14",
+   "title": "Jitsi video meetings",
+   "type": "Feature",
+   "project": 615,
+   "parent": "E-14",
+   "status": "Done",
+   "assignee": "Noor Haddad",
+   "due": "2026-10-19",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "B-3": {
+   "key": "B-3",
+   "title": "Echo in Jitsi meetings over 30 people",
+   "type": "Bug",
+   "project": 615,
+   "parent": "F-14",
+   "status": "In progress",
+   "assignee": "Oskar Berg",
+   "due": "13 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 15"
+  },
+  "E-15": {
+   "key": "E-15",
+   "title": "Training and adoption",
+   "type": "Epic",
+   "project": 607,
+   "parent": "E-4",
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "Sep 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "DL-13": {
+   "key": "DL-13",
+   "title": "Training plan for the pilot and the March go-live",
+   "type": "Deliverable",
+   "project": 607,
+   "parent": "E-15",
+   "status": "Done",
+   "assignee": "Hanna Virtanen",
+   "due": "2026-10-16",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "DL-14": {
+   "key": "DL-14",
+   "title": "E-learning for files and documents",
+   "type": "Deliverable",
+   "project": 607,
+   "parent": "E-15",
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "2026-12-04",
+   "priority": null,
+   "relations": [
+    "D-3"
+   ],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 8"
+  },
+  "T-40": {
+   "key": "T-40",
+   "title": "A network of 60 champions",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "38 signed up.",
+   "num": null,
+   "sprint": "Sprint 8"
+  },
+  "T-41": {
+   "key": "T-41",
+   "title": "Campaign: Our own digital house",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "Intranet, posters, the minister on video.",
+   "num": null,
+   "sprint": "Sprint 8"
+  },
+  "M-9": {
+   "key": "M-9",
+   "title": "Pilot staff trained",
+   "type": "Milestone",
+   "project": 607,
+   "parent": "E-15",
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "2026-11-30",
+   "priority": null,
+   "relations": [],
+   "desc": "312 of 420.",
+   "num": null
+  },
+  "DL-15": {
+   "key": "DL-15",
+   "title": "Adoption survey after the pilot",
+   "type": "Deliverable",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": "Hanna Virtanen",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "After the pilot"
+  },
+  "E-16": {
+   "key": "E-16",
+   "title": "Exit from the current licences",
+   "type": "Epic",
+   "project": 608,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Claire Dubois",
+   "due": "Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "DL-16": {
+   "key": "DL-16",
+   "title": "Exit plan Microsoft 365",
+   "type": "Deliverable",
+   "project": 608,
+   "parent": "E-16",
+   "status": "Done",
+   "assignee": "Claire Dubois",
+   "due": "2026-10-02",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Stage 2: Exit plan"
+  },
+  "DL-17": {
+   "key": "DL-17",
+   "title": "Framework contract for open source support",
+   "type": "Deliverable",
+   "project": 608,
+   "parent": "E-16",
+   "status": "At risk",
+   "assignee": "Claire Dubois",
+   "due": "2027-01-15",
+   "priority": "High",
+   "relations": [],
+   "desc": "Nextcloud, Collabora, Open-Xchange and Element. A losing bidder may appeal until 15 January.",
+   "num": null,
+   "sprint": "Stage 3: Tender"
+  },
+  "M-10": {
+   "key": "M-10",
+   "title": "Support contract awarded",
+   "type": "Milestone",
+   "project": 608,
+   "parent": "E-16",
+   "status": "New",
+   "assignee": "Claire Dubois",
+   "due": "2027-01-15",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-42": {
+   "key": "T-42",
+   "title": "Negotiate fewer licences at the renewal on 30 June 2027",
+   "type": "Task",
+   "project": 608,
+   "parent": "E-16",
+   "status": "In progress",
+   "assignee": "Claire Dubois",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Stage 4: Award and transition"
+  },
+  "R-5": {
+   "key": "R-5",
+   "title": "An appeal delays the support contract",
+   "type": "Risk",
+   "project": 608,
+   "parent": "DL-17",
+   "status": "Open",
+   "assignee": "Claire Dubois",
+   "due": "2027-01-15",
+   "priority": null,
+   "relations": [],
+   "desc": "Interim support by purchase order until the award.",
+   "num": null,
+   "column": "New"
+  },
+  "CR-2": {
+   "key": "CR-2",
+   "title": "Keep 1,200 Microsoft licences six months longer",
+   "type": "Change request",
+   "project": 608,
+   "parent": "E-16",
+   "status": "Waiting",
+   "assignee": "Claire Dubois",
+   "due": "26 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "For the regional offices, which move by September 2027. € 0.2m.",
+   "num": null,
+   "column": "On hold"
+  },
+  "M-7": {
+   "key": "M-7",
+   "title": "Operations handed over",
+   "type": "Milestone",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Pieter Janssens",
+   "due": "Jan 2028",
+   "priority": null,
+   "relations": [],
+   "desc": "Gate 5.",
+   "num": null
+  },
+  "SR-1": {
+   "key": "SR-1",
+   "title": "A chat room for the crisis team",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "Done",
+   "assignee": "Rosa Meijer",
+   "due": "2026-11-05",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "SR-2": {
+   "key": "SR-2",
+   "title": "Record the council meeting in Jitsi",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Rosa Meijer",
+   "due": "19 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "SR-3": {
+   "key": "SR-3",
+   "title": "More storage for Legal in Nextcloud",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Rosa Meijer",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Replenishment 18 Nov"
+  },
+  "SR-4": {
+   "key": "SR-4",
+   "title": "Reset two-factor for three users",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "Done",
+   "assignee": "Rosa Meijer",
+   "due": "2026-11-11",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-50": {
+   "key": "T-50",
+   "title": "Runbooks for Element and Jitsi",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "Done",
+   "assignee": "Pieter Janssens",
+   "due": "2026-10-16",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null
+  },
+  "T-51": {
+   "key": "T-51",
+   "title": "On-call rota with the platform team",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Pieter Janssens",
+   "due": "1 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "T-52": {
+   "key": "T-52",
+   "title": "Service level dashboard",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Pieter Janssens",
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Improvements"
+  },
+  "I-4": {
+   "key": "I-4",
+   "title": "Jitsi down for 40 minutes on 3 November",
+   "type": "Issue",
+   "project": 609,
+   "parent": "F-14",
+   "status": "Resolved",
+   "assignee": "Pieter Janssens",
+   "due": "2026-11-04",
+   "priority": null,
+   "relations": [],
+   "desc": "A certificate expired; renewal is now automated.",
+   "num": null
+  },
+  "T-53": {
+   "key": "T-53",
+   "title": "Read the CR-3 note before the ART sync of 17 November",
+   "type": "Task",
+   "project": 616,
+   "parent": null,
+   "status": "New",
+   "assignee": "Sophia Kovač",
+   "due": "2026-11-17",
+   "priority": null,
+   "relations": [],
+   "desc": null,
+   "num": null,
+   "created": "2026-11-12T08:10:00",
+   "quick": true
+  },
+  "T-54": {
+   "key": "T-54",
+   "title": "Ask Claire Dubois for the tender timeline",
+   "type": "Task",
+   "project": 616,
+   "parent": null,
+   "status": "New",
+   "assignee": "Sophia Kovač",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": null,
+   "num": null,
+   "created": "2026-11-12T14:30:00",
+   "quick": true
+  },
+  "T-55": {
+   "key": "T-55",
+   "title": "Sign the pilot communication for 30 November",
+   "type": "Task",
+   "project": 616,
+   "parent": null,
+   "status": "New",
+   "assignee": "Sophia Kovač",
+   "due": "2026-11-27",
+   "priority": null,
+   "relations": [],
+   "desc": null,
+   "num": null,
+   "created": "2026-11-13T09:05:00",
+   "quick": true
+  },
+  "US-17": {
+   "key": "US-17",
+   "title": "Publish our Keycloak theme under EUPL-1.2",
+   "type": "User story",
+   "project": 605,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Ines Carvalho",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "The ministry theme for the sign-in pages, on code.overheid.nl with a README.",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "US-18": {
+   "key": "US-18",
+   "title": "Contribution guide for the teams in the wiki",
+   "type": "User story",
+   "project": 605,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Elif Demir",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "How a team contributes a fix upstream: licence check, the CLA, who reviews.",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "US-19": {
+   "key": "US-19",
+   "title": "List of the components we depend on, with their support",
+   "type": "User story",
+   "project": 605,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Ines Carvalho",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "Added on day 2 of sprint 10 for the support tender of Licence exit.",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "US-20": {
+   "key": "US-20",
+   "title": "Open a mail attachment in Collabora without downloading it",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-2",
+   "status": "New",
+   "assignee": "Lotte Smit",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "T-56": {
+   "key": "T-56",
+   "title": "Convert the 120 Word templates of the departments",
+   "type": "Task",
+   "project": 611,
+   "parent": "F-2",
+   "status": "New",
+   "assignee": "Lotte Smit",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "After the ministry templates of US-5.",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "US-21": {
+   "key": "US-21",
+   "title": "Move the OneDrive folders of the 410 Legal staff",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-1",
+   "status": "New",
+   "assignee": "Kai Schneider",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "As US-2 did for Finance.",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "US-22": {
+   "key": "US-22",
+   "title": "The portal shows my files, mail and calendar on one page",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-3",
+   "status": "New",
+   "assignee": "Kai Schneider",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 6"
+  },
+  "B-4": {
+   "key": "B-4",
+   "title": "Collabora loses the cursor after autosave",
+   "type": "Bug",
+   "project": 611,
+   "parent": "F-2",
+   "status": "New",
+   "assignee": "Sven Larsen",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Reported by two pilot users of Finance, 11 November.",
+   "num": null,
+   "bucket": "Files and documents"
+  },
+  "US-23": {
+   "key": "US-23",
+   "title": "A read-only share for court documents",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-1",
+   "status": "New",
+   "assignee": "Femke de Boer",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Asked by Legal, 10 November.",
+   "num": null,
+   "bucket": "Files and documents"
+  },
+  "B-5": {
+   "key": "B-5",
+   "title": "Photos in .heic show no preview",
+   "type": "Bug",
+   "project": 611,
+   "parent": "F-1",
+   "status": "New",
+   "assignee": "Sven Larsen",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Reported through the service desk.",
+   "num": null,
+   "bucket": "Files and documents"
+  },
+  "T-57": {
+   "key": "T-57",
+   "title": "Ask Finance which OneDrive folders can be archived",
+   "type": "Task",
+   "project": 611,
+   "parent": "F-1",
+   "status": "New",
+   "assignee": "Kai Schneider",
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Fewer folders to move in US-2.",
+   "num": null,
+   "bucket": "Files and documents"
+  },
+  "US-24": {
+   "key": "US-24",
+   "title": "Sign in to the portal once with the ministry account",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-3",
+   "status": "New",
+   "assignee": "Femke de Boer",
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "Needs single sign-on from Identity and access.",
+   "num": null,
+   "bucket": "openDesk portal"
+  },
+  "US-25": {
+   "key": "US-25",
+   "title": "The portal as start page on the managed laptops",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-3",
+   "status": "New",
+   "assignee": null,
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "openDesk portal"
+  },
+  "T-58": {
+   "key": "T-58",
+   "title": "The portal in the ministry's colours and logo",
+   "type": "Task",
+   "project": 611,
+   "parent": "F-3",
+   "status": "New",
+   "assignee": null,
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "openDesk portal"
+  },
+  "T-59": {
+   "key": "T-59",
+   "title": "Book the external WCAG audit of Nextcloud and Collabora",
+   "type": "Task",
+   "project": 611,
+   "parent": "F-4",
+   "status": "New",
+   "assignee": "Lotte Smit",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Accessibility audit"
+  },
+  "US-26": {
+   "key": "US-26",
+   "title": "Write a document in Collabora with the NVDA screen reader",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-4",
+   "status": "New",
+   "assignee": "Amira Haddou",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Accessibility audit"
+  },
+  "US-27": {
+   "key": "US-27",
+   "title": "Share a file with the keyboard only",
+   "type": "User story",
+   "project": 611,
+   "parent": "F-4",
+   "status": "New",
+   "assignee": "Amira Haddou",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Accessibility audit"
+  },
+  "US-28": {
+   "key": "US-28",
+   "title": "Move the shared calendars of the pilot departments",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-5",
+   "status": "New",
+   "assignee": "Jan Kowalski",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "T-60": {
+   "key": "T-60",
+   "title": "A second migration server for mailboxes",
+   "type": "Task",
+   "project": 612,
+   "parent": "F-5",
+   "status": "New",
+   "assignee": "Jan Kowalski",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "From R-2: the first 40 mailboxes took twice as long as planned.",
+   "num": null,
+   "sprint": "Sprint 4"
+  },
+  "US-29": {
+   "key": "US-29",
+   "title": "Book rooms and beamers in the calendar",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-5",
+   "status": "New",
+   "assignee": "Eva Horvat",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 5"
+  },
+  "B-6": {
+   "key": "B-6",
+   "title": "Signatures with images break in replies",
+   "type": "Bug",
+   "project": 612,
+   "parent": "F-5",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Reported by two pilot users of Legal, 10 November.",
+   "num": null,
+   "bucket": "Mail pilot"
+  },
+  "US-30": {
+   "key": "US-30",
+   "title": "Archive mail older than two years in the records system",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-6",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Mail archive"
+  },
+  "US-31": {
+   "key": "US-31",
+   "title": "Find archived mail from Open-Xchange",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-6",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Mail archive"
+  },
+  "US-32": {
+   "key": "US-32",
+   "title": "Mail and calendar on iPhone with the Open-Xchange app",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-7",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Mail on mobile"
+  },
+  "US-33": {
+   "key": "US-33",
+   "title": "Mail on Android with the ministry's device management",
+   "type": "User story",
+   "project": 612,
+   "parent": "F-7",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Mail on mobile"
+  },
+  "T-61": {
+   "key": "T-61",
+   "title": "The ministry theme on the sign-in page",
+   "type": "Task",
+   "project": 613,
+   "parent": "F-8",
+   "status": "New",
+   "assignee": "Ana Ruiz",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 6"
+  },
+  "US-34": {
+   "key": "US-34",
+   "title": "Reset your own password",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-8",
+   "status": "New",
+   "assignee": "Tim Vos",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 6"
+  },
+  "US-35": {
+   "key": "US-35",
+   "title": "Sign in with the eID for external partners",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-8",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Single sign-on"
+  },
+  "US-36": {
+   "key": "US-36",
+   "title": "Move the 212 application registrations from Entra ID",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-9",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Entra ID exit"
+  },
+  "US-37": {
+   "key": "US-37",
+   "title": "Groups to Nextcloud and Open-Xchange from Keycloak",
+   "type": "User story",
+   "project": 613,
+   "parent": "F-9",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Entra ID exit"
+  },
+  "T-62": {
+   "key": "T-62",
+   "title": "Switch off the Entra ID sign-in for the pilot staff",
+   "type": "Task",
+   "project": 613,
+   "parent": "F-9",
+   "status": "New",
+   "assignee": "Anna Bauer",
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Entra ID exit"
+  },
+  "US-38": {
+   "key": "US-38",
+   "title": "Restore a namespace in under an hour",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-10",
+   "status": "New",
+   "assignee": "Bram Peters",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "T-63": {
+   "key": "T-63",
+   "title": "Certificates renewed by cert-manager",
+   "type": "Task",
+   "project": 614,
+   "parent": "F-10",
+   "status": "New",
+   "assignee": "Mila Novak",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 10"
+  },
+  "T-64": {
+   "key": "T-64",
+   "title": "Rack space in the second data centre",
+   "type": "Task",
+   "project": 614,
+   "parent": "F-11",
+   "status": "New",
+   "assignee": "Luca Moretti",
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Second site"
+  },
+  "US-39": {
+   "key": "US-39",
+   "title": "Storage replicated to the second site",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-11",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Second site"
+  },
+  "US-40": {
+   "key": "US-40",
+   "title": "Fail Nextcloud over to the second site in a drill",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-11",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Second site"
+  },
+  "US-41": {
+   "key": "US-41",
+   "title": "A team asks for a namespace in the portal",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-12",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Self-service"
+  },
+  "US-42": {
+   "key": "US-42",
+   "title": "Quotas per namespace",
+   "type": "User story",
+   "project": 614,
+   "parent": "F-12",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Self-service"
+  },
+  "US-43": {
+   "key": "US-43",
+   "title": "Read receipts off unless you switch them on",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": "Oskar Berg",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 16"
+  },
+  "US-44": {
+   "key": "US-44",
+   "title": "Start a Jitsi call from a chat room",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": "Noor Haddad",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 17"
+  },
+  "US-45": {
+   "key": "US-45",
+   "title": "Element for the 2,600 staff of the March wave",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": null,
+   "due": "Mar 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Element for all staff"
+  },
+  "T-65": {
+   "key": "T-65",
+   "title": "Rooms for every department of the March wave",
+   "type": "Task",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Element for all staff"
+  },
+  "B-7": {
+   "key": "B-7",
+   "title": "Notifications arrive late on iPhone",
+   "type": "Bug",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Reported through the service desk, 9 November.",
+   "num": null,
+   "bucket": "Requests and bugs"
+  },
+  "US-46": {
+   "key": "US-46",
+   "title": "Public rooms for the press office",
+   "type": "User story",
+   "project": 615,
+   "parent": "F-13",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Asked by the press office, 6 November.",
+   "num": null,
+   "bucket": "Requests and bugs"
+  },
+  "US-47": {
+   "key": "US-47",
+   "title": "Our first merge request to openDesk",
+   "type": "User story",
+   "project": 605,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Ines Carvalho",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 11"
+  },
+  "T-66": {
+   "key": "T-66",
+   "title": "Software bill of materials for every repository",
+   "type": "Task",
+   "project": 605,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Ines Carvalho",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 11"
+  },
+  "T-67": {
+   "key": "T-67",
+   "title": "Upstream fix: large file sync in Nextcloud",
+   "type": "Task",
+   "project": 605,
+   "parent": "F-1",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "For B-1 of Workplace, once the issue upstream is confirmed.",
+   "num": null,
+   "bucket": "Contributions"
+  },
+  "T-68": {
+   "key": "T-68",
+   "title": "A talk at the open source day of the federal states",
+   "type": "Task",
+   "project": 605,
+   "parent": null,
+   "status": "New",
+   "assignee": "Elif Demir",
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Community"
+  },
+  "US-48": {
+   "key": "US-48",
+   "title": "A contributor badge in the staff directory",
+   "type": "User story",
+   "project": 605,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Community"
+  },
+  "T-69": {
+   "key": "T-69",
+   "title": "Train the trainers for the March wave",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": "Hanna Virtanen",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 9"
+  },
+  "T-70": {
+   "key": "T-70",
+   "title": "Floor walkers for the go-live week of the pilot",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": "Hanna Virtanen",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Sprint 9"
+  },
+  "T-71": {
+   "key": "T-71",
+   "title": "Quick reference cards for Collabora",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": null,
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "T-72": {
+   "key": "T-72",
+   "title": "Training rooms booked for January and February",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": null,
+   "due": "Dec 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "March go-live"
+  },
+  "T-73": {
+   "key": "T-73",
+   "title": "Lessons learned from the pilot training",
+   "type": "Task",
+   "project": 607,
+   "parent": "E-15",
+   "status": "New",
+   "assignee": null,
+   "due": "Dec 2026",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "After the pilot"
+  },
+  "T-74": {
+   "key": "T-74",
+   "title": "Answer the questions of the bidders",
+   "type": "Task",
+   "project": 608,
+   "parent": "DL-17",
+   "status": "In progress",
+   "assignee": "Claire Dubois",
+   "due": "27 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Stage 3: Tender"
+  },
+  "T-75": {
+   "key": "T-75",
+   "title": "Evaluate the three bids",
+   "type": "Task",
+   "project": 608,
+   "parent": "DL-17",
+   "status": "New",
+   "assignee": "Claire Dubois",
+   "due": "18 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Stage 3: Tender"
+  },
+  "T-76": {
+   "key": "T-76",
+   "title": "Transition plan with the support supplier",
+   "type": "Task",
+   "project": 608,
+   "parent": "E-16",
+   "status": "New",
+   "assignee": null,
+   "due": "Apr 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "To authorise"
+  },
+  "DL-18": {
+   "key": "DL-18",
+   "title": "Licence register per department",
+   "type": "Deliverable",
+   "project": 608,
+   "parent": "E-16",
+   "status": "New",
+   "assignee": null,
+   "due": "May 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "To authorise"
+  },
+  "DL-19": {
+   "key": "DL-19",
+   "title": "The last Microsoft licences ended",
+   "type": "Deliverable",
+   "project": 608,
+   "parent": "E-16",
+   "status": "New",
+   "assignee": null,
+   "due": "Dec 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Stage 5: Exit"
+  },
+  "T-77": {
+   "key": "T-77",
+   "title": "Assess Moodle for the e-learning of Change and training",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "New",
+   "assignee": "Ines Carvalho",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Replenishment 18 Nov"
+  },
+  "T-78": {
+   "key": "T-78",
+   "title": "Market scan: open source case management",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "New",
+   "assignee": null,
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Business applications"
+  },
+  "T-79": {
+   "key": "T-79",
+   "title": "Assess a replacement for the scanning software of the post room",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Business applications"
+  },
+  "T-80": {
+   "key": "T-80",
+   "title": "Which apps the pilot users need on a Linux desktop",
+   "type": "Task",
+   "project": 603,
+   "parent": null,
+   "status": "New",
+   "assignee": null,
+   "due": "Jan 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Desktop"
+  },
+  "SR-5": {
+   "key": "SR-5",
+   "title": "A mailbox for the new press officer",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Rosa Meijer",
+   "due": "17 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "SR-6": {
+   "key": "SR-6",
+   "title": "Restore a deleted folder for Finance",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Rosa Meijer",
+   "due": "16 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "T-81": {
+   "key": "T-81",
+   "title": "Patch Jitsi to the November release",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "In progress",
+   "assignee": "Pieter Janssens",
+   "due": "18 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "In flow"
+  },
+  "T-82": {
+   "key": "T-82",
+   "title": "Alerts from Grafana to the on-call phone",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": "Pieter Janssens",
+   "due": "2 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "sprint": "Replenishment 25 Nov"
+  },
+  "SR-7": {
+   "key": "SR-7",
+   "title": "A shared calendar for the minister's office",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "Asked by the private office, 12 November.",
+   "num": null,
+   "bucket": "Service requests"
+  },
+  "SR-8": {
+   "key": "SR-8",
+   "title": "Guest access to Nextcloud for an external auditor",
+   "type": "Service request",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": null,
+   "due": null,
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Service requests"
+  },
+  "T-83": {
+   "key": "T-83",
+   "title": "Capacity report per service",
+   "type": "Task",
+   "project": 609,
+   "parent": "E-5",
+   "status": "New",
+   "assignee": null,
+   "due": "Feb 2027",
+   "priority": null,
+   "relations": [],
+   "desc": "",
+   "num": null,
+   "bucket": "Improvements"
+  },
+  "RA-1": {
+   "key": "RA-1",
+   "title": "Agree a one-day answer time with Legal for questions on their sites",
+   "type": "Retro action",
+   "project": 611,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Sofia Lindqvist",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 2, about US-1.",
+   "num": null,
+   "about": "US-1",
+   "retro": "Sprint 2"
+  },
+  "RA-2": {
+   "key": "RA-2",
+   "title": "Split each department move into stories of at most 5 points",
+   "type": "Retro action",
+   "project": 611,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Sofia Lindqvist",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 3, about US-21.",
+   "num": null,
+   "about": "US-21",
+   "retro": "Sprint 3"
+  },
+  "RA-3": {
+   "key": "RA-3",
+   "title": "Test files over 15 GB before every move",
+   "type": "Retro action",
+   "project": 611,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Kai Schneider",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 3, about B-1.",
+   "num": null,
+   "about": "B-1",
+   "retro": "Sprint 3"
+  },
+  "RA-4": {
+   "key": "RA-4",
+   "title": "Ask the platform team for a second migration server",
+   "type": "Retro action",
+   "project": 612,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Marek Wójcik",
+   "due": "2026-11-10",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 2, about T-60.",
+   "num": null,
+   "about": "T-60",
+   "retro": "Sprint 2"
+  },
+  "RA-5": {
+   "key": "RA-5",
+   "title": "Check the mailbox move with the service desk every morning",
+   "type": "Retro action",
+   "project": 612,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Jan Kowalski",
+   "due": "4 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 2, about US-7.",
+   "num": null,
+   "about": "US-7",
+   "retro": "Sprint 2"
+  },
+  "RA-6": {
+   "key": "RA-6",
+   "title": "Add invites from outside the ministry to the test plan",
+   "type": "Retro action",
+   "project": 612,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Eva Horvat",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 1, about B-2.",
+   "num": null,
+   "about": "B-2",
+   "retro": "Sprint 1"
+  },
+  "RA-7": {
+   "key": "RA-7",
+   "title": "A fixed weekly export slot with HR for joiners and leavers",
+   "type": "Retro action",
+   "project": 613,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Ana Ruiz",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 4, about US-12.",
+   "num": null,
+   "about": "US-12",
+   "retro": "Sprint 4"
+  },
+  "RA-8": {
+   "key": "RA-8",
+   "title": "Borrow ten smart card readers from the service desk",
+   "type": "Retro action",
+   "project": 613,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Tim Vos",
+   "due": "2026-10-28",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 3, about US-11.",
+   "num": null,
+   "about": "US-11",
+   "retro": "Sprint 3"
+  },
+  "RA-9": {
+   "key": "RA-9",
+   "title": "Book a restore drill in every sprint",
+   "type": "Retro action",
+   "project": 614,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Bram Peters",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 8, about US-13.",
+   "num": null,
+   "about": "US-13",
+   "retro": "Sprint 8"
+  },
+  "RA-10": {
+   "key": "RA-10",
+   "title": "Walk through the security baseline with the security officer",
+   "type": "Retro action",
+   "project": 614,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Mila Novak",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 7, about T-31.",
+   "num": null,
+   "about": "T-31",
+   "retro": "Sprint 7"
+  },
+  "RA-11": {
+   "key": "RA-11",
+   "title": "Test a meeting of more than 30 people before every release",
+   "type": "Retro action",
+   "project": 615,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Oskar Berg",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 14, about B-3.",
+   "num": null,
+   "about": "B-3",
+   "retro": "Sprint 14"
+  },
+  "RA-12": {
+   "key": "RA-12",
+   "title": "A letter to the external partners about the Teams bridge",
+   "type": "Retro action",
+   "project": 615,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Noor Haddad",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 13, about US-15.",
+   "num": null,
+   "about": "US-15",
+   "retro": "Sprint 13"
+  },
+  "RA-13": {
+   "key": "RA-13",
+   "title": "Plan upstream work in a sprint only once it is in review upstream",
+   "type": "Retro action",
+   "project": 605,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Elif Demir",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 9, about T-23.",
+   "num": null,
+   "about": "T-23",
+   "retro": "Sprint 9"
+  },
+  "RA-14": {
+   "key": "RA-14",
+   "title": "HR holds the first interviews for the platform engineers",
+   "type": "Retro action",
+   "project": 605,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Elif Demir",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 8, about T-21.",
+   "num": null,
+   "about": "T-21",
+   "retro": "Sprint 8"
+  },
+  "RA-15": {
+   "key": "RA-15",
+   "title": "Ask the Finance director to name five champions",
+   "type": "Retro action",
+   "project": 607,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Hanna Virtanen",
+   "due": "20 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 7, about T-40.",
+   "num": null,
+   "about": "T-40",
+   "retro": "Sprint 7"
+  },
+  "RA-16": {
+   "key": "RA-16",
+   "title": "Get the Collabora theme from Workplace a week before the screenshots",
+   "type": "Retro action",
+   "project": 607,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Hanna Virtanen",
+   "due": "2026-10-30",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of Sprint 6, about DL-14.",
+   "num": null,
+   "about": "DL-14",
+   "retro": "Sprint 6"
+  },
+  "RA-17": {
+   "key": "RA-17",
+   "title": "Get the requirements of a department before an assessment starts",
+   "type": "Retro action",
+   "project": 603,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Tomás Ortega",
+   "due": "25 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of October, about T-12.",
+   "num": null,
+   "about": "T-12",
+   "retro": "October"
+  },
+  "RA-18": {
+   "key": "RA-18",
+   "title": "A limit of three assessments in progress on the board",
+   "type": "Retro action",
+   "project": 603,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Tomás Ortega",
+   "due": "2026-10-07",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of September, about T-11.",
+   "num": null,
+   "about": "T-11",
+   "retro": "September"
+  },
+  "RA-19": {
+   "key": "RA-19",
+   "title": "Rosa picks up new service requests every morning",
+   "type": "Retro action",
+   "project": 609,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Rosa Meijer",
+   "due": "2026-10-05",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of September, about SR-1.",
+   "num": null,
+   "about": "SR-1",
+   "retro": "September"
+  },
+  "RA-20": {
+   "key": "RA-20",
+   "title": "Agree on-call hours with the platform team before December",
+   "type": "Retro action",
+   "project": 609,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Pieter Janssens",
+   "due": "1 Dec",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of October, about T-51.",
+   "num": null,
+   "about": "T-51",
+   "retro": "October"
+  },
+  "RA-21": {
+   "key": "RA-21",
+   "title": "Dependencies on a board at every ART sync",
+   "type": "Retro action",
+   "project": 606,
+   "parent": null,
+   "status": "Done",
+   "assignee": "Daniel Novak",
+   "due": "2026-10-21",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of PI 26.3, about F-5.",
+   "num": null,
+   "about": "F-5",
+   "retro": "PI 26.3"
+  },
+  "RA-22": {
+   "key": "RA-22",
+   "title": "Problem-solving workshop on the records system plug-in",
+   "type": "Retro action",
+   "project": 606,
+   "parent": null,
+   "status": "In progress",
+   "assignee": "Daniel Novak",
+   "due": "26 Nov",
+   "priority": null,
+   "relations": [],
+   "desc": "From the retrospective of PI 26.3, about I-2.",
+   "num": null,
+   "about": "I-2",
+   "retro": "PI 26.3"
+  }
+ },
+ "nums": {},
+ "deps": [
+  {
+   "id": "D-1",
+   "need": "F-5",
+   "from": "F-8",
+   "by": "2026-12-04",
+   "owner": "Identity and access",
+   "state": "Agreed",
+   "note": "Single sign-on for Open-Xchange before the pilot mailboxes switch."
+  },
+  {
+   "id": "D-2",
+   "need": "F-1",
+   "from": "F-10",
+   "by": "2026-11-27",
+   "owner": "Sovereign platform",
+   "state": "At risk",
+   "note": "The production cluster for files of Finance; backup test still open."
+  },
+  {
+   "id": "D-3",
+   "need": "DL-14",
+   "from": "F-1",
+   "by": "2026-11-20",
+   "owner": "Workplace",
+   "state": "Agreed",
+   "note": "A training environment with the pilot files."
+  },
+  {
+   "id": "D-4",
+   "need": "F-9",
+   "from": "F-5",
+   "by": "2027-03-01",
+   "owner": "Mail and calendar",
+   "state": "Requested",
+   "note": "Entra ID can go only when no mailbox needs it."
+  },
+  {
+   "id": "D-5",
+   "need": "M-8",
+   "from": "M-9",
+   "by": "2026-11-30",
+   "owner": "Change and training",
+   "state": "Agreed",
+   "note": "The pilot goes live only with trained staff: 260 of 420 were trained on 9 November."
+  },
+  {
+   "id": "D-6",
+   "need": "M-4",
+   "from": "M-10",
+   "by": "2027-01-15",
+   "owner": "Licence exit and procurement",
+   "state": "At risk",
+   "note": "Without the support contract the March go-live has no paid support; an appeal would delay it."
+  },
+  {
+   "id": "D-7",
+   "need": "E-11",
+   "from": "CR-2",
+   "by": "2026-11-26",
+   "owner": "Licence exit and procurement",
+   "state": "At risk",
+   "note": "If the board keeps 1,200 licences longer, the mail move for March can start a sprint later."
+  },
+  {
+   "id": "D-8",
+   "need": "E-4",
+   "from": "M-3",
+   "by": "2026-09-30",
+   "owner": "Sovereignty roadmap and business case",
+   "state": "Done",
+   "note": "The migration started once gate 3 approved the roadmap and the business case."
+  },
+  {
+   "id": "D-9",
+   "need": "M-7",
+   "from": "M-5",
+   "by": "2027-09-30",
+   "owner": "Migration program",
+   "state": "Agreed",
+   "note": "Operations takes over the workplace once all staff are live."
+  }
+ ],
+ "departments": [
+  {
+   "code": "CIO",
+   "name": "CIO office",
+   "staff": 260,
+   "note": "Sets the strategy and leads the portfolio Digital Sovereignty"
+  },
+  {
+   "code": "LEG",
+   "name": "Legal affairs",
+   "staff": 540
+  },
+  {
+   "code": "FIN",
+   "name": "Finance",
+   "staff": 640
+  },
+  {
+   "code": "HRC",
+   "name": "HR and communication",
+   "staff": 380
+  },
+  {
+   "code": "PUD",
+   "name": "Policy unit Digital",
+   "staff": 180
+  },
+  {
+   "code": "EA",
+   "name": "Enterprise architecture",
+   "staff": 85
+  },
+  {
+   "code": "ITO",
+   "name": "IT operations",
+   "staff": 410,
+   "note": "Runs the platform and the service desk for everyone"
+  },
+  {
+   "code": "SEC",
+   "name": "Information security",
+   "staff": 120
+  },
+  {
+   "code": "PRO",
+   "name": "Procurement",
+   "staff": 140
+  },
+  {
+   "code": "POL",
+   "name": "Policy directorates",
+   "staff": 6970
+  },
+  {
+   "code": "REG",
+   "name": "Regional offices",
+   "staff": 4475,
+   "note": "23 offices"
+  }
+ ],
+ "delivery": {
+  "releases": [
+   [
+    "Element and Jitsi 1.0, pilot",
+    "Go-live",
+    615,
+    "2026-10-19",
+    100,
+    "9 of 9 done",
+    "84 of 84 passed",
+    "Production",
+    "Released"
+   ],
+   [
+    "Platform 1.0, production cluster",
+    "Software release",
+    614,
+    "2026-11-27",
+    78,
+    "7 of 9 done",
+    "61 of 66 passed, 1 failed",
+    "Acceptance: platform-1.0.0-rc3",
+    "At risk"
+   ],
+   [
+    "Workplace 1.0, files for the pilot",
+    "Go-live",
+    611,
+    "2026-11-27",
+    85,
+    "11 of 13 done",
+    "142 of 150 passed, 2 failed",
+    "Acceptance: nextcloud 31.0.4",
+    "At risk"
+   ],
+   [
+    "Runbooks and monitoring 1.0",
+    "Software release",
+    609,
+    "2026-12-01",
+    90,
+    "4 of 5 done",
+    "22 of 24 passed",
+    "Acceptance: ops-1.0.0",
+    "Ready"
+   ],
+   [
+    "Single sign-on 1.0, pilot",
+    "Software release",
+    613,
+    "2026-12-04",
+    72,
+    "10 of 14 done",
+    "118 of 140 passed, 3 failed",
+    "Test: sso-1.0.0-rc2",
+    "At risk"
+   ],
+   [
+    "Mail 1.0, pilot mailboxes",
+    "Go-live",
+    612,
+    "2026-12-04",
+    38,
+    "160 of 420 mailboxes",
+    "54 of 80 passed, 2 failed",
+    "Acceptance: ox 8.30",
+    "Not ready"
+   ],
+   [
+    "Documents 1.0, ministry templates",
+    "Software release",
+    611,
+    "2026-12-18",
+    45,
+    "5 of 11 done",
+    "Not started",
+    "Test: collabora 25.04",
+    "Planned"
+   ],
+   [
+    "March go-live, 2,000 staff",
+    "Go-live",
+    606,
+    "2027-03-31",
+    10,
+    "Legal, Finance, Communication, Policy unit Digital",
+    "Rehearsal planned",
+    "None yet",
+    "Planned"
+   ]
+  ],
+  "prs": [
+   [
+    41,
+    "Ministry realm with single sign-on for Nextcloud",
+    "US-10",
+    "mda/identity",
+    "Single sign-on 1.0",
+    "Tim Vos",
+    "Pass",
+    "Approved by Ana Ruiz",
+    "Merged"
+   ],
+   [
+    44,
+    "Joiners and leavers from the HR system",
+    "US-12",
+    "mda/identity",
+    "Single sign-on 1.0",
+    "Ana Ruiz",
+    "Pass",
+    "Approved by Tim Vos",
+    "Merged"
+   ],
+   [
+    45,
+    "Smart card sign-in with the ministry PKI",
+    "US-11",
+    "mda/identity",
+    "Single sign-on 1.0",
+    "Tim Vos",
+    "Fail",
+    "Changes asked by Anna Bauer",
+    "Changes asked"
+   ],
+   [
+    47,
+    "The ministry theme on the sign-in page",
+    "F-8",
+    "mda/identity",
+    "Single sign-on 1.0",
+    "Ana Ruiz",
+    "Pass",
+    "Anna Bauer to review",
+    "Open"
+   ],
+   [
+    118,
+    "Backup and restore with Velero",
+    "US-13",
+    "mda/platform",
+    "Platform 1.0",
+    "Bram Peters",
+    "Running",
+    "Mila Novak to review",
+    "Open"
+   ],
+   [
+    121,
+    "Harden the nodes to the security baseline",
+    "T-31",
+    "mda/platform",
+    "Platform 1.0",
+    "Mila Novak",
+    "Pass",
+    "Approved by Luca Moretti",
+    "Merged"
+   ],
+   [
+    73,
+    "Chunked upload of large files",
+    "B-1",
+    "mda/workplace",
+    "Workplace 1.0",
+    "Kai Schneider",
+    "Pass",
+    "Lotte Smit to review",
+    "Open"
+   ],
+   [
+    9712,
+    "Screen reader labels in the toolbar (upstream)",
+    "T-23",
+    "collabora/online",
+    "Documents 1.0",
+    "Ines Carvalho",
+    "Pass",
+    "Upstream maintainers to review",
+    "Open"
+   ],
+   [
+    29,
+    "A second migration server for mailboxes",
+    "R-2",
+    "mda/mail",
+    "Mail 1.0",
+    "Jan Kowalski",
+    "None",
+    "Not asked yet",
+    "Draft"
+   ]
+  ],
+  "runs": [
+   [
+    412,
+    "Single sign-on 1.0",
+    "mda/identity",
+    [
+     [
+      "Build",
+      "ok"
+     ],
+     [
+      "Tests",
+      "fail"
+     ],
+     [
+      "Package",
+      "todo"
+     ],
+     [
+      "Test",
+      "todo"
+     ],
+     [
+      "Acceptance",
+      "todo"
+     ],
+     [
+      "Production",
+      "todo"
+     ]
+    ],
+    "A green smart card test (!45), then the ART sync on 1 December",
+    "Failed",
+    "today 07:10"
+   ],
+   [
+    233,
+    "Platform 1.0",
+    "mda/platform",
+    [
+     [
+      "Build",
+      "ok"
+     ],
+     [
+      "Tests",
+      "ok"
+     ],
+     [
+      "Package",
+      "ok"
+     ],
+     [
+      "Acceptance",
+      "run"
+     ],
+     [
+      "Production",
+      "wait"
+     ]
+    ],
+    "The restore test (US-13), then the ART sync",
+    "Running",
+    "today 08:15"
+   ],
+   [
+    158,
+    "Workplace 1.0",
+    "mda/workplace",
+    [
+     [
+      "Build",
+      "ok"
+     ],
+     [
+      "Tests",
+      "ok"
+     ],
+     [
+      "Package",
+      "ok"
+     ],
+     [
+      "Acceptance",
+      "ok"
+     ],
+     [
+      "Production",
+      "wait"
+     ]
+    ],
+    "The production cluster (D-2)",
+    "Waiting",
+    "Wed 11 Nov"
+   ],
+   [
+    97,
+    "Mail 1.0",
+    "mda/mail",
+    [
+     [
+      "Build",
+      "ok"
+     ],
+     [
+      "Tests",
+      "ok"
+     ],
+     [
+      "Package",
+      "ok"
+     ],
+     [
+      "Acceptance",
+      "run"
+     ],
+     [
+      "Production",
+      "todo"
+     ]
+    ],
+    "Single sign-on (D-1) and 260 more mailboxes",
+    "Running",
+    "Tue 10 Nov"
+   ]
+  ],
+  "plans": [
+   [
+    "Single sign-on 1.0 acceptance",
+    "Single sign-on 1.0",
+    613,
+    118,
+    3,
+    4,
+    15,
+    "Failing"
+   ],
+   [
+    "Element and Jitsi 1.0 pilot",
+    "Element and Jitsi 1.0",
+    615,
+    84,
+    0,
+    0,
+    0,
+    "Passed"
+   ],
+   [
+    "Platform 1.0 acceptance",
+    "Platform 1.0",
+    614,
+    61,
+    1,
+    2,
+    2,
+    "In progress"
+   ],
+   [
+    "Workplace 1.0 with the pilot",
+    "Workplace 1.0",
+    611,
+    142,
+    2,
+    0,
+    6,
+    "In progress"
+   ],
+   [
+    "Mail 1.0 pilot mailboxes",
+    "Mail 1.0",
+    612,
+    54,
+    2,
+    4,
+    20,
+    "Failing"
+   ],
+   [
+    "Runbooks 1.0 dry run",
+    "Runbooks and monitoring 1.0",
+    609,
+    22,
+    0,
+    0,
+    2,
+    "In progress"
+   ],
+   [
+    "Rehearsal for March",
+    "March go-live, 2,000 staff",
+    606,
+    0,
+    0,
+    0,
+    48,
+    "Not started"
+   ]
+  ],
+  "ov": {
+   "606": [
+    "Platform 1.0 · Fri 27 Nov",
+    7,
+    "1 failing",
+    "81 %",
+    1,
+    "Every 2 weeks",
+    "pilot"
+   ],
+   "613": [
+    "Single sign-on 1.0 · Fri 4 Dec",
+    2,
+    "1 failing",
+    "84 %",
+    1,
+    "Every 2 weeks",
+    "None yet"
+   ],
+   "614": [
+    "Platform 1.0 · Fri 27 Nov",
+    1,
+    "Running",
+    "92 %",
+    0,
+    "Every 2 weeks",
+    "0.9.1"
+   ],
+   "611": [
+    "Workplace 1.0 · Fri 27 Nov",
+    1,
+    "Healthy",
+    "95 %",
+    0,
+    "Every 2 weeks",
+    "31.0.2"
+   ],
+   "612": [
+    "Mail 1.0 · Fri 4 Dec",
+    1,
+    "Running",
+    "68 %",
+    0,
+    "Every 2 weeks",
+    "8.29"
+   ],
+   "615": [
+    "Patch · Fri 20 Nov",
+    0,
+    "Healthy",
+    "100 %",
+    0,
+    "Every 2 weeks",
+    "1.11.8"
+   ],
+   "609": [
+    "Runbooks 1.0 · Tue 1 Dec",
+    0,
+    "Healthy",
+    "92 %",
+    0,
+    "On demand",
+    "ops-0.9"
+   ],
+   "605": [
+    "Upstream fix · Collabora",
+    1,
+    "No pipeline",
+    "Upstream",
+    0,
+    "Upstream",
+    "None"
+   ]
+  }
+ },
+ "notifications": [
+  {
+   "id": "n1",
+   "reason": "mention",
+   "product": "OpenProject",
+   "by": "Marek Wójcik",
+   "item": "CR-3",
+   "title": "Marek Wójcik mentioned you",
+   "text": "\"@Sophia Can we start the mail move for March one sprint later? Your call before the board.\"",
+   "day": "2026-11-12",
+   "time": "09:12",
+   "action": "Reply",
+   "read": false
+  },
+  {
+   "id": "n2",
+   "reason": "mention",
+   "product": "OpenProject",
+   "by": "Daniel Novak",
+   "item": "M-8",
+   "title": "Daniel Novak mentioned you",
+   "text": "\"@Sophia The pilot go-live checklist is green except training.\"",
+   "day": "2026-11-12",
+   "time": "08:40",
+   "action": "Reply",
+   "read": false
+  },
+  {
+   "id": "n3",
+   "reason": "mention",
+   "product": "OpenProject",
+   "by": "Claire Dubois",
+   "item": "E-16",
+   "title": "Claire Dubois mentioned you",
+   "text": "\"@Sophia The tender text is ready for your review.\"",
+   "day": "2026-11-12",
+   "time": "08:05",
+   "action": "Reply",
+   "read": false
+  },
+  {
+   "id": "n9",
+   "reason": "files",
+   "product": "Nextcloud",
+   "by": "Daniel Novak",
+   "item": null,
+   "title": "Daniel Novak shared a file with you",
+   "text": "Program board minutes, 10 November.pdf in Migration program / Documents",
+   "day": "2026-11-12",
+   "time": "07:45",
+   "action": "Open file",
+   "read": false,
+   "project": 606
+  },
+  {
+   "id": "n4",
+   "reason": "assigned",
+   "product": "OpenProject",
+   "by": "Marek Wójcik",
+   "item": "T-53",
+   "title": "Marek Wójcik assigned a task to you",
+   "text": "Read the CR-3 note before the ART sync of 17 November.",
+   "day": "2026-11-11",
+   "time": "17:30",
+   "action": "Open",
+   "read": true
+  },
+  {
+   "id": "n5",
+   "reason": "assigned",
+   "product": "OpenProject",
+   "by": "Hanna Virtanen",
+   "item": "T-55",
+   "title": "Hanna Virtanen assigned a task to you",
+   "text": "Sign the pilot communication for 30 November.",
+   "day": "2026-11-11",
+   "time": "14:10",
+   "action": "Open",
+   "read": true
+  },
+  {
+   "id": "n8",
+   "reason": "watching",
+   "product": "OpenProject",
+   "by": "Daniel Novak",
+   "item": "I-2",
+   "title": "Daniel Novak commented",
+   "text": "\"A problem-solving workshop on the plug-in comes before 26 November (RA-22).\"",
+   "day": "2026-11-11",
+   "time": "10:05",
+   "action": "Open",
+   "read": true
+  },
+  {
+   "id": "n10",
+   "reason": "calendar",
+   "product": "Nextcloud",
+   "by": "Daniel Novak",
+   "item": "CR-3",
+   "title": "Daniel Novak invited you to a meeting",
+   "text": "ART sync · Tuesday 17 November, 10:00 to 11:00 · Room 0.01",
+   "day": "2026-11-11",
+   "time": "09:30",
+   "action": "Accept",
+   "read": true
+  },
+  {
+   "id": "n6",
+   "reason": "watching",
+   "product": "OpenProject",
+   "by": "Marek Wójcik",
+   "item": "R-2",
+   "title": "Marek Wójcik changed the status to at risk",
+   "text": "Mailbox migration slower than planned: 160 of 420 pilot mailboxes moved.",
+   "day": "2026-11-10",
+   "time": "16:45",
+   "action": "Open",
+   "read": true
+  },
+  {
+   "id": "n11",
+   "reason": "talk",
+   "product": "Nextcloud",
+   "by": "Marek Wójcik",
+   "item": "RA-4",
+   "title": "Marek Wójcik replied in Mail and calendar",
+   "text": "\"The platform team agreed: a second migration server for the mailboxes, T-60 is in the next sprint.\"",
+   "day": "2026-11-10",
+   "time": "12:02",
+   "action": "Open",
+   "read": true
+  },
+  {
+   "id": "n7",
+   "reason": "watching",
+   "product": "OpenProject",
+   "by": "Tomás Ortega",
+   "item": "CR-1",
+   "title": "Tomás Ortega created a change request",
+   "text": "Add GIS (ArcGIS to QGIS) to the September go-live. It waits for the portfolio board.",
+   "day": "2026-11-10",
+   "time": "11:20",
+   "action": "Open",
+   "read": true
+  }
+ ],
+ "watching": [
+  "M-8",
+  "M-4",
+  "R-2",
+  "I-2",
+  "CR-1",
+  "CR-3"
+ ],
+ "finance": {
+  "601": [
+   "Ministry IT budget",
+   450,
+   420,
+   420,
+   ""
+  ],
+  "602": [
+   "Ministry IT budget",
+   420,
+   400,
+   400,
+   ""
+  ],
+  "603": [
+   "Digital Europe grant",
+   230,
+   210,
+   220,
+   ""
+  ],
+  "604": [
+   "Ministry IT budget",
+   280,
+   270,
+   270,
+   ""
+  ],
+  "605": [
+   "Digital Europe grant",
+   120,
+   110,
+   120,
+   ""
+  ],
+  "606": [
+   "Recovery and Resilience Facility",
+   1050,
+   870,
+   1120,
+   "The second migration server for the mailboxes (T-60, from R-2) and the mail move for March one sprint later (CR-3)"
+  ],
+  "607": [
+   "Recovery and Resilience Facility",
+   180,
+   120,
+   170,
+   ""
+  ],
+  "608": [
+   "Ministry IT budget",
+   220,
+   110,
+   220,
+   ""
+  ],
+  "609": [
+   "Ministry IT budget",
+   150,
+   90,
+   140,
+   ""
+  ]
+ },
+ "financeParts": {
+  "606": [
+   [
+    606,
+    [
+     [
+      "people",
+      "Release train engineer, architect and the program office",
+      70,
+      60,
+      70,
+      [
+       "E-4"
+      ]
+     ],
+     [
+      "materials",
+      "Coexistence with Exchange during the move",
+      20,
+      15,
+      20,
+      [
+       "E-11"
+      ]
+     ]
+    ]
+   ],
+   [
+    611,
+    [
+     [
+      "people",
+      "The Workplace team",
+      180,
+      155,
+      180,
+      [
+       "F-1",
+       "F-2"
+      ]
+     ],
+     [
+      "materials",
+      "Nextcloud and Collabora support subscriptions",
+      20,
+      15,
+      20,
+      [
+       "F-1",
+       "F-2"
+      ]
+     ]
+    ]
+   ],
+   [
+    612,
+    [
+     [
+      "people",
+      "The Mail and calendar team, as planned",
+      180,
+      160,
+      180,
+      [
+       "F-5"
+      ]
+     ],
+     [
+      "people",
+      "One more sprint for the mail move: 240 h at € 95",
+      0,
+      0,
+      23,
+      [
+       "CR-3"
+      ]
+     ],
+     [
+      "materials",
+      "Open-Xchange licences for the pilot mailboxes",
+      30,
+      25,
+      30,
+      [
+       "F-5"
+      ]
+     ],
+     [
+      "materials",
+      "A second migration server for the mailboxes: hardware and set-up",
+      0,
+      0,
+      38,
+      [
+       "T-60",
+       "R-2"
+      ]
+     ],
+     [
+      "materials",
+      "Exchange licences one month longer for the pilot mailboxes",
+      0,
+      0,
+      9,
+      [
+       "CR-3"
+      ]
+     ]
+    ]
+   ],
+   [
+    613,
+    [
+     [
+      "people",
+      "The Identity and access team",
+      150,
+      125,
+      150,
+      [
+       "F-8"
+      ]
+     ],
+     [
+      "materials",
+      "Smart card readers and Keycloak support",
+      20,
+      15,
+      20,
+      [
+       "US-11",
+       "F-8"
+      ]
+     ]
+    ]
+   ],
+   [
+    614,
+    [
+     [
+      "people",
+      "The Sovereign platform team",
+      160,
+      130,
+      160,
+      [
+       "F-10"
+      ]
+     ],
+     [
+      "materials",
+      "Servers and storage for the production cluster",
+      100,
+      80,
+      100,
+      [
+       "F-10"
+      ]
+     ]
+    ]
+   ],
+   [
+    615,
+    [
+     [
+      "people",
+      "The Chat and video team",
+      100,
+      75,
+      100,
+      [
+       "F-13"
+      ]
+     ],
+     [
+      "materials",
+      "Jitsi video bridges and Element support",
+      20,
+      15,
+      20,
+      [
+       "F-14"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "601": [
+   [
+    "DL-1",
+    [
+     [
+      "people",
+      "Analysts and the legal adviser",
+      90,
+      85,
+      85,
+      [
+       "DL-1"
+      ]
+     ],
+     [
+      "materials",
+      "A legal database for the EU acts",
+      10,
+      8,
+      8,
+      [
+       "DL-1"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-2",
+    [
+     [
+      "people",
+      "Analysts and the security officer",
+      100,
+      95,
+      95,
+      [
+       "DL-2"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-3",
+    [
+     [
+      "people",
+      "Analysts with the application owners",
+      120,
+      115,
+      115,
+      [
+       "DL-3"
+      ]
+     ],
+     [
+      "materials",
+      "A data classification tool",
+      20,
+      17,
+      17,
+      [
+       "DL-3"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-4",
+    [
+     [
+      "people",
+      "Analysts and the legal adviser",
+      110,
+      100,
+      100,
+      [
+       "DL-4"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "602": [
+   [
+    "DL-5",
+    [
+     [
+      "people",
+      "The inventory team",
+      120,
+      115,
+      115,
+      [
+       "DL-5"
+      ]
+     ],
+     [
+      "materials",
+      "A discovery tool for the 212 applications",
+      30,
+      28,
+      28,
+      [
+       "DL-5"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-6",
+    [
+     [
+      "people",
+      "The inventory team and the architects",
+      90,
+      88,
+      88,
+      [
+       "DL-6"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-7",
+    [
+     [
+      "people",
+      "The inventory team and procurement",
+      80,
+      75,
+      75,
+      [
+       "DL-7"
+      ]
+     ],
+     [
+      "materials",
+      "An external legal review of the contracts",
+      20,
+      19,
+      19,
+      [
+       "DL-7"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-8",
+    [
+     [
+      "people",
+      "The inventory team and the architects",
+      80,
+      75,
+      75,
+      [
+       "DL-8"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "603": [
+   [
+    "DL-9",
+    [
+     [
+      "people",
+      "Six proofs of concept",
+      120,
+      120,
+      120,
+      [
+       "T-5",
+       "T-6",
+       "T-7",
+       "T-8",
+       "T-9",
+       "T-10"
+      ]
+     ],
+     [
+      "materials",
+      "Test environments for the proofs of concept",
+      30,
+      30,
+      30,
+      [
+       "T-5",
+       "T-9"
+      ]
+     ]
+    ]
+   ],
+   [
+    "T-12",
+    [
+     [
+      "people",
+      "Assessments in flow",
+      70,
+      55,
+      65,
+      [
+       "T-11",
+       "T-12",
+       "T-14"
+      ]
+     ],
+     [
+      "materials",
+      "Test environments for the assessments",
+      10,
+      5,
+      5,
+      [
+       "T-11"
+      ]
+     ]
+    ],
+    "Assessments in flow"
+   ]
+  ],
+  "604": [
+   [
+    "DL-10",
+    [
+     [
+      "people",
+      "Planners and the architects",
+      90,
+      88,
+      88,
+      [
+       "DL-10"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-11",
+    [
+     [
+      "people",
+      "Business analysts and finance",
+      100,
+      97,
+      97,
+      [
+       "DL-11"
+      ]
+     ],
+     [
+      "materials",
+      "An external review of the business case",
+      20,
+      18,
+      18,
+      [
+       "DL-11"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-12",
+    [
+     [
+      "people",
+      "HR and the program office",
+      70,
+      67,
+      67,
+      [
+       "DL-12"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "605": [
+   [
+    "T-23",
+    [
+     [
+      "people",
+      "Contributions upstream",
+      60,
+      56,
+      60,
+      [
+       "T-23",
+       "US-17",
+       "US-18"
+      ]
+     ]
+    ],
+    "Contributions upstream"
+   ],
+   [
+    "T-21",
+    [
+     [
+      "people",
+      "Hiring the platform engineers",
+      30,
+      28,
+      30,
+      [
+       "T-21"
+      ]
+     ],
+     [
+      "materials",
+      "Kubernetes training for 4 operations staff",
+      20,
+      18,
+      20,
+      [
+       "T-22"
+      ]
+     ]
+    ],
+    "Hiring and training"
+   ],
+   [
+    "T-20",
+    [
+     [
+      "people",
+      "The contribution policy and inner source",
+      10,
+      8,
+      10,
+      [
+       "T-20",
+       "T-24",
+       "T-25"
+      ]
+     ]
+    ],
+    "Policy and community"
+   ]
+  ],
+  "607": [
+   [
+    "DL-13",
+    [
+     [
+      "people",
+      "Trainers and the change lead",
+      30,
+      30,
+      30,
+      [
+       "DL-13"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-14",
+    [
+     [
+      "people",
+      "Instructional designers",
+      50,
+      35,
+      50,
+      [
+       "DL-14"
+      ]
+     ],
+     [
+      "materials",
+      "The e-learning platform and video production",
+      30,
+      20,
+      25,
+      [
+       "DL-14"
+      ]
+     ]
+    ]
+   ],
+   [
+    "M-9",
+    [
+     [
+      "people",
+      "Trainers and floor walkers for the pilot",
+      40,
+      25,
+      38,
+      [
+       "T-69",
+       "T-70"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-15",
+    [
+     [
+      "people",
+      "The change team",
+      10,
+      0,
+      10,
+      [
+       "DL-15"
+      ]
+     ],
+     [
+      "materials",
+      "A survey tool and the analysis",
+      20,
+      10,
+      17,
+      [
+       "DL-15"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "608": [
+   [
+    "DL-16",
+    [
+     [
+      "people",
+      "The exit team",
+      40,
+      40,
+      40,
+      [
+       "DL-16"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-17",
+    [
+     [
+      "people",
+      "Procurement and the exit team",
+      60,
+      40,
+      60,
+      [
+       "DL-17"
+      ]
+     ],
+     [
+      "materials",
+      "Legal advice for the tender",
+      40,
+      20,
+      40,
+      [
+       "DL-17",
+       "M-10"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-18",
+    [
+     [
+      "people",
+      "The licence manager",
+      30,
+      5,
+      30,
+      [
+       "DL-18"
+      ]
+     ]
+    ]
+   ],
+   [
+    "DL-19",
+    [
+     [
+      "people",
+      "The exit team",
+      50,
+      5,
+      50,
+      [
+       "DL-19"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "609": [
+   [
+    "SR-2",
+    [
+     [
+      "people",
+      "The service desk",
+      70,
+      45,
+      65,
+      [
+       "SR-2",
+       "SR-3",
+       "SR-5",
+       "SR-6",
+       "T-52"
+      ]
+     ]
+    ],
+    "Service desk and requests"
+   ],
+   [
+    "T-51",
+    [
+     [
+      "people",
+      "On-call with the platform team",
+      30,
+      20,
+      30,
+      [
+       "T-51",
+       "T-82"
+      ]
+     ],
+     [
+      "materials",
+      "Alerting and the on-call phones",
+      20,
+      10,
+      15,
+      [
+       "T-82"
+      ]
+     ]
+    ],
+    "On-call and monitoring"
+   ],
+   [
+    "T-50",
+    [
+     [
+      "people",
+      "Runbooks for every service",
+      30,
+      15,
+      30,
+      [
+       "T-50"
+      ]
+     ]
+    ],
+    "Runbooks"
+   ]
+  ]
+ }
+}

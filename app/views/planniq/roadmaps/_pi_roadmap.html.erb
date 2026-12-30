@@ -1,0 +1,68 @@
+<%# A portfolio's Roadmap by program increment, as OpPortfolioRoadmaps draws it (9 November 2026). Locals: pr
+    (PiRoadmap.for). A Filter shows the portfolio roadmap, the train roadmaps or the milestones. %>
+<% show = { portfolio: t("planniq.roadmaps.pi.show_portfolio"), art: t("planniq.roadmaps.pi.show_arts"), marks: t("planniq.roadmaps.pi.show_milestones") } %>
+<div class="planniq-pi-roadmap__bar">
+  <span class="planniq-pi-roadmap__key">
+    <span><span class="planniq-pi-roadmap__swatch planniq-pi-roadmap__swatch--committed"></span><%= t("planniq.roadmaps.pi.committed") %></span>
+    <span><span class="planniq-pi-roadmap__swatch planniq-pi-roadmap__swatch--forecast"></span><%= t("planniq.roadmaps.pi.forecast") %></span>
+    <span><span class="planniq-pi-roadmap__swatch planniq-pi-roadmap__swatch--done"></span><%= t("planniq.roadmaps.pi.done") %></span>
+    <span><span class="planniq-pi-roadmap__diamond" aria-hidden="true"></span><%= t("planniq.roadmaps.pi.milestone") %></span>
+    <span><span class="planniq-roadmap__key-today"></span><%= t("planniq.roadmaps.pi.today", date: l(Date.today, format: "%-d %B")) %></span>
+  </span>
+  <span class="planniq-agile__actions">
+    <%= planniq_filter_button("planniq-pi-roadmap-filter", "[data-test-selector=planniq-pi-roadmap]", { t("planniq.roadmaps.pi.show") => show.values }) %>
+    <%= link_to t("planniq.pi.planner"), planniq_pi_path(@project), class: "button" %>
+    <% if User.current.allowed_in_project?(:add_work_packages, @project) %>
+      <%= planniq_icon_button(:plus, t("planniq.roadmaps.pi.new_milestone"), new_project_work_packages_path(@project, type: ::Type.find_by(name: "Milestone")&.id), class: "button -primary") %>
+    <% end %>
+  </span>
+</div>
+<section class="planniq-card planniq-pi-roadmap" data-test-selector="planniq-pi-roadmap" style="--planniq-pis: <%= pr[:pis].length %>">
+  <div class="planniq-pi-roadmap__row planniq-pi-roadmap__row--head">
+    <span class="planniq-pi-roadmap__name"><%= t("planniq.roadmaps.pi.work_item") %></span>
+    <% pr[:pis].each_with_index do |pi, i| %>
+      <span class="planniq-pi-roadmap__pi<%= " is-now" if i == pr[:current] %>"><strong><%= pi[:name] %></strong><span class="planniq-list__meta"><%= l(pi[:start], format: "%-d %b") %> <%= t("planniq.roadmaps.to") %> <%= l(pi[:finish], format: "%-d %b") %></span></span>
+    <% end %>
+  </div>
+  <% pr[:sections].each_with_index do |s, si| %>
+    <% kind = s[:level] == :portfolio ? :portfolio : :art %>
+    <% generic = s[:level] == :project %>
+    <details class="planniq-pi-roadmap__section planniq-pi-roadmap__section--<%= kind %>" open>
+      <summary class="planniq-pi-roadmap__head">
+        <span class="planniq-pi-roadmap__level"><%= generic ? s[:label] : t("planniq.roadmaps.pi.levels.#{kind}") %></span>
+        <strong><%= if s[:level] == :portfolio then t("planniq.roadmaps.pi.portfolio_roadmap") elsif generic && s[:own] then t("planniq.roadmaps.pi.project_roadmap", name: s[:name]) else link_to(s[:name], project_path(s[:art])) end %></strong>
+        <span class="planniq-tabs__count"><%= s[:count] %></span>
+        <% if generic && s[:lead] %><span class="planniq-list__meta"><%= t("planniq.roadmaps.pi.lead", name: s[:lead]) %></span><% end %>
+      </summary>
+      <% if s[:marks].any? %>
+        <div class="planniq-pi-roadmap__row planniq-pi-roadmap__row--marks" <%= planniq_filter_attrs(t("planniq.roadmaps.pi.show") => show[:marks]) %>>
+          <span class="planniq-pi-roadmap__name"><span class="planniq-pi-roadmap__type planniq-pi-roadmap__type--marks"><%= t("planniq.roadmaps.pi.milestones") %></span><%= if s[:level] == :portfolio then t("planniq.roadmaps.pi.portfolio_milestones") elsif generic then t(s[:own] ? "planniq.roadmaps.pi.project_milestones" : "planniq.roadmaps.pi.milestones_of", name: s[:name]) else t("planniq.roadmaps.pi.train_milestones") end %></span>
+          <% pr[:pis].each_index do |i| %>
+            <span class="planniq-pi-roadmap__cell">
+              <% s[:marks].select { |m| m[:column] == i }.first(3).each do |m| %>
+                <%= link_to work_package_path(m[:wp]), class: "planniq-pi-roadmap__mark", title: "#{m[:wp].subject}, #{m[:wp].project.name}" do %><span class="planniq-pi-roadmap__diamond" aria-hidden="true"></span><%= m[:wp].subject %>, <%= l(m[:wp].due_date, format: "%-d %b") %><% end %>
+              <% end %>
+              <% more = s[:marks].count { |m| m[:column] == i } - 3 %><% if more.positive? %><span class="planniq-list__meta"><%= t("planniq.roadmaps.pi.more", count: more) %></span><% end %>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
+      <% s[:bars].each do |b| %>
+        <div class="planniq-pi-roadmap__row" <%= planniq_filter_attrs(t("planniq.roadmaps.pi.show") => show[kind]) %>>
+          <span class="planniq-pi-roadmap__name"><span class="planniq-pi-roadmap__type" style="<%= planniq_colour_style("type", planniq_type_colours[b[:wp].type&.name]) %>"><%= b[:wp].type&.name %> <%= OpenProject::Planniq::ItemKeys.of(b[:wp]) %></span><%= link_to b[:wp].subject, work_package_path(b[:wp]) %></span>
+          <span class="planniq-pi-roadmap__lane">
+            <% if b[:from] %>
+              <%= link_to "#{OpenProject::Planniq::ItemKeys.of(b[:wp])} · #{b[:wp].project.name}", work_package_path(b[:wp]), class: "planniq-pi-roadmap__span planniq-pi-roadmap__span--#{b[:kind]}",
+                    style: "grid-column: #{b[:from] + 1} / #{b[:to] + 2}; #{planniq_colour_style("type", planniq_type_colours[b[:wp].type&.name])}", title: "#{b[:wp].subject}: #{t("planniq.roadmaps.pi.#{b[:kind]}")}" %>
+            <% else %>
+              <span class="planniq-pi-roadmap__nodates"><%= t("planniq.roadmaps.pi.no_dates") %></span>
+            <% end %>
+          </span>
+        </div>
+      <% end %>
+      <% if s[:bars].empty? && s[:marks].empty? %><p class="planniq-card__empty"><%= t("planniq.roadmaps.pi.nothing") %></p><% end %>
+    </details>
+  <% end %>
+  <% if pr[:today] %><span class="planniq-pi-roadmap__today" style="left: calc(var(--planniq-pi-name) + (100% - var(--planniq-pi-name)) * <%= pr[:today] / 100.0 %>)" aria-hidden="true"></span><% end %>
+</section>
+<p class="planniq-list__meta"><%= t("planniq.roadmaps.pi.note") %></p>

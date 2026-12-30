@@ -1,0 +1,91 @@
+<%# Billing and commitments, as OpFinances: what customers pay and what is still to invoice, and orders placed but not yet
+    invoiced, which count in the forecast. Who may change a budget adds invoices and orders. Locals: b, projects. %>
+<% s = "planniq.money.billing" %>
+<% ids = projects.map(&:id) %>
+<div class="planniq-fin__stack" data-test-selector="planniq-billing">
+  <section class="planniq-card" data-test-selector="planniq-billing-customers">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.customers") %></h2><span class="planniq-list__meta"><%= t("#{s}.customers_note") %></span></div>
+    <% if b[:contracts].empty? %><p class="planniq-card__empty"><%= t("#{s}.no_contracts") %></p><% else %>
+      <table class="planniq-reports__table" data-thematiq-sortable>
+        <thead><tr><th><%= t("#{s}.project") %></th><th><%= t("#{s}.customer") %></th><th><%= t("#{s}.contract") %></th><th class="planniq-people__num"><%= t("#{s}.value") %></th><th class="planniq-people__num"><%= t("#{s}.invoiced") %></th><th class="planniq-people__num"><%= t("#{s}.to_invoice") %></th><th class="planniq-people__num"><%= t("#{s}.overdue") %></th><th><%= t("#{s}.next") %></th></tr></thead>
+        <tbody>
+          <% b[:contracts].each do |row| %>
+            <% c = row[:contract] %>
+            <tr data-test-selector="planniq-billing-row"><td><%= link_to c.project.name, project_path(c.project) %></td><td><%= c.customer %></td>
+              <td><%= c.kind == "fixed" ? t("#{s}.fixed", count: c.milestones) : t("#{s}.time") %></td>
+              <td class="planniq-people__num"><%= planniq_euro(c.value) %></td><td class="planniq-people__num"><%= planniq_euro(row[:invoiced]) %></td><td class="planniq-people__num"><%= planniq_euro(row[:to_invoice]) %></td>
+              <td class="planniq-people__num <%= "planniq-agifall__warn" if row[:overdue].positive? %>"><%= row[:overdue].positive? ? planniq_euro(row[:overdue]) : "–" %></td>
+              <td><%= c.next_invoice.presence || "–" %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <% if projects.any? %>
+      <details class="planniq-fin__add"><summary class="button"><%= t("#{s}.add_contract") %></summary>
+        <%= form_with url: planniq_contracts_path, method: :post, class: "planniq-stages__form", data: { turbo: false, test_selector: "planniq-contract-form" } do %>
+          <label class="planniq-stages__field"><span><%= t("#{s}.project") %></span><%= select_tag :project_id, options_for_select(projects.map { |project| [project.name, project.id] }), id: "contract_project" %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.customer") %></span><%= text_field_tag :customer, nil, required: true %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.contract") %></span><%= select_tag :kind, options_for_select([[t("#{s}.kinds.fixed"), "fixed"], [t("#{s}.time"), "time"]]) %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.value") %></span><%= number_field_tag :value, nil, min: 0, step: "0.01", required: true %></label>
+          <label class="planniq-stages__field"><span><%= t("#{s}.milestones") %></span><%= number_field_tag :milestones, 0, min: 0 %></label>
+          <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{s}.next") %></span><%= text_field_tag :next_invoice %></label>
+          <div class="planniq-stages__submit"><%= submit_tag t("#{s}.add_contract"), class: "button -primary", name: nil %></div>
+        <% end %>
+      </details>
+    <% end %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-billing-invoices">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.open_invoices") %></h2></div>
+    <% open = b[:contracts].flat_map { |row| row[:invoices].reject(&:paid_on).map { |invoice| [invoice, row[:contract]] } } %>
+    <% if open.empty? %><p class="planniq-card__empty"><%= t("#{s}.none_open") %></p><% else %>
+      <table class="planniq-reports__table">
+        <thead><tr><th><%= t("#{s}.number") %></th><th><%= t("#{s}.customer") %></th><th><%= t("#{s}.due") %></th><th class="planniq-people__num"><%= t("#{s}.amount") %></th><th></th></tr></thead>
+        <tbody>
+          <% open.each do |invoice, c| %>
+            <tr><td><%= invoice.number || "–" %></td><td><%= c.customer %></td><td class="<%= "planniq-agifall__warn" if invoice.due_on && invoice.due_on < Date.today %>"><%= invoice.due_on ? format_date(invoice.due_on) : "–" %></td>
+              <td class="planniq-people__num"><%= planniq_euro(invoice.amount) %></td>
+              <td><% if ids.include?(c.project_id) %><%= button_to t("#{s}.mark_paid"), planniq_invoice_paid_path(invoice), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false } %><% end %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <% billable = b[:contracts].select { |row| ids.include?(row[:contract].project_id) } %>
+    <% if billable.any? %>
+      <%= form_with url: planniq_invoices_path, method: :post, class: "planniq-stages__form", data: { turbo: false, test_selector: "planniq-invoice-form" } do %>
+        <label class="planniq-stages__field"><span><%= t("#{s}.project") %></span><%= select_tag :contract_id, options_for_select(billable.map { |row| [row[:contract].project.name, row[:contract].id] }) %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.number") %></span><%= text_field_tag :number %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.amount") %></span><%= number_field_tag :amount, nil, min: 0, step: "0.01", required: true %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.issued") %></span><%= date_field_tag :issued_on, Date.today, required: true %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.due") %></span><%= date_field_tag :due_on, Date.today + 30 %></label>
+        <div class="planniq-stages__submit"><%= submit_tag t("#{s}.add_invoice"), class: "button", name: nil %></div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-billing-commitments">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.commitments") %></h2><span class="planniq-list__meta"><%= t("#{s}.commitments_note") %></span></div>
+    <% if b[:commitments].empty? %><p class="planniq-card__empty"><%= t("#{s}.no_commitments") %></p><% else %>
+      <table class="planniq-reports__table" data-thematiq-sortable>
+        <thead><tr><th><%= t("#{s}.order") %></th><th><%= t("#{s}.supplier") %></th><th><%= t("#{s}.budget") %></th><th class="planniq-people__num"><%= t("#{s}.committed") %></th><th><%= t("#{s}.expected") %></th><th></th></tr></thead>
+        <tbody>
+          <% b[:commitments].each do |order| %>
+            <tr data-test-selector="planniq-commitment-row"><td><%= order.number %></td><td><%= order.supplier %></td><td><%= link_to order.project.name, project_path(order.project) %></td>
+              <td class="planniq-people__num"><%= planniq_euro(order.amount) %></td><td><%= order.expected.presence || "–" %></td>
+              <td><% if ids.include?(order.project_id) %><%= button_to t("#{s}.mark_invoiced"), planniq_commitment_invoiced_path(order), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false } %><% end %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <% if projects.any? %>
+      <%= form_with url: planniq_commitments_path, method: :post, class: "planniq-stages__form", data: { turbo: false, test_selector: "planniq-commitment-form" } do %>
+        <label class="planniq-stages__field"><span><%= t("#{s}.budget") %></span><%= select_tag :project_id, options_for_select(projects.map { |project| [project.name, project.id] }) %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.order") %></span><%= text_field_tag :number, nil, required: true, id: "commitment_number" %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.supplier") %></span><%= text_field_tag :supplier, nil, required: true %></label>
+        <label class="planniq-stages__field"><span><%= t("#{s}.committed") %></span><%= number_field_tag :amount, nil, min: 0, step: "0.01", required: true, id: "commitment_amount" %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{s}.expected") %></span><%= text_field_tag :expected %></label>
+        <div class="planniq-stages__submit"><%= submit_tag t("#{s}.add_commitment"), class: "button", name: nil %></div>
+      <% end %>
+    <% end %>
+  </section>
+</div>

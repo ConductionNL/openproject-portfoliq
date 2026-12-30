@@ -1,0 +1,20 @@
+<% weeks = d[:weeks] || [] %>
+<% r = OpenProject::Planniq::Reports %>
+<% bands = r.flow_bands(weeks, d[:order] || []) %>
+<% peak = weeks.map { |w| w[:counts].values.sum }.max.to_i %>
+<% if bands.empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_open_work") %></p><% else %>
+  <ul class="planniq-chart__legend">
+    <% bands.reverse_each do |b| %><li style="<%= planniq_colour_style("status", planniq_status_colours[b[:status]]) %>"><span class="planniq-chart__key"></span><%= b[:status] %></li><% end %>
+  </ul>
+  <svg class="planniq-chart" viewBox="0 0 760 220" width="100%" height="220" role="img" aria-label="<%= t("planniq.reports.widgets.cumulative_flow") %>" data-test-selector="planniq-flow">
+    <% [0, 0.25, 0.5, 0.75, 1].each do |share| %>
+      <% y = (8 + (190 * (1 - share))).round(1) %>
+      <line class="planniq-chart__grid" x1="40" x2="750" y1="<%= y %>" y2="<%= y %>"></line>
+      <text class="planniq-chart__label" x="34" y="<%= y + 4 %>" text-anchor="end"><%= (peak * share).round %></text>
+    <% end %>
+    <% bands.each do |b| %><polygon class="planniq-chart__band" points="<%= b[:points] %>" style="<%= planniq_colour_style("status", planniq_status_colours[b[:status]]) %>"><title><%= b[:status] %></title></polygon><% end %>
+    <% weeks.each_with_index do |w, i| %><text class="planniq-chart__label" x="<%= (40 + (i * 710.0 / (weeks.length - 1))).round %>" y="214" text-anchor="middle"><%= l(w[:week], format: "%-d %b") %></text><% end %>
+  </svg>
+  <% last = weeks.last[:counts] %>
+  <p class="planniq-reports__note"><%= t("planniq.reports.flow_note", total: last.values.sum, week: l(weeks.last[:week], format: "%-d %b")) %></p>
+<% end %>

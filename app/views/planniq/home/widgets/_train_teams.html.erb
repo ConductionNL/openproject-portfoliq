@@ -1,0 +1,12 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:cards].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_teams") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:cards].each do |c| %>
+    <li class="planniq-home__row"><span><%= link_to c[:team].name, project_path(c[:team]) %>
+      <span class="planniq-list__meta"><%= t("planniq.home.w.members", count: c[:member_count]) %><%= " · #{c[:sprint].name}" if c[:sprint] %></span></span>
+      <span class="planniq-list__meta"><% if c[:points] %><%= c[:capacity] ? t("planniq.agile.points_of_capacity", points: c[:points][:planned], capacity: c[:capacity]) : planniq_points(c[:points][:planned]) %><% end %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<% end %>

@@ -1,0 +1,11 @@
+<% if d[:people].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<p class="planniq-list__meta"><%= t("planniq.home.w.over", count: d[:over]) %></p>
+<ul class="planniq-bars">
+  <% d[:people].each do |p| %>
+    <% cap = [p[:week][:capacity].to_f, 1].max %>
+    <li class="planniq-bars__row"><span class="planniq-bars__label"><%= p[:user].name %></span>
+      <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-wbar--over" if p[:week][:over] %>" style="width: <%= (p[:week][:allocated].to_f * 100 / cap).round.clamp(0, 100) %>%"></span></span>
+      <span class="planniq-bars__count"><%= p[:week][:allocated].to_f.round %>/<%= p[:week][:capacity].to_f.round %> h</span></li>
+  <% end %>
+</ul>
+<% end %>

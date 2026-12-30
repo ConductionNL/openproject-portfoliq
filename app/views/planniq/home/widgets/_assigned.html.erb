@@ -1,0 +1,17 @@
+<%# Work items assigned to me as OpHome draws them: a status dot, the type and ID over the subject, the project and
+    status under it, the due date on the right (red once late). "All" is a link in the widget's head. %>
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_assigned") %></p><% else %>
+<ul class="planniq-home__items">
+  <% d[:items].each do |wp| %>
+    <li class="planniq-home__item">
+      <span class="planniq-home__dot planniq-status--<%= wp.status&.name.to_s.parameterize %>" aria-hidden="true" style="<%= planniq_colour_style("status", planniq_status_colours[wp.status&.name.to_s]) %>"></span>
+      <span class="planniq-home__what">
+        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></span>
+        <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
+        <span class="planniq-list__meta"><%= [wp.project&.name, wp.status&.name&.downcase].compact.join(" · ") %></span>
+      </span>
+      <span class="planniq-home__when <%= "planniq-bcard__due--late" if wp.due_date && wp.due_date < Date.today %>"><%= wp.due_date ? t("planniq.home.due_on", date: l(wp.due_date, format: "%a %-d %b")) : t("planniq.home.no_date") %></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

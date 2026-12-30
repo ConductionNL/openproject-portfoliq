@@ -1,0 +1,76 @@
+<%# Intake as OpIntake draws it (change decisions-intake): requests on a board New, Scoring, Ready for decision,
+    Approved and Rejected, each with its WSJF from four fields, and the chosen request beside them with its brief, its
+    scoring, the sum, what comes next and the step to take; Ready for decision goes to Decisions. %>
+<% d = @intake %>
+<% html_title t("planniq.intake.title") %>
+<div class="planniq-agile" data-test-selector="planniq-intake">
+  <header class="planniq-agile__head">
+    <div><span class="planniq-head__trail"><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %> / <%= t("planniq.intake.title") %></span><h1 class="planniq-overview__title"><%= t("planniq.intake.title") %></h1></div>
+    <div class="planniq-agile__actions"><%= link_to "+ #{t("planniq.desk.new_request")}", planniq_new_project_path, class: "button -primary", data: { test_selector: "planniq-intake-new" } %>
+      <%= planniq_filter_button("planniq-intake-filter", "[data-test-selector=planniq-intake]", { t("planniq.timelines.portfolio") => d[:columns].flat_map { |col| col[:cards].map { |c| c[:wp].project&.name } } }) %><%= link_to t("planniq.decisions.title"), planniq_decisions_path, class: "button" %></div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.intake.intro") %></p>
+  <% all = d[:columns].flat_map { |col| col[:cards] } %>
+  <% open = all.find { |c| c[:wp].id == params[:request].to_i } || d[:columns].find { |col| col[:status] == "Ready for decision" }&.dig(:cards)&.first || all.first %>
+  <div class="planniq-intake__page">
+    <div class="planniq-intake" style="--planniq-columns: <%= d[:columns].length %>">
+      <% d[:columns].each do |col| %>
+        <section class="planniq-intake__column" data-test-selector="planniq-intake-column" data-status="<%= col[:status] %>">
+          <h2 class="planniq-board__head"><span class="planniq-board__title"><%= col[:status] %></span><span class="planniq-wip"><%= col[:cards].length %></span></h2>
+          <% col[:cards].each do |c| %>
+            <article class="planniq-bcard planniq-intake__card<%= " is-open" if c == open %>" data-test-selector="planniq-request-card" <%= planniq_filter_attrs(t("planniq.timelines.portfolio") => c[:wp].project&.name) %>>
+              <span class="planniq-intake__top"><span class="planniq-bcard__meta"><%= OpenProject::Planniq::ItemKeys.of(c[:wp]) %></span><% if c[:brief][:kind] %><span class="planniq-intake__kind planniq-intake__kind--<%= c[:brief][:kind].downcase %>"><%= c[:brief][:kind] %></span><% end %></span>
+              <%= link_to c[:wp].subject, planniq_intake_path(request: c[:wp].id), class: "planniq-bcard__subject" %>
+              <span class="planniq-bcard__project"><%= c[:wp].project&.name %></span>
+              <span class="planniq-intake__wsjf" data-test-selector="planniq-wsjf"><%= c[:wsjf] ? t("planniq.intake.wsjf", value: c[:wsjf]) : t("planniq.intake.not_scored") %></span>
+            </article>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+    <% if open %>
+      <% wp = open[:wp] %>
+      <% state = wp.status&.name %>
+      <% v = open[:values] %>
+      <aside class="planniq-card planniq-intake__side" data-test-selector="planniq-request">
+        <span class="planniq-intake__band"><%= [open[:brief][:kind], OpenProject::Planniq::ItemKeys.of(wp)].compact.join(" · ") %></span>
+        <h2 class="planniq-card__title"><%= link_to wp.subject, work_package_path(wp) %></h2>
+        <p class="planniq-list__meta"><%= [wp.project&.name, t("planniq.intake.asked_by", name: wp.author&.name), state].compact.join(" · ") %></p>
+        <% if open[:brief][:rows].any? %>
+          <dl class="planniq-intake__brief"><% open[:brief][:rows].each do |label, text| %><dt><%= label %></dt><dd><%= text %></dd><% end %></dl>
+        <% end %>
+        <h3 class="planniq-workflows__group"><%= t("planniq.intake.scoring") %></h3>
+        <ul class="planniq-intake__scores">
+          <% %i[value time risk size].each do |k| %>
+            <li><span><%= t("planniq.intake.fields.#{k}") %></span><span class="planniq-intake__dots" aria-hidden="true"><% 10.times do |n| %><i class="<%= "is-on" if n < v[k].to_i %>"></i><% end %></span><strong><%= v[k] || "–" %></strong></li>
+          <% end %>
+        </ul>
+        <% if open[:wsjf] %><p class="planniq-intake__sum"><span>(<%= v[:value] %> + <%= v[:time] %> + <%= v[:risk] %>) / <%= v[:size] %></span><strong><%= open[:wsjf] %></strong></p><% end %>
+        <% if %w[New Scoring].include?(state) %>
+          <details class="planniq-intake__score"><summary><%= t("planniq.intake.score") %></summary>
+            <%= form_with url: planniq_intake_score_path(wp), method: :post, class: "planniq-intake__form" do %>
+              <% %i[value time risk size].each do |k| %>
+                <label><%= t("planniq.intake.fields.#{k}") %> <input type="number" name="<%= k %>" min="1" max="20" value="<%= v[k] %>" class="form--text-field"></label>
+              <% end %>
+              <%= submit_tag t("planniq.agile.save"), class: "button -small", name: nil %>
+            <% end %>
+          </details>
+        <% end %>
+        <% if open[:brief][:next] %><p class="planniq-intake__next"><%= t("planniq.intake.next", text: open[:brief][:next]) %></p><% end %>
+        <div class="planniq-intake__actions">
+          <% case state %>
+          <% when "New" %>
+            <%= button_to t("planniq.intake.start_scoring"), planniq_intake_move_path(wp, status: "Scoring"), method: :post, class: "button -primary", form_class: "planniq-inline" %>
+            <%= link_to t("planniq.intake.ask_details"), "#{work_package_path(wp)}/activity", class: "button" %>
+          <% when "Scoring" %>
+            <%= button_to t("planniq.intake.finish_scoring"), planniq_intake_move_path(wp, status: "Ready for decision"), method: :post, class: "button -primary", form_class: "planniq-inline" %>
+          <% when "Ready for decision" %>
+            <%= link_to t("planniq.intake.open_decision"), planniq_decision_path(wp), class: "button -primary" %>
+          <% else %>
+            <%= link_to t("planniq.intake.open_item"), work_package_path(wp), class: "button" %>
+          <% end %>
+        </div>
+      </aside>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,10 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<table class="planniq-subprojects">
+  <thead><tr><th><%= t("planniq.home.way") %></th><th><%= t("planniq.home.projects_count") %></th><th><%= t("planniq.home.teams_count") %></th><th><%= t("planniq.home.users") %></th><th><%= t("planniq.home.share") %></th></tr></thead>
+  <tbody>
+    <% d[:rows].each do |row| %>
+      <tr><td><%= row[:way] %></td><td><%= row[:projects] %></td><td><%= row[:teams] %></td><td><%= row[:users] %></td><td><%= row[:share] %> %</td></tr>
+    <% end %>
+  </tbody>
+</table>
+<% end %>

@@ -1,0 +1,61 @@
+<%# A project's Members as OpMembers draws them: pills per organisation, the table, and what a role allows. Adding people
+    and changing roles stay on OpenProject's own list (?classic=1). %>
+<% d = @planniq_members %>
+<% html_title t("planniq.members.title"), @project.name %>
+<div class="planniq-agile" data-test-selector="planniq-members-page">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.members.title") %></h1>
+    <% if d[:editable] %>
+      <div class="planniq-agile__actions">
+        <%= planniq_icon_button(:people, t("planniq.members.add_group"), project_members_path(@project, classic: 1), class: "button") %>
+        <%= link_to project_members_path(@project, classic: 1), class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.members.invite") %><% end %>
+      </div>
+    <% end %>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.members.intro", count: d[:total], invited: d[:invited]) %></p>
+  <div class="planniq-projects__bar">
+    <nav class="thematiq-views" aria-label="<%= t("planniq.members.title") %>">
+      <%= link_to project_members_path(@project), class: "thematiq-views__pill", "aria-current": (d[:filter].blank? ? "page" : nil) do %><%= t("planniq.members.all") %> <span class="thematiq-views__count"><%= d[:total] %></span><% end %>
+      <% d[:organisations].each do |name, count| %>
+        <%= link_to project_members_path(@project, organisation: name), class: "thematiq-views__pill", "aria-current": (d[:filter] == name ? "page" : nil) do %><%= name %> <span class="thematiq-views__count"><%= count %></span><% end %>
+      <% end %>
+      <% if d[:invited].positive? %>
+        <%= link_to project_members_path(@project, organisation: "invited"), class: "thematiq-views__pill", "aria-current": (d[:filter] == "invited" ? "page" : nil) do %><%= t("planniq.members.invited") %> <span class="thematiq-views__count"><%= d[:invited] %></span><% end %>
+      <% end %>
+    </nav>
+    <%= form_with url: project_members_path(@project), method: :get, class: "planniq-wiki__search", role: "search" do %>
+      <% if d[:filter].present? %><input type="hidden" name="organisation" value="<%= d[:filter] %>"><% end %>
+      <input type="search" name="q" value="<%= d[:query] %>" placeholder="<%= t("planniq.members.search") %>" aria-label="<%= t("planniq.members.search") %>">
+    <% end %>
+  </div>
+
+  <section class="planniq-members" data-test-selector="planniq-members-list">
+    <table class="planniq-reports__table">
+      <thead><tr><th><%= t("planniq.members.name") %></th><th><%= t("planniq.members.organisation") %></th><th><%= t("planniq.members.roles") %></th><th><%= t("planniq.projects.columns.status") %></th><th><%= t("planniq.members.since") %></th><th></th></tr></thead>
+      <tbody>
+        <% d[:rows].each do |r| %>
+          <tr data-test-selector="planniq-member">
+            <td><span class="planniq-lead"><%= avatar(r[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
+              <span class="planniq-lead__text"><span class="planniq-lead__name"><%= r[:user].name %></span><span class="planniq-lead__role"><%= r[:user].mail %></span></span></span></td>
+            <td><%= r[:organisation] || "–" %></td>
+            <td><span class="planniq-members__roles"><% r[:roles].each do |role| %><span class="planniq-members__role"><%= role %></span><% end %></span></td>
+            <td><span class="planniq-members__state planniq-members__state--<%= r[:invited] ? "invited" : "active" %>"><%= t(r[:invited] ? "planniq.members.state_invited" : "planniq.members.state_active") %></span></td>
+            <td><%= l(r[:since], format: "%-d %b %Y") %></td>
+            <td class="planniq-members__actions"><% if d[:editable] && r[:invited] %><%= button_to t("planniq.members.resend"), planniq_member_resend_path(@project, r[:user].id), method: :post, class: "button planniq-members__edit", form_class: "planniq-inline", data: { turbo: false } %><% elsif d[:editable] %><%= link_to t("planniq.members.edit_roles"), project_members_path(@project, classic: 1), class: "button planniq-members__edit" %><% end %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.members.none") %></p><% end %>
+    <footer class="planniq-members__foot"><span><%= t("planniq.members.foot", shown: d[:rows].length, total: d[:total]) %></span><span><%= t("planniq.members.foot_note") %></span></footer>
+  </section>
+
+  <section class="planniq-card" data-test-selector="planniq-role-help">
+    <h2 class="planniq-card__title"><%= t("planniq.members.what_a_role_allows") %></h2>
+    <div class="planniq-members__help">
+      <% %w[admin member reader].each do |key| %>
+        <div><strong><%= t("planniq.members.help.#{key}.name") %></strong><p><%= t("planniq.members.help.#{key}.text") %></p></div>
+      <% end %>
+    </div>
+  </section>
+</div>

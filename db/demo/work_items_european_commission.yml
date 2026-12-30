@@ -1,0 +1,22 @@
+# The work items of the twin's OpEcWorkItems, taken once from the screen (change work-items). Read by rake planniq:demo.
+# ref is the twin's ID; OpenProject gives each its own number. parent names another item's ref.
+work_items:
+  - { ref: "SC-5", project: "Corporate services ART", subject: "Extend Sprint 3 of Data platform by 5 working days", type: "Sprint change", status: "Waiting", assignee: "Katarzyna Nowak", priority: null, due: "2026-11-13", parent: null }
+  - { ref: "R-11", project: "Corporate services ART", subject: "Payment status API late for the Grants portal (D-9)", type: "Risk", status: "At risk", assignee: "Katarzyna Nowak", priority: null, due: "2026-12-14", parent: null }
+  - { ref: "F-162", project: "Data platform", subject: "Statistics database on the data platform", type: "Feature", status: "In progress", assignee: "Matteo Rossi", priority: null, due: "2026-11-27", parent: null }
+  - { ref: "S-1641", project: "Data platform", subject: "Clean the 2015 to 2018 tables", type: "User story", status: "In progress", assignee: "Giulia Moretti", priority: null, due: "2026-11-20", parent: "F-162" }
+  - { ref: "S-1642", project: "Data platform", subject: "Migrate the tables and check the totals", type: "User story", status: "New", assignee: "Piotr Zielinski", priority: null, due: "2026-11-27", parent: "F-162" }
+  - { ref: "F-165", project: "Data platform", subject: "Data catalogue API", type: "Feature", status: "At risk", assignee: "Matteo Rossi", priority: null, due: "2026-12-11", parent: null }
+  - { ref: "S-1650", project: "Data platform", subject: "Endpoints for datasets", type: "User story", status: "New", assignee: "Giulia Moretti", priority: null, due: "2026-12-11", parent: "F-165" }
+  - { ref: "F-118", project: "Payments", subject: "Batch payment files in the new bank format", type: "Feature", status: "In progress", assignee: "Sofie Claes", priority: null, due: "2026-11-20", parent: null }
+  - { ref: "S-1207", project: "Payments", subject: "Read the new XML format", type: "User story", status: "Done", assignee: "Lars Dupont", priority: null, due: "2026-11-13", parent: "F-118" }
+  - { ref: "S-1208", project: "Payments", subject: "Test against the bank’s test service", type: "User story", status: "In review", assignee: "Mia Novak", priority: null, due: "2026-11-20", parent: "F-118" }
+  - { ref: "F-121", project: "Payments", subject: "Payment status for beneficiaries", type: "Feature", status: "New", assignee: "Sofie Claes", priority: null, due: "2026-12-18", parent: null }
+  - { ref: "F-180", project: "Grants portal", subject: "Grant applications with EU Login", type: "Feature", status: "In progress", assignee: "Elena Popescu", priority: null, due: "2026-11-27", parent: null }
+  - { ref: "DL-4", project: "Grants portal", subject: "Phase-end review of the executing phase", type: "Deliverable", status: "New", assignee: "Elena Popescu", priority: null, due: "2026-12-18", parent: null }
+  - { ref: "WP-3", project: "EU audit trail", subject: "Requirements for the audit log", type: "Deliverable", status: "In progress", assignee: "Marta Silva", priority: null, due: "2026-11-27", parent: null }
+  - { ref: "DL-3.1", project: "EU audit trail", subject: "Business case", type: "Deliverable", status: "Done", assignee: "Marta Silva", priority: null, due: "2026-10-09", parent: null }
+  - { ref: "DL-3.2", project: "EU audit trail", subject: "Project handbook and work plan", type: "Deliverable", status: "In review", assignee: "Tomas Berg", priority: null, due: "2026-11-20", parent: null }
+  - { ref: "M-2", project: "EU audit trail", subject: "Gate: Ready for executing", type: "Milestone", status: "New", assignee: null, priority: null, due: "2026-11-30", parent: null }
+  - { ref: "CR-12", project: "Data centre Luxembourg move", subject: "More power for hall B", type: "Change request", status: "Waiting", assignee: "Jean Muller", priority: null, due: "2026-12-15", parent: null }
+  - { ref: "M-6", project: "Data centre Luxembourg move", subject: "Acceptance of hall B", type: "Milestone", status: "At risk", assignee: "Jean Muller", priority: null, due: "2026-12-15", parent: null }

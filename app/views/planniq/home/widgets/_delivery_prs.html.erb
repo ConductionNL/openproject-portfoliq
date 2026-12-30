@@ -1,0 +1,16 @@
+<%# Pull requests (16 November 2026, design-system ADR 0039): the open ones of the linked repositories first, each with
+    its repository and the work item it is about. Locals: d { items: }. %>
+<% w = "planniq.home.w.delivery" %>
+<% if d[:items].blank? %><p class="planniq-card__empty"><%= t("#{w}.no_pulls") %></p><% else %>
+<ul class="planniq-wdel">
+  <% d[:items].each do |pr| %>
+    <li class="planniq-wdel__row">
+      <span class="planniq-wdel__text">
+        <%= link_to "##{pr[:number]} #{pr[:title]}", pr[:url], class: "planniq-wdel__title", target: "_blank", rel: "noopener" %>
+        <span class="planniq-wdel__meta"><%= safe_join([pr[:repo], (link_to(OpenProject::Planniq::ItemKeys.of(pr[:item]), planniq_development_path(pr[:item])) if pr[:item])].compact, " · ") %></span>
+      </span>
+      <span class="planniq-chip planniq-wdel__state is-<%= pr[:state] %>"><%= t("planniq.delivery.code.pull_states.#{pr[:state]}") %></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

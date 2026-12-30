@@ -1,0 +1,7 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.overview.no_milestones") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |wp| %>
+    <li class="planniq-home__row"><span><%= link_to wp.subject, work_package_path(wp) %> <span class="planniq-list__meta"><%= wp.project&.name %></span></span><span><%= format_date(wp.due_date) %></span></li>
+  <% end %>
+</ul>
+<% end %>

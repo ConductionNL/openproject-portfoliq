@@ -1,0 +1,42 @@
+<%# The global Timelines page as OpTimelines and OpEcTimelines draw it (change timelines): the rows of Projects on one
+    scale, one 36 px row each, folding per portfolio, with the tabs Roadmap, Gantt and Milestones. Only markup and planniq- class names; the look is thematiq's. See OpenProject::Planniq::TimelinesPage. %>
+<% d = @timelines %>
+<% s = d[:scale] %>
+<% html_title t("planniq.timelines.title") %>
+<% keep = { tab: d[:tab], offset: d[:offset], scenario: @scenario&.id }.compact %>
+<% weeks = s[:unit] == :week %>
+<% led = params[:projects] == "led" %>
+<% all_rows = d[:rows] %>
+<% d = d.merge(rows: all_rows.select { |row| row[:lead_id] == User.current.id }) if led %>
+<% keep = keep.merge(projects: "led") if led %>
+<% step = weeks ? 1 : 3 %>
+<div class="planniq-agile planniq-timelines" data-test-selector="planniq-timelines">
+  <header class="planniq-agile__head">
+    <h1 class="planniq-overview__title"><%= t("planniq.timelines.title") %></h1>
+    <div class="planniq-agile__actions">
+      <%= planniq_filter_button("planniq-timeline-filter", "[data-test-selector=planniq-timeline]", { t("planniq.timelines.show") => [t("planniq.timelines.show_projects"), t("planniq.timelines.show_items")], t("planniq.timelines.portfolio") => all_rows.map { |r| r[:group] }, t("planniq.projects.columns.status") => all_rows.map { |r| r[:status] }, t("planniq.work_items.columns.type") => (d[:items] || {}).values.flatten.map { |i| i[:type] }.uniq.sort },
+                               off: { t("planniq.timelines.show") => [t("planniq.timelines.show_items")] }) unless d[:tab] == "milestones" %>
+      <span class="planniq-segments">
+        <%= link_to t("planniq.timelines.all_mine", count: all_rows.length), planniq_timelines_path(keep.except(:projects)), "aria-current": (led ? nil : "page") %>
+        <%= link_to t("planniq.timelines.led_by_me"), planniq_timelines_path(keep.merge(projects: "led")), "aria-current": (led ? "page" : nil) %>
+      </span>
+      <%= link_to t("planniq.timelines.earlier"), planniq_timelines_path(keep.merge(offset: d[:offset] - step)), class: "button" %>
+      <%= link_to t("planniq.timelines.today"), planniq_timelines_path(keep.merge(offset: 0)), class: "button" %>
+      <%= link_to t("planniq.timelines.later"), planniq_timelines_path(keep.merge(offset: d[:offset] + step)), class: "button" %>
+      <button type="button" class="button -primary" data-thematiq-print><%= planniq_icon(:export) %> <%= t("planniq.reports.export_pdf") %></button>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.timelines.intro", from: l(s[:from], format: weeks ? "%-d %B %Y" : "%B %Y"), to: l(s[:to], format: weeks ? "%-d %B %Y" : "%B %Y")) %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.timelines.title") %>" data-test-selector="planniq-timeline-tabs">
+    <% OpenProject::Planniq::Timeline::TABS.each do |tab| %>
+      <%= link_to t("planniq.timelines.tabs.#{tab}"), planniq_timelines_path(keep.except(:offset).merge(tab:)), class: "planniq-tabs__tab", "aria-current": (tab == d[:tab] ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <% if @scenario %>
+    <p class="planniq-timelines__scenario" data-test-selector="planniq-scenario-on"><%= t("planniq.timelines.scenario_on", name: @scenario.name) %>
+      <%= link_to t("planniq.timelines.scenario_off"), planniq_timelines_path(keep.except(:scenario)) %></p>
+  <% end %>
+
+  <%= render "planniq/timelines/body", d: %>
+</div>
+<%= render "planniq/timelines/script" %>

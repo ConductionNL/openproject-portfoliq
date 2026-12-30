@@ -1,0 +1,7 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_requests") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:rows].each do |row| %>
+    <li class="planniq-home__row"><span><%= link_to row[:name], project_path(row[:identifier]) %></span><span><%= planniq_status_cell(row) %></span></li>
+  <% end %>
+</ul>
+<% end %>

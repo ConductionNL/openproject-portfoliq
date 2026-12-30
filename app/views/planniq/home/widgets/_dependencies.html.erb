@@ -1,0 +1,9 @@
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_dependencies") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:rows].each do |r| %>
+    <li class="planniq-home__row"><span><%= link_to r[:needer].subject, work_package_path(r[:needer]) %>
+      <span class="planniq-list__meta"><%= t("planniq.home.w.waits_for") %> <%= link_to r[:provider].subject, work_package_path(r[:provider]) %></span></span>
+      <span class="<%= r[:late] ? "planniq-bcard__due--late" : "planniq-list__meta" %>"><%= r[:late] ? t("planniq.home.w.late") : planniq_status_pill(r[:provider].status&.name) %></span></li>
+  <% end %>
+</ul>
+<% end %>

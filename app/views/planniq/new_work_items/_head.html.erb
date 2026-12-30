@@ -1,0 +1,14 @@
+<%# Before OpenProject's own scripts: Work item under the green + opens planniq's Create work item dialog (_dialog)
+    instead of OpenProject's, which asks no project and shows no keys (9 November 2026, ADR 0039). %>
+<% if User.current.logged? %>
+<%= nonced_javascript_tag do %>
+  window.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#op-app-header--quick-add-menu-list a[href$="/work_packages/new"]');
+    if (!a || !window.planniqOpenNewWorkItem) return;
+    if (window.planniqOpenNewWorkItem()) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      var pop = a.closest('[popover]'); if (pop && pop.hidePopover) { try { pop.hidePopover(); } catch (x) {} }
+    }
+  }, true);
+<% end %>
+<% end %>

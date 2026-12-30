@@ -1,0 +1,20 @@
+<%# New project as a dialog over every page (9 November 2026, ADR 0039): Project under the green + opens the same
+    chooser as the Projects page, over the page you are on; _head hears the click and moves the dialog by its title bar.
+    Continue still leads to OpenProject's own wizard, which makes the project. The Projects page has its own copy. %>
+<% return unless User.current.logged? %>
+<% return if content_for?(:planniq_np_dialog) || controller.is_a?(::Planniq::NewProjectsController) %>
+<% parents = ::Project.allowed_to(User.current, :add_subprojects).order(:name).to_a %>
+<% return unless User.current.allowed_globally?(:add_project) || parents.any? %>
+<% @choices = OpenProject::Planniq::WaysOfWorking::CHOICES %>
+<% @ways = OpenProject::Planniq::WaysOfWorking::WAYS %>
+<% @parents = parents %>
+<% @parent_id = (defined?(@project) && @project.is_a?(::Project) && parents.include?(@project)) ? @project.id : nil %>
+<dialog id="planniq-new-project-dialog" class="planniq-np-dialog" aria-label="<%= t("planniq.new_project.title") %>">
+  <%= render partial: "planniq/new_projects/chooser", locals: { dialog_id: "planniq-new-project-dialog" } %>
+</dialog>
+<%= nonced_javascript_tag do %>
+  document.addEventListener('click', function (e) {
+    var d = document.getElementById('planniq-new-project-dialog');
+    if (d && e.target.closest('[data-planniq-close="planniq-new-project-dialog"]')) d.close();
+  });
+<% end %>

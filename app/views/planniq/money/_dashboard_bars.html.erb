@@ -1,0 +1,9 @@
+<%# Rows of a label, a bar and an amount. Local: rows, [[label, amount], ...]. %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
+  <% high = [rows.map(&:last).max.to_f, 1].max %>
+  <ul class="planniq-fin__bars">
+    <% rows.each do |label, amount| %>
+      <li><span class="planniq-fin__label"><%= label %></span><span class="planniq-fin__track"><span style="width: <%= (amount / high * 100).round %>%"></span></span><strong><%= planniq_euro(amount) %></strong></li>
+    <% end %>
+  </ul>
+<% end %>

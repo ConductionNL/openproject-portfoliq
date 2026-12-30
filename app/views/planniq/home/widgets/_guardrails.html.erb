@@ -1,0 +1,12 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_lean") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:rows].each do |r| %>
+    <% pct = r[:amount].positive? ? (r[:spent] * 100 / r[:amount]).round : 0 %>
+    <li class="planniq-home__row"><span><strong><%= r[:label] %></strong><span class="planniq-list__meta"> <%= t("planniq.home.w.guardrail", amount: planniq_euro(r[:amount])) %></span></span>
+      <span class="planniq-chip <%= pct > 100 ? "planniq-wchip--over" : "planniq-wchip--ok" %>"><%= t("planniq.home.w.used", percent: pct) %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<% end %>

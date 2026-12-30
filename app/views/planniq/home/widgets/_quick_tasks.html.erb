@@ -1,0 +1,67 @@
+<%# Quick tasks as OpHome draws it (10 November 2026, ADR 0039): one line and Enter puts a task in your simple
+    project; a round tick closes one, Move takes it to another project of yours, where it is a work item like any
+    other. Each form posts to Home and comes back as this widget, so the page does not move. %>
+<% said = local_assigns[:said] %>
+<% undo = local_assigns[:undo] %>
+<div class="planniq-quick" data-planniq-quick>
+  <% if d[:home] %>
+    <%= form_with url: planniq_home_quick_path, method: :post, class: "planniq-quick__add", data: { turbo: false, planniq_quick_form: true } do %>
+      <% if d[:homes].length > 1 %>
+        <label class="sr-only" for="planniq-quick-project"><%= t("planniq.home.quick.project") %></label>
+        <select id="planniq-quick-project" name="project_id" class="planniq-quick__project">
+          <% d[:homes].each do |p| %><option value="<%= p.id %>"<%= " selected" if p == d[:home] %>><%= p.name %></option><% end %>
+        </select>
+      <% else %>
+        <input type="hidden" name="project_id" value="<%= d[:home].id %>">
+      <% end %>
+      <label class="sr-only" for="planniq-quick-subject"><%= t("planniq.home.quick.label", project: d[:home].name) %></label>
+      <input id="planniq-quick-subject" name="subject" autocomplete="off" required maxlength="255" class="planniq-quick__input"
+             placeholder="<%= t("planniq.home.quick.placeholder") %>" data-planniq-quick-input>
+      <button type="submit" class="planniq-quick__button"><%= t("planniq.home.quick.add") %></button>
+    <% end %>
+    <% if said.present? %>
+      <div class="planniq-quick__said" role="status"><span><%= said %></span>
+        <% if undo %>
+          <%= form_with url: planniq_home_quick_undo_path(undo[:id]), method: :post, data: { turbo: false, planniq_quick_form: true } do %>
+            <input type="hidden" name="status" value="<%= undo[:status] %>">
+            <button type="submit" class="planniq-quick__undo"><%= t("planniq.home.quick.undo") %></button>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if d[:items].empty? %>
+      <p class="planniq-card__empty"><%= t("planniq.home.quick.empty") %></p>
+    <% else %>
+      <ul class="planniq-quick__list">
+        <% d[:items].each do |wp| %>
+          <li class="planniq-quick__row">
+            <span class="planniq-quick__line">
+              <%= form_with url: planniq_home_quick_done_path(wp), method: :post, data: { turbo: false, planniq_quick_form: true } do %>
+                <button type="submit" class="planniq-quick__tick" title="<%= t("planniq.home.quick.tick") %>" aria-label="<%= t("planniq.home.quick.tick_label", subject: wp.subject) %>"></button>
+              <% end %>
+              <%= link_to wp.subject, work_package_path(wp), class: "planniq-quick__subject" %>
+              <% if wp.due_date %><span class="planniq-list__meta"><%= l(wp.due_date, format: "%-d %b") %></span><% end %>
+              <% if d[:targets].any? %>
+                <button type="button" class="planniq-quick__move" aria-expanded="false" aria-controls="planniq-quick-to-form-<%= wp.id %>" data-planniq-quick-move><%= t("planniq.home.quick.move") %></button>
+              <% end %>
+            </span>
+            <% if d[:targets].any? %>
+                <%= form_with url: planniq_home_quick_move_path(wp), method: :post, id: "planniq-quick-to-form-#{wp.id}", class: "planniq-quick__to", html: { hidden: true }, data: { turbo: false, planniq_quick_form: true } do %>
+                  <label class="sr-only" for="planniq-quick-to-<%= wp.id %>"><%= t("planniq.home.quick.move_to") %></label>
+                  <select id="planniq-quick-to-<%= wp.id %>" name="to">
+                    <% d[:targets].each do |p| %><option value="<%= p.id %>"><%= p.name %></option><% end %>
+                  </select>
+                  <button type="submit" class="planniq-quick__button planniq-quick__button--move"><%= t("planniq.home.quick.move") %></button>
+                <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if d[:total] > d[:items].length %>
+        <p class="planniq-list__meta planniq-quick__more"><%= t("planniq.home.quick.more", count: d[:total] - d[:items].length, project: d[:home].name) %></p>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="planniq-card__empty"><%= t("planniq.home.quick.none") %></p>
+  <% end %>
+</div>

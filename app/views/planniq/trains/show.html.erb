@@ -1,0 +1,20 @@
+<%# A train's Overview (OpReleaseTrain, OpSolutionTrain): its head with its PI, PI planner and a new team, then its widgets (ADR 0039). %>
+<% d = @planniq_train %>
+<% pi = OpenProject::Planniq::Pi %>
+<% solution = d[:kind] == :solution_train %>
+<% html_title @project.name %>
+<div class="planniq-overview planniq-train" data-test-selector="planniq-train">
+  <% chips = [(["#{d[:pi].name}", (t("planniq.pi.iteration", name: d[:iteration]) if d[:iteration])].compact.join(" · ") if d[:pi]),
+              (tag.span(t("planniq.streams.badge", label: d[:stream]), class: "planniq-chip planniq-stream__badge", title: t("planniq.streams.label_hint"),
+                        data: { test_selector: "planniq-train-stream" }) if d[:stream])] %>
+  <%= planniq_page_head(@project.name, kind: d[:kind], chips:,
+                        description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= planniq_favourite_button(@project) %>
+    <%= planniq_icon_button(:calendar, t("planniq.pi.planner"), planniq_pi_path(@project), class: "button") %>
+    <% if User.current.allowed_in_project?(:add_subprojects, @project) %>
+      <%= planniq_icon_button(:plus, t(solution ? "planniq.pi.new_train" : "planniq.pi.new_team"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %>
+    <% end %>
+  <% end %>
+  <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
+  <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
+</div>

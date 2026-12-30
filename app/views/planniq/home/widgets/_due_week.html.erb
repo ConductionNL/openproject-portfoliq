@@ -1,0 +1,17 @@
+<%# Due this week as OpHome draws it: only the days with work, each item with its day as a block (weekday over the
+    date), the type and ID over the subject and who has it. Today is tinted. %>
+<% rows = d[:days].flat_map { |day, items| items.map { |wp| [day, wp] } } %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_due") %></p><% else %>
+<ul class="planniq-home__items">
+  <% rows.each do |day, wp| %>
+    <li class="planniq-home__item <%= "planniq-home__item--today" if day == Date.today %>">
+      <span class="planniq-home__day-block"><span><%= l(day, format: "%a").upcase %></span><strong><%= day.day %></strong></span>
+      <span class="planniq-home__what">
+        <span class="planniq-home__kind"><%= planniq_type_label(wp.type&.name) %> <%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></span>
+        <%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %>
+        <span class="planniq-list__meta"><%= wp.assigned_to&.name || wp.project&.name %></span>
+      </span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

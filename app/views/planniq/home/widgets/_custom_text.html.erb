@@ -1,0 +1,38 @@
+<%# Text made for a widget on a project's Overview (16 November 2026, design-system ADR 0039), as Custom text on Home:
+    a click on the text (not on a link) writes it in place with OpenProject's own editor and its toolbar; Save keeps it
+    for this person on this project, Cancel brings the text back. Empty, it says what it is for. %>
+<% project = d[:project] %>
+<div class="planniq-wtext" data-planniq-wtext>
+  <div class="planniq-wtext__view<%= " is-empty" if d[:body].blank? %>" data-planniq-wtext-view data-planniq-wtext-edit title="<%= t("planniq.home.w.text.click") %>" data-test-selector="planniq-text-view">
+    <%= d[:body].present? ? format_text(d[:body], project:) : t("planniq.home.w.text.empty", project: project.name) %>
+  </div>
+  <%= form_with url: planniq_project_widgets_text_path(project.identifier), method: :post, class: "planniq-wtext__form", data: { turbo: false, planniq_wtext_form: true }, html: { hidden: true } do %>
+    <label class="sr-only" for="planniq-wtext-body"><%= t("planniq.home.w.text.label", project: project.name) %></label>
+    <%= styled_text_area_tag :body, d[:body].to_s, id: "planniq-wtext-body", rows: 6, with_text_formatting: true %>
+    <div class="planniq-wtext__actions">
+      <button type="button" class="button" data-planniq-wtext-cancel><%= t("planniq.home.w.text.cancel") %></button>
+      <button type="submit" class="button -primary" data-test-selector="planniq-text-save"><%= t("planniq.home.w.text.save") %></button>
+    </div>
+  <% end %>
+</div>
+<%# A click on the text shows the editor in its place, Cancel or Escape the text again. %>
+<%= nonced_javascript_tag do %>
+  if (!window.planniqWtext) {
+    window.planniqWtext = true;
+    const toggle = (box, open) => {
+      box.querySelector('[data-planniq-wtext-view]').hidden = open;
+      const form = box.querySelector('[data-planniq-wtext-form]');
+      form.hidden = !open;
+      if (open) { const editable = form.querySelector('.ck-editor__editable'); if (editable) { editable.focus(); } }
+    };
+    document.addEventListener('click', (event) => {
+      const open = !event.target.closest('a') && event.target.closest('[data-planniq-wtext-edit]');
+      const cancel = event.target.closest('[data-planniq-wtext-cancel]');
+      if (open || cancel) { toggle((open || cancel).closest('[data-planniq-wtext]'), !!open); }
+    });
+    document.addEventListener('keydown', (event) => {
+      const box = event.key === 'Escape' && event.target.closest && event.target.closest('[data-planniq-wtext]');
+      if (box && !box.querySelector('[data-planniq-wtext-form]').hidden) { toggle(box, false); }
+    });
+  }
+<% end %>

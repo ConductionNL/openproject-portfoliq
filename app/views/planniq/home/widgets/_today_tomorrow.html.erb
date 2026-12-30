@@ -1,0 +1,17 @@
+<%# Today and tomorrow as OpHome draws it: per day a caps line with its date, then each meeting with its time on the
+    left and a bar in the primary colour, and the work due that day. %>
+<% d[:days].each do |day, meetings, work| %>
+  <h3 class="planniq-home__day-title"><%= day == Date.today ? t("planniq.overview.today") : t("planniq.home.tomorrow") %>, <%= l(day, format: "%A %-d %B") %></h3>
+  <% if meetings.empty? && work.empty? %><p class="planniq-list__meta"><%= t("planniq.home.nothing_planned") %></p><% else %>
+    <ul class="planniq-home__agenda">
+      <% meetings.each do |m| %>
+        <li><span class="planniq-home__time"><%= m.start_time.in_time_zone(User.current.time_zone || Time.zone).strftime("%H:%M") %></span>
+          <span class="planniq-home__slot"><%= link_to m.title, meeting_path(m), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= [(t("planniq.home.minutes", count: (m.duration.to_f * 60).round) if m.respond_to?(:duration) && m.duration), m.project&.name].compact.join(" · ") %></span></span></li>
+      <% end %>
+      <% work.each do |wp| %>
+        <li><span class="planniq-home__time"><%= t("planniq.home.due") %></span>
+          <span class="planniq-home__slot"><%= link_to wp.subject, work_package_path(wp), class: "planniq-home__subject" %><span class="planniq-list__meta"><%= wp.type&.name %> <%= OpenProject::Planniq::ItemKeys.of(wp) %> · <%= wp.project&.name %></span></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

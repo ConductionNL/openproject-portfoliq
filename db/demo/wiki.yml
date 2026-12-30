@@ -1,0 +1,34 @@
+# The wiki pages of the twin, taken once from its screens (change demo-data). Read by rake planniq:demo.
+# project: the project whose wiki gets the page; parent: the page it sits under. The object guide of
+# Northwind rollout Lyon also goes to every project that has no guide of its own.
+pages:
+  - { file: "object-guide-art.md", project: "Workplace ART", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-core.md", project: "Team Core", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-cr.md", project: "Customer rollouts", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-dc.md", project: "Data centre move Kiel", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-dsh.md", project: "Digital Schleswig-Holstein", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-dw.md", project: "Digital Schleswig-Holstein", title: "OpenProject object guide (Digital workplace)", parent: null }
+  - { file: "object-guide-lyon.md", project: "Team Lyon", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-nn.md", project: "Netzausbau Nord", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-nrl.md", project: "Northwind rollout Lyon", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-ra.md", project: "Records archive migration", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-sm.md", project: "Server migration Kiel", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-st.md", project: "Workplace solution train", title: "OpenProject object guide", parent: null }
+  - { file: "object-guide-ti.md", project: "Team Identity", title: "OpenProject object guide", parent: null }
+  - { file: "ways-of-working.md", project: "Northwind rollout Lyon", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-art.md", project: "Workplace ART", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-core.md", project: "Team Core", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-cr.md", project: "Customer rollouts", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-dc.md", project: "Data centre move Kiel", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-dsh.md", project: "Digital Schleswig-Holstein", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-dw.md", project: "Digital Schleswig-Holstein", title: "Ways of working (Digital workplace)", parent: null }
+  - { file: "ways-of-working-lyon.md", project: "Team Lyon", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-nn.md", project: "Netzausbau Nord", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-ra.md", project: "Records archive migration", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-sm.md", project: "Server migration Kiel", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-st.md", project: "Workplace solution train", title: "Ways of working", parent: null }
+  - { file: "ways-of-working-ti.md", project: "Team Identity", title: "Ways of working", parent: null }
+  - { file: "wiki-minutes.md", project: "Northwind rollout Lyon", title: "Rollout review Lyon, 8 October 2026", parent: "Meeting notes" }
+  - { file: "wiki-minutes-kiel.md", project: "Website relaunch Kiel", title: "Kick-off Kiel relaunch, 5 October 2026", parent: "Meeting notes" }
+  - { file: "wiki-minutes-scope.md", project: "OpenProject core", title: "Release 16.5 scope draft, 7 October 2026", parent: "Meeting notes" }
+  - { file: "wiki-minutes-sr3.md", project: "Citizen portal Flensburg", title: "Sprint 3 review, 9 October 2026", parent: "Meeting notes" }

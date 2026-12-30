@@ -1,0 +1,4 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<%= render "planniq/pi/dependencies", dependencies: d[:dependencies] %>
+<% end %>

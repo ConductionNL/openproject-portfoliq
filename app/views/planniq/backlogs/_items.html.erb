@@ -1,0 +1,51 @@
+<%# The rows of a sprint or of the product backlog (OpBacklogs): the type in caps over the subject and its parent
+    under it, the assignee, the label (OpenProject's category) when a row has one, the status, Ready, in a ranked list the value (OpenProject's priority), and the points in
+    a box. Ranked rows get Move to top, Ready and Split. Locals: items, ranked, manage. %>
+<% labels = items.any? { |row| row[:label].present? } %>
+<% pick = local_assigns.fetch(:pick, false) %>
+<% if items.empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p>
+<% else %>
+  <table class="planniq-subprojects planniq-backlog">
+    <thead><tr>
+      <% if pick %><th class="planniq-backlog__pick"><span class="sr-only"><%= t("planniq.agile.tick") %></span></th><% end %>
+      <% if ranked %><th><%= t("planniq.agile.rank") %></th><% end %>
+      <th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th>
+      <th><%= t("planniq.work_items.columns.assignee") %></th><% if labels %><th><%= t("planniq.agile.label") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th>
+      <th><%= t("planniq.agile.ready") %></th><% if ranked %><th><%= t("planniq.agile.value") %></th><% end %><th><%= t("planniq.agile.points_head") %></th>
+      <% if ranked && manage %><th><span class="sr-only"><%= t("planniq.agile.actions") %></span></th><% end %>
+    </tr></thead>
+    <tbody>
+      <% items.each do |row| %>
+        <tr data-test-selector="planniq-backlog-row" data-wp-id="<%= row[:id] %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.status") => row[:status], t("planniq.work_items.columns.assignee") => row[:assignee]&.name, t("planniq.work_items.columns.type") => row[:type]) %>>
+          <% if pick %><td class="planniq-backlog__pick"><input type="checkbox" name="ids[]" value="<%= row[:id] %>" form="planniq-backlog-move" aria-label="<%= t("planniq.agile.tick_row", subject: row[:subject]) %>"></td><% end %>
+          <% if ranked %><td class="planniq-backlog__rank"><%= row[:rank] %></td><% end %>
+          <td class="planniq-backlog__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", work_package_path(row[:id]) %></td>
+          <td class="planniq-backlog__item"><%= planniq_type_label(row[:type]) %> <%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-backlog__subject" %>
+            <% if row[:parent] %><span class="planniq-list__meta"><%= t("planniq.agile.in_parent", parent: row[:parent]) %></span><% end %></td>
+          <td class="planniq-backlog__who"><% if row[:assignee] %><%= avatar(row[:assignee], size: "default", hide_name: true, hover_card: { active: false }) %><% end %></td>
+          <% if labels %><td><% if row[:label].present? %><span class="planniq-label"><%= row[:label] %></span><% end %></td><% end %>
+          <td><%= planniq_status_pill(row[:status]) %></td>
+          <td><span class="planniq-ready planniq-ready--<%= row[:ready] ? "yes" : "no" %>"><%= row[:ready] ? t("planniq.agile.ready") : t("planniq.agile.not_ready") %></span>
+            <% if row[:criteria].to_i.positive? %><span class="planniq-list__meta planniq-backlog__criteria"><%= t("planniq.agile.criteria", count: row[:criteria]) %></span><% end %></td>
+          <% if ranked %><td><%= row[:value] %></td><% end %>
+          <td class="planniq-backlog__points"><span class="planniq-backlog__point"><%= row[:points] || "?" %></span></td>
+          <% if ranked && manage %>
+            <td class="planniq-backlog__actions">
+              <% if row[:rank] > 1 %>
+                <%= button_to t("planniq.agile.move_to_top"), planniq_backlog_item_top_path(@project, row[:id]), method: :post, class: "button -small", form_class: "planniq-inline" %>
+              <% end %>
+              <%= button_to(row[:ready] ? t("planniq.agile.unmark_ready") : t("planniq.agile.mark_ready"), planniq_backlog_item_ready_path(@project, row[:id]),
+                            method: :post, class: "button -small", form_class: "planniq-inline") %>
+              <% if row[:points].to_i > OpenProject::Planniq::Agile::STORY_MAX %>
+                <%= button_to t("planniq.agile.split", count: OpenProject::Planniq::Agile.stories_needed(row[:points])), planniq_backlog_item_split_path(@project, row[:id]),
+                              params: { count: OpenProject::Planniq::Agile.stories_needed(row[:points]) }, method: :post, class: "button -small",
+                              form_class: "planniq-inline", data: { turbo_confirm: t("planniq.agile.split_confirm", subject: row[:subject], points: row[:points]) } %>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

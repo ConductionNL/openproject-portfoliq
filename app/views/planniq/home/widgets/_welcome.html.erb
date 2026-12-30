@@ -1,0 +1,18 @@
+<%# The welcome as OpHome draws it: its title is the widget's title, "From the administrator" (or "Your own text") on
+    the right, and the text under it. A click on the text (not on a link) opens a form for your own title and text (9 November 2026, ADR 0039);
+    Use the administrator's text brings the welcome back. %>
+<div class="planniq-home__text planniq-home__welcome-text" data-planniq-welcome-view data-planniq-welcome-edit title="<%= t("planniq.home.text_click") %>"><%= d[:text] ? format_text(d[:text]) : t("planniq.home.welcome_default") %></div>
+<%= form_with url: planniq_home_text_path, method: :post, class: "planniq-home__welcome-form", data: { turbo: false, planniq_welcome_form: true }, html: { hidden: true } do %>
+  <label class="planniq-home__welcome-label"><span><%= t("planniq.home.text_title") %></span>
+    <input type="text" name="title" maxlength="200" value="<%= d[:title] %>"></label>
+  <%# The text in OpenProject's own editor (10 November 2026), with its toolbar, as on a project's description. %>
+  <div class="planniq-home__welcome-label planniq-home__welcome-editor"><span><%= t("planniq.home.text_body") %></span>
+    <%= styled_text_area_tag :body, (d[:text] || Setting.welcome_text), id: "planniq-welcome-body", rows: 8, with_text_formatting: true %></div>
+  <div class="planniq-home__welcome-actions">
+    <%# The editor sends the form again on its own, without the button pressed: Reset sets a field instead. %>
+    <%= hidden_field_tag :reset, "", id: nil, data: { planniq_welcome_reset_field: true } %>
+    <% if d[:own] %><button type="submit" class="button -link planniq-home__welcome-reset" data-planniq-welcome-reset><%= t("planniq.home.text_reset") %></button><% end %>
+    <button type="button" class="button" data-planniq-welcome-cancel><%= t("planniq.home.cancel") %></button>
+    <button type="submit" class="button -primary"><%= t("planniq.home.text_save") %></button>
+  </div>
+<% end %>

@@ -1,0 +1,29 @@
+<%# A team's flow (9 November 2026, ADR 0039): open and done per day over the last 20 working days, lead time, cycle
+    time where a start date is set, and throughput. Locals: f (TeamReports.flow). %>
+<% tr = OpenProject::Planniq::TeamReports %>
+<% bands = f[:bands]; top = [bands.map { |b| b[:open] + b[:done] }.max.to_i, 1].max; step = 660.0 / [bands.length - 1, 1].max %>
+<% y = ->(v) { (160 - v * 140.0 / top).round(1) } %>
+<% x = ->(i) { (20 + i * step).round(1) } %>
+<section class="planniq-card" data-test-selector="planniq-team-flow">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.cfd") %></h2><span class="planniq-list__meta"><%= t("planniq.team_tabs.cfd_note") %></span></div>
+  <svg viewBox="0 0 700 180" width="100%" height="180" role="img" aria-label="<%= t("planniq.team_tabs.cfd") %>">
+    <polygon class="planniq-report__band-open" points="<%= (bands.each_with_index.map { |b, i| "#{x.(i)},#{y.(b[:open] + b[:done])}" } + bands.each_with_index.map { |b, i| "#{x.(i)},#{y.(b[:done])}" }.reverse).join(" ") %>"></polygon>
+    <polygon class="planniq-report__band-done" points="<%= (bands.each_with_index.map { |b, i| "#{x.(i)},#{y.(b[:done])}" } + ["#{x.(bands.length - 1)},160", "20,160"]).join(" ") %>"></polygon>
+    <text x="24" y="14" class="planniq-report__label"><%= t("planniq.team_tabs.open") %> / <%= t("planniq.team_tabs.done") %></text>
+  </svg>
+</section>
+<div class="planniq-tiles">
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.team_tabs.lead_time") %></span><strong class="planniq-tile__value"><%= f[:lead].any? ? "#{(f[:lead].sum.to_f / f[:lead].length).round(1)} #{t("planniq.team_tabs.days")}" : "–" %></strong>
+    <span class="planniq-tile__note"><%= t("planniq.team_tabs.p85", days: tr.percentile(f[:lead], 0.85) || "–") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.team_tabs.cycle_time") %></span><strong class="planniq-tile__value"><%= f[:cycle].any? ? "#{(f[:cycle].sum.to_f / f[:cycle].length).round(1)} #{t("planniq.team_tabs.days")}" : "–" %></strong>
+    <span class="planniq-tile__note"><%= t("planniq.team_tabs.p85", days: tr.percentile(f[:cycle], 0.85) || "–") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.team_tabs.throughput") %></span><strong class="planniq-tile__value"><%= f[:throughput] %></strong>
+    <span class="planniq-tile__note"><%= t("planniq.team_tabs.throughput_note") %></span></div>
+</div>
+<section class="planniq-card planniq-card--table">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.finished") %></h2></div>
+  <table class="planniq-reports__table"><tbody><% f[:items].reverse.each do |wp| %>
+    <tr><td><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp) %></td><td><%= wp.subject %></td><td><%= format_date(f[:closed][wp.id]) %></td>
+      <td class="planniq-people__num"><%= (f[:closed][wp.id] - wp.created_at.to_date).to_i %> <%= t("planniq.team_tabs.days") %></td></tr>
+  <% end %></tbody></table>
+</section>

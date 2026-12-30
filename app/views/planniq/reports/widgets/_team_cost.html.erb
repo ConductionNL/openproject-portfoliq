@@ -1,0 +1,2 @@
+<%# What each Scrum team cost so far (OpReports). Local: d. %>
+<%= render "planniq/money/dashboard_bars", rows: (d[:rows] || []).map { |line| [line[:name], line[:spent]] } %>

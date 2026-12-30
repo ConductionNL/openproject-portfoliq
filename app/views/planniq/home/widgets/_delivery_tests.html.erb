@@ -1,0 +1,18 @@
+<%# Test plans (16 November 2026, design-system ADR 0039): each plan of the project, or on Home the last run of every
+    team, with passed, failed and blocked and the share passed. Locals: d { items: }. %>
+<% w = "planniq.home.w.delivery" %>
+<% if d[:items].blank? %><p class="planniq-card__empty"><%= t("#{w}.no_tests") %></p><% else %>
+<ul class="planniq-wdel">
+  <% d[:items].each do |p| %>
+    <% row = p[:row] %>
+    <li class="planniq-wdel__row">
+      <span class="planniq-wdel__text">
+        <%= link_to p[:name], planniq_project_delivery_path(p[:project], tab: "tests"), class: "planniq-wdel__title" %>
+        <span class="planniq-wdel__meta"><%= t("#{w}.counts", passed: row["passed"].to_i, failed: row["failed"].to_i, blocked: row["blocked"].to_i) %></span>
+        <span class="planniq-wdel__bar <%= "is-failing" if row["failed"].to_i.positive? %>" role="img" aria-label="<%= row["rate"].to_i %> %"><span style="--p: <%= row["rate"].to_i %>"></span></span>
+      </span>
+      <strong class="planniq-wdel__rate"><%= row["rate"].to_i %> %</strong>
+    </li>
+  <% end %>
+</ul>
+<% end %>

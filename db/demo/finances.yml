@@ -1,0 +1,27 @@
+# Budgets and lean budgets of the twin (OpFinances, OpEcFinances, OpValueStreamBudgets), taken once from the screens
+# (change money-and-time). Read by rake planniq:demo and planniq:demo_finances. A project's spent is logged as
+# hours at planniq's rate (85 an hour) on its work; remaining is open work in hours, for the forecast.
+budgets:
+  - { project: "Northwind rollout Lyon", budget: 180000, spent: 112000, remaining: 300 }
+  - { project: "Netzausbau Nord", budget: 450000, spent: 210000, remaining: 2400 }
+  - { project: "Data centre move Kiel", budget: 900000, spent: 610000, remaining: 3000 }
+  - { project: "Server migration Kiel", budget: 900000, spent: 274000, remaining: 3900 }
+  - { project: "Network migration", budget: 220000, spent: 97000, remaining: 950 }
+  - { project: "Scanning and indexing", budget: 150000, spent: 61000, remaining: 700 }
+  - { project: "Archive system tender", budget: 110000, spent: 27500, remaining: 800 }
+  - { project: "Data centre Luxembourg move", budget: 400000, spent: 380000, remaining: 600 }
+  - { project: "Records archive migration", budget: 260000, spent: 150000, remaining: 1100 }
+  - { project: "Customs data model 2027", budget: 300000, spent: 140000, remaining: 1500 }
+  - { project: "Customs decisions portal", budget: 520000, spent: 330000, remaining: 2600 }
+  - { project: "Grants portal", budget: 700000, spent: 310000, remaining: 3800 }
+lean:
+  - portfolio: "Digital Schleswig-Holstein"
+    year: 2026
+    amount: 1000000
+    guardrails: { "Workplace solution train": 330000, "Citizen ART": 420000, "Grid ART": 250000 }
+    shares: { "Workplace solution train": 30, "Workplace ART": 70 }
+  - portfolio: "Digital Commission"
+    year: 2026
+    amount: 40000000
+    guardrails: { "Corporate services ART": 14800000, "Customs ART": 11200000, "Health data ART": 8600000 }
+    shares: { "Corporate services ART": 100, "Customs ART": 100, "Health data ART": 100 }

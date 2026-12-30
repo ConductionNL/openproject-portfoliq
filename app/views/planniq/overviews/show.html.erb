@@ -1,0 +1,34 @@
+<%# A project's overview as the twin draws it (change project-overview, ADR 0025): its head, a short explanation and its widgets.
+    Since 10 November 2026 (ADR 0039) nothing else: the boxes it had are widgets. Only markup and planniq- class names; the look is
+    thematiq's. See OpenProject::Planniq::ProjectOverview. %>
+<% o = @planniq_overview %>
+<% day = ->(date) { l(date, format: "%-d %b %Y") } %>
+<% program = o[:kind].to_s == "program" %>
+<%# A program with tranches shows those in place of OpenProject's phases, as OpProgramme. %>
+<% tranches = program ? ::Planniq::Stage.of(@project).to_a : [] %>
+<% html_title @project.name %>
+<div class="planniq-overview" data-test-selector="planniq-overview">
+  <%= planniq_page_head(@project.name, kind: o[:kind],
+                        chips: [o[:way]&.label,
+                                (tag.span(OpenProject::Planniq::ProjectRows::STATUS[o[:status].to_sym], class: "planniq-status planniq-status--#{o[:status].to_s.tr("_", "-")}") if o[:status])]) do %>
+    <%# The star first in the row of buttons (11 November 2026, ADR 0039). %>
+    <%= planniq_favourite_button(@project) %>
+    <% if o[:agifall] %>
+      <%= planniq_icon_button(:document, t("planniq.overview.agifall.highlight"), planniq_reports_path, class: "button") %>
+      <%= link_to t("planniq.overview.agifall.stage_backlog"), project_backlogs_backlog_path(@project), class: "button -primary" %>
+    <% end %>
+    <% if o[:waterfall] && User.current.allowed_in_project?(:add_work_packages, @project) && (issue = ::Type.find_by(name: "Issue")) %>
+      <%= link_to t("planniq.overview.raise_exception"), new_project_work_packages_path(@project, type: issue.id, subject: t("planniq.overview.exception_subject")), class: "button", data: { test_selector: "planniq-raise-exception" } %>
+    <% end %>
+    <% if o[:children].any? %>
+      <%= planniq_icon_button(:document, t(program ? "planniq.overview.program_report" : "planniq.overview.status_report"), planniq_reports_path, class: "button") %>
+      <% if User.current.allowed_in_project?(:add_subprojects, @project) %><%= planniq_icon_button(:plus, t(program ? "planniq.overview.new_project" : "planniq.overview.new_subproject"), planniq_new_project_path(parent_id: @project.id), class: "button -primary") %><% end %>
+    <% end %>
+  <% end %>
+  <% lead = @project.description.presence || o[:explanation] %>
+  <% if lead.present? %>
+    <p class="planniq-overview__explanation"><%= strip_tags(lead.to_s).truncate(320) %></p>
+  <% end %>
+  <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
+  <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
+</div>

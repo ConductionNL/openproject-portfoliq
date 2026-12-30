@@ -1,0 +1,12 @@
+<% rows = d[:rows] || [] %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.reports.none_overdue") %></p><% else %>
+  <table class="planniq-reports__table">
+    <thead><tr><th><%= t("planniq.reports.project_or_team") %></th><th><%= t("planniq.reports.overdue") %></th><th><%= t("planniq.reports.oldest") %></th><th></th></tr></thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr><td><%= row[:project].name %></td><td class="planniq-reports__late"><%= row[:count] %></td><td><%= l(row[:oldest], format: "%-d %b") %></td>
+          <td><%= link_to t("planniq.work_items.title"), project_work_packages_path(row[:project]) %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

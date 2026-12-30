@@ -1,0 +1,183 @@
+<%# The global Work items list as the twin's OpAllWorkItems draws it (change work-items): grouped by project, each
+    child one step in, the saved views in the Filter. A row opens beside OpenProject's list. Thematiq's
+    components draw it; without thematiq a plain table shows the same rows. See OpenProject::Planniq::WorkItemsPage. %>
+<% within = @planniq_within %>
+<% if within %><% html_title t("planniq.work_items.title"), within.name %><% else %><% html_title t("planniq.work_items.title") %><% end %>
+<% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
+
+<div class="planniq-projects planniq-work-items" data-test-selector="planniq-work-items">
+  <section class="planniq-projects__head">
+    <div>
+      <h1 class="planniq-projects__title"><%= t("planniq.work_items.title") %>
+        <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
+      <p class="planniq-projects__lead"><%= within ? t(within.children.active.any? ? "planniq.work_items.lead_tree" : "planniq.work_items.lead_project", name: within.name) : t("planniq.work_items.lead") %></p>
+    </div>
+    <div class="planniq-projects__actions">
+      <%= link_to t("planniq.projects.export"), planniq_work_items_export_path(format: :csv, view: @planniq_view, project: within&.identifier), class: "Button Button--secondary Button--medium" %>
+      <%= link_to t("planniq.work_items.new"), within ? new_project_work_packages_path(within) : new_work_package_path, class: "Button Button--primary Button--medium" %>
+    </div>
+  </section>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["open"], label: t("planniq.work_items.views.open"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["due_this_week"], label: t("planniq.work_items.views.due_this_week"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: @planniq_counts["overdue"], label: t("planniq.work_items.views.overdue"),
+                                                                advice: (t("planniq.work_items.insights.overdue_advice") if @planniq_counts["overdue"].positive?))) %>
+    <% end %>
+  <% end %>
+
+  <%# The search, the Filter and the saved views on one line (8 November 2026), as OpAllWorkItems: the views scroll
+      sideways when they do not fit. %>
+  <div class="planniq-projects__bar planniq-work-items__bar">
+    <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.work_items.search") %>"
+           aria-label="<%= t("planniq.work_items.search") %>" data-planniq-search="#planniq-work-items-list">
+    <% if thematiq %>
+      <%# The saved views and All open / Closed sit in the Filter (8 November 2026), not in a row of their own. %>
+      <%= render(Thematiq::Components::FilterComponent.new(id: "planniq-work-items-filter", target: "#planniq-work-items-list",
+                                                            facets: @planniq_facets,
+                                                            views: planniq_work_item_views(@planniq_view, @planniq_state, @planniq_counts, @planniq_release, @planniq_queries),
+                                                            heads: { "Status" => planniq_work_item_states(@planniq_view, @planniq_state) },
+                                                            # Grouped by (12 November 2026): the pressed choice clicked again lists the work items without groups.
+                                                            toggle: { name: t("planniq.work_items.group_by.name"),
+                                                                      choices: (OpenProject::Planniq::WorkItemRows::GROUP_BY - ["none"]).map { |key|
+                                                                        target = @planniq_group_by == key ? "none" : key
+                                                                        { label: t("planniq.work_items.group_by.#{key}"), on: @planniq_group_by == key,
+                                                                          href: url_for(request.query_parameters.merge("group" => target)) } } })) %>
+    <% end %>
+  </div>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::ListTableComponent.new(
+          id: "planniq-work-items-list", label: t("planniq.work_items.title"), columns: planniq_work_item_columns,
+          rows: planniq_work_item_rows(@planniq_rows, @planniq_assignees), groups: planniq_work_item_groups(@planniq_groups))) %>
+    <%= render "planniq/work_items/inline_edit" %>
+  <% else %>
+    <table id="planniq-work-items-list" class="Box width-full">
+      <thead><tr><th>ID</th><% planniq_work_item_columns.each do |column| %><th><%= column[:label] %></th><% end %></tr></thead>
+      <tbody>
+        <% planniq_work_item_rows(@planniq_rows, @planniq_assignees).each do |row| %>
+          <tr data-filter-row>
+            <td>#<%= row[:id] %></td>
+            <td style="padding-left: <%= row[:level] * 34 %>px"><%= link_to row[:name], row[:href] %></td>
+            <% planniq_work_item_columns.drop(1).each do |column| %><td><%= row[:cells][column[:key]] %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <% if @planniq_total > @planniq_rows.length && @planniq_view == "open" %>
+    <p class="planniq-projects__lead"><%= t("planniq.work_items.limited", shown: @planniq_rows.length, total: @planniq_total) %></p>
+  <% end %>
+  <p><%= link_to t("planniq.work_items.advanced"), within ? project_work_packages_path(within, query_props: "{}") : work_packages_path(query_props: "{}"), data: { turbo: false } %></p>
+</div>
+
+<%= nonced_javascript_tag do %>
+  (() => {
+    // Search on ID, subject and assignee, in the browser.
+    const search = document.querySelector('[data-planniq-search]');
+    const list = search && document.querySelector(search.dataset.planniqSearch);
+    if (!search || !list) return;
+    search.addEventListener('input', () => {
+      const words = search.value.trim().toLowerCase();
+      list.querySelectorAll('tbody tr[data-filter-row]').forEach((row) => {
+        row.classList.toggle('planniq-searched-out', words !== '' && !row.textContent.toLowerCase().includes(words));
+      });
+    });
+  })();
+<% end %>
+
+<%# Moving work items (12 November 2026, ADR 0039): a grip on the left of a row; drop it on another row: in its upper
+    part the work item goes above it, in its lower part below it, both on its level, in its middle under it as its
+    child. A drop on a group's row puts it at the top of that group. Its parent and project change through
+    OpenProject's API, so the project pages follow; the order on this list is kept in this browser. %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const table = document.getElementById('planniq-work-items-list');
+    if (!table || table.dataset.moveReady) return;
+    table.dataset.moveReady = '1';
+    const OKEY = 'planniq-wi-order';
+    const idOf = (r) => (r.querySelector('td[data-sort]') || {}).dataset?.sort || '';
+    const level = (r) => +(r.dataset.level || 0);
+    const rowsOf = (tb) => Array.from(tb.querySelectorAll('tr.thematiq-list__row'));
+    const block = (r) => { const out = [r]; let n = r.nextElementSibling; while (n && n.classList.contains('thematiq-list__row') && level(n) > level(r)) { out.push(n); n = n.nextElementSibling; } return out; };
+    const parentOf = (r) => { let x = r.previousElementSibling; while (x && x.classList.contains('thematiq-list__row')) { if (level(x) < level(r)) return idOf(x); x = x.previousElementSibling; } return ''; };
+    const headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    const api = (path, opts) => fetch(path, Object.assign({ credentials: 'same-origin', headers }, opts || {})).then((r) => r.json());
+
+    // the order kept before: siblings in the order they were left in
+    let order = []; try { order = JSON.parse(localStorage.getItem(OKEY) || '[]'); } catch (e) {}
+    if (order.length) {
+      const rank = {}; order.forEach((id, i) => { rank[id] = i; });
+      table.querySelectorAll('tbody').forEach((tb) => {
+        const rows = rowsOf(tb); if (!rows.length) return;
+        const root = { kids: [] }, stack = [{ node: root, level: -1 }];
+        rows.forEach((r, i) => {
+          const node = { row: r, i, kids: [] };
+          while (stack.length > 1 && stack[stack.length - 1].level >= level(r)) stack.pop();
+          stack[stack.length - 1].node.kids.push(node); stack.push({ node, level: level(r) });
+        });
+        const key = (n) => (rank[idOf(n.row)] ?? 1e6 + n.i);
+        const flat = (n) => n.kids.sort((a, b) => key(a) - key(b)).flatMap((k) => [k.row, ...flat(k)]);
+        flat(root).forEach((r) => tb.appendChild(r));
+      });
+    }
+    // What the last move did, said once after the page reloads.
+    try { const n = sessionStorage.getItem('planniq-wi-note'); if (n) { sessionStorage.removeItem('planniq-wi-note'); const t = document.createElement('div'); t.className = 'planniq-wi-move-hint planniq-wi-toast'; t.textContent = n; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); } } catch (x) {}
+    const save = () => { try { localStorage.setItem(OKEY, JSON.stringify(Array.from(table.querySelectorAll('tr.thematiq-list__row')).map(idOf))); } catch (e) {} };
+
+    const hint = document.createElement('div'); hint.className = 'planniq-wi-move-hint'; hint.hidden = true; document.body.appendChild(hint);
+    table.querySelectorAll('tr.thematiq-list__row').forEach((r) => {
+      const cell = r.querySelector('td'); if (!cell) return;
+      const g = document.createElement('span'); g.className = 'planniq-wi-grip'; g.title = '<%= j t("planniq.work_items.move_hint") %>'; g.setAttribute('aria-hidden', 'true');
+      g.innerHTML = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';
+      g.addEventListener('mousedown', () => { r.draggable = true; });
+      cell.prepend(g);
+    });
+    let drag = null;
+    const clear = () => { table.querySelectorAll('[data-wi-drop]').forEach((r) => r.removeAttribute('data-wi-drop')); hint.hidden = true; };
+    const zone = (r, e) => { if (r.classList.contains('thematiq-list__group')) return 'top'; const b = r.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'into'; };
+    table.addEventListener('dragstart', (e) => { const r = e.target.closest && e.target.closest('tr.thematiq-list__row'); if (!r || !r.draggable) return; drag = r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', idOf(r)); block(r).forEach((x) => x.classList.add('is-moving')); });
+    table.addEventListener('dragend', () => { if (drag) { block(drag).forEach((x) => x.classList.remove('is-moving')); drag.draggable = false; } drag = null; clear(); });
+    table.addEventListener('dragover', (e) => {
+      if (!drag) return;
+      const t = e.target.closest && e.target.closest('tr.thematiq-list__row, tr.thematiq-list__group');
+      if (!t || block(drag).includes(t)) { clear(); return; }
+      e.preventDefault(); clear();
+      const z = zone(t, e); t.dataset.wiDrop = z;
+      const name = t.classList.contains('thematiq-list__group') ? (t.querySelector('.thematiq-list__group-name') || t).textContent.trim() : (t.querySelector('td a') || t).textContent.trim();
+      hint.textContent = ({ before: 'Above ', after: 'Below ', into: 'Under ', top: 'At the top of ' })[z] + name + (z === 'into' ? ', as its child' : '');
+      hint.style.left = (e.clientX + 14) + 'px'; hint.style.top = (e.clientY + 10) + 'px'; hint.hidden = false;
+    });
+    table.addEventListener('drop', async (e) => {
+      const t = table.querySelector('[data-wi-drop]'); if (!drag || !t) return; e.preventDefault();
+      const z = t.dataset.wiDrop, id = idOf(drag), moved = block(drag); clear();
+      // place it on the page, keep the order, then save parent and project
+      if (z === 'before') moved.forEach((r) => t.before(r));
+      else { let at = z === 'top' ? t : block(t).slice(-1)[0]; moved.forEach((r) => { at.after(r); at = r; }); }
+      save();
+      const parent = z === 'into' ? idOf(t) : z === 'top' ? '' : parentOf(t);
+      let projectHref = null;
+      if (z === 'top') { const gid = ((t.querySelector('.thematiq-list__id') || {}).textContent || '').replace(/[^0-9]/g, ''); if (gid) projectHref = '/api/v3/projects/' + gid; }
+      else { const tw = await api('/api/v3/work_packages/' + idOf(t)); projectHref = tw && tw._links && tw._links.project && tw._links.project.href; }
+      const wp = await api('/api/v3/work_packages/' + id);
+      const links = { parent: { href: parent ? '/api/v3/work_packages/' + parent : null } };
+      if (projectHref && wp._links.project.href !== projectHref) links.project = { href: projectHref };
+      const patch = (l) => fetch('/api/v3/work_packages/' + id, { method: 'PATCH', credentials: 'same-origin', headers, body: JSON.stringify({ lockVersion: wp.lockVersion, _links: l }) });
+      let r = await patch(links), note = '';
+      if (!r.ok) {
+        // In another project the assignee or accountable may not be a member: the move goes on without them, and says so.
+        const b = await r.json().catch(() => ({})), msg = String(b.message || '');
+        if (links.project && /Assignee|Accountable/i.test(msg)) {
+          if (/Assignee/i.test(msg)) links.assignee = { href: null };
+          if (/Accountable/i.test(msg)) links.responsible = { href: null };
+          r = await patch(links); note = '<%= j t("planniq.work_items.moved_unassigned") %>';
+        }
+        if (!r.ok) { const b2 = await r.json().catch(() => ({})); note = b2.message || msg || '<%= j t("planniq.work_items.move_failed") %>'; }
+      }
+      try { sessionStorage.setItem('planniq-wi-note', note || '<%= j t("planniq.work_items.moved") %>'); } catch (x) {}
+      window.location.reload();
+    });
+  })();
+<% end %>

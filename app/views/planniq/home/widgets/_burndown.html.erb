@@ -1,0 +1,37 @@
+<%# Burndown made for a widget (16 November 2026, design-system ADR 0039): the sprint with its state and day, a chart of
+    a fixed height at the widget's width with the ideal line and today, a legend and one line of facts. %>
+<% b = d[:project] && d[:team][:burndown] %>
+<% c = OpenProject::Planniq::WidgetCharts.burndown(b) %>
+<% if c.nil? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+  <% w = "planniq.home.w.chart" %>
+  <% sprint = d[:team].dig(:sprint, :sprint) %>
+  <div class="planniq-wchart__head">
+    <span class="planniq-wchart__name"><%= sprint ? link_to(sprint.name, project_path(d[:project])) : link_to(d[:project].name, project_path(d[:project])) %></span>
+    <span class="planniq-wchart__pill is-<%= c[:state] %>"><%= t("#{w}.states.#{c[:state]}") %></span>
+    <span class="planniq-wchart__muted"><%= t("#{w}.day_of", day: c[:day], days: c[:days]) %></span>
+  </div>
+  <div class="planniq-wchart" role="img" aria-label="<%= t("#{w}.burn_label", sprint: sprint&.name || d[:project].name, now: c[:now], total: c[:total], day: c[:day]) %>">
+    <div class="planniq-wchart__axis" aria-hidden="true">
+      <% c[:ticks].each do |v| %><span style="--y: <%= (100.0 * (1 - (v.to_f / [c[:total], 1].max))).round(2) %>"><%= v %></span><% end %>
+    </div>
+    <svg class="planniq-wchart__plot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <% c[:ticks].each do |v| %><% y = (100.0 * (1 - (v.to_f / [c[:total], 1].max))).round(2) %><line class="planniq-wchart__grid" x1="0" x2="100" y1="<%= y %>" y2="<%= y %>" /><% end %>
+      <line class="planniq-wchart__today" x1="<%= c[:today] %>" x2="<%= c[:today] %>" y1="0" y2="100"><title><%= t("#{w}.today") %></title></line>
+      <line class="planniq-wchart__ideal" x1="<%= c[:ideal][0][0] %>" y1="<%= c[:ideal][0][1] %>" x2="<%= c[:ideal][1][0] %>" y2="<%= c[:ideal][1][1] %>"><title><%= t("#{w}.ideal") %></title></line>
+      <polyline class="planniq-wchart__line" points="<%= c[:left].map { |x, y| "#{x},#{y}" }.join(" ") %>"><title><%= t("#{w}.points_left") %></title></polyline>
+    </svg>
+    <div class="planniq-wchart__days" aria-hidden="true">
+      <% (1..c[:days]).each do |n| %><span style="--x: <%= c[:days] > 1 ? (100.0 * (n - 1) / (c[:days] - 1)).round(2) : 0 %>"><%= n %></span><% end %>
+    </div>
+  </div>
+  <div class="planniq-wchart__legend">
+    <span><i class="planniq-wchart__key planniq-wchart__key--line" aria-hidden="true"></i><%= t("#{w}.points_left") %></span>
+    <span><i class="planniq-wchart__key planniq-wchart__key--ideal" aria-hidden="true"></i><%= t("#{w}.ideal") %></span>
+    <span><i class="planniq-wchart__key planniq-wchart__key--today" aria-hidden="true"></i><%= t("#{w}.today") %></span>
+  </div>
+  <p class="planniq-wchart__facts">
+    <span><%= t("#{w}.left") %> <strong class="<%= "is-late" if c[:now] > c[:ideal_today] %>"><%= t("#{w}.left_value", now: c[:now], total: c[:total]) %></strong></span>
+    <span><%= t("#{w}.ideal_today") %> <strong><%= c[:ideal_today] %></strong></span>
+    <span><%= t("#{w}.done") %> <strong><%= t("#{w}.done_value", points: c[:done]) %></strong></span>
+  </p>
+<% end %>

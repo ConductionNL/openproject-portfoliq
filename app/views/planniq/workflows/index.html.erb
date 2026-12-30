@@ -1,0 +1,136 @@
+<% w = @workflow %>
+<% counts = @workflows.group_by(&:state).transform_values(&:length) %>
+<% html_title t("planniq.workflows.title") %>
+<div class="planniq-agile planniq-workflows-page" data-test-selector="planniq-workflows">
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.workflows.title"), crumbs: false, chips: [sparkle], description: t("planniq.workflows.intro")) do %>
+      <%= planniq_filter_button("planniq-workflows-filter", "[data-test-selector=planniq-workflow-list]", { t("planniq.workflows.state_label") => @workflows.map { |x| t("planniq.workflows.state.#{x.state}") } }) %>
+      <% if w %>
+        <%= link_to t("planniq.workflows.test_run"), planniq_workflows_path(id: w.id, test: 1), class: "button", data: { turbo: false, test_selector: "planniq-workflow-test" } %>
+        <%= button_to t("planniq.workflows.save_draft"), planniq_workflow_path(w), method: :patch, params: { draft: "1" }, class: "button", form_class: "planniq-inline",
+                      data: { turbo: false, test_selector: "planniq-workflow-draft" } %>
+      <% end %>
+      <details class="planniq-workflows__new">
+        <summary class="button -primary">+ <%= t("planniq.workflows.new") %></summary>
+        <%= form_with url: planniq_workflows_path, method: :post, class: "planniq-card planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.workflows.name") %> <input type="text" name="name" required class="form--text-field"></label>
+          <%= render "planniq/workflows/trigger_fields", trigger: {} %>
+          <button type="submit" class="button -primary"><%= t("planniq.workflows.create") %></button>
+        <% end %>
+      </details>
+  <% end %>
+  <% if defined?(Thematiq::Components::InsightsComponent) %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: t("planniq.workflows.insights.running_value", on: counts["on"].to_i, all: @workflows.length), label: t("planniq.workflows.insights.running", runs: @runs_count.values.sum))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: counts["draft"].to_i.to_s, label: t("planniq.workflows.insights.draft"))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(value: counts["off"].to_i.to_s, label: t("planniq.workflows.insights.off"))) %>
+    <% end %>
+  <% end %>
+  <div class="planniq-workflows">
+    <aside class="planniq-agile__side" data-test-selector="planniq-workflow-list">
+      <h2 class="planniq-card__title"><%= t("planniq.workflows.title") %> <span class="planniq-tabs__count"><%= @workflows.length %></span></h2>
+      <% if @workflows.empty? %><p class="planniq-card__empty"><%= t("planniq.workflows.none") %></p><% end %>
+      <ul class="planniq-list">
+        <% @workflows.each do |x| %>
+          <li class="planniq-workflows__item" aria-current="<%= x == w ? "true" : nil %>" data-test-selector="planniq-workflow-item" <%= planniq_filter_attrs(t("planniq.workflows.state_label") => t("planniq.workflows.state.#{x.state}")) %>>
+            <span class="planniq-workflows__id">W-<%= x.id %></span>
+            <span class="planniq-chip planniq-chip--<%= x.state %>"><%= t("planniq.workflows.state.#{x.state}") %></span>
+            <%= link_to x.name, planniq_workflows_path(id: x.id) %>
+            <span class="planniq-list__meta"><%= [x.trigger["in"], (t("planniq.workflows.runs_count", count: @runs_count[x.id].to_i) if @runs_count[x.id].to_i.positive?)].compact_blank.join(" · ") %></span>
+          </li>
+        <% end %>
+      </ul>
+    </aside>
+    <% if w %>
+      <section class="planniq-card planniq-workflows__main" data-test-selector="planniq-workflow">
+        <header class="planniq-workflows__head">
+          <div class="planniq-workflows__title">
+            <span class="planniq-workflows__id">W-<%= w.id %></span>
+            <h2 class="planniq-card__title"><%= w.name %></h2>
+          </div>
+          <div class="planniq-agile__actions">
+            <%= button_to planniq_workflow_path(w), method: :patch, params: { active: w.active ? "0" : "1" }, class: "planniq-chip planniq-chip--#{w.state} planniq-workflows__switch", form_class: "planniq-inline",
+                          title: t("planniq.workflows.switch.#{w.active ? "off" : "on"}"), "aria-label": t("planniq.workflows.switch.#{w.active ? "off" : "on"}"), data: { turbo: false, test_selector: "planniq-workflow-switch" } do %><%= t("planniq.workflows.state.#{w.state}") %><% end %>
+            <% count = @runs_count[w.id].to_i %>
+            <%= link_to [t("planniq.workflows.runs_count", count:), (t("planniq.workflows.last_on", date: l(@last_run.to_date, format: "%a %-d %b")) if @last_run)].compact.join(", "), planniq_workflow_runs_path(w), class: "planniq-workflows__runs" %>
+            <%= button_to planniq_workflow_path(w), method: :delete, class: "planniq-canvas__remove", form_class: "planniq-inline", title: t("planniq.workflows.delete"), "aria-label": t("planniq.workflows.delete"),
+                          form: { data: { turbo_confirm: t("planniq.workflows.delete_confirm"), turbo: true } } do %>×<% end %>
+          </div>
+        </header>
+        <% if @test %>
+          <div class="planniq-workflows__test" data-test-selector="planniq-workflow-test-result">
+            <strong><%= t("planniq.workflows.test_title", target: @test[:target]) %></strong>
+            <ol class="planniq-workflows__log">
+              <% @test[:log].each do |l| %>
+                <li><span class="planniq-chip planniq-chip--<%= l[:outcome] %>"><%= t("planniq.workflows.outcomes.#{l[:outcome]}", default: l[:outcome].to_s) %></span> <%= l[:note] %></li>
+              <% end %>
+            </ol>
+            <span class="planniq-list__meta"><%= t("planniq.workflows.test_note") %></span>
+          </div>
+        <% end %>
+        <% errors = OpenProject::Planniq::Flow.errors(w.steps) %>
+        <% if errors.any? %><p class="planniq-workflows__error"><%= errors.join("; ") %></p><% end %>
+        <div class="planniq-canvas" data-test-selector="planniq-workflow-canvas">
+          <%= form_with url: planniq_workflow_path(w), method: :patch, data: { turbo: false, "workflow-trigger-form": true }, hidden: true do %>
+            <input type="hidden" name="event" value="<%= w.trigger["event"] %>">
+            <input type="hidden" name="trigger_type" value="<%= w.trigger["type"] %>">
+            <input type="hidden" name="status" value="<%= w.trigger["status"] %>">
+          <% end %>
+          <div class="planniq-canvas__step planniq-canvas__step--trigger" aria-pressed="<%= @step == "trigger" %>" data-test-selector="planniq-canvas-trigger">
+            <%= link_to planniq_workflows_path(id: w.id, step: "trigger"), class: "planniq-canvas__body" do %>
+              <span class="planniq-canvas__top"><%= planniq_workflow_icon("trigger") %><span class="planniq-canvas__kind"><%= t("planniq.workflows.kinds.trigger") %></span></span>
+              <strong><%= planniq_workflow_trigger(w.trigger) %></strong>
+              <% if w.trigger["text"].present? %><span class="planniq-canvas__text"><%= w.trigger["text"] %></span><% end %>
+            <% end %>
+          </div>
+          <%= render "planniq/workflows/steps", workflow: w, steps: w.steps, prefix: [] %>
+        </div>
+      </section>
+      <aside class="planniq-workflows__side">
+        <section class="planniq-card" data-test-selector="planniq-step-settings">
+          <%= render "planniq/workflows/settings", workflow: w, chosen: @step, step: planniq_workflow_chosen(w, @step) %>
+        </section>
+        <section class="planniq-card" data-test-selector="planniq-palette">
+          <h2 class="planniq-card__title"><%= t("planniq.workflows.palette") %></h2>
+          <p class="planniq-list__meta"><%= t("planniq.workflows.palette_hint") %></p>
+          <% planniq_workflow_palette.each do |group, items| %>
+            <h3 class="planniq-workflows__group planniq-workflows__group--<%= group %>"><%= t("planniq.workflows.kinds_plural.#{group}") %></h3>
+            <ul class="planniq-workflows__palette planniq-workflows__palette--<%= group %>"><% items.each do |(value, label)| %><li draggable="true" data-workflow-step="<%= value %>"><%= label %></li><% end %></ul>
+          <% end %>
+        </section>
+        <section class="planniq-card" data-test-selector="planniq-latest-runs">
+          <h2 class="planniq-card__title"><%= t("planniq.workflows.latest_runs") %></h2>
+          <% if @runs.empty? %><p class="planniq-card__empty"><%= t("planniq.workflows.no_runs") %></p><% end %>
+          <ul class="planniq-list">
+            <% @runs.each do |r| %>
+              <li><span class="planniq-chip planniq-chip--<%= r.state %>"><%= t("planniq.workflows.run_states.#{r.state}") %></span>
+                <%= r.work_package ? link_to("#{OpenProject::Planniq::ItemKeys.of(r.work_package.id)} #{r.work_package.subject}", work_package_path(r.work_package)) : "—" %>
+                <span class="planniq-list__meta"><%= format_time(r.updated_at) %></span></li>
+            <% end %>
+          </ul>
+        </section>
+        <% if @admin %>
+        <section class="planniq-card" data-test-selector="planniq-connectors">
+          <h2 class="planniq-card__title"><%= t("planniq.workflows.connectors.title") %></h2>
+          <%= form_with url: planniq_workflow_connectors_path, method: :patch, class: "planniq-workflows__form", data: { turbo: false } do %>
+            <input type="hidden" name="id" value="<%= w.id %>">
+            <% %w[element nextcloud].each do |c| %>
+              <% keys = Planniq::WorkflowsController::CONNECTORS.select { |k| k.start_with?(c) } %>
+              <% linked = keys.all? { |k| @settings[k].present? } %>
+              <h3 class="planniq-workflows__group"><%= t("planniq.workflows.connectors.#{c}") %>
+                <span class="planniq-chip planniq-chip--<%= linked ? "on" : "off" %>"><%= t("planniq.workflows.connectors.#{linked ? "linked" : "not_linked"}") %></span></h3>
+              <% keys.each do |k| %>
+                <% secret = Planniq::WorkflowsController::SECRETS.include?(k) %>
+                <label><%= t("planniq.workflows.connectors.fields.#{k}") %>
+                  <input type="<%= secret ? "password" : "text" %>" name="<%= k %>" value="<%= secret ? "" : @settings[k] %>" autocomplete="off" class="form--text-field"
+                         placeholder="<%= secret && @settings[k].present? ? t("planniq.workflows.connectors.kept") : "" %>"></label>
+              <% end %>
+            <% end %>
+            <button type="submit" class="button -small"><%= t("planniq.workflows.save") %></button>
+          <% end %>
+        </section>
+        <% end %>
+      </aside>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,66 @@
+<%# The stages of an Agifall project: one form per stage, and a form for a new one (ADR 0025). The overview reads them. %>
+<% agifall = OpenProject::Planniq::Agifall %>
+<% scope = "planniq.overview.agifall" %>
+<% html_title t("#{scope}.edit_title") %>
+<div class="planniq-overview planniq-stages" data-test-selector="planniq-stages">
+  <%= planniq_page_head(t("#{scope}.edit_title"), description: t("#{scope}.edit_intro")) do %>
+    <%= link_to t("#{scope}.back"), project_path(@project), class: "button" %>
+  <% end %>
+
+  <% @stages.each do |stage| %>
+    <section class="planniq-card" data-test-selector="planniq-stage-form">
+      <div class="planniq-card__head">
+        <h2 class="planniq-card__title"><%= stage.name %></h2>
+        <span class="planniq-chip"><%= t("#{scope}.states.#{agifall.state(stage, @current)}") %></span>
+      </div>
+      <%= render "planniq/stages/form", stage:, url: planniq_stage_path(@project, stage.id), method: :patch, submit: t("#{scope}.save") %>
+      <div class="planniq-stages__actions">
+        <% if agifall.closable?(stage, @current) %>
+          <%= button_to t("#{scope}.close"), planniq_stage_close_path(@project, stage.id), method: :post, class: "button", form_class: "planniq-inline", form: { data: { turbo_confirm: t("#{scope}.close_confirm") } } %>
+        <% end %>
+        <% if agifall.reopenable?(stage, @stages) %>
+          <%= button_to t("#{scope}.reopen"), planniq_stage_reopen_path(@project, stage.id), method: :post, class: "button", form_class: "planniq-inline", data: { turbo: false } %>
+        <% end %>
+        <% unless stage.closed_on %>
+          <%= button_to t("#{scope}.remove"), planniq_stage_path(@project, stage.id), method: :delete, class: "button", form_class: "planniq-inline", form: { data: { turbo_confirm: t("#{scope}.remove_confirm") } } %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @tolerances.any? %>
+    <section class="planniq-card" data-test-selector="planniq-tolerance-forms">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.waterfall.tolerances", name: @current&.name) %></h2></div>
+      <% @tolerances.each do |row| %>
+        <%= form_with scope: :tolerance, url: planniq_stage_tolerance_path(@project, row.id), method: :patch, class: "planniq-stages__tolerance", data: { turbo: false } do |f| %>
+          <strong><%= row.name %></strong>
+          <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.limit") %></span><%= f.text_field :detail, value: row.detail %></label>
+          <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.now") %></span><%= f.text_field :note, value: row.note %></label>
+          <label class="planniq-stages__field"><span><%= t("planniq.work_items.columns.status") %></span><%= f.select :state, %w[ok watch out].map { |state| [t("planniq.overview.waterfall.states.#{state}"), state] }, selected: row.state %></label>
+          <%= f.submit t("#{scope}.save_short"), class: "button" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @waterfall %>
+    <section class="planniq-card" data-test-selector="planniq-checkpoint-form">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.waterfall.new_checkpoint") %></h2></div>
+      <%= form_with scope: :checkpoint, url: planniq_stage_checkpoints_path(@project), method: :post, class: "planniq-stages__form", data: { turbo: false } do |f| %>
+        <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.package") %></span><%= f.text_field :package, required: true %></label>
+        <label class="planniq-stages__field"><span><%= t("planniq.overview.waterfall.reported_on") %></span><%= f.date_field :reported_on, value: Date.today, required: true %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.tolerance") %></span><%= f.text_field :tolerance %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.done") %></span><%= f.text_field :done %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.next") %></span><%= f.text_field :next_work %></label>
+        <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("planniq.overview.waterfall.issues") %></span><%= f.text_field :issues %></label>
+        <label class="planniq-stages__check"><%= f.check_box :warning %> <%= t("planniq.overview.waterfall.warning") %></label>
+        <div class="planniq-stages__submit"><%= f.submit t("planniq.overview.waterfall.add_checkpoint"), class: "button -primary" %></div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class="planniq-card" data-test-selector="planniq-stage-new">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.new_stage") %></h2></div>
+    <%= render "planniq/stages/form", stage: Planniq::Stage.new, url: planniq_stages_path(@project), method: :post, submit: t("#{scope}.add") %>
+  </section>
+</div>

@@ -1,0 +1,38 @@
+<%# The request portal as OpServiceDesk draws it (change service-desk): one form per kind of request with its service
+    level, and the requests the person filed. %>
+<% desk = OpenProject::Planniq::Desk %>
+<% html_title t("planniq.desk.portal.title") %>
+<div class="planniq-agile" data-test-selector="planniq-portal">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.desk.portal.title") %></h1>
+    <% if OpenProject::Planniq::DeskPage.agent?(User.current) %>
+      <div class="planniq-agile__actions"><%= link_to t("planniq.desk.title"), planniq_service_desk_path, class: "button" %></div>
+    <% end %></header>
+  <p class="planniq-overview__explanation"><%= t("planniq.desk.portal.intro") %></p>
+  <div class="planniq-portal">
+    <% desk::KINDS.each do |key, k| %>
+      <details class="planniq-card planniq-portal__form" id="form-<%= key %>" data-test-selector="planniq-portal-<%= key %>"<%= " open" if params[:kind] == key %>>
+        <summary><strong><%= t("planniq.desk.portal.kinds.#{key}.title") %></strong>
+          <span class="planniq-list__meta"><%= t("planniq.desk.portal.kinds.#{key}.text") %></span>
+          <span class="planniq-portal__sla"><%= t("planniq.desk.portal.sla", hours: desk.sla_hours(key, "Normal")) %></span></summary>
+        <%= form_with url: planniq_portal_path, method: :post, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <input type="hidden" name="kind" value="<%= key %>">
+          <label><%= t("planniq.desk.portal.subject") %> <input type="text" name="subject" required class="form--text-field"></label>
+          <label><%= t("planniq.desk.portal.description") %> <textarea name="description" rows="3" class="form--text-area"></textarea></label>
+          <label><%= t("planniq.desk.priority") %>
+            <select name="priority" class="form--select"><% %w[Normal High Low].each do |p| %><option><%= p %></option><% end %></select></label>
+          <button type="submit" class="button -primary"><%= t("planniq.desk.portal.send") %></button>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+  <section class="planniq-card" data-test-selector="planniq-portal-mine">
+    <h2 class="planniq-card__title"><%= t("planniq.desk.portal.mine") %></h2>
+    <% if @mine.empty? %><p class="planniq-card__empty"><%= t("planniq.desk.portal.none") %></p><% end %>
+    <ul class="planniq-list">
+      <% @mine.each do |r| %>
+        <li><span class="planniq-list__meta">SD-<%= r.work_package_id %></span> <%= r.work_package.subject %>
+          <span class="planniq-chip"><%= r.work_package.status&.name %></span></li>
+      <% end %>
+    </ul>
+  </section>
+</div>

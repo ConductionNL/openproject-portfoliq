@@ -1,0 +1,19 @@
+<%# A project's Delivery as OpCode, OpPipelines, OpPackages and OpTests draw it (change delivery): link tabs Code,
+    Pipelines, Packages, Tests and Releases, read from Forgejo and from planniq's deploys and tests. %>
+<% d = @data %>
+<% html_title t("planniq.delivery.title"), @project.name %>
+<div class="planniq-agile" data-test-selector="planniq-delivery">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.delivery.title") %></h1>
+    <div class="planniq-agile__actions">
+      <% if d[:web] %><%= link_to t("planniq.delivery.open_in_forgejo"), d[:web], class: "button", target: "_blank", rel: "noopener" %><% end %>
+    </div></header>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.delivery.title") %>" data-test-selector="planniq-delivery-tabs">
+    <%= link_to t("planniq.delivery.tabs.overview"), planniq_project_delivery_path(@project), class: "planniq-tabs__tab" %>
+    <% OpenProject::Planniq::Delivery::TABS.each do |tab| %>
+      <%= link_to t("planniq.delivery.tabs.#{tab}"), planniq_project_delivery_path(@project, tab:), class: "planniq-tabs__tab", "aria-current": (tab == @tab ? "page" : nil) %>
+    <% end %>
+  </nav>
+  <% unless d[:linked] %><p class="planniq-delivery__notice" data-test-selector="planniq-delivery-not-linked"><%= t("planniq.delivery.not_linked") %></p><% end %>
+  <% if d[:error] && d[:error] != :not_linked %><p class="planniq-delivery__notice planniq-delivery__notice--error"><%= t("planniq.delivery.errors.#{d[:error]}", default: t("planniq.delivery.errors.unreachable")) %></p><% end %>
+  <%= render "planniq/delivery/#{@tab}", d:, project: @project %>
+</div>

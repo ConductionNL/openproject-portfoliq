@@ -1,0 +1,15 @@
+<%# A portfolio's Overview (OpPortfolioPage): its head with its purpose, Ways of working and a new request, then its widgets (ADR 0039). %>
+<% p = @planniq_portfolio %>
+<% html_title @project.name %>
+<div class="planniq-overview planniq-portfolio" data-test-selector="planniq-portfolio">
+  <% status = (tag.span(OpenProject::Planniq::ProjectRows::STATUS[p[:status].to_sym], class: "planniq-status planniq-status--#{p[:status].to_s.tr("_", "-")}") if p[:status]) %>
+  <% purpose = @project.description.present? ? format_text(@project.description) : t("planniq.portfolios.no_purpose") %>
+  <%= planniq_page_head(@project.name, kind: :portfolio, chips: [status], number: "##{@project.id}",
+                        trail: [{ name: t("planniq.portfolios.title"), href: planniq_portfolios_path }], description: purpose,
+                        test_selector: "planniq-portfolio-purpose") do %>
+    <%= planniq_favourite_button(@project) %>
+    <%= link_to "+ #{t("planniq.portfolios.new_request")}", planniq_new_project_path(parent_id: @project.id), class: "button -primary" %>
+  <% end %>
+  <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
+  <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
+</div>

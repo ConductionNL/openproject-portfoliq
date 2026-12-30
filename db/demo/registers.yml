@@ -1,0 +1,47 @@
+# What the twin's projects and programs keep on their overview (OpProjectPm2, OpProgramme), taken once from the screens.
+# name, detail, note, state per kind: benefit (target, now), check (note, state done or open), artefact (phase, owner),
+# dependency (the item it is needed for and its project, the first item's project), board (role).
+"Records archive migration":
+  check:
+    - ["Project handbook approved", "", "Petra Lange, 2 Oct", "done"]
+    - ["Project work plan approved", "", "In review", "open"]
+    - ["Communications plan kept", "", "", "done"]
+    - ["Risk and issue logs reviewed", "", "28 Oct", "done"]
+    - ["Scanning pilot evaluated", "", "Lessons in issue I-2", "done"]
+    - ["Revised scanning estimate", "", "Second quote due 20 Nov", "open"]
+    - ["Archive system tender published", "", "2 Oct", "done"]
+    - ["Resources for Executing confirmed", "", "Scanning team from January", "done"]
+    - ["Steering committee invited", "", "30 Nov, 10:00", "done"]
+  artefact:
+    - ["Business case", "Initiating", "Ute Brandt", "approved"]
+    - ["Project charter", "Initiating", "Ute Brandt", "approved"]
+    - ["Project handbook", "Planning", "Petra Lange", "approved"]
+    - ["Project work plan", "Planning", "Petra Lange", "review"]
+    - ["Communications plan", "Planning", "Petra Lange", "live"]
+    - ["Project-end review report", "Closing", "Petra Lange", "todo"]
+  board:
+    - ["Ute Brandt", "Project owner"]
+    - ["Hauke Jessen", "Business manager"]
+    - ["Timo Wulf", "Solution provider"]
+    - ["Petra Lange", "Project manager"]
+"Data centre move Kiel":
+  benefit:
+    - ["Old server rooms closed", "Rent saved from July 2027", "Notice given", "ok"]
+    - ["Energy use down", "30 % less per server", "12 % less in hall B", "watch"]
+    - ["Fewer outages", "Under 4 hours a year", "Measured from go-live", "ok"]
+    - ["Certified data centre", "BSI baseline protection", "Audit planned May", "ok"]
+  dependency:
+    - ["WP3.2 Network core and uplinks", "Firewall cluster in hall B, Network migration", "Server migration Kiel", "late"]
+    - ["Firewall cluster in hall B", "First migration weekend, Server migration Kiel", "Network migration", "watch"]
+    - ["WP3.4 Security accreditation", "Certified data centre, Program benefit", "Server migration Kiel", "ok"]
+  board:
+    - ["Anke Petersen", "Senior responsible owner"]
+    - ["Bernd Krüger", "Program manager"]
+    - ["Jens Hansen", "Business change manager"]
+    - ["Maren Clausen", "Program assurance"]
+"Northwind rollout Lyon":
+  board:
+    - ["Marc Dubois", "project owner, Ville de Lyon"]
+    - ["Claire Martin", "business manager"]
+    - ["Northwind Projects", "solution provider"]
+    - ["Olivia Brandt", "project manager"]

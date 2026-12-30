@@ -1,0 +1,81 @@
+<%# My hours as OpResources draws it (change resources): the tabs of Hours, a large calendar of the
+    person's logged and planned hours with Day, Week, Month and 3 months, where a block can be dragged to another day,
+    then the hours per project this month beside their availability and time off. %>
+<% a = @availability %>
+<% html_title t("planniq.resources.tabs.mine") %>
+<div class="planniq-agile" data-test-selector="planniq-availability">
+  <header class="planniq-agile__head">
+    <div class="planniq-resources__title"><h1 class="planniq-overview__title"><%= t("planniq.resources.title") %></h1></div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.resources.intro") %></p>
+  <%= render "planniq/resources/tabs", current: "mine", counts: @tab_counts %>
+
+  <% c = "planniq.resources.calendar" %>
+  <section class="planniq-card planniq-cal" id="my-cal" data-test-selector="planniq-my-calendar" data-move-url="<%= planniq_move_hours_path %>"
+           data-texts="<%= { logged: t("#{c}.logged"), planned: t("#{c}.planned"), moved: t("#{c}.moved"), shown: t("#{c}.shown"), failed: t("#{c}.failed"),
+                              days: t("date.abbr_day_names"), months: t("date.month_names").compact }.to_json %>">
+    <script type="application/json" class="planniq-cal__data"><%= raw json_escape(@calendar.to_json) %></script>
+    <div class="planniq-cal__bar">
+      <span class="planniq-cal__steps">
+        <button type="button" class="button planniq-cal__prev" aria-label="<%= t("#{c}.earlier") %>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="button planniq-cal__next" aria-label="<%= t("#{c}.later") %>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </span>
+      <button type="button" class="planniq-cal__pill planniq-cal__today"><%= t("#{c}.today") %></button>
+      <strong class="planniq-cal__title"></strong>
+      <span class="planniq-cal__spacer"></span>
+      <span class="planniq-cal__views" role="group" aria-label="<%= t("#{c}.show") %>">
+        <% %w[day week month months].each do |v| %><button type="button" class="planniq-cal__pill planniq-cal__view" data-view="<%= v %>" aria-pressed="<%= v == "week" %>"><%= t("#{c}.views.#{v}") %></button><% end %>
+      </span>
+      <%= link_to dialog_time_entries_path, class: "button -primary", data: { controller: "async-dialog" } do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.home.log_time") %><% end %>
+    </div>
+    <div class="planniq-cal__body"></div>
+    <div class="planniq-cal__foot"><span><%= t("#{c}.legend") %> <span class="planniq-cal__status" aria-live="polite"></span></span><span class="planniq-cal__total"></span></div>
+  </section>
+
+  <div class="planniq-cal__below">
+    <section class="planniq-card planniq-card--table">
+      <table class="planniq-subprojects planniq-cal__projects">
+        <thead><tr><th><%= t("#{c}.project_month", month: l(Date.today, format: "%B")) %></th><th class="planniq-people__num"><%= t("#{c}.logged_col") %></th><th class="planniq-people__num"><%= t("#{c}.allocated_col") %></th><th><%= t("#{c}.against") %></th><th></th></tr></thead>
+        <tbody>
+          <% @month.each do |row| %>
+            <% colour = (@calendar[:projects][row[:project].id.to_s] || {})[:color] %>
+            <tr><td><span class="planniq-cal__swatch" style="background: <%= colour %>"></span><%= link_to row[:project].name, project_path(row[:project]) %></td>
+              <td class="planniq-people__num"><strong><%= planniq_hours(row[:logged]) %></strong></td><td class="planniq-people__num"><%= planniq_hours(row[:allocated]) %></td>
+              <td><span class="planniq-cal__bar-track"><span style="width: <%= row[:allocated].positive? ? [row[:logged] * 100 / row[:allocated], 100].min.round : 0 %>%; background: <%= colour %>"></span></span></td>
+              <td class="planniq-people__num"><%= link_to t("#{c}.hours_of_project"), planniq_money_path(row[:project]) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if @month.empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% end %>
+    </section>
+
+    <aside class="planniq-cal__side">
+      <section class="planniq-card">
+        <h2 class="planniq-card__title"><%= t("planniq.resources.my_availability") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.resources.availability_intro") %></p>
+        <%= form_with url: planniq_availability_path, method: :patch, class: "planniq-lean__form" do %>
+          <label><%= t("planniq.resources.contract_hours") %> <input type="number" name="contract_hours" min="0" max="80" step="0.5" value="<%= a.contract_hours %>" class="form--text-field"></label>
+          <label><%= t("planniq.resources.preferred_hours") %> <input type="number" name="preferred_hours" min="0" max="80" step="0.5" value="<%= a.preferred_hours %>" class="form--text-field"></label>
+          <label><%= t("planniq.resources.max_on_one") %> <input type="number" name="max_on_one" min="1" max="100" value="<%= a.max_on_one %>" class="form--text-field"></label>
+          <label><%= t("planniq.resources.note") %> <input type="text" name="note" value="<%= a.note %>" maxlength="500" class="form--text-field"></label>
+          <div><%= submit_tag t("planniq.agile.save"), class: "button -primary", name: nil %></div>
+        <% end %>
+      </section>
+      <section class="planniq-card" data-test-selector="planniq-time-off">
+        <h2 class="planniq-card__title"><%= t("planniq.resources.time_off") %></h2>
+        <ul class="planniq-list">
+          <% @time_off.each do |t_off| %>
+            <li class="planniq-home__row"><span><%= planniq_date_range(t_off.from_date, t_off.to_date) %> <span class="planniq-list__meta"><%= t_off.note %></span></span>
+              <%= button_to t("planniq.timelines.delete"), planniq_time_off_path(t_off), method: :delete, class: "button -small", form_class: "planniq-inline" %></li>
+          <% end %>
+        </ul>
+        <%= form_with url: planniq_time_offs_path, method: :post, class: "planniq-note-form" do %>
+          <label><%= t("planniq.resources.from") %> <input type="date" name="from" class="form--text-field"></label>
+          <label><%= t("planniq.resources.to") %> <input type="date" name="to" class="form--text-field"></label>
+          <input type="text" name="note" placeholder="<%= t("planniq.resources.note") %>" class="form--text-field" aria-label="<%= t("planniq.resources.note") %>">
+          <%= submit_tag t("planniq.resources.add_time_off"), class: "button -small", name: nil %>
+        <% end %>
+      </section>
+    </aside>
+  </div>
+</div>

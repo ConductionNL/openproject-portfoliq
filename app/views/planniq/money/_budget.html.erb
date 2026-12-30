@@ -1,0 +1,71 @@
+<%# A project's budget as OpBudgets draws it: the period as pills with Group by beside them; three tiles (logged this
+    month, hours spent against the estimate, costs at the project's rate); the budget against what is spent as a bar;
+    and every entry, grouped by work item, person or week, with Edit where the person may change it. Local: m. %>
+<% s = "planniq.money.budget_page" %>
+<% period = %w[last_month all].include?(params[:period]) ? params[:period] : "this_month" %>
+<% group = %w[person week].include?(params[:group]) ? params[:group] : "work_item" %>
+<% month = Date.today.beginning_of_month %>
+<% range = { "this_month" => month..month.end_of_month, "last_month" => month.prev_month..(month - 1) }[period] %>
+<% entries = m[:log].flat_map { |wp, rows| rows.map { |e| [wp, e] } }.select { |_, e| range.nil? || range.cover?(e.spent_on) } %>
+<% groups = case group
+            when "person" then entries.group_by { |_, e| e.user }.map { |user, list| [user&.name.to_s, nil, list] }
+            when "week" then entries.group_by { |_, e| e.spent_on.beginning_of_week }.sort_by { |day, _| -day.jd }.map { |day, list| [t("#{s}.week_of", date: l(day, format: "%-d %b")), nil, list] }
+            else entries.group_by { |wp, _| wp }.map { |wp, list| [wp.subject, wp, list] }
+            end %>
+<% rate = OpenProject::Planniq::MoneyPages.rate %>
+
+<div class="planniq-budget-page__bar">
+  <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.money.by_item") %>">
+    <% %w[this_month last_month all].each do |key| %><%= link_to t("planniq.money.periods.#{key}"), planniq_money_path(@project, tab: "budget", period: (key unless key == "this_month"), group: (group unless group == "work_item")), class: "planniq-tabs__tab", "aria-current": (key == period ? "page" : nil) %><% end %>
+  </nav>
+  <%= form_with url: planniq_money_path(@project), method: :get, class: "planniq-budget-page__group" do %>
+    <input type="hidden" name="tab" value="budget"><% if period != "this_month" %><input type="hidden" name="period" value="<%= period %>"><% end %>
+    <label for="budget-group"><%= t("#{s}.group_by") %></label>
+    <select id="budget-group" name="group" class="form--select" data-submit-on-change>
+      <% %w[work_item person week].each do |key| %><option value="<%= key %>" <%= "selected" if key == group %>><%= t("#{s}.groups.#{key}") %></option><% end %>
+    </select>
+  <% end %>
+</div>
+
+<div class="planniq-tiles planniq-budget-page__tiles" data-test-selector="planniq-budget-tiles">
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{s}.logged_month") %></span>
+    <strong class="planniq-tile__value"><%= planniq_hours(m[:month_log][:hours]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{s}.logged_month_note", people: m[:month_log][:people], items: m[:month_log][:items]) %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{s}.spent_project") %></span>
+    <strong class="planniq-tile__value"><%= planniq_hours(m[:hours]) %></strong>
+    <span class="planniq-tile__note"><%= m[:estimated].positive? ? t("#{s}.spent_note", hours: planniq_hours(m[:estimated])) : t("#{s}.no_estimate") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{s}.costs") %></span>
+    <strong class="planniq-tile__value"><%= planniq_euro(m[:spent]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{s}.costs_note", rate: planniq_euro(rate)) %></span></div>
+</div>
+
+<section class="planniq-card" data-test-selector="planniq-budgets">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.against") %></h2>
+    <span class="planniq-list__meta"><%= m[:budget].to_f.positive? ? t("#{s}.against_note", budget: planniq_euro(m[:budget]), date: (m[:finish] ? l(m[:finish], format: "%-d %B") : "–")) : t("planniq.money.no_budget") %></span></div>
+  <% if m[:budget].to_f.positive? %>
+    <%= planniq_budget_bar(m[:spent], m[:budget]) %>
+    <div class="planniq-budget-page__under"><span><%= t("#{s}.spent_of", spent: planniq_euro(m[:spent]), budget: planniq_euro(m[:budget])) %></span>
+      <span><%= t("#{s}.left", amount: planniq_euro([m[:budget].to_f - m[:spent].to_f, 0].max)) %></span></div>
+  <% end %>
+</section>
+
+<section class="planniq-card planniq-card--table" data-test-selector="planniq-entries">
+  <% if groups.empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
+    <table class="planniq-budget-log">
+      <thead><tr><th><%= t("planniq.money.date") %></th><th><%= t("planniq.money.person") %></th><th><%= t("planniq.money.activity") %></th><th><%= t("planniq.money.comment") %></th><th class="planniq-backlog__points"><%= t("planniq.money.hours") %></th><th><span class="sr-only"><%= t("#{s}.edit") %></span></th></tr></thead>
+      <% groups.each do |name, wp, list| %>
+        <tbody>
+          <tr class="planniq-budget-log__group"><th colspan="4">
+              <% if wp %><%= planniq_type_label(wp.type&.name) %> <%= link_to OpenProject::Planniq::ItemKeys.of(wp.id).to_s, work_package_path(wp) %> <% end %><%= name %></th>
+            <th class="planniq-backlog__points" colspan="2"><% spent = list.sum { |_, e| e.hours.to_f } %><%= wp && wp.estimated_hours.to_f.positive? ? t("planniq.money.of_estimated", hours: format("%g", spent.round(1)), estimated: format("%g", wp.estimated_hours.to_f.round(1))) : planniq_hours(spent) %></th></tr>
+          <% list.each do |item, e| %>
+            <tr><td><%= l(e.spent_on, format: "%-d %b") %></td><td><%= e.user&.name %></td><td><%= e.activity&.name %></td>
+              <td><%= group == "work_item" ? e.comments : [item.subject, e.comments.presence].compact.join(" · ") %></td><td class="planniq-backlog__points"><%= planniq_hours(e.hours) %></td>
+              <td class="planniq-budget-log__edit"><% if e.user_id == User.current.id || User.current.allowed_in_project?(:edit_time_entries, @project) %><%= link_to t("#{s}.edit"), dialog_time_entry_path(e), class: "button -small", data: { controller: "async-dialog" } %><% end %></td></tr>
+          <% end %>
+        </tbody>
+      <% end %>
+    </table>
+  <% end %>
+</section>
+<p class="planniq-list__meta"><%= link_to t("#{s}.all_budgets"), planniq_finances_path %></p>

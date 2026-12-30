@@ -1,0 +1,11 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_roadmap") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:rows].each do |r| %>
+    <li class="planniq-home__row"><span><%= r[:kind] == :milestone ? "◆" : "▭" %> <%= link_to r[:name], r[:url][0] == :wp ? work_package_path(r[:url][1]) : version_path(r[:url][1]) %></span>
+      <span class="planniq-list__meta"><%= r[:date] ? l(r[:date], format: "%-d %b %Y") : "–" %><%= " · #{r[:percent]} %" if r[:kind] == :version %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<% end %>

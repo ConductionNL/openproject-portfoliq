@@ -1,0 +1,49 @@
+<%# The person panel (OpPeople), on My role since 10 November 2026 (no longer under All). Locals: person, d (the People data), own (your own panel). %>
+  <%# The person panel (OpPeople): who they are, their profile, every role with since when and, for who may see rates,
+      the money side. %>
+  <section class="planniq-card planniq-person" id="person" data-test-selector="planniq-person-panel">
+    <header class="planniq-person__head">
+      <%= avatar(person[:user], size: "medium", hide_name: true, hover_card: { active: false }, class: "planniq-person__avatar") if respond_to?(:avatar) %>
+      <span class="planniq-person__who"><span class="planniq-person__name"><%= person[:name] %></span>
+        <span class="planniq-list__meta"><%= [person[:title], person[:home]].compact.join(" · ") %></span></span>
+      <% if own %><%= link_to t("planniq.home.edit_profile"), my_account_path, class: "button" %><% end %>
+    <%= link_to t("planniq.people.panel.resources"), planniq_resources_path, class: "button" %>
+    </header>
+    <div class="planniq-person__columns">
+      <div>
+        <h3 class="planniq-person__title"><%= t("planniq.people.panel.profile") %></h3>
+        <dl class="planniq-person__facts">
+          <% [[t("planniq.people.panel.job_title"), person[:title]], [t("planniq.people.home"), person[:home]],
+              [t("planniq.people.panel.line_manager"), person[:profile]["Line manager"]], [t("planniq.people.panel.location"), person[:profile]["Location"]],
+              [t("planniq.people.panel.working_time"), person[:profile]["Working time"]], [t("planniq.people.panel.skills"), person[:profile]["Skills"]],
+              [t("planniq.people.panel.mail"), person[:mail]]].each do |label, value| %>
+            <div><dt><%= label %></dt><dd><%= value.presence || "–" %></dd></div>
+          <% end %>
+        </dl>
+      </div>
+      <div>
+        <h3 class="planniq-person__title"><%= t("planniq.people.roles") %></h3>
+        <% if person[:roles].empty? %><p class="planniq-card__empty"><%= t("planniq.people.panel.no_roles") %></p><% else %>
+        <ul class="planniq-person__roles">
+          <% person[:roles].each do |r| %>
+            <li class="planniq-person__role planniq-person__role--<%= r[:group] %>"><span class="planniq-person__dot" aria-hidden="true"></span>
+              <span><%= r[:role] %><br><%= link_to r[:project], project_path(r[:project_obj]) %></span>
+              <% if r[:since] %><span class="planniq-list__meta"><%= t("planniq.people.panel.since", date: l(r[:since], format: "%b %Y")) %></span><% end %></li>
+          <% end %>
+        </ul>
+        <% end %>
+      </div>
+      <% if d[:rates] %>
+        <div>
+          <h3 class="planniq-person__title"><%= t("planniq.people.panel.finance") %> <span class="planniq-chip planniq-chip--manager"><%= t("planniq.people.panel.managers_only") %></span></h3>
+          <dl class="planniq-person__facts">
+            <div><dt><%= t("planniq.people.rate") %></dt><dd><%= person[:rate] ? t("planniq.people.per_hour", rate: number_to_currency(person[:rate], unit: "€ ", precision: 0, format: "%u%n")) : "–" %></dd></div>
+            <div><dt><%= t("planniq.people.panel.hours", quarter: d[:quarter]) %></dt><dd><%= person[:hours].positive? ? "#{person[:hours].round} h" : "–" %></dd></div>
+            <div><dt><%= t("planniq.people.cost", quarter: d[:quarter]) %></dt><dd><%= OpenProject::Planniq::People.money(person[:cost]) %></dd></div>
+            <div><dt><%= t("planniq.people.panel.allocated") %></dt><dd><%= person[:allocated] ? t("planniq.people.panel.allocated_value", percent: person[:allocated]) : t("planniq.people.not_planned") %></dd></div>
+            <div><dt><%= t("planniq.people.panel.charged") %></dt><dd><%= person[:charged].presence&.join(", ") || "–" %></dd></div>
+          </dl>
+        </div>
+      <% end %>
+    </div>
+  </section>

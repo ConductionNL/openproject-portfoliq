@@ -1,0 +1,12 @@
+<% if d[:count].to_i.zero? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
+  <table class="planniq-reports__table">
+    <thead><tr><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.money.budget") %></th><th>EV</th><th>AC</th><th>SPI</th><th>CPI</th></tr></thead>
+    <tbody>
+      <% d[:lines].each do |line| %>
+        <tr><td><%= link_to line[:name], planniq_money_path(line[:identifier], tab: "budget") %></td><td><%= planniq_euro(line[:budget]) %></td>
+          <td><%= planniq_euro(line[:value][:ev]) %></td><td><%= planniq_euro(line[:spent]) %></td><td><%= planniq_ratio(line[:value][:spi]) %></td><td><%= planniq_ratio(line[:value][:cpi]) %></td></tr>
+      <% end %>
+    </tbody>
+    <tfoot><tr><th><%= t("planniq.reports.total") %></th><th><%= planniq_euro(d[:budget]) %></th><th><%= planniq_euro(d[:ev]) %></th><th><%= planniq_euro(d[:ac]) %></th><th><%= planniq_ratio(d[:spi]) %></th><th><%= planniq_ratio(d[:cpi]) %></th></tr></tfoot>
+  </table>
+<% end %>

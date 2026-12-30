@@ -1,0 +1,13 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:features].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_features") %></p><% else %>
+<% if d[:pi] %><p class="planniq-list__meta"><%= d[:pi].name %> · <%= planniq_date_range(d[:pi].start_date, d[:pi].end_date) %></p><% end %>
+<ul class="planniq-list">
+  <% d[:features].each do |f| %>
+    <li class="planniq-home__row"><span><%= link_to f[:wp].subject, work_package_path(f[:wp]) %>
+      <span class="planniq-list__meta"><%= [f[:wp].project&.name, f[:iteration]].compact.join(" · ") %></span></span>
+      <span class="planniq-wbar"><span style="width: <%= f[:wp].done_ratio.to_i.clamp(0, 100) %>%"></span></span></li>
+  <% end %>
+</ul>
+<% end %>
+<% end %>

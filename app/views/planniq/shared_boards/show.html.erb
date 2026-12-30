@@ -1,0 +1,18 @@
+<%# A shared board as a flat page (11 November 2026, ADR 0039): its name, who shares it and when, and the board, read only. %>
+<% su = @flat %>
+<%# The house style: only_logo has no place for it in its head, so it comes with the page. %>
+<%= render "thematiq/hooks/head" if lookup_context.exists?("thematiq/hooks/head", [], true) %>
+<div class="planniq-flatboard" data-test-selector="planniq-flat-board">
+  <header class="planniq-flatboard__head">
+    <h1><%= @board.name %></h1>
+    <p class="planniq-list__meta"><%= t("planniq.agile.share.flat_by", name: @board.user.name, date: l(Time.zone.now, format: "%-d %B %Y, %H:%M")) %></p>
+  </header>
+  <% if su[:by].nil? %>
+    <p class="planniq-list__meta"><%= t("planniq.agile.saved.empty_text") %></p>
+  <% elsif su[:kind] == "projects" %>
+    <%= render "planniq/boards/projects_board", rows: su[:rows], by: su[:by], lanes: su[:lanes], quiet: true, side: su[:row_style] != "bar", flat: true %>
+  <% else %>
+    <%= render "planniq/boards/board", cards: su[:cards], board: { statuses: su[:statuses], status_ids: su[:status_ids], limits: {}, show_project: true, by: su[:by], lanes: su[:lanes],
+                                                                   side: su[:row_style] != "bar", deps_pairs: su[:pairs], deps_on: su[:deps], flat: true } %>
+  <% end %>
+</div>

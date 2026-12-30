@@ -1,0 +1,31 @@
+<%# Meetings made for a widget (16 November 2026, design-system ADR 0039): one compact row per meeting, a date tile, the
+    title, then one line with the time, the place and the work items on its agenda. Join only for a meeting today
+    whose place is a link. Meetings has the rest. %>
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_meetings") %></p><% else %>
+<ul class="planniq-wmeet">
+  <% d[:items].each do |m| %>
+    <% start = m.start_time.in_time_zone(User.current.time_zone || Time.zone) %>
+    <% today = start.to_date == Time.zone.today %>
+    <% finish = m.respond_to?(:duration) && m.duration ? start + m.duration.to_f.hours : nil %>
+    <% place = m.location.to_s.strip %>
+    <% call = place.match?(%r{\Ahttps?://}i) %>
+    <% agenda = m.respond_to?(:agenda_items) ? m.agenda_items.filter_map(&:work_package).select(&:visible?).uniq.first(3) : [] %>
+    <li class="planniq-wmeet__row">
+      <span class="planniq-wmeet__tile <%= "is-today" if today %>">
+        <span class="planniq-wmeet__day"><%= today ? t("planniq.home.w.meet.today") : l(start.to_date, format: "%a") %></span>
+        <span class="planniq-wmeet__date"><%= start.day %></span>
+      </span>
+      <span class="planniq-wmeet__text">
+        <%= link_to m.title, meeting_path(m), class: "planniq-wmeet__title" %>
+        <span class="planniq-wmeet__meta"><%= safe_join([
+          [start.strftime("%H:%M"), finish&.strftime("%H:%M")].compact.join("–"),
+          (call ? t("planniq.home.w.meet.video_call") : place.presence),
+          (m.project&.name unless m.project == @project),
+          (safe_join(agenda.map { |wp| link_to(OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp), title: wp.subject) }, ", ") if agenda.any?)
+        ].compact, " · ") %></span>
+      </span>
+      <% if today && call %><%= link_to t("planniq.home.w.meet.join"), place, class: "button planniq-wmeet__join", target: "_blank", rel: "noopener" %><% end %>
+    </li>
+  <% end %>
+</ul>
+<% end %>

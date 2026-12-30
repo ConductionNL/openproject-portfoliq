@@ -1,0 +1,112 @@
+<%# The top of a PRINCE2 project, as OpProjectWaterfall (ADR 0025): management stages with their progress and gate, tiles
+    for schedule, cost, budget and forecast, earned value, the six tolerances, work packages and checkpoint reports,
+    beside the project board. See OpenProject::Planniq::WaterfallPages. Locals: w, project. %>
+<% agifall = OpenProject::Planniq::Agifall %>
+<% scope = "planniq.overview.waterfall" %>
+<% stage = w[:current] %>
+<% ev = w[:ev] %>
+<% day = ->(date) { l(date, format: "%-d %b") } %>
+<% k = ->(value) { value ? planniq_euro(value) : "–" } %>
+<% index = ->(value) { value ? format("%.2f", value) : "–" } %>
+<section class="planniq-card" aria-label="<%= t("#{scope}.stages") %>" data-test-selector="planniq-waterfall-stages">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.stages") %></h2>
+    <% if User.current.allowed_in_project?(:edit_project, project) %><%= link_to t("planniq.overview.agifall.edit"), planniq_stages_path(project) %><% end %></div>
+  <ol class="planniq-waterfall__stages" style="--planniq-stages: <%= w[:stages].length %>">
+    <% w[:stages].each do |item| %>
+      <% state = agifall.state(item, stage) %>
+      <li class="planniq-waterfall__stage planniq-waterfall__stage--<%= state %>" <%= "aria-current=step" if state == :now %>>
+        <span class="planniq-agifall__stage-head"><strong><%= item.name %></strong><span class="planniq-chip"><%= t("planniq.overview.agifall.states.#{state}") %></span></span>
+        <span class="planniq-waterfall__bar"><span style="width: <%= item.progress.to_i.clamp(0, 100) %>%"></span></span>
+        <span class="planniq-list__meta"><%= item.progress %> %</span>
+        <% if item.delivers.present? %><span><%= item.delivers %></span><% end %>
+        <% if item.gate.present? %><span class="planniq-list__meta"><%= item.gate %></span><% end %>
+      </li>
+    <% end %>
+  </ol>
+</section>
+
+<div class="planniq-tiles planniq-agifall__tiles" data-test-selector="planniq-waterfall-tiles">
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{scope}.spi") %></span>
+    <strong class="planniq-tile__value <%= "planniq-agifall__warn" if ev[:spi] && ev[:spi] < 1 %>"><%= index.call(ev[:spi]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{scope}.spi_note.#{ev[:spi] && ev[:spi] < 1 ? "behind" : "on"}") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{scope}.cpi") %></span>
+    <strong class="planniq-tile__value <%= "planniq-agifall__warn" if ev[:cpi] && ev[:cpi] < 1 %>"><%= index.call(ev[:cpi]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{scope}.cpi_note.#{ev[:cpi] && ev[:cpi] < 1 ? "over" : "under"}") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{scope}.budget") %></span>
+    <strong class="planniq-tile__value"><%= k.call(ev[:ac]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{scope}.budget_note", budget: k.call(ev[:bac])) %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("#{scope}.eac") %></span>
+    <strong class="planniq-tile__value"><%= k.call(ev[:eac]) %></strong>
+    <span class="planniq-tile__note"><%= t("#{scope}.eac_note") %></span></div>
+</div>
+
+<div class="planniq-agifall__columns">
+  <div class="planniq-agifall__main">
+    <section class="planniq-card" data-test-selector="planniq-waterfall-ev">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.earned_value") %></h2>
+        <span class="planniq-list__meta"><%= t("#{scope}.ev_note", date: day.call(Date.today)) %></span></div>
+      <dl class="planniq-waterfall__ev">
+        <% [[:bac, ev[:bac]], [:pv, ev[:pv]], [:ev, ev[:ev]], [:ac, ev[:ac]], [:sv, ev[:sv]], [:cv, ev[:cv]]].each do |key, value| %>
+          <div><dt><%= t("#{scope}.ev.#{key}") %></dt><dd class="<%= "planniq-agifall__warn" if value.negative? %>"><%= k.call(value) %></dd></div>
+        <% end %>
+      </dl>
+    </section>
+
+    <% if w[:tolerances].any? %>
+      <section class="planniq-card" data-test-selector="planniq-waterfall-tolerances">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.tolerances", name: stage&.name) %></h2></div>
+        <table class="planniq-reports__table">
+          <thead><tr><th><%= t("#{scope}.tolerance") %></th><th><%= t("#{scope}.limit") %></th><th><%= t("#{scope}.now") %></th><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+          <tbody><% w[:tolerances].each do |row| %>
+            <tr><td><%= row.name %></td><td><%= row.detail %></td><td><%= row.note %></td>
+              <td><span class="planniq-waterfall__state planniq-waterfall__state--<%= row.state %>"><%= t("#{scope}.states.#{row.state}") %></span></td></tr>
+          <% end %></tbody>
+        </table>
+      </section>
+    <% end %>
+
+    <% if w[:packages].any? %>
+      <section class="planniq-card" data-test-selector="planniq-waterfall-packages">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.packages", name: stage&.name) %> <span class="planniq-tabs__count"><%= w[:packages].length %></span></h2></div>
+        <table class="planniq-reports__table">
+          <thead><tr><th><%= t("#{scope}.package") %></th><th><%= t("#{scope}.manager") %></th><th><%= t("#{scope}.progress") %></th><th><%= t("planniq.project_items.due") %></th></tr></thead>
+          <tbody><% w[:packages].each do |wp| %>
+            <tr><td><%= link_to wp.subject, work_package_path(wp) %></td><td><%= wp.assigned_to&.name || "–" %></td>
+              <td><span class="planniq-waterfall__bar"><span style="width: <%= wp.done_ratio.to_i %>%"></span></span> <%= wp.done_ratio.to_i %> %</td>
+              <td><%= wp.due_date ? day.call(wp.due_date) : "–" %></td></tr>
+          <% end %></tbody>
+        </table>
+      </section>
+    <% end %>
+
+    <% if w[:checkpoints].any? %>
+      <section class="planniq-card" data-test-selector="planniq-waterfall-checkpoints">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.checkpoints") %></h2></div>
+        <ul class="planniq-home__items">
+          <% w[:checkpoints].each do |c| %>
+            <li class="planniq-waterfall__report">
+              <span><strong><%= c.package %></strong><br><span class="planniq-list__meta"><%= l(c.reported_on, format: "%a %-d %b") %></span></span>
+              <span><strong><%= t("#{scope}.done") %></strong> <%= c.done %><br><strong><%= t("#{scope}.next") %></strong> <%= c.next_work %>
+                <% if c.issues.present? %><br><strong><%= t("#{scope}.issues") %></strong> <%= c.issues %><% end %></span>
+              <span><%= c.author %><br><span class="planniq-waterfall__state planniq-waterfall__state--<%= c.warning ? "watch" : "ok" %>"><%= c.tolerance %></span></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <aside class="planniq-agifall__side">
+    <section class="planniq-card" data-test-selector="planniq-waterfall-board">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{scope}.board") %></h2></div>
+      <ul class="planniq-home__items">
+        <% w[:roles].each do |row| %>
+          <li class="planniq-home__item planniq-agifall__role">
+            <% if row[:user] %><%= avatar(row[:user], size: "medium", hide_name: true, hover_card: { active: false }) %><% end %>
+            <span class="planniq-home__what"><span><%= row[:name] %></span><span class="planniq-list__meta"><%= row[:role] %></span></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  </aside>
+</div>

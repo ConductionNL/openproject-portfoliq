@@ -1,0 +1,52 @@
+<%# One tab of the Projects page other than All (OpProjects): milestones, phases and gates, risks and issues, or budgets
+    of the projects in the list. Locals: tab, d (ProjectTabs.load). %>
+<% s = "planniq.projects.tabs_text" %>
+<p class="planniq-projects__lead"><%= t("#{s}.#{tab}") %></p>
+<section class="planniq-card planniq-card--table" data-test-selector="planniq-projects-<%= tab %>">
+  <table class="planniq-subprojects">
+    <% case tab %>
+    <% when "milestones" %>
+      <thead><tr><th><%= t("#{s}.date") %></th><th><%= t("#{s}.milestone") %></th><th><%= t("#{s}.project") %></th><th><%= t("planniq.projects.columns.status") %></th></tr></thead>
+      <tbody>
+        <% d[:milestones].each do |wp| %>
+          <tr><td><strong><%= format_date(wp.due_date) %></strong></td><td><%= link_to wp.subject, work_package_path(wp) %></td>
+            <td><%= link_to wp.project.name, project_path(wp.project) %></td><td><%= planniq_status_pill(wp.status&.name) %></td></tr>
+        <% end %>
+      </tbody>
+    <% when "phases" %>
+      <thead><tr><th><%= t("#{s}.project") %></th><th><%= t("#{s}.phase") %></th><th><%= t("#{s}.gate") %></th><th><%= t("#{s}.gate_on") %></th><th><%= t("planniq.projects.columns.status") %></th></tr></thead>
+      <tbody>
+        <% d[:phases].each do |r| %>
+          <% key = r[:project].status_code %>
+          <tr><td><%= link_to r[:project].name, project_path(r[:project]) %></td>
+            <td><%= r[:phase] %> <span class="planniq-list__meta">· <%= t("#{s}.at", at: r[:at], of: r[:of]) %></span></td>
+            <td><%= r[:gate] || "–" %></td><td><%= r[:gate_on] ? format_date(r[:gate_on]) : "–" %></td>
+            <td><% if key && (label = OpenProject::Planniq::ProjectRows::STATUS[key.to_sym]) %><span class="planniq-status planniq-status--<%= key.to_s.tr("_", "-") %>"><%= label %></span><% else %>–<% end %></td></tr>
+        <% end %>
+      </tbody>
+    <% when "risks" %>
+      <thead><tr><th>ID</th><th><%= t("#{s}.level") %></th><th><%= t("#{s}.risk") %></th><th><%= t("#{s}.project") %></th><th><%= t("#{s}.owner") %></th></tr></thead>
+      <tbody>
+        <% d[:risks].each do |r| %>
+          <% wp = r[:wp] %>
+          <tr><td><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp) %><span class="planniq-list__meta"><%= wp.type&.name %></span></td>
+            <td><% if r[:level] %><span class="planniq-chip planniq-chip--<%= r[:level] %>"><%= t("#{s}.levels.#{r[:level]}") %></span><% else %>–<% end %></td>
+            <td><%= link_to wp.subject, work_package_path(wp) %></td><td><%= link_to wp.project.name, project_path(wp.project) %></td><td><%= wp.assigned_to&.name || "–" %></td></tr>
+        <% end %>
+      </tbody>
+    <% when "budgets" %>
+      <thead><tr><th><%= t("#{s}.project") %></th><th class="planniq-people__num"><%= t("#{s}.budget") %></th><th class="planniq-people__num"><%= t("#{s}.spent") %></th>
+        <th class="planniq-people__num"><%= t("#{s}.forecast") %></th><th class="planniq-people__num">SPI</th><th class="planniq-people__num">CPI</th></tr></thead>
+      <tbody>
+        <% d[:budgets].each do |l| %>
+          <% v = l[:value] || {} %>
+          <tr><td><%= link_to l[:name], project_path(l[:identifier]) %></td><td class="planniq-people__num"><%= planniq_euro(l[:budget]) %></td>
+            <td class="planniq-people__num"><%= planniq_euro(l[:spent]) %></td><td class="planniq-people__num"><%= planniq_euro(l[:forecast]) %></td>
+            <td class="planniq-people__num"><%= v[:spi] ? format("%.2f", v[:spi]) : "–" %></td><td class="planniq-people__num"><%= v[:cpi] ? format("%.2f", v[:cpi]) : "–" %></td></tr>
+        <% end %>
+      </tbody>
+    <% end %>
+  </table>
+  <% if Array(d[tab.to_sym]).empty? %><p class="planniq-card__empty"><%= t("#{s}.none") %></p><% end %>
+  <p class="planniq-card__foot"><%= t("#{s}.foot_#{tab}") %></p>
+</section>

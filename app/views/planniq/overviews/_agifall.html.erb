@@ -1,0 +1,121 @@
+<%# The top of an Agifall project, as OpProjectAgifall (change project-overview, ADR 0025): stages with their tolerances,
+    tiles for stage time, stage cost, the sprint and velocity, then the stage burndown, the sprints and backlog of the
+    stage beside the project board. See OpenProject::Planniq::AgifallPages. Locals: a, project. %>
+<% agifall = OpenProject::Planniq::Agifall %>
+<% agile = OpenProject::Planniq::Agile %>
+<% stage = a[:current] %>
+<% day = ->(date) { l(date, format: "%-d %b") } %>
+<% number = a[:stages].index(stage).to_i + 1 %>
+<% short = stage&.name.to_s.split(",").first %>
+<section class="planniq-card" aria-label="<%= t("planniq.overview.agifall.stages") %>" data-test-selector="planniq-agifall-stages">
+  <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.stages") %></h2>
+    <% if stage&.ends_on %><span class="planniq-list__meta"><%= t("planniq.overview.agifall.stage_of", at: number, of: a[:stages].length, date: day.call(stage.ends_on)) %></span><% end %>
+    <% if User.current.allowed_in_project?(:edit_project, project) %><%= link_to t("planniq.overview.agifall.edit"), planniq_stages_path(project), data: { test_selector: "planniq-agifall-edit" } %><% end %></div>
+  <ol class="planniq-agifall__stages">
+    <% a[:stages].each do |item| %>
+      <% state = agifall.state(item, stage) %>
+      <li class="planniq-agifall__stage planniq-agifall__stage--<%= state %>" <%= "aria-current=step" if state == :now %>>
+        <span class="planniq-agifall__stage-head"><strong><%= item.name %></strong><span class="planniq-chip"><%= t("planniq.overview.agifall.states.#{state}") %></span></span>
+        <span class="planniq-list__meta"><%= item.starts_on ? "#{day.call(item.starts_on)} – #{day.call(item.ends_on)}" : t("planniq.overview.agifall.not_planned") %></span>
+        <% if item.delivers.present? %><span><%= item.delivers %></span><% end %>
+        <% if state == :done %>
+          <span class="planniq-agifall__ok"><%= t("planniq.overview.agifall.closed_within") %></span>
+        <% elsif item.ends_on %>
+          <span class="planniq-agifall__tolerance"><%= t("planniq.overview.agifall.tolerances", date: day.call(item.ends_on), days: item.tolerance_days, budget: item.budget ? planniq_euro(item.budget) : "–", percent: item.tolerance_percent) %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</section>
+
+<% if stage&.ends_on %>
+  <div class="planniq-tiles planniq-agifall__tiles" data-test-selector="planniq-agifall-tiles">
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.time", name: short) %></span>
+      <% time = a[:time] %>
+      <strong class="planniq-tile__value <%= "planniq-agifall__warn" if time && time[:state] != :on_time %>"><%= time ? t("planniq.overview.agifall.days", count: time[:late]) : "–" %></strong>
+      <span class="planniq-tile__note"><%= a[:forecast] ? t("planniq.overview.agifall.time_note", forecast: day.call(a[:forecast]), limit: day.call(stage.limit), state: t("planniq.overview.agifall.time_states.#{time[:state]}")) : t("planniq.overview.agifall.no_velocity") %></span></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.cost", name: short) %></span>
+      <strong class="planniq-tile__value <%= "planniq-agifall__warn" if a[:cost] == :over %>"><%= stage.actual_cost ? planniq_euro(stage.actual_cost) : "–" %></strong>
+      <% if a[:cost] && stage.forecast_cost %>
+        <span class="planniq-tile__note"><%= t("planniq.overview.agifall.cost_note", budget: planniq_euro(stage.budget), forecast: planniq_euro(stage.forecast_cost), percent: stage.tolerance_percent, state: t("planniq.overview.agifall.cost_states.#{a[:cost]}")) %></span>
+      <% else %>
+        <span class="planniq-tile__note"><%= t("planniq.overview.agifall.no_cost") %></span>
+      <% end %></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.sprint") %></span>
+      <% run = a[:running] %>
+      <strong class="planniq-tile__value"><%= run ? run[:sprint].name : "–" %></strong>
+      <% if run %><% at, of = agile.sprint_day(run[:sprint].start_date, run[:sprint].finish_date) %>
+        <span class="planniq-tile__note"><%= t("planniq.overview.agifall.sprint_note", day: at, of:, points: run[:planned]) %></span><% end %></div>
+    <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.overview.agifall.velocity") %></span>
+      <strong class="planniq-tile__value <%= "planniq-agifall__warn" if a[:needed] && a[:velocity].to_i < a[:needed] %>"><%= a[:velocity] || "–" %></strong>
+      <span class="planniq-tile__note"><%= a[:needed] ? t("planniq.overview.agifall.velocity_note", needed: a[:needed]) : t("planniq.overview.agifall.velocity_past") %></span></div>
+  </div>
+
+  <div class="planniq-agifall__columns">
+    <div class="planniq-agifall__main">
+      <% c = a[:chart] %>
+      <section class="planniq-card" data-test-selector="planniq-agifall-burndown">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.burndown", name: short) %></h2>
+          <span class="planniq-list__meta"><%= t("planniq.overview.agifall.burn_note", left: a[:left]) %></span></div>
+        <svg class="planniq-burndown" viewBox="0 0 700 180" width="100%" height="180" role="img"
+             aria-label="<%= t("planniq.overview.agifall.burn_label", left: a[:left], forecast: a[:forecast] ? day.call(a[:forecast]) : "–", finish: day.call(stage.ends_on)) %>">
+          <rect class="planniq-agifall__band" x="<%= c[:end_x] %>" y="20" width="<%= [c[:limit_x] - c[:end_x], 0].max %>" height="<%= c[:base] - 20 %>"></rect>
+          <line class="planniq-burndown__axis" x1="20" y1="<%= c[:base] %>" x2="<%= c[:right] %>" y2="<%= c[:base] %>"></line>
+          <line class="planniq-agifall__end" x1="<%= c[:end_x] %>" y1="20" x2="<%= c[:end_x] %>" y2="<%= c[:base] %>"></line>
+          <polyline class="planniq-burndown__ideal" points="<%= c[:ideal] %>"></polyline>
+          <% if c[:forecast] %><polyline class="planniq-agifall__forecast" points="<%= c[:forecast] %>"></polyline><% end %>
+          <polyline class="planniq-burndown__line" points="<%= c[:actual] %>"></polyline>
+        </svg>
+        <ul class="planniq-legend">
+          <li class="planniq-legend__item planniq-legend__item--line"><%= t("planniq.overview.agifall.left") %></li>
+          <li class="planniq-legend__item planniq-legend__item--ideal"><%= t("planniq.agile.ideal") %></li>
+          <li class="planniq-legend__item planniq-agifall__legend-forecast"><%= t("planniq.overview.agifall.forecast", date: a[:forecast] ? day.call(a[:forecast]) : "–") %></li>
+          <li class="planniq-legend__item planniq-agifall__legend-band"><%= t("planniq.overview.agifall.tolerance_to", date: day.call(stage.limit)) %></li>
+        </ul>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-agifall-sprints">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.sprints", name: short.to_s.downcase) %></h2>
+          <%= link_to t("planniq.agile.boards_tabs_backlogs", default: "Backlogs"), project_backlogs_backlog_path(project) %></div>
+        <table class="planniq-reports__table">
+          <thead><tr><th><%= t("planniq.overview.agifall.sprint") %></th><th><%= t("planniq.overview.agifall.dates") %></th><th><%= t("planniq.overview.agifall.goal") %></th><th><%= t("planniq.overview.agifall.planned") %></th><th><%= t("planniq.overview.agifall.done") %></th></tr></thead>
+          <tbody>
+            <% a[:sprints].each do |row| %>
+              <tr><td><%= row[:sprint].name %></td><td><%= day.call(row[:sprint].start_date) %> – <%= day.call(row[:sprint].finish_date) %></td><td><%= row[:goal] %></td>
+                <td><%= t("planniq.overview.agifall.points", count: row[:planned]) %></td>
+                <td><%= row[:sprint].completed? ? t("planniq.overview.agifall.points", count: row[:done]) : t("planniq.overview.agifall.sprint_states.#{row[:sprint].active? ? "running" : "planned"}") %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="planniq-card" data-test-selector="planniq-agifall-backlog">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.backlog") %></h2>
+          <span class="planniq-list__meta"><%= t("planniq.overview.agifall.backlog_note") %></span></div>
+        <table class="planniq-reports__table">
+          <thead><tr><th>ID</th><th><%= t("planniq.work_items.columns.type") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.overview.agifall.points_head") %></th></tr></thead>
+          <tbody>
+            <% a[:backlog].each do |wp| %>
+              <tr><td><%= link_to "#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp) %></td><td><%= planniq_type_label(wp.type&.name) %></td><td><%= link_to wp.subject, work_package_path(wp) %></td>
+                <td><%= wp.type&.is_milestone? && wp.due_date ? day.call(wp.due_date) : wp.status&.name %></td><td><%= wp.story_points || "–" %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <aside class="planniq-agifall__side">
+      <section class="planniq-card" data-test-selector="planniq-agifall-board">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.overview.agifall.board") %></h2></div>
+        <ul class="planniq-home__items">
+          <% a[:roles].each do |row| %>
+            <li class="planniq-home__item planniq-agifall__role">
+              <% if row[:user] %><%= avatar(row[:user], size: "medium", hide_name: true, hover_card: { active: false }) %><% end %>
+              <span class="planniq-home__what"><span><%= row[:name] %></span><span class="planniq-list__meta"><%= row[:role] %></span></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    </aside>
+  </div>
+<% end %>

@@ -1,0 +1,65 @@
+<%# The Meetings calendar made for a widget (16 November 2026, design-system ADR 0039), as the Calendar of Meetings: the
+    working week from 9:00 to 17:00, a column per day, each meeting at its time edged in the colour of its kind, a line
+    at now today; ‹ › go a week back or on, the legend names the colours. The weeks around this one are in the page;
+    the buttons show one at a time. Locals: d (ProjectWidgets.meeting_calendar). %>
+<% kinds = d[:kinds] || [] %>
+<% hours = (OpenProject::Planniq::WidgetBoards::FROM...OpenProject::Planniq::WidgetBoards::TO).to_a %>
+<div class="planniq-wcal" data-planniq-wcal data-test-selector="planniq-meetings-calendar">
+  <% d[:weeks].each_with_index do |week, n| %>
+    <% days = week[:days] %>
+    <% count = days.sum { |day| day[:blocks].length } %>
+    <% from = week[:monday] %>
+    <% to = week[:monday] + 4 %>
+    <div class="planniq-wcal__week" data-planniq-wcal-week="<%= week[:offset] %>" <%= "hidden" unless week[:offset].zero? %>>
+      <div class="planniq-wcal__nav">
+        <button type="button" class="planniq-wcal__step" data-planniq-wcal-go="-1" aria-label="<%= t("planniq.home.w.cal.before") %>" title="<%= t("planniq.home.w.cal.before") %>" <%= "disabled" if n.zero? %>>‹</button>
+        <button type="button" class="planniq-wcal__step" data-planniq-wcal-go="1" aria-label="<%= t("planniq.home.w.cal.after") %>" title="<%= t("planniq.home.w.cal.after") %>" <%= "disabled" if n == d[:weeks].length - 1 %>>›</button>
+        <span class="planniq-wcal__span"><%= t("planniq.home.w.cal.week", from: l(from, format: from.month == to.month ? "%-d" : "%-d %b"), to: l(to, format: "%-d %b")) %></span>
+        <span class="planniq-wcal__count"><%= t("planniq.home.w.cal.meetings", count:) %></span>
+      </div>
+      <div class="planniq-wcal__grid" style="--planniq-hours: <%= hours.length %>">
+        <span class="planniq-wcal__corner"></span>
+        <% days.each do |day| %>
+          <span class="planniq-wcal__day<%= " is-today" if day[:today] %>"><%= l(day[:date], format: "%a %-d") %></span>
+        <% end %>
+        <div class="planniq-wcal__hours" aria-hidden="true">
+          <% hours.each_with_index do |h, i| %><span style="--i: <%= i %>"><%= format("%d:00", h) %></span><% end %>
+        </div>
+        <% days.each do |day| %>
+          <div class="planniq-wcal__col<%= " is-today" if day[:today] %>">
+            <% if day[:now] %><span class="planniq-wcal__now" style="--top: <%= day[:now] %>" title="<%= t("planniq.home.w.cal.now") %>"></span><% end %>
+            <% day[:blocks].each do |b| %>
+              <% m = b[:meeting] %>
+              <% span = [m[:start].strftime("%H:%M"), m[:finish]&.strftime("%H:%M")].compact.join("–") %>
+              <%= link_to meeting_path(m[:meeting]), class: "planniq-wcal__meeting is-#{b[:kind]}", style: "--top: #{b[:top]}; --height: #{b[:height]}",
+                          title: [span, m[:title], m[:meeting].location.presence, (m[:meeting].project&.name unless m[:meeting].project == @project)].compact.join(" · "),
+                          data: { test_selector: "planniq-calendar-meeting" } do %><strong><%= m[:start].strftime("%H:%M") %></strong> <%= m[:title] %><% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <ul class="planniq-wcal__legend">
+    <% kinds.each do |kind| %><li><span class="planniq-wcal__key is-<%= kind %>" aria-hidden="true"></span><%= t("planniq.home.w.cal.kinds.#{kind}") %></li><% end %>
+  </ul>
+</div>
+<%# ‹ and › show the week before or after; bound once for every calendar on the page. %>
+<%= nonced_javascript_tag do %>
+  if (!window.planniqWcal) {
+    window.planniqWcal = true;
+    document.addEventListener('click', (event) => {
+      const go = event.target.closest('[data-planniq-wcal-go]');
+      if (!go) { return; }
+      const box = go.closest('[data-planniq-wcal]');
+      const weeks = [...box.querySelectorAll('[data-planniq-wcal-week]')];
+      const at = weeks.findIndex((w) => !w.hidden);
+      const next = weeks[at + Number(go.dataset.planniqWcalGo)];
+      if (!next) { return; }
+      weeks[at].hidden = true;
+      next.hidden = false;
+      const same = next.querySelector(`[data-planniq-wcal-go="${go.dataset.planniqWcalGo}"]`);
+      (same && !same.disabled ? same : next.querySelector('[data-planniq-wcal-go]:not([disabled])'))?.focus();
+    });
+  }
+<% end %>

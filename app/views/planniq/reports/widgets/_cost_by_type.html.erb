@@ -1,0 +1,5 @@
+<% rows = d[:rows] || {} %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.money.no_hours") %></p><% else %>
+  <% top = [rows.values.max.to_f, 1].max %>
+  <ul class="planniq-bars"><% rows.each do |name, cost| %><li class="planniq-bars__row"><span class="planniq-bars__label"><%= name %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= (cost / top * 100).round %>%"></span></span><span class="planniq-bars__count"><%= planniq_euro(cost) %></span></li><% end %></ul>
+<% end %>

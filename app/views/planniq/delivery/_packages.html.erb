@@ -1,0 +1,62 @@
+<%# Packages as OpPackages draws them: Forgejo's registry for what this repository publishes, a card per package, every
+    version with the run that built it, its release and where it runs, and what is inside the newest that says so. %>
+<div class="planniq-packages" data-test-selector="planniq-packages">
+  <div class="planniq-packages__head">
+    <p class="planniq-list__meta"><%= t("planniq.delivery.packages.intro") %></p>
+    <% if d[:registry] %><%= link_to t("planniq.delivery.packages.open_registry"), d[:registry], class: "button -primary", target: "_blank", rel: "noopener" %><% end %>
+  </div>
+  <% if d[:cards].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.packages.none") %></p><% end %>
+  <div class="planniq-packages__cards">
+    <% d[:cards].each do |card| %>
+      <section class="planniq-card" data-test-selector="planniq-package">
+        <h2 class="planniq-card__title"><%= card[:name] %></h2>
+        <span class="planniq-chip"><%= t("planniq.delivery.packages.types.#{card[:type]}", default: card[:type].to_s) %></span>
+        <p class="planniq-packages__latest"><strong><%= card[:latest] %></strong> <span class="planniq-list__meta"><%= t("planniq.delivery.packages.latest", count: card[:count]) %></span></p>
+        <% if card[:pull] %><code class="planniq-packages__pull"><%= card[:pull] %></code><% end %>
+      </section>
+    <% end %>
+  </div>
+  <% if d[:rows].any? %>
+    <div class="planniq-packages__pair">
+      <section class="planniq-card">
+        <h2 class="planniq-card__title"><%= t("planniq.delivery.packages.versions") %> <span class="planniq-tabs__count"><%= d[:rows].length %></span></h2>
+        <table class="planniq-subprojects" data-test-selector="planniq-package-versions">
+          <thead><tr><% %w[id version built release runs_on alerts published].each do |c| %><th><%= t("planniq.delivery.packages.columns.#{c}") %></th><% end %></tr></thead>
+          <tbody>
+            <% d[:rows].each do |row| %>
+              <tr>
+                <td><%= row[:id] ? "PV-#{row[:id]}" : "–" %></td>
+                <td><strong><%= row[:version] %></strong><br><span class="planniq-list__meta"><%= row[:package] %></span></td>
+                <td><%= row[:run] || "–" %><br><span class="planniq-list__meta"><%= row[:commit] %></span></td>
+                <td><%= row[:release] || "–" %></td>
+                <td><% if row[:runs_on].any? %><%= safe_join(row[:runs_on].map { |e| tag.span(t("planniq.delivery.environments.#{e}", default: e), class: "planniq-chip") }, " ") %><% else %><span class="planniq-chip planniq-chip--off"><%= t("planniq.delivery.packages.not_deployed") %></span><% end %></td>
+                <td class="<%= row[:alerts].to_i.positive? ? "planniq-packages__alert" : "planniq-packages__ok" %>"><%= row[:alerts].to_i.positive? ? t("planniq.delivery.packages.alerts", count: row[:alerts]) : t("planniq.delivery.packages.no_alerts") %></td>
+                <td class="planniq-list__meta"><%= row[:at][0, 10].presence && format_date(row[:at][0, 10].to_date) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+      <% if (inside = d[:inside]) %>
+        <% box = inside[:inside] %>
+        <aside class="planniq-packages__inside">
+          <section class="planniq-card" data-test-selector="planniq-package-licences">
+            <h2 class="planniq-card__title"><%= t("planniq.delivery.packages.inside", version: inside[:version]) %></h2>
+            <p class="planniq-list__meta"><%= t("planniq.delivery.packages.components", count: box["components"].to_i) %></p>
+            <ul class="planniq-list">
+              <% Array(box["licences"]).each do |name, share| %><li class="planniq-packages__licence"><span><%= name %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= share.to_i %>%"></span></span><span class="planniq-list__meta"><%= share %> %</span></li><% end %>
+            </ul>
+          </section>
+          <section class="planniq-card" data-test-selector="planniq-package-findings">
+            <h2 class="planniq-card__title"><%= t("planniq.delivery.packages.findings") %></h2>
+            <ul class="planniq-list">
+              <% Array(box["findings"]).each do |severity, what, note| %>
+                <li class="planniq-packages__finding"><span class="planniq-packages__sev planniq-packages__sev--<%= severity.downcase %>"><%= severity %></span><span><%= what %><br><span class="planniq-list__meta"><%= note %></span></span></li>
+              <% end %>
+            </ul>
+          </section>
+        </aside>
+      <% end %>
+    </div>
+  <% end %>
+</div>
