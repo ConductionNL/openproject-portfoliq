@@ -10,9 +10,9 @@ Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Typ
 - Panel: brief lines read from the description: lines of the form `Problem: ...`, `Users: ...`, `Budget asked: ...`, `Wanted from: ...`, `Sponsor: ...` shown as a definition list (other text below as written); the four scores as 10 dots each (editable in place for users who may edit the work package); the sum "(8 + 5 + 4) / 5 = 3.4"; the next step (the line `Next: ...` of the description, or "Score it" / "Send it to Decisions"); "Open in Decisions".
 - "New request" opens core's new work package form with type Request in the portfolio and a description template with the brief lines.
 
-## WSJF (`Portfoliq::Wsjf`, pure)
+## WSJF
 
-(BV + TC + RR) / JS, one decimal, nil when any is missing or JS is 0. Shown on cards, in the panel, in the portfolio backlog (`portfolio-pi-planning`) and as a sortable column on our pages; it is not stored in core.
+A work package custom field WSJF of format calculated value (`calculated_values`) with the formula `(Business value + Time criticality + Risk reduction) / Job size`, made by the setup (key `wsjf`), enabled for the types Request and Epic. Core computes it on save; the plugin only reads it (cards, panel, the portfolio backlog of `portfolio-pi-planning`), shown with one decimal, "not scored" while empty. The statuses Approved and Rejected are made read-only statuses (core's `readonly_work_packages`) by the setup, so a decided request cannot be changed by accident.
 
 ## Decisions
 

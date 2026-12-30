@@ -2,12 +2,12 @@
 
 ### Requirement: An administrator switches the portfolio area on and sets it up
 
-The plugin's own admin page "Portfolio planning" MUST have a switch, off by default, and a button "Set up portfolio planning" for administrators. The setup MUST create, only where missing, the project attributes Way of working, Level, Delivers for and Owner and the work package types Epic, Feature and User story, and MUST remember each by id in `portfoliq_keys`. An existing attribute of the same name and a fitting format MUST be adopted; one with another format MUST stop that key with a message and change nothing. Nothing of the area MUST show while the switch is off or the setup has not run. The area MUST NOT read or call `EnterpriseToken`.
+The plugin's own admin page "Portfolio planning" MUST have a switch, off by default, and a button "Set up portfolio planning" for administrators. The setup MUST create, only where missing, the project attributes Way of working, Level, Delivers for and Owner and the work package types Epic, Feature and User story, and MUST remember each by id in `portfoliq_keys`. An existing attribute of the same name and a fitting format MUST be adopted; one with another format MUST stop that key with a message and change nothing. Nothing of the area MUST show while the switch is off or the setup has not run. The area MUST NOT patch or bypass OpenProject's licence checks.
 
 #### Scenario: First setup
 - GIVEN an instance without the attributes Way of working and Level
 - WHEN an administrator switches Portfolio planning on and presses "Set up portfolio planning"
-- THEN the attributes Way of working (nine values) and Level (seven values) MUST exist and the page MUST list them as made
+- THEN the attributes Way of working (nine values) and Level (five values) MUST exist and the page MUST list them as made
 
 #### Scenario: Run twice
 - GIVEN the setup has run
@@ -74,17 +74,17 @@ While the area is on, New project MUST open a dialog with three sections: what y
 
 ### Requirement: New project creates an ordinary project with its level and way of working
 
-Submitting the dialog MUST create an ordinary OpenProject project through core's create service (or copy service with a template), with the chosen parent, Level and Way of working, apply the preset, add the members, and open the new project's overview with a message naming what was made. The plugin MUST NOT set core's workspace type. Core's validation errors MUST show next to their fields. Users without the right to add a project (or a subproject to the parent) MUST be refused.
+Submitting the dialog MUST create an OpenProject workspace through core's create service (core's type portfolio or program for those levels, else project) (or copy service with a template), with the chosen parent, Level and Way of working, apply the preset, add the members, and open the new project's overview with a message naming what was made. When the template has core's project creation wizard on, the new project MUST open on that wizard. Core's validation errors MUST show next to their fields. Users without the right to add a project (or a subproject to the parent) MUST be refused.
 
 #### Scenario: Create a Scrum team
 - GIVEN the user picked Team, Scrum, the name "Team Lyon" and the release train "Workplace ART"
 - WHEN they press "Create team"
 - THEN a project "Team Lyon" MUST exist under "Workplace ART" with Level Team and Way of working Scrum, its backlog MUST be on, and the overview MUST say "Scrum team Team Lyon is ready"
 
-#### Scenario: Create a portfolio on Community
-- GIVEN an instance without an Enterprise token
+#### Scenario: Create a portfolio
+- GIVEN an instance with a valid Enterprise token that allows portfolio management
 - WHEN the user creates a Portfolio "Digital services" with the level Portfolio
-- THEN a project of core's workspace type project MUST exist with the Level Portfolio
+- THEN a workspace of core's type portfolio MUST exist
 
 #### Scenario: Missing name
 - GIVEN the name is empty
@@ -133,3 +133,31 @@ A project created through the dialog MUST get a wiki page "Ways of working" writ
 - GIVEN a project already has a wiki page "Ways of working" written by its team
 - WHEN its project admin presses "Add the Ways of working page"
 - THEN the existing page MUST stay as it is and the message MUST say it already exists
+
+### Requirement: Without a valid Enterprise token the area says so and nothing breaks
+
+When OpenProject reports that an Enterprise feature a part needs is not allowed, administrators MUST see one notice naming the feature and linking to core's Enterprise page, other users MUST see the page without that part (or "This page is not available." when the page needs it whole), and no page MUST fail. The plugin MUST NOT patch or bypass the licence check, and the licence key MUST NOT appear in the repository, an image, an issue or a log.
+
+#### Scenario: No token
+- GIVEN an instance whose Enterprise token was removed
+- WHEN an administrator opens Portfolio steering
+- THEN the page MUST show the notice naming `portfolio_management` with the link to core's Enterprise page, and MUST NOT raise an error
+
+#### Scenario: A member without a token
+- GIVEN the same instance
+- WHEN a member opens New project
+- THEN the dialog MUST offer no Portfolio card and MUST still create projects and teams
+
+#### Scenario: Stored data stays
+- GIVEN check-ins and week submissions were stored while the token was valid
+- WHEN the token expires and is renewed
+- THEN all of them MUST still be there
+
+### Requirement: A way of working brings its phases
+
+With customised life cycle phases allowed, the setup MUST make phase definitions for PRINCE2, Waterfall and Agifall, and applying a way of working MUST activate its phase definitions in the project, once. PM² MUST use core's default phases.
+
+#### Scenario: A PRINCE2 project
+- GIVEN the setup has run with customised phases allowed
+- WHEN a project is created with the way PRINCE2
+- THEN its life cycle MUST hold Starting up, Initiating, Delivery stage 1, Delivery stage 2 and Closing

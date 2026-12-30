@@ -1,18 +1,23 @@
 ## ADDED Requirements
 
-### Requirement: A release train keeps its program increments
+### Requirement: A PI is a version of the train with shared iterations
 
-A release train MUST keep program increments with a name, a start, a number of iterations, an iteration length and an optional IP iteration, without overlap, editable by users with "Manage increments". A team's sprint MUST belong to the iteration its start date falls in.
+A program increment MUST be a core version of the release train shared with its subprojects, and its iterations MUST be core sprints of the train shared with the train's teams. "Plan PI <next>" MUST create the next PI and its iterations in one step for users who may manage versions, and MUST refuse an overlap.
 
 #### Scenario: Plan the next PI
 - GIVEN "Workplace ART" has PI 26.4 from 12 October with five iterations of two weeks and IP
 - WHEN the release train engineer presses "Plan PI 27.1"
-- THEN the form MUST propose a start on the Monday after IP of PI 26.4
+- THEN a version PI 27.1 starting the Monday after IP of PI 26.4 MUST exist with six sprints, all shared with "Team Lyon" and "Team Core"
+
+#### Scenario: A team plans into a shared iteration
+- GIVEN PI 27.1 exists
+- WHEN the product owner of "Team Lyon" opens Backlogs
+- THEN the sprints I1 to IP of PI 27.1 MUST be offered there
 
 #### Scenario: Overlap refused
 - GIVEN PI 26.4 runs to 3 January
-- WHEN someone saves PI 27.1 starting 28 December
-- THEN the save MUST be refused
+- WHEN someone plans a PI starting 28 December
+- THEN it MUST be refused
 
 ### Requirement: PI planning shows teams against iterations
 

@@ -30,9 +30,9 @@ Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Eve
 ## People
 
 - Address `/people`, menu item "People", for users who may see members in at least one project. Rows: everyone who is a member of a project the viewer is a member of (or public): avatar, name, home team (setup key `home_team`, a user custom field the administrator fills; empty shows "No home team"), roles as chips "<role> in <project>", e-mail when core's settings show mail addresses. Filter: project, role, home team; search on name.
-- A row opens a panel: projects and roles, open work packages assigned (count and the first five), hours logged this month (only with `view_time_entries` in those projects), and cost rate (only with core's `view_cost_rates` in a shared project; otherwise not shown at all, not greyed).
+- A row opens a panel: projects and roles, open work packages assigned (count and the first five), hours logged this month (only with `view_time_entries` in those projects), allocated hours this week and next from core's resource management (with `resource_management` allowed), and cost rate (only with core's `view_cost_rates` in a shared project; otherwise not shown at all, not greyed).
 
-## Reports (draft)
+## Reports
 
 - Address `/reports`, menu item "Reports", tabs Agile, Classic, Work packages; a project filter on top (default: the person's projects).
 - Agile: per team project, velocity (done points of the last six closed sprints) and the burndown of the active sprint (core's burndown data).

@@ -14,5 +14,5 @@
 ## 4. People
 - [ ] 4.1 Setup key `home_team`; list, filters, panel; cost rate rule; e2e
 
-## 5. Reports (draft)
+## 5. Reports
 - [ ] 5.1 Agile tab; 5.2 Classic milestone trend from journals; 5.3 Work packages tab

@@ -85,3 +85,27 @@ For 14 days after their account is made, and until they hide it, Home MUST start
 - GIVEN a user whose account is a year old
 - WHEN they open Home
 - THEN no welcome card MUST show
+
+### Requirement: Team mood is one anonymous click a day
+
+Home MUST offer the block Team mood for a team the person is a member of, with five answers (Great, Good, Okay, Low, Stressed), one per person, team and day. An answer MUST NOT be stored with or traceable to the person. After answering the person MUST see today's counts per answer, shown only from 3 answers on. An administrator MUST be able to switch Team mood off for the instance and a project admin for a team.
+
+#### Scenario: Answer
+- GIVEN Olivia is a member of "Team Lyon" and 15 colleagues answered today
+- WHEN she presses Good
+- THEN the block MUST show today's counts and "16 of 21 colleagues answered today"
+
+#### Scenario: Once a day
+- GIVEN Olivia answered today
+- WHEN she opens Home again
+- THEN the block MUST show the counts and no faces to press
+
+#### Scenario: Too few
+- GIVEN only 2 members answered today
+- WHEN a member who answered opens Home
+- THEN the block MUST say "Too few answers to show yet."
+
+#### Scenario: Anonymous
+- GIVEN Olivia answered Stressed
+- WHEN an administrator reads the database tables
+- THEN no row MUST link her to that answer

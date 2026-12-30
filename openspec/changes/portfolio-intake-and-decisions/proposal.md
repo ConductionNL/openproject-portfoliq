@@ -1,6 +1,6 @@
 ## Why
 
-New work reaches a portfolio as a request for a project or an epic; it is scored, decided by the portfolio owner or board, and then made. Gates, change requests and epics above a guardrail wait for someone's decision too. OpenProject spreads this over work package lists and e-mail. Gina's boards OpIntake and OpDecisions (her ADR 0033) make Requests a board scored with WSJF and Decisions one inbox for everything that waits for a decision. Everything is a work package of a type, so it stays OpenProject's data; the chain of approvers is the plugin's small table. WSJF is worked out by the plugin, because OpenProject's calculated fields are Enterprise (`calculated_values`). **Drafted: Ruben decides before it is built.**
+New work reaches a portfolio as a request for a project or an epic; it is scored, decided by the portfolio owner or board, and then made. Gates, change requests and epics above a guardrail wait for someone's decision too. OpenProject spreads this over work package lists and e-mail. Gina's boards OpIntake and OpDecisions (her ADR 0033) make Requests a board scored with WSJF and Decisions one inbox for everything that waits for a decision. Everything is a work package of a type, so it stays OpenProject's data; the chain of approvers is the plugin's small table. WSJF is a calculated field in core (`calculated_values`), so core's lists sort and filter on it too; a decided request becomes read only through core's read-only statuses (`readonly_work_packages`).
 
 ## What Changes
 
@@ -10,6 +10,10 @@ New work reaches a portfolio as a request for a project or an epic; it is scored
 - What waits for a decision: work packages of the types Request (when Ready for decision), Decision and Change request.
 - **Portfolio kanban** tab on Portfolio steering: the portfolio's epics and project requests in Funnel, Reviewing, Analyzing, Portfolio backlog, Implementing and Done (a mapping of statuses), with WIP limits per column kept on the portfolio.
 - An approved request becomes what it asked for: a project (the New project dialog opens prefilled) or an epic in the portfolio (created, linked as a relation).
+
+## Enterprise features needed
+
+`calculated_values` (WSJF), `readonly_work_packages` (Approved and Rejected are read-only statuses), `portfolio_management` (requests live in portfolio workspaces).
 
 ## Impact
 

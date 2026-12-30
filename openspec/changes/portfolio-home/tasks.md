@@ -17,3 +17,7 @@
 - [ ] 4.1 Welcome card and self-ticking checklist
 - [ ] 4.2 Tour script (assets/tour.js): steps across pages, Back, Next, Skip, Escape, focus handling
 - [ ] 4.3 e2e; docs/user-guide.md "Home"; CHANGELOG
+
+## 5. Team mood
+- [ ] 5.1 Migrations mood answers and marks (apart), nightly shuffle and cleanup job
+- [ ] 5.2 Block, threshold, team page trend, switches; e2e and an anonymity test

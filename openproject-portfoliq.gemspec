@@ -11,9 +11,9 @@ Gem::Specification.new do |s|
   s.authors     = ["Conduction"]
   s.email       = ["info@conduction.nl"]
   s.homepage    = "https://github.com/ConductionNL/openproject-portfoliq"
-  s.summary     = "Portfolio planning for OpenProject Community edition"
+  s.summary     = "Portfolio planning for OpenProject"
   s.description = "Ways of working, levels from portfolio to team, steering pages, roadmaps, hours with approval " \
-                  "and more, built on OpenProject's own projects and work packages. Community edition only."
+                  "and more, built on OpenProject's own projects and work packages. Needs an OpenProject Enterprise token."
   s.license     = "EUPL-1.2"
 
   s.required_ruby_version = ">= 3.3"

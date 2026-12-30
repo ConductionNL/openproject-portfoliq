@@ -9,6 +9,11 @@ An administrator MUST be able to load an example set (region, ministry or commis
 - WHEN an administrator runs the task with region
 - THEN Portfolio steering MUST show the portfolio "Digital region" with its solution train, release trains and teams, and Team Lyon's sprint MUST run today
 
+#### Scenario: No token
+- GIVEN an instance without a valid Enterprise token
+- WHEN the task runs with region
+- THEN it MUST stop with the message about the Enterprise token and change nothing
+
 #### Scenario: Twice
 - GIVEN the region set is loaded
 - WHEN the task runs again with region

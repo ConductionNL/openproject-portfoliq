@@ -2,7 +2,7 @@
 
 ### Requirement: Requests move through intake and are scored with WSJF
 
-A portfolio MUST have a Requests board with the columns New, Scoring, Ready for decision, Approved and Rejected, each card showing #id, kind, name, portfolio and WSJF or "not scored". A selected card MUST show its brief, its four scores, the WSJF sum and the next step. WSJF MUST be (business value + time criticality + risk reduction) / job size with one decimal, worked out by the plugin, and "not scored" until all four exist. Moving a card MUST change its status through core.
+A portfolio MUST have a Requests board with the columns New, Scoring, Ready for decision, Approved and Rejected, each card showing #id, kind, name, portfolio and WSJF or "not scored". A selected card MUST show its brief, its four scores, the WSJF sum and the next step. WSJF MUST be core's calculated field (business value + time criticality + risk reduction) / job size, shown with one decimal, and "not scored" until all four exist. Approved and Rejected MUST be read-only statuses. Moving a card MUST change its status through core.
 
 #### Scenario: Scored
 - GIVEN request #8 "Malmo Energi pilot" has business value 8, time criticality 5, risk reduction 4 and job size 5

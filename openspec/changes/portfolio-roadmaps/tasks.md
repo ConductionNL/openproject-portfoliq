@@ -12,3 +12,7 @@
 - [ ] 3.2 Roadmap tab rows (versions, phases, sprints, milestones), folding per tab
 - [ ] 3.3 Gantt tab bars and hover or focus cards; Milestones tab
 - [ ] 3.4 Query count tests; e2e for the scenarios; docs/user-guide.md "Roadmaps and Timelines"; CHANGELOG
+
+## 4. Capacity and baseline
+- [ ] 4.1 Capacity tab on core's resource management data; resource planner link
+- [ ] 4.2 Compare with a baseline on the Gantt tab; e2e with and without the token
