@@ -9,7 +9,7 @@ Managers steer portfolios by a few strategic goals with key results, and want to
 - **Goals** (nl: "Doelen") in the global menu: a card per goal of the person's portfolios: progress ring, status (from the latest check-in: on track, at risk, off track; else Planned), horizon (start to due year), owner, its key results with bars, "Moved by" (the projects whose work packages are children or related of the goal's key results), and the latest check-in. Filter on portfolio and status; "New goal" and "Check in".
 - **Check-ins**: the owner (assignee) of a goal, or anyone who may edit it, adds a dated check-in with a status and a note.
 - **A goal opens like a work package**: core's split view and full view, plus a "Goal" panel above core's tabs with the key results as cards and the tree of work under them.
-- **Strategic goals** tab on Portfolio steering and a goals tile on the portfolio overview.
+- **Strategic goals** tab on core's Portfolios page and a goals tile on the portfolio overview.
 
 ## Enterprise features needed
 

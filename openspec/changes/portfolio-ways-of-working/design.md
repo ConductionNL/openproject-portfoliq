@@ -99,6 +99,37 @@ With `customize_life_cycle` the setup makes, where missing, core phase definitio
 - Templates in `config/portfolio/ways_of_working/<key>.<locale>.md`: a badge line with level and way, an intro, roles with what they do, cadence and events, artefacts, gates or definition of done, the modules the preset switched on with links, and the method's sources (PM² from the European Commission's PM² guide, Scrum Guide, SAFe, PRINCE2 by name only, no copied text). Content per key as on the boards OpWaysOfWorking (PM², Records archive migration) and OpWaysOfWorkingLyon (Scrum team).
 - The same step writes the page "OpenProject object guide" (nl: "Gids voor OpenProject-objecten") from `config/portfolio/object_guide.<locale>.md`: everything is a project with a level, the branches (agile, classic, hybrid), teams, money, work package types, fields, time, roles, views and a cheat sheet (board OpObjectGuideLyon). One text for every project, so it is the same everywhere.
 
+## Gina's tables: core objects first, extensions keyed by the core id
+
+Ruben decided on 30 Dec 2026 that Gina's own tables become core objects plus plugin extensions. The rename (#54) runs first and only renames `planniq_*` to `portfoliq_*`; the moves below are reversible data migrations in the change that owns the data, each with a report of every row it could not place. Core is never patched to make room: extensions are tables keyed by the core id, and overrides are guarded prepends (ADR-146 Decision 9).
+
+| Gina's table | Becomes | Change |
+|---|---|---|
+| `stages` | core phases, core budgets per phase, extension `portfoliq_phase_details` (keyed by `project_phase_id`) | `portfolio-stages-and-logs` |
+| `register_items` | work packages of the types Benefit, Quality check, Product, Dependency; tolerance rows to project attributes; board rows to memberships | `portfolio-stages-and-logs` |
+| `checkpoints` | work packages of type Checkpoint report | `portfolio-stages-and-logs` |
+| `program_increments` | core versions shared with subprojects, extension `portfoliq_increment_details` (keyed by `version_id`) | `portfolio-pi-planning` |
+| `confidence_votes`, `sprint_changes` | `portfoliq_votes`, `portfoliq_sprint_changes`, both on the PI's `version_id` | `portfolio-pi-planning` |
+| `sprint_notes` | stays as the 1:1 extension of core's sprints (`sprint_id` unique), its `capacity` to `portfoliq_capacities` | `portfolio-hierarchy` (team frame), `portfolio-pi-planning` |
+| `approvals` | `portfoliq_approvals`, the chain on core's work packages | `portfolio-intake-and-decisions` |
+| `check_ins` | `portfoliq_check_ins` on the goal work package (`date` to `checked_on`, `text` to `note`, `user_id` to `author_id`) | `portfolio-goals` |
+| `goal_links` | Moved by is worked out from the work under the key results; a link with no work behind it stays as `portfoliq_goal_links` (goal work package to project) | `portfolio-goals` |
+| `lean_budgets`, `guardrails`, `train_shares` | `portfoliq_guardrails` per portfolio, year and train (a label matched to a train by name, a share as percent of the lean amount; the rest as the unallocated row) | `portfolio-finances` |
+| `week_submissions`, `plan_shifts` | `portfoliq_week_submissions` (`monday` to `week_start`), `portfoliq_plan_shifts` | `portfolio-hours` |
+| `availabilities`, `time_off`, `allocations` | core's resource management and the person's working times where the pinned OpenProject line holds them; contract hours to the user field Hours per week; what core cannot hold stays as its `portfoliq_` table | `portfolio-global-modules` (People), `portfolio-roadmaps` (capacity) |
+| `home_layouts`, `onboardings` | `portfoliq_person_settings` | `portfolio-home` |
+| `moods` | `portfoliq_mood_answers` and `portfoliq_mood_marks`, kept apart so no answer is linked to a person | `portfolio-home` |
+| `custom_types` | core types plus extension `portfoliq_type_details` (keyed by `type_id`), `prefix` dropped | `portfolio-roles-and-types` |
+| `desk_requests` | work packages of plugin-created types plus a 1:1 extension keyed by the work package | `portfolio-service-desk` |
+| `deploys`, `package_versions`, `test_plans` (release as `version_id`), `test_cases`, `test_runs`, `test_results` | stay as `portfoliq_` tables; core has no place for them | `portfolio-delivery` |
+| `workflows`, `workflow_runs` | stay as `portfoliq_` tables | `portfolio-workflows` |
+| `contracts`, `invoices`, `commitments` | stay as `portfoliq_` tables | `portfolio-billing-and-contracts` |
+| `report_settings` | stays | `portfolio-report-mails` |
+| `sim_runs` | `portfoliq_simulation_runs` | `portfolio-simulations` |
+| `widget_sizes`, `project_layouts`, `project_texts`, `saved_boards`, `saved_board_members`, `board_shares`, `dashboards` | per-person tables keyed by the core user and project ids; board shares fold into saved boards | `portfolio-boards-and-widgets` |
+| `timeline_scenarios` | no change specifies the what-if timeline yet; kept switched off until one does | none yet |
+| `item_keys` | dropped with the letter keys (#55) | none |
+
 ## Risks
 
 - Overviews are partly Angular (the grid). The frame is server rendered above it; if `Overviews::ShowComponent` changes, the guard turns the frame off and the overview is core's.

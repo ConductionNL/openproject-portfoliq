@@ -32,6 +32,7 @@ Out of this change, in later changes of the area: the levels' rules and pages (`
 ## Not taken from Gina's design
 
 - Taken as she built it: a portfolio and a programme are OpenProject's own workspace types (`portfolio_management`); the plugin's Level attribute only holds what OpenProject lacks (solution train, release train, team, project, subproject). A way of working that needs its own phases gets them as customised life cycle phase definitions (`customize_life_cycle`), made by the setup.
+- Taken after all (Ruben, 30 Dec 2026): the extra modules in her code are planned as their own changes: `portfolio-delivery`, `portfolio-service-desk`, `portfolio-workflows`, `portfolio-billing-and-contracts`, `portfolio-simulations`, `portfolio-report-mails`, `portfolio-page-takeovers`, `portfolio-roles-and-types`, `portfolio-critical-path`, `portfolio-boards-and-widgets`, `portfolio-value-streams`, `portfolio-project-health`, and the link with the Nextcloud app planninq in `portfolio-planninq-link`.
 - Her letter keys (T-455, F-412) and the word "work item" are not taken: OpenProject's "work package" and numeric #id stay.
 - Her blue OpenProject bar, the ministry's system font and the 90 % zoom are not taken: one look, Lato, grey ground, 15 px, from the token sets.
 

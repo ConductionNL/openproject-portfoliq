@@ -2,7 +2,7 @@
 
 ### Requirement: Stages are core's phases
 
-The stages of a PRINCE2, Waterfall or Agifall project MUST be core's project phases of the definitions the setup made, kept in core's life cycle settings. The plugin MUST NOT keep stage data of its own and MUST NOT write phases. A phase's budget MUST be the project's core budget named like the phase, and its progress MUST be worked out from the work packages that start in it.
+The stages of a PRINCE2, Waterfall or Agifall project MUST be core's project phases of the definitions the setup made, kept in core's life cycle settings. The plugin MUST NOT keep stage data of its own beyond one extension row per core phase (keyed by the phase id) for what core has no place for: time and cost tolerance, what the stage delivers and when it was closed. It MUST NOT write phases outside the one data migration. A phase's budget MUST be the project's core budget named like the phase, and its progress MUST be worked out from the work packages that start in it.
 
 #### Scenario: Edit stages
 - GIVEN the project manager of "Server migration Kiel" opens its overview
@@ -64,3 +64,32 @@ Classic, PM² and hybrid projects, programs and portfolios MUST have Logs (Regis
 - GIVEN "Team Lyon" of level Team
 - WHEN its menu renders
 - THEN it MUST NOT show Logs
+
+### Requirement: Gina's stages and registers move to core objects
+
+One reversible data migration MUST move Gina's stages onto core's phases, budgets and the phase extension, her register items into work packages of the setup's types, project attributes and memberships, and her checkpoint reports into work packages of type Checkpoint report, and MUST then drop her three tables. A row it cannot place MUST be listed in the migration's report and MUST NOT be lost silently.
+
+#### Scenario: A stage becomes a phase with its tolerance
+- GIVEN the project "Server migration Kiel" has Gina's stage "Test" with a tolerance of 5 days and 10 %, and core's phase "Test"
+- WHEN the migration runs
+- THEN the phase "Test" MUST have a phase extension with 5 days and 10 % AND the overview's tolerance card MUST show them
+
+#### Scenario: A stage budget becomes a core budget
+- GIVEN Gina's stage "Build" has a budget of 120,000 and the project has no budget named "Build"
+- WHEN the migration runs
+- THEN the project MUST have a core budget "Build" of 120,000
+
+#### Scenario: Register items become work packages
+- GIVEN the project has Gina's register items of kind benefit "Fewer outages" and dependency "Network ready"
+- WHEN the migration runs
+- THEN a Benefit work package "Fewer outages" and a Dependency work package "Network ready" MUST exist in the project with their notes in the description, AND Logs MUST list them on their tabs
+
+#### Scenario: A board member without a matching user
+- GIVEN a register item of kind board "Senior user" with the name "J. Visser" and no user of that name
+- WHEN the migration runs
+- THEN no membership MUST be made AND the report MUST list the row
+
+#### Scenario: Rollback
+- GIVEN the migration has run
+- WHEN it is rolled back
+- THEN Gina's three tables MUST be back with their rows AND the work packages, memberships and budgets the migration made MUST be gone

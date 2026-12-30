@@ -24,13 +24,13 @@ A project's level MUST fit its parent's level by the table in design.md, in the 
 - WHEN someone sets the level of "Team Lyon" to Team again
 - THEN the save MUST be refused and name "Pilot"
 
-### Requirement: Portfolio steering lists every portfolio with its items
+### Requirement: Core's Portfolios page lists every portfolio with its items
 
-A global page "Portfolio steering" MUST list, for the user's visible projects, every portfolio workspace as a group row with its direct children as items, one row each with ID, kind icon and name with a note, level label, ways of working as chips, owner with role, budget spent of budget, status and goal count. An item MUST fold open to its next level, each level indented one step. Projects outside a portfolio MUST come last. Core's own Portfolios page MUST stay as core draws it, with a link to this page per portfolio. It MUST have Filter (status, level, way of working, owner, value stream, portfolio) kept in the URL, Export as CSV, and "Portfolio item".
+Core's Portfolios page MUST gain the plugin's tabs, and its tab All MUST list, for the user's visible projects, every portfolio workspace as a group row with its direct children as items, one row each with ID, kind icon and name with a note, level label, ways of working as chips, owner with role, budget spent of budget, status and goal count. An item MUST fold open to its next level, each level indented one step. Projects outside a portfolio MUST come last. Core's own list MUST stay the first tab, as core draws it, and the plugin MUST NOT add a portfolio page or menu item of its own. The All tab MUST have Filter (status, level, way of working, owner, value stream, portfolio) kept in the URL, Export as CSV, and "Portfolio item".
 
 #### Scenario: A portfolio with trains and projects
 - GIVEN the portfolio "Digital services" holds the solution train "Workplace solution train" (with two release trains) and the PM² project "Records archive migration"
-- WHEN a member opens Portfolio steering
+- WHEN a member opens the All tab of core's Portfolios page
 - THEN "Digital services" MUST be a group row, both items MUST show with the labels "Solution train" and "Project", and opening the solution train MUST show its two release trains one step in
 
 #### Scenario: Ways of working as chips
@@ -40,7 +40,7 @@ A global page "Portfolio steering" MUST list, for the user's visible projects, e
 
 #### Scenario: Budget hidden without the right
 - GIVEN a user without "View budgets" in "Digital services"
-- WHEN they open Portfolio steering
+- WHEN they open the All tab of core's Portfolios page
 - THEN the budget cells of that portfolio MUST be empty
 
 #### Scenario: Filter on level
@@ -48,10 +48,20 @@ A global page "Portfolio steering" MUST list, for the user's visible projects, e
 - WHEN the page renders
 - THEN only release trains MUST show, under their portfolios, and the address MUST hold the filter
 
-#### Scenario: From core's Portfolios
-- GIVEN an instance with a valid Enterprise token
-- WHEN a user opens core's Portfolios page and presses Steer on "Digital services"
-- THEN Portfolio steering MUST open filtered on "Digital services"
+#### Scenario: Core's page with the plugin's tabs
+- GIVEN an instance with a valid Enterprise token and the area set up
+- WHEN a user opens Portfolios in the global menu
+- THEN core's page at `/portfolios` MUST open with core's list as the first tab and the tabs All and Programmes after it, AND the global menu MUST NOT hold a second portfolio item
+
+#### Scenario: Guard tripped
+- GIVEN a checksum of a core file the extension depends on differs
+- WHEN a user opens core's Portfolios page
+- THEN the page MUST show exactly as core draws it, without the plugin's tabs, and nothing MUST raise
+
+#### Scenario: Gina's old address
+- GIVEN a bookmark to `/planniq/portfolios?tab=programs`
+- WHEN a signed-in user opens it
+- THEN they MUST be redirected (301) to `/portfolios` with the Programmes tab open
 
 ### Requirement: Programmes are listed with their projects
 
@@ -64,7 +74,7 @@ The tab Programmes MUST list every program workspace in the user's portfolios wi
 
 ### Requirement: A portfolio's overview shows what it steers
 
-The overview of a portfolio workspace MUST start with tiles (items, need attention, budget spent, next board meeting), its purpose, owner and ways of working, its items as on the steering page and its hierarchy.
+The overview of a portfolio workspace MUST start with tiles (items, need attention, budget spent, next board meeting), its purpose, owner and ways of working, its items as on the All tab of core's Portfolios page and its hierarchy.
 
 #### Scenario: Need attention
 - GIVEN two items of "Digital services" have the status at risk

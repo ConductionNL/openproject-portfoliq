@@ -3,8 +3,8 @@
 - [ ] 1.2 Check in the New project dialog; guarded prepend of `Projects::BaseContract#validate` for parent, level and children
 - [ ] 1.3 Unit tests per rule; e2e: move a team under a project, refused
 
-## 2. Portfolio steering
-- [ ] 2.1 Route `/portfolio-steering`, global menu item, visibility rule, head and tabs registry
+## 2. Core's Portfolios page, extended
+- [ ] 2.1 `Portfoliq::PortfoliosExtension` on core's `/portfolios`: view hooks or a guarded prepend with checksums in `core_guard.rb`, head line and tabs registry; redirect from `/planniq/portfolios`; guard-tripped test shows core's page unchanged
 - [ ] 2.2 All tab: one query tree, group rows, folding (assets/portfolio_tree.js), columns, budget from core budgets and costs
 - [ ] 2.3 Filter panel in the URL, CSV export, Portfolio item into the dialog
 - [ ] 2.4 Programmes tab

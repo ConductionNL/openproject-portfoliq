@@ -7,3 +7,5 @@
 ## 3. Kanban and outcome
 - [ ] 3.1 Portfolio kanban tab with column mapping and WIP limits
 - [ ] 3.2 Create the project or the epic from an approved request; e2e; docs; CHANGELOG
+## 4. From Gina's tables
+- [ ] 4.1 Migration `PortfoliqApprovalsToCore` (columns, states, positions, phase gate id); migration and rollback tests
