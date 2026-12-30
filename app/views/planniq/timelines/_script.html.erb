@@ -1,0 +1,73 @@
+<%# Folding, work item chevrons and the later years of a Timelines chart. Locals: none. %>
+<%= nonced_javascript_tag do %>
+  (function () {
+    var KEY = "planniq-timelines-folded";
+    function read() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+    function write(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* private window */ } }
+    function apply() {
+      var folded = read();
+      document.querySelectorAll(".planniq-timelines [data-fold]").forEach(function (b) { b.setAttribute("aria-expanded", String(folded.indexOf(b.dataset.fold) === -1)); });
+      document.querySelectorAll(".planniq-timelines [data-group]").forEach(function (r) { r.hidden = folded.indexOf(r.dataset.group) !== -1; });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".planniq-timelines [data-fold]");
+      if (!b) return;
+      var folded = read(), i = folded.indexOf(b.dataset.fold);
+      if (i === -1) folded.push(b.dataset.fold); else folded.splice(i, 1);
+      write(folded); apply();
+    });
+    apply();
+    // A project's work items and a work item's children fold under their chevron (9 November 2026).
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".planniq-timelines [data-wi-fold]");
+      if (!b) return;
+      var open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      var shut = Array.prototype.map.call(document.querySelectorAll(".planniq-timelines [data-wi-fold][aria-expanded='false']"), function (x) { return x.dataset.wiFold; });
+      document.querySelectorAll(".planniq-timelines [data-wi-anc]").forEach(function (r) {
+        r.classList.toggle("planniq-timeline__row--folded", r.dataset.wiAnc.split(" ").some(function (k) { return shut.indexOf(k) !== -1; }));
+      });
+    });
+    // 2028 and 2029 (the years after the scale): a click opens a year into its weeks or months, or closes it again.
+    document.addEventListener("click", function (e) {
+      var y = e.target.closest(".planniq-timeline__year-toggle");
+      if (!y) return;
+      var t = y.closest(".planniq-timeline"), open = y.getAttribute("aria-expanded") !== "true";
+      var width = open ? (77 + Number(y.dataset.units) * Number(t.dataset.unit)) + "px" : "77px";
+      t.style.setProperty("--planniq-year-" + y.dataset.year, width);
+      y.setAttribute("aria-expanded", String(open));
+    });
+  })();
+<% end %>
+
+<%# Zoom (9 November 2026, ADR 0039): − and + beside Export PDF make the chart smaller, to see more time, or larger;
+    the whole chart scales, so rows and columns stay in line. Kept in this browser. %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const LEVELS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
+    const KEY = 'planniq-timeline-zoom';
+    const charts = () => Array.from(document.querySelectorAll('.planniq-timeline'));
+    const exp = document.querySelector('.planniq-agile__actions [data-thematiq-print]');
+    if (!exp || !charts().length || document.querySelector('[data-planniq-zoom]')) return;
+    let level = 1;
+    try { level = parseFloat(window.localStorage.getItem(KEY)) || 1; } catch (e) { /* blocked */ }
+    const box = document.createElement('span');
+    box.className = 'planniq-zoom'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '<%= j t("planniq.timelines.zoom") %>'); box.dataset.planniqZoom = '';
+    const button = (label, text, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.textContent = text; box.appendChild(b); return b; };
+    const out = button('<%= j t("planniq.timelines.zoom_out") %>', '\u2212', 'planniq-zoom__step');
+    const value = button('<%= j t("planniq.timelines.zoom_reset") %>', '100 %', 'planniq-zoom__value');
+    const inn = button('<%= j t("planniq.timelines.zoom_in") %>', '+', 'planniq-zoom__step');
+    const apply = () => {
+      charts().forEach((c) => { c.style.zoom = level === 1 ? '' : String(level); });
+      value.textContent = `${Math.round(level * 100)} %`;
+      out.disabled = level <= LEVELS[0]; inn.disabled = level >= LEVELS[LEVELS.length - 1];
+      try { window.localStorage.setItem(KEY, String(level)); } catch (e) { /* blocked */ }
+    };
+    const step = (d) => { let i = LEVELS.indexOf(level); if (i < 0) i = 3; level = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, i + d))]; apply(); };
+    out.addEventListener('click', () => step(-1));
+    inn.addEventListener('click', () => step(1));
+    value.addEventListener('click', () => { level = 1; apply(); });
+    exp.parentNode.insertBefore(box, exp);
+    apply();
+  })();
+<% end %>

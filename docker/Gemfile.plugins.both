@@ -1,0 +1,4 @@
+group :opf_plugins do
+  gem "openproject-thematiq", path: "/app/custom-plugins/openproject-thematiq"
+  gem "openproject-planniq", path: "/app/custom-plugins/openproject-planniq"
+end

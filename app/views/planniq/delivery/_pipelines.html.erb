@@ -1,0 +1,47 @@
+<%# Pipelines: the version in each environment, deploys waiting for a go or no-go, and Forgejo's runs. %>
+<div class="planniq-delivery__envs" data-test-selector="planniq-environments">
+  <% d[:environments].each do |env, latest| %>
+    <section class="planniq-card planniq-delivery__env">
+      <span class="planniq-canvas__kind"><%= t("planniq.delivery.environments.#{env}") %></span>
+      <strong class="planniq-delivery__version"><%= latest ? latest[:version] : "—" %></strong>
+      <span class="planniq-list__meta"><%= latest ? format_time(latest[:at]) : t("planniq.delivery.pipelines.nothing_yet") %></span>
+    </section>
+  <% end %>
+</div>
+<div class="planniq-delivery">
+  <section class="planniq-card planniq-delivery__main" data-test-selector="planniq-runs">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.runs") %></h2>
+      <% if d[:repo] && User.current.allowed_in_project?(:edit_work_packages, project) %>
+        <%= button_to t("planniq.delivery.pipelines.run"), planniq_run_pipeline_path(project), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false, test_selector: "planniq-run-pipeline" } %>
+      <% end %></div>
+    <% if d[:runs].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.pipelines.no_runs") %></p><% end %>
+    <ul class="planniq-list">
+      <% d[:runs].each do |r| %>
+        <li class="planniq-delivery__row"><span class="planniq-chip planniq-chip--<%= r["status"] %>"><%= r["status"] %></span>
+          <%= link_to (r["display_title"] || r["name"]).to_s, r["url"] || r["html_url"] || "#", target: "_blank", rel: "noopener" %>
+          <span class="planniq-list__meta"><%= r["head_branch"] %></span></li>
+      <% end %>
+    </ul>
+    <h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.deploys") %></h2>
+    <table class="planniq-subprojects">
+      <tbody>
+        <% d[:deploys].each do |dep| %>
+          <tr data-test-selector="planniq-deploy"><td><strong><%= dep.version %></strong></td><td><%= t("planniq.delivery.environments.#{dep.environment}") %></td>
+            <td><span class="planniq-chip planniq-chip--<%= dep.state %>"><%= t("planniq.delivery.deploy_states.#{dep.state}") %></span></td>
+            <td class="planniq-list__meta"><%= format_time(dep.updated_at) %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+  <aside class="planniq-workflows__side">
+    <section class="planniq-card" data-test-selector="planniq-deploy-approvals">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.pipelines.approvals") %> <span class="planniq-tabs__count"><%= d[:waiting].length %></span></h2>
+      <% if d[:waiting].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.pipelines.no_approvals") %></p><% end %>
+      <ul class="planniq-list">
+        <% d[:waiting].each do |dep| %>
+          <li><%= dep.work_package ? link_to(dep.work_package.subject, planniq_decision_path(dep.work_package)) : "#{dep.version} → #{dep.environment}" %></li>
+        <% end %>
+      </ul>
+    </section>
+  </aside>
+</div>

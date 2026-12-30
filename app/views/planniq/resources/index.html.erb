@@ -1,0 +1,139 @@
+<%# Hours as OpResources draws it (change resources): tabs People, Teams, My hours, Work items and Open
+    roles (the fortnight from today, without arrows to step through it); Allocate is the button, its form a page of its own.
+    People has four rings of figures and a grid of each person's weeks, darker the fuller, red over capacity. %>
+<% d = @resources %>
+<% tab = @fit ? "allocate" : (%w[teams roles unstaffed allocate].include?(params[:tab]) ? params[:tab] : "people") %>
+<% start = [[params[:from].to_i, 0].max, [d[:weeks].length - 2, 0].max].min %>
+<% shown = d[:weeks][start, 2].to_a %>
+<% teams = OpenProject::Planniq::ResourcesPage.teams(User.current, d[:people], start) %>
+<% weeks = d[:people].flat_map { |p| p[:weeks] } %>
+<% allocated = weeks.sum { |w| w[:allocated] } %>
+<% capacity = weeks.sum { |w| w[:capacity] } %>
+<% share = capacity.positive? ? (allocated / capacity * 100).round : 0 %>
+<% room = [capacity - allocated, 0].max %>
+<% homes = OpenProject::Planniq::PeoplePage.homes(d[:people].map { |p| p[:user] }) %>
+<% load_of = lambda do |person|
+     used = person[:weeks].sum { |w| w[:allocated] }
+     room_of = person[:weeks].sum { |w| w[:capacity] }
+     key = if person[:weeks].any? { |w| w[:allocated] > w[:capacity] } then "over" elsif used >= room_of then "full" else "room" end
+     t("planniq.resources.load.#{key}")
+   end %>
+<% ring = lambda do |percent, value, label, note, colour| %>
+  <div class="planniq-ring-tile">
+    <span class="planniq-ring planniq-ring--<%= colour %>" style="--planniq-ring: <%= percent %>"><span><%= value %></span></span>
+    <span class="planniq-ring-tile__text"><span class="planniq-ring-tile__label"><%= label %></span><strong><%= note %></strong></span>
+  </div>
+<% end %>
+<% html_title t("planniq.resources.title") %>
+<div class="planniq-agile" data-test-selector="planniq-resources">
+  <header class="planniq-agile__head">
+    <div class="planniq-resources__title">
+      <h1 class="planniq-overview__title"><%= t("planniq.resources.title") %></h1>
+    </div>
+    <div class="planniq-agile__actions">
+      <% if tab == "people" %><%= planniq_filter_button("planniq-capacity-filter", "[data-test-selector=planniq-capacity]", { t("planniq.resources.home_team") => homes.values, t("planniq.resources.load_title") => d[:people].map(&load_of) }) %><% end %>
+      <% if @projects.any? %><%= link_to planniq_resources_path(tab: "allocate"), class: "button -primary" do %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.resources.allocate") %><% end %><% end %>
+    </div>
+  </header>
+  <p class="planniq-overview__explanation"><%= t("planniq.resources.intro") %></p>
+  <%= render "planniq/resources/tabs", current: tab, counts: { "people" => d[:people].length, "teams" => teams.length, "unstaffed" => d[:unstaffed].length, "roles" => d[:roles].length } %>
+
+  <% case tab %>
+  <% when "people" %>
+    <div class="planniq-ring-tiles">
+      <% ring.call(share, "#{share}%", t("planniq.resources.allocated_tile"), t("planniq.resources.of_hours", allocated: allocated.round, capacity: capacity.round), "blue") %>
+      <% ring.call(d[:people].empty? ? 0 : d[:over] * 100 / d[:people].length, d[:over], t("planniq.resources.over"), t("planniq.resources.people_count", count: d[:over]), "red") %>
+      <% ring.call(100 - [share, 100].min, "#{100 - [share, 100].min}%", t("planniq.resources.room"), "#{room.round} h", "green") %>
+      <% ring.call(d[:unstaffed].empty? ? 0 : 100, d[:unstaffed].length, t("planniq.resources.unstaffed"), t("planniq.resources.roles_as_well", count: d[:roles].length), "amber") %>
+    </div>
+    <section class="planniq-capacity-grid" data-test-selector="planniq-capacity">
+      <table class="planniq-capacity planniq-capacity--days">
+        <thead><tr><th><%= t("planniq.resources.person") %></th>
+          <% shown.each_with_index do |monday, week| %>
+            <% 5.times do |n| %><% day = monday + n %><th class="planniq-capacity__day<%= " planniq-capacity__day--first" if n.zero? && week.positive? %>"><span><%= l(day, format: "%a").upcase %></span><strong class="<%= "planniq-capacity__today" if day == Date.today %>"><%= day.day %></strong></th><% end %>
+          <% end %></tr></thead>
+        <tbody>
+          <% d[:people].each do |p| %>
+            <% load = p[:weeks][start] %>
+            <% two = p[:weeks][start, 2].to_a %>
+            <% hours = two.sum { |w| w[:allocated] } %>
+            <% cap = two.sum { |w| w[:capacity] } %>
+            <tr data-test-selector="planniq-capacity-row" data-person="<%= p[:user].name %>" <%= planniq_filter_attrs(t("planniq.resources.home_team") => homes[p[:user].id], t("planniq.resources.load_title") => load_of.call(p)) %>>
+              <td class="planniq-capacity__person" title="<%= p[:projects].map { |x| "#{x[:project].name} #{x[:hours].round} h" }.join(" · ") %>"><%= avatar(p[:user], size: "default", hide_name: true, hover_card: { active: false }) %>
+                <span class="planniq-capacity__who"><span><%= p[:user].name %></span>
+                  <% if load %><span class="planniq-capacity__sum"><span class="planniq-capacity__bar"><span style="width: <%= cap.positive? ? [hours / cap * 100, 100].min.round : 100 %>%"></span></span><span class="planniq-list__meta"><%= hours.round %> / <%= cap.round %> h</span></span><% end %></span></td>
+              <% two.each_with_index do |w, week| %>
+                <% fill = w[:capacity].positive? ? w[:allocated] / w[:capacity] : 1 %>
+                <% 5.times do |n| %>
+                  <% away = p[:time_off].any? { |off| (w[:week] + n).between?(off.from_date, off.to_date) } %>
+                  <td class="planniq-capacity__cell <%= "planniq-capacity__cell--away" if away %> <%= "planniq-capacity__cell--over" if w[:over] && !away %> <%= "planniq-capacity__cell--first" if n.zero? && week.positive? %>" title="<%= t("planniq.resources.of", allocated: w[:allocated].round(1), capacity: w[:capacity].round(1)) %>">
+                    <% if away %><span class="planniq-capacity__away"><%= t("planniq.resources.away") %></span><% else %><span class="planniq-capacity__load planniq-capacity__load--<%= fill >= 0.9 ? "full" : (fill >= 0.5 ? "half" : "low") %>"><%= (w[:allocated] / 5.0).round %> h</span><% end %></td>
+                <% end %>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if d[:people].empty? %><p class="planniq-card__empty"><%= t("planniq.resources.nobody") %></p><% end %>
+    </section>
+  <% when "roles" %>
+    <section class="planniq-card" data-test-selector="planniq-open-roles">
+      <h2 class="planniq-card__title"><%= t("planniq.resources.open_roles") %></h2>
+      <% if d[:roles].empty? %><p class="planniq-card__empty"><%= t("planniq.resources.no_roles") %></p><% end %>
+      <ul class="planniq-list"><% d[:roles].each do |r| %><li><strong><%= r[:principal].name %></strong> <span class="planniq-list__meta"><%= r[:projects].map(&:name).join(", ") %> · <%= t("planniq.resources.hours_week", hours: r[:hours].round) %></span></li><% end %></ul>
+    </section>
+  <% when "teams" %>
+    <%# The Scrum teams people work in, with each member's load in the fortnight shown. %>
+    <div class="planniq-resources__teams" data-test-selector="planniq-resource-teams">
+      <% teams.each do |team| %>
+        <section class="planniq-card">
+          <div class="planniq-card__head"><h2 class="planniq-card__title"><%= link_to team[:project].name, project_path(team[:project]) %></h2>
+            <span class="planniq-list__meta"><%= t("planniq.resources.team_load", allocated: team[:allocated].round, capacity: team[:capacity].round) %></span></div>
+          <ul class="planniq-list">
+            <% team[:members].each do |m| %>
+              <li class="planniq-home__row"><span><%= m[:user].name %></span>
+                <span class="planniq-resources__load<%= " planniq-resources__load--over" if m[:allocated] > m[:capacity] %>"><%= t("planniq.resources.member_load", allocated: m[:allocated].round, capacity: m[:capacity].round) %></span></li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+      <% if teams.empty? %><p class="planniq-card__empty"><%= t("planniq.resources.no_teams") %></p><% end %>
+    </div>
+  <% when "unstaffed" %>
+    <section class="planniq-card" data-test-selector="planniq-unstaffed">
+      <h2 class="planniq-card__title"><%= t("planniq.resources.unstaffed") %></h2>
+      <% if d[:unstaffed].empty? %><p class="planniq-card__empty"><%= t("planniq.resources.none_unstaffed") %></p><% end %>
+      <ul class="planniq-list"><% d[:unstaffed].each do |wp| %><li class="planniq-home__row"><span><%= planniq_type_label(wp.type&.name) %> <%= link_to wp.subject, work_package_path(wp) %> <span class="planniq-list__meta"><%= wp.project&.name %></span></span><span><%= planniq_hours(wp.estimated_hours) %></span></li><% end %></ul>
+    </section>
+  <% when "allocate" %>
+  <% if @projects.any? %>
+    <section class="planniq-card" data-test-selector="planniq-allocate">
+      <h2 class="planniq-card__title"><%= t("planniq.resources.allocate") %></h2>
+      <% if @fit %>
+        <div class="planniq-fit planniq-fit--<%= @fit[:fits] ? "ok" : "over" %>" data-test-selector="planniq-fit" role="status">
+          <% if @fit[:fits] %><%= t("planniq.resources.fits", name: @fit[:principal].name, hours: @fit[:hours].round) %>
+          <% else %>
+            <strong><%= t("planniq.resources.does_not_fit", name: @fit[:principal].name) %></strong>
+            <% if @fit[:over].any? %><%= t("planniq.resources.over_in", weeks: @fit[:over].map { |w| l(w, format: "%-d %b") }.to_sentence) %><% end %>
+            <% if @fit[:too_much] %><%= t("planniq.resources.too_much_on_one") %><% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <%# A plain post: the fit is shown on the page that answers, which Turbo would not render. %>
+      <%= form_with url: planniq_resources_allocate_path, method: :post, class: "planniq-lean__form", data: { turbo: false } do %>
+        <label><%= t("planniq.resources.person") %>
+          <select name="principal_id" class="form--select"><% (d[:people].map { |p| p[:user] } + d[:roles].map { |r| r[:principal] }).each do |u| %><option value="<%= u.id %>" <%= "selected" if @fit && @fit[:principal] == u %>><%= u.name %></option><% end %></select></label>
+        <label><%= t("planniq.work_items.columns.project") %>
+          <select name="project_id" class="form--select"><% @projects.each do |p| %><option value="<%= p.id %>" <%= "selected" if @fit && @fit[:project] == p %>><%= p.name %></option><% end %></select></label>
+        <label><%= t("planniq.resources.hours_a_week") %> <input type="number" name="hours" min="1" max="80" step="0.5" value="<%= @fit ? @fit[:hours] : 8 %>" class="form--text-field"></label>
+        <label><%= t("planniq.resources.from") %> <input type="date" name="from" value="<%= @fit&.dig(:from) %>" class="form--text-field"></label>
+        <label><%= t("planniq.resources.to") %> <input type="date" name="to" value="<%= @fit&.dig(:to) %>" class="form--text-field"></label>
+        <div class="planniq-agile__actions">
+          <button type="submit" name="confirm" value="0" class="button"><%= t("planniq.resources.check") %></button>
+          <% if @fit %><button type="submit" name="confirm" value="1" class="button -primary"><%= @fit[:fits] ? t("planniq.resources.allocate") : t("planniq.resources.allocate_anyway") %></button><% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+  <% end %>
+</div>

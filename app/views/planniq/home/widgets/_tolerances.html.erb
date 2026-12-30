@@ -1,0 +1,11 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:w][:tolerances].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<table class="planniq-reports__table">
+  <tbody><% d[:w][:tolerances].each do |row| %>
+    <tr><td><%= row.name %></td><td class="planniq-list__meta"><%= row.detail %></td>
+      <td><span class="planniq-waterfall__state planniq-waterfall__state--<%= row.state %>"><%= t("planniq.overview.waterfall.states.#{row.state}") %></span></td></tr>
+  <% end %></tbody>
+</table>
+<% end %>
+<% end %>

@@ -1,0 +1,11 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:w][:packages].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:w][:packages].first(6).each do |wp| %>
+    <li class="planniq-home__row"><span><%= link_to wp.subject, work_package_path(wp) %><span class="planniq-list__meta"> <%= wp.assigned_to&.name %></span></span>
+      <span class="planniq-wbar"><span style="width: <%= wp.done_ratio.to_i.clamp(0, 100) %>%"></span></span></li>
+  <% end %>
+</ul>
+<% end %>
+<% end %>

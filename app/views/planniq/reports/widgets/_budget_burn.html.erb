@@ -1,0 +1,11 @@
+<% rows = d[:rows] || [] %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.money.none") %></p><% else %>
+  <ul class="planniq-reports__meters">
+    <% rows.each do |line| %>
+      <% percent = (line[:spent].to_f / line[:budget] * 100).round %>
+      <li><span class="planniq-reports__name"><%= link_to line[:name], planniq_money_path(line[:identifier], tab: "budget") %></span>
+        <span class="planniq-reports__meter"><span class="planniq-reports__fill<%= " planniq-reports__fill--low" if line[:state] != :ok %>" style="width: <%= [percent, 100].min %>%"></span></span>
+        <strong><%= planniq_euro(line[:spent]) %></strong></li>
+    <% end %>
+  </ul>
+<% end %>

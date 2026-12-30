@@ -1,0 +1,16 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:phases].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_phases") %></p><% else %>
+<ol class="planniq-wphases" style="--planniq-cols: <%= d[:phases].length %>">
+  <% d[:phases].each do |ph| %>
+    <% state = d[:current] == ph ? "now" : (ph[:finish] && ph[:finish] < Date.today ? "done" : "next") %>
+    <li class="planniq-wphases__phase planniq-wphases__phase--<%= state %>">
+      <span class="planniq-wphases__bar"></span>
+      <span><strong><%= ph[:name] %></strong> <span class="planniq-chip"><%= t("planniq.overview.agifall.states.#{state}") %></span></span>
+      <span class="planniq-list__meta"><%= ph[:start] && ph[:finish] ? planniq_date_range(ph[:start], ph[:finish]) : "–" %></span>
+      <% if ph[:gate] %><span class="planniq-list__meta">◆ <%= ph[:gate] %></span><% end %>
+    </li>
+  <% end %>
+</ol>
+<% end %>
+<% end %>

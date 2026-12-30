@@ -1,0 +1,102 @@
+<%# The headline figures of a Reports tab and its fixed sections (OpReports): All has per portfolio and needs attention,
+    Projects status per project, Hours per project and per person, Risks and issues the highest risks and the logs per
+    project. Locals: o (ReportsOverview.load), tab. %>
+<% v = "planniq.reports.overview" %>
+<% if o[:tiles].any? %>
+  <div class="planniq-reports__kpis" data-test-selector="planniq-report-kpis">
+    <% o[:tiles].each do |k| %>
+      <div class="planniq-reports__kpi planniq-reports__kpi--<%= k.tone || "plain" %>">
+        <span class="planniq-reports__kpi-label"><%= k.label %></span>
+        <strong class="planniq-reports__kpi-value"><%= k.value %></strong>
+        <span class="planniq-reports__kpi-note"><%= k.note %></span>
+        <% unless k.share.nil? %><span class="planniq-reports__kpi-bar"><span style="width: <%= (k.share.to_f.clamp(0, 1) * 100).round %>%"></span></span><% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+<% chip = ->(key) { content_tag(:span, t("#{v}.areas.#{key}"), class: "planniq-reports__area planniq-reports__area--#{key}") } %>
+<% case tab %>
+<% when "all" %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-report-portfolios">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.per_portfolio") %></h2><%= link_to t("planniq.portfolios.title"), planniq_portfolios_path %></div>
+    <table class="planniq-subprojects planniq-reports__table">
+      <thead><tr><th><%= t("#{v}.portfolio") %></th><th class="planniq-people__num"><%= t("#{v}.projects") %></th><th><%= t("#{v}.status") %></th><th class="planniq-people__num"><%= t("#{v}.open_work") %></th><th class="planniq-people__num"><%= t("#{v}.overdue") %></th><th><%= t("#{v}.budget_spent") %></th><th class="planniq-people__num"><%= t("#{v}.hours_month", month: l(Date.today, format: "%B")) %></th></tr></thead>
+      <tbody><% o[:portfolios].each do |p| %>
+        <tr><td><strong><%= p[:name] %></strong></td><td class="planniq-people__num"><%= p[:projects] %></td>
+          <td><span class="planniq-reports__stack" title="<%= t("#{v}.status_note", on: p[:on], risk: p[:risk], off: p[:off]) %>"><% total = [p[:projects], 1].max %><span class="is-on" style="width: <%= p[:on] * 100 / total %>%"></span><span class="is-risk" style="width: <%= p[:risk] * 100 / total %>%"></span><span class="is-off" style="width: <%= p[:off] * 100 / total %>%"></span></span>
+            <span class="planniq-list__meta"><%= t("#{v}.status_note", on: p[:on], risk: p[:risk], off: p[:off]) %></span></td>
+          <td class="planniq-people__num"><%= p[:open] %></td><td class="planniq-people__num <%= "planniq-bcard__due--late" if p[:overdue].positive? %>"><%= p[:overdue] %></td>
+          <td><% if p[:budget].positive? %><span class="planniq-reports__spent"><span class="planniq-wbar"><span style="width: <%= [p[:spent] * 100 / p[:budget], 100].min.round %>%"></span></span><%= t("#{v}.of", spent: planniq_euro(p[:spent]), budget: planniq_euro(p[:budget])) %></span><% else %>–<% end %></td>
+          <td class="planniq-people__num"><%= t("#{v}.hours", hours: p[:hours]) %></td></tr>
+      <% end %></tbody>
+    </table>
+  </section>
+  <section class="planniq-card" data-test-selector="planniq-report-attention">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.attention") %></h2></div>
+    <% if o[:attention].empty? %><p class="planniq-card__empty"><%= t("#{v}.nothing") %></p><% end %>
+    <ul class="planniq-reports__attention">
+      <% o[:attention].each do |a| %>
+        <li><%= chip.call(a[:area]) %><span><strong><%= a[:what] %></strong> <span class="planniq-list__meta"><%= a[:detail] %></span></span>
+          <%= link_to t("#{v}.open_tab", tab: t("planniq.reports.tabs.#{a[:tab]}")), planniq_reports_path(dashboard: @dashboard&.id, tab: a[:tab]) %></li>
+      <% end %>
+    </ul>
+  </section>
+<% when "projects" %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-report-projects">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.status_per_project") %></h2><%= link_to t("planniq.projects.title"), projects_path %></div>
+    <table class="planniq-subprojects planniq-reports__table">
+      <thead><tr><th><%= t("#{v}.project") %></th><th><%= t("#{v}.portfolio") %></th><th><%= t("planniq.projects.columns.way") %></th><th><%= t("#{v}.status") %></th><th><%= t("#{v}.progress") %></th><th class="planniq-people__num"><%= t("#{v}.open_work") %></th><th class="planniq-people__num"><%= t("#{v}.overdue") %></th><th><%= t("#{v}.finish") %></th></tr></thead>
+      <tbody><% o[:projects].each do |row| %>
+        <tr><td><%= link_to row[:name], project_path(row[:identifier]) %></td><td><%= row[:group] %></td><td><%= row[:way] || "–" %></td><td><%= planniq_status_cell(row) %></td>
+          <td><%= planniq_progress_cell(row) %></td><td class="planniq-people__num"><%= row[:open] %></td><td class="planniq-people__num <%= "planniq-bcard__due--late" if row[:overdue].positive? %>"><%= row[:overdue] %></td><td><%= row[:finish_text] %></td></tr>
+      <% end %></tbody>
+    </table>
+  </section>
+<% when "hours" %>
+  <div class="planniq-reports__pair">
+    <section class="planniq-card" data-test-selector="planniq-report-hours-project">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.hours_per_project", month: l(Date.today, format: "%B")) %></h2></div>
+      <% if o[:by_project].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% end %>
+      <ul class="planniq-bars">
+        <% top = [o[:by_project].map { |r| [r[:logged], r[:planned]].max }.max.to_f, 1].max %>
+        <% o[:by_project].each do |r| %>
+          <li class="planniq-bars__row"><span class="planniq-bars__label"><%= link_to r[:project], planniq_money_path(r[:id]) %></span>
+            <span class="planniq-bars__track planniq-reports__track"><span class="planniq-bars__fill <%= "planniq-wbar--over" if r[:planned].positive? && r[:logged] > r[:planned] %>" style="width: <%= (r[:logged] / top * 100).round %>%"></span><% if r[:planned].positive? %><span class="planniq-reports__mark" style="left: <%= (r[:planned] / top * 100).round %>%"></span><% end %></span>
+            <span class="planniq-bars__count"><%= t("#{v}.of_hours", logged: r[:logged].round, planned: r[:planned].round) %></span></li>
+        <% end %>
+      </ul>
+      <p class="planniq-list__meta"><%= t("#{v}.bar_note") %></p>
+    </section>
+    <section class="planniq-card planniq-card--table" data-test-selector="planniq-report-hours-person">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.hours_per_person") %></h2><%= link_to t("planniq.people.title"), planniq_people_path %></div>
+      <table class="planniq-subprojects planniq-reports__table">
+        <thead><tr><th><%= t("#{v}.person") %></th><th class="planniq-people__num"><%= t("#{v}.logged") %></th><th class="planniq-people__num"><%= t("#{v}.working_time") %></th></tr></thead>
+        <tbody><% o[:by_person].each do |r| %>
+          <tr><td><%= r[:user].name %></td><td class="planniq-people__num"><strong><%= planniq_hours(r[:logged]) %></strong></td><td class="planniq-people__num"><%= planniq_hours(r[:contract]) %></td></tr>
+        <% end %></tbody>
+      </table>
+      <% if o[:by_person].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% end %>
+    </section>
+  </div>
+<% when "risks" %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-report-risks">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.highest_risks") %></h2></div>
+    <table class="planniq-subprojects planniq-reports__table">
+      <thead><tr><th><%= t("planniq.people.columns.id") %></th><th><%= t("#{v}.risk") %></th><th><%= t("#{v}.project") %></th><th class="planniq-people__num"><%= t("#{v}.rating") %></th><th><%= t("#{v}.owner") %></th></tr></thead>
+      <tbody><% o[:risks].each do |r| %>
+        <tr><td><%= link_to OpenProject::Planniq::ItemKeys.of(r[:wp]), work_package_path(r[:wp]) %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].project&.name %></td>
+          <td class="planniq-people__num"><% if r[:rating] %><span class="planniq-reports__rating planniq-reports__rating--<%= r[:rating] >= 15 ? "high" : (r[:rating] >= 8 ? "mid" : "low") %>"><%= r[:rating] %></span><% else %>–<% end %></td><td><%= r[:wp].assigned_to&.name || "–" %></td></tr>
+      <% end %></tbody>
+    </table>
+    <% if o[:risks].empty? %><p class="planniq-card__empty"><%= t("#{v}.no_risks") %></p><% end %>
+  </section>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-report-logs">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{v}.logs_per_project") %></h2></div>
+    <table class="planniq-subprojects planniq-reports__table">
+      <thead><tr><th><%= t("#{v}.project") %></th><th class="planniq-people__num"><%= t("#{v}.risks") %></th><th class="planniq-people__num"><%= t("#{v}.high") %></th><th class="planniq-people__num"><%= t("#{v}.issues") %></th><th class="planniq-people__num"><%= t("#{v}.decisions") %></th><th class="planniq-people__num"><%= t("#{v}.changes") %></th></tr></thead>
+      <tbody><% o[:logs].each do |r| %>
+        <tr><td><%= link_to r[:project].name, project_path(r[:project]) %></td><td class="planniq-people__num"><%= r[:risks] %></td><td class="planniq-people__num <%= "planniq-bcard__due--late" if r[:high].positive? %>"><%= r[:high] %></td><td class="planniq-people__num"><%= r[:issues] %></td><td class="planniq-people__num"><%= r[:decisions] %></td><td class="planniq-people__num"><%= r[:changes] %></td></tr>
+      <% end %></tbody>
+    </table>
+  </section>
+<% end %>

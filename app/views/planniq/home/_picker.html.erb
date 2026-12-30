@@ -1,0 +1,63 @@
+<%# Add widget as OpHome's picker, on Home and on a project's Overview: search, a chip per category and cards in
+    groups; a widget on the page cannot be chosen. Locals: url, groups ({ category => keys }), on_page, categories (the
+    locale scope of the category names), intro, toggle (a project's Overview: a card puts its widget on the page or
+    takes it off, and Close keeps the choice). %>
+<% toggle = local_assigns.fetch(:toggle, false) %>
+    <div class="planniq-home__add" data-test-selector="planniq-add-widget">
+      <button type="button" class="planniq-home__add-button" data-wpick-open title="<%= t("planniq.home.add_widget") %>" aria-label="<%= t("planniq.home.add_widget") %>" aria-haspopup="dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <dialog class="planniq-wpick" aria-labelledby="planniq-wpick-title" data-wpick <%= "data-wpick-toggle" if toggle %>>
+        <%= form_with url: url, method: :post, class: "planniq-wpick__form" do %>
+          <div class="planniq-wpick__head">
+            <div class="planniq-wpick__titles">
+              <h2 id="planniq-wpick-title" class="planniq-wpick__title"><%= t("planniq.home.add_widget") %></h2>
+              <p class="planniq-wpick__intro"><%= intro %></p>
+            </div>
+            <button type="<%= toggle ? "submit" : "button" %>" class="planniq-wpick__close" <%= "data-wpick-close" unless toggle %> aria-label="<%= t("planniq.home.close") %>">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <label class="planniq-wpick__search"><span class="planniq-wpick__sr"><%= t("planniq.home.add_search") %></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" placeholder="<%= t("planniq.home.add_search") %>" autocomplete="off" data-wpick-search></label>
+            <div class="planniq-wpick__chips" role="group" aria-label="<%= t("planniq.home.add_search") %>">
+              <button type="button" class="planniq-wpick__chip" data-wpick-cat="all" aria-pressed="true"><%= t("planniq.home.add_all") %></button>
+              <% groups.each_key do |category| %>
+                <button type="button" class="planniq-wpick__chip" data-wpick-cat="<%= category %>" aria-pressed="false"><%= t("#{categories}.#{category}") %></button>
+              <% end %>
+            </div>
+          </div>
+          <div class="planniq-wpick__body">
+            <% groups.each do |category, keys| %>
+              <section class="planniq-wpick__group planniq-wpick--<%= category %>" data-wpick-group="<%= category %>" aria-labelledby="planniq-wpick-<%= category %>">
+                <h3 id="planniq-wpick-<%= category %>" class="planniq-wpick__group-title"><span class="planniq-wpick__swatch" aria-hidden="true"></span><%= t("#{categories}.#{category}") %></h3>
+                <div class="planniq-wpick__grid">
+                  <% keys.each do |key| %>
+                    <% here = on_page.include?(key) %>
+                    <% name = local_assigns.dig(:names, key, :name) || t("planniq.home.widgets.#{key}.name") %>
+                    <% desc = local_assigns.dig(:names, key, :desc) || t("planniq.home.widgets.#{key}.desc") %>
+                    <% from = t("planniq.home.widgets.#{key}.from") %>
+                    <label class="planniq-wpick__card <%= "is-here" if here %>" data-wpick-text="<%= [name, desc, from, t("#{categories}.#{category}")].join(" ").downcase %>" data-test-selector="planniq-wpick-<%= key %>">
+                      <input type="checkbox" name="keys[]" value="<%= key %>" class="planniq-wpick__check" <%= (toggle ? "checked" : "disabled checked") if here %>>
+                      <span class="planniq-wpick__icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><%= raw OpenProject::Planniq::HomeIcons[key] %></svg></span>
+                      <span class="planniq-wpick__text">
+                        <span class="planniq-wpick__name"><%= name %></span>
+                        <span class="planniq-wpick__desc"><%= desc %></span>
+                        <span class="planniq-wpick__from <%= "is-here" if here %>"><%= here ? t("planniq.home.on_page") : from %></span>
+                      </span>
+                      <span class="planniq-wpick__tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    </label>
+                  <% end %>
+                </div>
+              </section>
+            <% end %>
+            <p class="planniq-wpick__none" data-wpick-none hidden><%= t("planniq.home.add_none") %></p>
+          </div>
+          <div class="planniq-wpick__foot">
+            <span class="planniq-wpick__count" aria-live="polite" data-wpick-count data-none="<%= t("planniq.home.add_choose") %>" data-one="<%= t("planniq.home.add_chosen", count: 1) %>" data-many="<%= t("planniq.home.add_chosen", count: 2).sub("2", "%{n}") %>" data-on-one="<%= t("planniq.home.on_page_count", count: 1) %>" data-on-many="<%= t("planniq.home.on_page_count", count: 2).sub("2", "%{n}") %>"><%= t("planniq.home.add_choose") %></span>
+            <% unless toggle %><button type="button" class="button planniq-wpick__cancel" data-wpick-close><%= t("planniq.home.cancel") %></button><% end %>
+            <% if toggle %><input type="hidden" name="mode" value="set"><button type="submit" class="button -primary planniq-wpick__add" data-wpick-done><%= t("planniq.home.close") %></button><% else %><button type="submit" class="button -primary planniq-wpick__add" data-wpick-add data-one="<%= t("planniq.home.add_widget") %>" data-many="<%= t("planniq.home.add_many", count: "%{n}") %>"><%= t("planniq.home.add_widget") %></button><% end %>
+          </div>
+        <% end %>
+      </dialog>
+    </div>

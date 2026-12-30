@@ -1,0 +1,8 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_overdue") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |wp| %>
+    <li class="planniq-home__row"><span><%= planniq_wp_line(wp) %></span><span class="planniq-bcard__due--late"><%= format_date(wp.due_date) %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<%= link_to t("planniq.home.all_count", count: d[:total]), work_packages_path(view: "overdue") %>

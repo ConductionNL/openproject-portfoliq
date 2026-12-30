@@ -1,0 +1,77 @@
+# The sprints of the twin's Scrum teams (OpTeam, OpTeamCore, OpBacklogs, OpSprints), taken once from the screens
+# (change boards-backlogs-teams). Read by rake planniq:demo. Dates are relative to the day of the seed: the running
+# sprint holds that day, every sprint is two weeks. number is the sprint's number; done is
+# what was closed in a completed sprint; closed_day is the working day of the running sprint an item was closed on.
+teams:
+  - project: "Team Lyon"
+    capacity: 24
+    first: 17
+    running: 21
+    members:
+      - { name: "Olivia Brandt", role: "Product owner", hours: 24 }
+      - { name: "Tom Achterberg", role: "Scrum master and developer", hours: 62 }
+      - { name: "Priya Raman", role: "Developer", hours: 22 }
+      - { name: "Henrik Vogel", role: "UX designer", hours: 16 }
+    sprints:
+      - { number: 17, goal: "Lyon's pilot users work in the new workplace.", goal_met: true, retro: "Refine stories before planning, not in it.",
+          done: [{ subject: "Pilot users for Lyon", points: 8 }, { subject: "Workplace image for the pilot", points: 7 }] }
+      - { number: 18, goal: "The rollout plan for phase 2 is agreed with Lyon.", goal_met: true, retro: "Book the review room a sprint ahead.",
+          done: [{ subject: "Rollout plan phase 2", points: 10 }, { subject: "Training slots for phase 2", points: 8 }] }
+      - { number: 19, goal: "Mail and calendar move for 400 users.", goal_met: false, retro: "Stop starting, start finishing: WIP 2 per person.",
+          done: [{ subject: "Mail move, first 400 users", points: 11 }, { subject: "Calendar sharing rules", points: 5 }],
+          open: [{ subject: "Shared mailboxes of the town hall", points: 3 }] }
+      - { number: 20, goal: "Project folders exist for every rollout work item.", goal_met: true, retro: "Pair on Keycloak work, nobody alone.",
+          done: [{ subject: "Folder template for rollout items", points: 9 }, { subject: "Folder names from id and subject", points: 8 }] }
+      - number: 21
+        goal: "Lyon signs in through Keycloak and the project folders are linked before the review."
+        items:
+          - { subject: "Send OIDC client settings to Lyon", type: "Task", status: "In development", assignee: "Tom Achterberg", points: 3 }
+          - { subject: "Single sign-on through Keycloak", type: "Feature", status: "In review", assignee: "Tom Achterberg", points: 8 }
+          - { subject: "Gantt PDF export drops trailing columns", type: "Bug", status: "In development", assignee: "Priya Raman", points: 5 }
+          - { subject: "Prepare demo for Malmo Energi", type: "Task", status: "New", assignee: "Olivia Brandt", points: 2 }
+          - { subject: "Quote for project lead training Kassel", type: "Task", status: "Needs clarification", assignee: "Olivia Brandt", points: 1 }
+          - { subject: "Keycloak realm for Lyon", type: "Task", status: "Closed", assignee: "Tom Achterberg", points: 3, closed_day: 2 }
+          - { subject: "Login page in Lyon's colours", type: "Task", status: "Closed", assignee: "Henrik Vogel", points: 2, closed_day: 4 }
+      - { number: 22, goal: "Phase 3 sites are ready for the rollout." }
+    backlog:
+      - { subject: "Share the folder with the project members", type: "User story", status: "New", points: 5, ready: true }
+      - { subject: "Site list for phase 3", type: "User story", status: "New", points: 5, ready: true }
+      - { subject: "Link the mail archive from a work item", type: "User story", status: "New", points: 8, ready: false }
+      - { subject: "Folder link breaks on rename", type: "Bug", status: "On hold", points: 3, ready: false }
+      - { subject: "Move kick-off to the afternoon", type: "Task", status: "New", points: 1, ready: true }
+      - { subject: "Link Nextcloud project folders on rollout", type: "Feature", status: "New", points: 13, ready: false }
+  - project: "Team Core"
+    capacity: 24
+    first: 17
+    running: 21
+    members:
+      - { name: "Nina Vogt", role: "Scrum master", hours: 16 }
+      - { name: "Priya Raman", role: "Developer", hours: 20 }
+      - { name: "Lars Jensen", role: "Developer", hours: 64 }
+      - { name: "Jana Köhler", role: "Data specialist", hours: 12 }
+    sprints:
+      - { number: 17, goal: "Release 16.4 is out.", goal_met: true, retro: "Release notes during the sprint, not after it.",
+          done: [{ subject: "Release 16.4", points: 13 }, { subject: "Upgrade guide 16.4", points: 9 }] }
+      - { number: 18, goal: "Boards load in under a second.", goal_met: true, retro: "Measure before we optimise.",
+          done: [{ subject: "Board query in one round trip", points: 13 }, { subject: "Cache the column counts", points: 12 }] }
+      - { number: 19, goal: "Agile roadmap items are refined.", goal_met: true, retro: "Invite the product owner of Lyon to refinement.",
+          done: [{ subject: "Refine the agile roadmap", points: 8 }, { subject: "Spike on WIP limits", points: 15 }] }
+      - { number: 20, goal: "The filter bug on boards is understood.", goal_met: false, retro: "Write the failing test first.",
+          done: [{ subject: "Reproduce the board filter bug", points: 13 }, { subject: "Board API docs", points: 11 }],
+          open: [{ subject: "Board filter fix, first attempt", points: 5 }] }
+      - number: 21
+        goal: "Board counts are right after a filter and the release notes for 16.5 are ready."
+        items:
+          - { subject: "Board counts after a filter", type: "Feature", status: "In development", assignee: "Priya Raman", points: 8 }
+          - { subject: "Fix the count query for filtered boards", type: "Task", status: "In development", assignee: "Priya Raman", points: 5 }
+          - { subject: "Regression tests for board filters", type: "Task", status: "New", assignee: "Lars Jensen", points: 3 }
+          - { subject: "Release notes for 16.5", type: "Task", status: "In review", assignee: "Olivia Brandt", points: 3 }
+          - { subject: "Burndown chart: data per day", type: "User story", status: "In development", assignee: "Lars Jensen", points: 5 }
+          - { subject: "Burndown chart: draw the chart", type: "User story", status: "New", assignee: "Lars Jensen", points: 3 }
+      - { number: 22, goal: "Release 16.6 scope is agreed." }
+    backlog:
+      - { subject: "WIP limit per board column", type: "User story", status: "New", points: 5, ready: true }
+      - { subject: "Show a column over its WIP limit", type: "User story", status: "New", points: 3, ready: true }
+      - { subject: "Quick filters on agile boards", type: "User story", status: "New", points: 8, ready: false }
+      - { subject: "Mail archive for work items", type: "Feature", status: "New", points: 13, ready: false }
+      - { subject: "Upgrade the test runners", type: "Task", status: "New", points: 2, ready: true }

@@ -1,0 +1,78 @@
+<%# A goal's page as OpValueStreamGoalFull draws it (change goals): its key results as cards with their measure, the
+    tree of work under it, its dependencies and the owner's check-ins. The goal stays a work item: its own page is
+    one click away. %>
+<% g = @goal %>
+<% html_title g[:goal].subject, t("planniq.goals.title") %>
+<% can_edit = g[:goal].assigned_to_id == User.current.id || User.current.allowed_in_project?(:edit_work_packages, g[:goal].project) %>
+<div class="planniq-overview planniq-goal-page" data-test-selector="planniq-goal-page">
+  <header class="planniq-overview__head">
+    <div class="planniq-goal__head">
+      <%= planniq_ring(g[:percent], t("planniq.goals.progress", percent: g[:percent] || 0)) %>
+      <div>
+        <span class="planniq-overview__kind"><%= link_to t("planniq.goals.title"), planniq_goals_path %> · <%= OpenProject::Planniq::ItemKeys.of(g[:goal]) %> · <%= g[:portfolio]&.name %><%= " · #{g[:horizon]}" if g[:horizon] %></span>
+        <h1 class="planniq-overview__title"><%= g[:goal].subject %></h1>
+        <span class="planniq-goal__meta"><%= planniq_goal_status(g[:status]) %> <%= planniq_person(g[:goal].assigned_to) if g[:goal].assigned_to %></span>
+      </div>
+    </div>
+    <%= link_to t("planniq.goals.as_work_item"), work_package_path(g[:goal]), class: "button" %>
+  </header>
+  <% if g[:goal].description.present? %><div class="planniq-overview__explanation"><%= format_text(g[:goal].description) %></div><% end %>
+
+  <section class="planniq-card" data-test-selector="planniq-goal-krs">
+    <h2 class="planniq-card__title"><%= t("planniq.goals.key_results") %></h2>
+    <div class="planniq-cards">
+      <% g[:results].each do |kr| %>
+        <article class="planniq-goal__kr-card" data-test-selector="planniq-key-result">
+          <h3 class="planniq-goal__kr"><%= link_to kr[:wp].subject, work_package_path(kr[:wp]) %></h3>
+          <span class="planniq-bars__track"><span class="planniq-bars__fill <%= "planniq-bars__fill--closed" if kr[:percent].to_i >= 100 %>" style="width: <%= kr[:percent].to_i %>%"></span></span>
+          <p class="planniq-goal__value" data-test-selector="planniq-kr-value"><%= kr[:text] || "–" %> · <%= kr[:percent] ? "#{kr[:percent]} %" : "–" %></p>
+          <% if can_edit || User.current.allowed_in_project?(:edit_work_packages, kr[:wp].project) %>
+            <%= form_with url: planniq_key_result_measure_path(kr[:wp]), method: :post, class: "planniq-note-form" do %>
+              <label for="current-<%= kr[:wp].id %>" class="planniq-list__meta"><%= t("planniq.goals.current") %></label>
+              <input type="number" step="any" id="current-<%= kr[:wp].id %>" name="current" value="<%= kr[:current] && (kr[:current] % 1).zero? ? kr[:current].to_i : kr[:current] %>" class="form--text-field planniq-note-form__capacity">
+              <%= submit_tag t("planniq.agile.save"), class: "button -small", name: nil %>
+            <% end %>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+    <% if g[:results].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.no_results") %></p><% end %>
+  </section>
+
+  <div class="planniq-cards">
+    <section class="planniq-card" data-test-selector="planniq-goal-tree">
+      <h2 class="planniq-card__title"><%= t("planniq.goals.tree") %></h2>
+      <% if g[:tree].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% end %>
+      <ul class="planniq-list">
+        <% g[:tree].each do |n| %><li class="planniq-goal__node" style="--tq-level: <%= n[:level] %>"><%= planniq_type_label(n[:wp].type&.name) %> <%= link_to n[:wp].subject, work_package_path(n[:wp]) %> <span class="planniq-list__meta"><%= n[:wp].project&.name %></span> <%= planniq_status_pill(n[:wp].status&.name) %></li><% end %>
+      </ul>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-goal-relations">
+      <h2 class="planniq-card__title"><%= t("planniq.goals.dependencies") %></h2>
+      <% if g[:relations].empty? && g[:links].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.no_dependencies") %></p><% end %>
+      <% if g[:links].any? %><p><%= t("planniq.goals.moved_by") %> <%= safe_join(g[:links].map { |l| link_to(l.project.name, project_path(l.project)) }, ", ") %></p><% end %>
+      <ul class="planniq-list">
+        <% g[:relations].each do |r| %>
+          <% other = r.from_id == g[:goal].id ? r.to : r.from %>
+          <li><span class="planniq-chip"><%= r.relation_type.humanize %></span> <%= link_to other.subject, work_package_path(other) %></li>
+        <% end %>
+      </ul>
+    </section>
+    <section class="planniq-card" id="check-in" data-test-selector="planniq-goal-check-in">
+      <h2 class="planniq-card__title"><%= t("planniq.goals.check_ins") %></h2>
+      <% if can_edit %>
+        <%= form_with url: planniq_goal_check_ins_path(g[:goal]), method: :post, class: "planniq-goal__form" do %>
+          <fieldset class="planniq-pi__vote"><legend><%= t("planniq.goals.status") %></legend>
+            <% OpenProject::Planniq::Goals::STATUSES.each do |s| %><label><input type="radio" name="status" value="<%= s %>" <%= "checked" if s == (g[:status] || "on_track") %>> <%= t("planniq.goals.statuses.#{s}") %></label><% end %>
+          </fieldset>
+          <label class="sr-only" for="check-in-text"><%= t("planniq.goals.update") %></label>
+          <textarea id="check-in-text" name="text" rows="3" class="form--text-area" placeholder="<%= t("planniq.goals.update") %>"></textarea>
+          <%= submit_tag t("planniq.goals.check_in"), class: "button -primary -small", name: nil %>
+        <% end %>
+      <% end %>
+      <ul class="planniq-list">
+        <% g[:check_ins].each do |ci| %><li><span class="planniq-list__meta"><%= format_date(ci.date) %> · <%= ci.user&.name %></span> <%= planniq_goal_status(ci.status) %><br><span class="planniq-home__text"><%= ci.text %></span></li><% end %>
+      </ul>
+    </section>
+  </div>
+</div>

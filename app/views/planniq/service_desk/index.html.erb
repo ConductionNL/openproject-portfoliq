@@ -1,0 +1,119 @@
+<%# The service desk as OpServiceDesk draws it (change service-desk, ADR 0039): Filter, Request portal and New
+    request in the head, Insights behind the sparkle, the queues beside the requests with their type as a chip and
+    their SLA time left (amber when at risk, red once breached) and the work that solves them, then the forms of the
+    request portal. %>
+<% d = @desk %>
+<% desk = OpenProject::Planniq::Desk %>
+<% html_title t("planniq.desk.title") %>
+<div class="planniq-agile planniq-desk-page" data-test-selector="planniq-service-desk">
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.desk.title"), crumbs: false, chips: [sparkle], description: t("planniq.desk.intro")) do %>
+    <%# The filters sit behind Filter, as on the board; open while one is set. %>
+    <details class="planniq-desk__filter"<%= " open" if @filters.any? %>>
+      <summary class="button" data-test-selector="planniq-desk-filter"><%= planniq_icon(:filter) %> <%= t("planniq.desk.filter") %><% if @filters.any? %> <span class="planniq-tabs__count"><%= @filters.size %></span><% end %></summary>
+      <%= form_with url: planniq_service_desk_path, method: :get, class: "planniq-desk__filters", data: { test_selector: "planniq-desk-filters" } do %>
+        <input type="hidden" name="queue" value="<%= @queue %>">
+        <label><%= t("planniq.desk.kind") %>
+          <select name="kind" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
+            <% desk::KINDS.each do |key, k| %><option value="<%= key %>" <%= "selected" if @filters[:kind] == key %>><%= k[:type] %></option><% end %></select></label>
+        <label><%= t("planniq.desk.priority") %>
+          <select name="priority" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
+            <% %w[High Normal Low].each do |p| %><option <%= "selected" if @filters[:priority] == p %>><%= p %></option><% end %></select></label>
+        <label><%= t("planniq.desk.sla") %>
+          <select name="sla" class="form--select" data-submit-on-change><option value=""><%= t("planniq.desk.all") %></option>
+            <% %w[breached at_risk on_time].each do |st| %><option value="<%= st %>" <%= "selected" if @filters[:sla] == st %>><%= t("planniq.desk.states.#{st}") %></option><% end %></select></label>
+        <% if @filters.any? %><%= link_to t("planniq.desk.clear"), planniq_service_desk_path(queue: @queue) %><% end %>
+      <% end %>
+    </details>
+    <%= link_to t("planniq.desk.portal.title"), planniq_portal_path, class: "button" %>
+    <%= planniq_icon_button(:plus, t("planniq.desk.new_request"), planniq_portal_path, class: "button -primary") %>
+  <% end %>
+  <% if defined?(Thematiq::Components::InsightsComponent) %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <% d[:insights].each do |i| %>
+        <%= render(Thematiq::Components::InsightTileComponent.new(value: i[:value], label: t("planniq.desk.insights.#{i[:key]}", votes: i[:votes].to_i))) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <div class="planniq-desk">
+    <nav class="planniq-agile__side planniq-desk__queues" aria-label="<%= t("planniq.desk.queues_title") %>" data-test-selector="planniq-desk-queues">
+      <h2 class="planniq-desk__queues-title"><%= t("planniq.desk.queues_title") %></h2>
+      <ul class="planniq-list">
+        <% desk::QUEUES.each do |q| %>
+          <li><%= link_to planniq_service_desk_path(queue: q), class: "planniq-desk__queue", "aria-current": (q == @queue ? "page" : nil) do %>
+            <span><%= t("planniq.desk.queues.#{q}") %></span> <span class="planniq-tabs__count"><%= d[:counts][q] %></span><% end %></li>
+        <% end %>
+      </ul>
+    </nav>
+    <section class="planniq-card planniq-desk__main" data-test-selector="planniq-desk-list">
+      <div class="planniq-card__head">
+        <h2 class="planniq-card__title"><%= t("planniq.desk.queues.#{@queue}") %></h2>
+        <span class="planniq-list__meta"><%= t("planniq.desk.sla_hint") %></span>
+      </div>
+      <% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.desk.empty") %></p><% end %>
+      <table class="planniq-subprojects planniq-desk__table" data-thematiq-sortable>
+        <thead><tr><th><%= t("planniq.desk.id") %></th><th><%= t("planniq.desk.request") %></th><th><%= t("planniq.desk.kind") %></th><th><%= t("planniq.desk.priority") %></th>
+          <th><%= t("planniq.desk.sla") %></th><th><%= t("planniq.desk.assignee") %></th><th><%= t("planniq.desk.status") %></th><th><%= t("planniq.desk.solved_in") %></th></tr></thead>
+        <tbody>
+          <% d[:rows].each do |r| %>
+            <% wp = r[:wp]; req = r[:request] %>
+            <% unit, words = desk.left_words(r[:left]) %>
+            <tr data-test-selector="planniq-desk-row">
+              <td class="planniq-desk__id"><%= link_to "SD-#{wp.id}", work_package_path(wp) %></td>
+              <td><%= link_to wp.subject, work_package_path(wp), class: "planniq-desk__subject" %>
+                <span class="planniq-list__meta"><%= req.requester_name || req.requester&.name %> · <%= t("planniq.desk.channels.#{req.channel}") %><%= " · #{t('planniq.desk.votes', count: r[:votes])}" if r[:kind] == "idea" %></span></td>
+              <td><span class="planniq-desk__kind planniq-desk__kind--<%= r[:kind] || "other" %>"><%= wp.type&.name %></span></td>
+              <td><%= wp.priority&.name %></td>
+              <td><span class="planniq-sla planniq-sla--<%= r[:state] %>" data-test-selector="planniq-sla"><%= r[:state] == :breached ? t("planniq.desk.breached", time: words) : t("planniq.desk.#{unit}", time: words) %></span></td>
+              <td><% if wp.assigned_to %><%= wp.assigned_to.name %><% else %>
+                <span class="planniq-list__meta"><%= t("planniq.desk.unassigned") %></span>
+                <%= button_to t("planniq.desk.assign_me"), planniq_desk_assign_path(req), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false } %><% end %></td>
+              <td><%= wp.status&.name %></td>
+              <td data-test-selector="planniq-solved-in">
+                <% if req.solved_by %>
+                  <%= link_to "#{OpenProject::Planniq::ItemKeys.of(req.solved_by.id)} #{req.solved_by.subject}", work_package_path(req.solved_by) %>
+                  <br><span class="planniq-list__meta"><%= req.solved_by.type&.name == "Request" ? t("planniq.desk.in_intake") : req.solved_by.project&.name %></span>
+                <% elsif r[:approval] %>
+                  <%= link_to t("planniq.desk.approval"), planniq_decision_path(wp) %>
+                <% else %>
+                  <span class="planniq-list__meta"><%= t("planniq.desk.not_linked") %></span>
+                  <details class="planniq-desk__link"><summary><%= t("planniq.desk.link") %></summary>
+                    <%= form_with url: planniq_desk_link_path(req), method: :post, class: "planniq-desk__link-form", data: { turbo: false } do %>
+                      <label class="sr-only" for="solver-<%= req.id %>"><%= t("planniq.desk.work_item_number") %></label>
+                      <input type="text" id="solver-<%= req.id %>" name="work_package_id" placeholder="#" class="form--text-field" size="6">
+                      <button type="submit" class="button -small"><%= t("planniq.desk.link") %></button>
+                    <% end %>
+                  </details>
+                  <% if r[:kind] == "idea" %>
+                    <%= button_to t("planniq.desk.to_intake"), planniq_desk_intake_path(req), method: :post, class: "button -small", form_class: "planniq-inline", data: { turbo: false } %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <section class="planniq-card planniq-desk__portal" data-test-selector="planniq-desk-portal">
+    <div class="planniq-card__head">
+      <div><h2 class="planniq-card__title"><%= t("planniq.desk.portal.title") %></h2>
+        <span class="planniq-list__meta"><%= t("planniq.desk.portal.what") %></span></div>
+      <%= link_to t("planniq.desk.portal.open"), planniq_portal_path %>
+    </div>
+    <%# A small icon per request type (10 November 2026): a warning, a key, a case, swapping arrows, a bulb, a question. %>
+    <% icons = { "incident" => "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01", "access" => "M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM12 11v10M12 15h3M12 18h2", "service" => "M3 7h18v13H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18", "change" => "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3", "idea" => "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z", "question" => "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" } %>
+    <ul class="planniq-desk__forms">
+      <% desk::KINDS.each do |key, _k| %>
+        <li><%= link_to planniq_portal_path(kind: key, anchor: "form-#{key}"), class: "planniq-desk__form planniq-desk__form--#{key}" do %>
+          <span class="planniq-desk__icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="<%= icons[key.to_s] %>"/></svg></span>
+          <span class="planniq-desk__form-text">
+            <strong><%= t("planniq.desk.portal.kinds.#{key}.title") %></strong>
+            <span><%= t("planniq.desk.portal.kinds.#{key}.text") %></span>
+            <span class="planniq-list__meta"><%= t("planniq.desk.portal.sla", hours: desk.sla_hours(key, "Normal")) %></span>
+          </span>
+        <% end %></li>
+      <% end %>
+    </ul>
+  </section>
+</div>

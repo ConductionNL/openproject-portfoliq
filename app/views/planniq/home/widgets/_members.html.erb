@@ -1,0 +1,10 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<ul class="planniq-home__items">
+  <% d[:members].each do |m| %>
+    <li class="planniq-home__item"><%= avatar(m.principal, size: "mini", hide_name: true, hover_card: { active: false }) %>
+      <span class="planniq-home__what"><span><%= m.principal.name %></span><span class="planniq-list__meta"><%= m.roles.map(&:name).join(", ") %></span></span></li>
+  <% end %>
+</ul>
+<%= link_to t("planniq.home.all_count", count: d[:total]), project_members_path(d[:context]) %>
+<% end %>

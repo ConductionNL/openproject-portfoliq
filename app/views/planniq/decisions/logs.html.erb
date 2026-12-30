@@ -1,0 +1,62 @@
+<%# A project's logs as OpLogs and OpLogsSm draw them (change decisions-intake): risks, issues, decisions and
+    changes as flat lists with owner, rating and state, and a heat map of the open risks; a waterfall or hybrid
+    project calls them registers. %>
+<% d = @logs %>
+<% word = d[:registers] ? "registers" : "logs" %>
+<% html_title t("planniq.logs.#{word}"), @project.name %>
+<div class="planniq-agile" data-test-selector="planniq-logs">
+  <header class="planniq-agile__head"><div><h1 class="planniq-overview__title"><%= t("planniq.logs.#{word}") %></h1></div>
+    <div class="planniq-agile__actions">
+      <button type="button" class="button" data-thematiq-print><%= t("planniq.logs.export_board") %></button>
+      <% if User.current.allowed_in_project?(:add_work_packages, @project) %><%= planniq_icon_button(:plus, t("planniq.logs.new_entry"), new_project_work_packages_path(@project), class: "button -primary") %><% end %>
+    </div></header>
+  <div class="planniq-tiles">
+    <% OpenProject::Planniq::Decide::LOGS.each_key do |key| %>
+      <% open = d[:lists][key].reject { |r| r[:wp].status&.is_closed } %>
+      <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.logs.open.#{key}") %></span><strong class="planniq-tile__value"><%= open.length %></strong>
+        <span class="planniq-tile__note"><%= t("planniq.logs.in_the_log", count: d[:lists][key].length) %></span></div>
+    <% end %>
+  </div>
+  <nav class="planniq-tabs" aria-label="<%= t("planniq.logs.#{word}") %>" data-test-selector="planniq-log-tabs">
+    <% OpenProject::Planniq::Decide::LOGS.each_key do |key| %>
+      <%= link_to planniq_logs_path(@project, tab: key), class: "planniq-tabs__tab", "aria-current": (key == @tab ? "page" : nil) do %><%= t("planniq.logs.tabs.#{key}") %> <span class="planniq-tabs__count"><%= d[:lists][key].length %></span><% end %>
+    <% end %>
+  </nav>
+  <% if @tab == "risks" %>
+    <section class="planniq-card planniq-logs__heat" data-test-selector="planniq-heat-map">
+        <div class="planniq-logs__map">
+          <table class="planniq-heat planniq-heat--bands">
+            <thead><tr><th></th><% %i[low medium high].each do |b| %><th><%= t("planniq.logs.bands.#{b}") %></th><% end %></tr></thead>
+            <tbody>
+              <% { high: 5, medium: 3, low: 1 }.each do |impact, i_score| %>
+                <tr><th scope="row"><%= t("planniq.logs.bands_impact.#{impact}") %></th>
+                  <% { low: 1, medium: 3, high: 5 }.each do |likely, p_score| %>
+                    <td class="planniq-heat__cell planniq-rating--<%= OpenProject::Planniq::Decide.rating(p_score, i_score)[:level] %>"><%= safe_join((d[:cells][[impact, likely]] || []).map { |wp| link_to("#{OpenProject::Planniq::ItemKeys.of(wp.id)}", work_package_path(wp)) }, " ") %></td>
+                  <% end %></tr>
+              <% end %>
+              <tr><th></th><td colspan="3" class="planniq-heat__axis"><%= t("planniq.logs.likelihood") %></td></tr>
+            </tbody>
+          </table>
+          <div class="planniq-logs__legend">
+            <h2 class="planniq-card__title"><%= t("planniq.logs.likelihood_impact") %></h2>
+            <p><%= t("planniq.logs.heat_note") %></p>
+          </div>
+        </div>
+      </section>
+  <% end %>
+  <section class="planniq-card" data-test-selector="planniq-log-list">
+      <% rows = d[:lists][@tab] %>
+      <% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.logs.empty") %></p><% else %>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.goals.owner") %></th><% if @tab == "risks" %><th><%= t("planniq.logs.likelihood") %></th><th><%= t("planniq.logs.impact") %></th><th><%= t("planniq.logs.rating") %></th><th>ROAM</th><th><%= t("planniq.logs.response") %></th><th><%= t("planniq.logs.review") %></th><% end %><th><%= t("planniq.work_items.columns.status") %></th></tr></thead>
+          <tbody><% rows.each do |r| %>
+            <tr data-test-selector="planniq-log-row"><td><%= OpenProject::Planniq::ItemKeys.of(r[:wp]) %></td><td><%= link_to r[:wp].subject, work_package_path(r[:wp]) %></td><td><%= r[:wp].assigned_to&.name || "–" %></td>
+              <% if @tab == "risks" %><td><%= r[:likelihood] ? t("planniq.logs.bands.#{r[:likelihood]}") : "–" %></td><td><%= r[:impact] ? t("planniq.logs.bands.#{r[:impact]}") : "–" %></td><td><% if r[:rating] %><span class="planniq-rating planniq-rating--<%= r[:rating][:level] %>"><%= r[:rating][:score] %></span><% else %>–<% end %></td>
+                <td><%= r[:roam] || "–" %></td><td><%= strip_tags(r[:wp].description.to_s).truncate(70).presence || "–" %></td><td><%= r[:wp].due_date ? l(r[:wp].due_date, format: "%-d %b") : "–" %></td><% end %>
+              <td><%= planniq_status_pill(r[:wp].status&.name) %></td></tr>
+          <% end %></tbody>
+        </table>
+      <% end %>
+  </section>
+
+</div>

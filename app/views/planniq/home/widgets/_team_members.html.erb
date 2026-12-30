@@ -1,0 +1,10 @@
+<% team = d[:project] && d[:team] %>
+<% if team.nil? || team[:members].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+<p class="planniq-list__meta"><%= link_to d[:project].name, project_path(d[:project]) %></p>
+<ul class="planniq-home__items">
+  <% team[:members].first(6).each do |m| %>
+    <li class="planniq-home__item"><%= avatar(m[:user], size: "mini", hide_name: true, hover_card: { active: false }) %>
+      <span class="planniq-home__what"><span><%= m[:user].name %></span><span class="planniq-list__meta"><%= [m[:roles].join(", "), m[:home]].compact_blank.join(" · ") %></span></span></li>
+  <% end %>
+</ul>
+<% end %>

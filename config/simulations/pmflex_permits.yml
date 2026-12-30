@@ -1,0 +1,55 @@
+# A simulation of a PMflex project, in our own words: no text from the method's guides. See docs/simulation.md.
+key: pmflex_permits
+version: 1
+method: "PMflex"
+way: pmflex
+level: project
+title: "Digital building permits for a federal office"
+role: "Project manager"
+length: 45
+summary: "A federal office puts building permits online. A medium project: phases and gates, a steering committee, and only as much method as its size needs."
+briefing: |
+  A federal office brings building permit applications online. It is a medium project, so it uses the core of the method:
+  phases with gates, a steering committee, a handbook and the logs, without the extras a large program would need.
+
+  Date the phases, keep the logs and record what the steering committee decides. Work in the project: the moments below
+  look at what is really in it.
+plan:
+  - { subject: "Project order signed", type: Milestone, start: 4, finish: 4 }
+  - { subject: "Project handbook", type: Task, start: 2, finish: 9 }
+  - { subject: "Requirements with the permit officers", type: Task, start: 8, finish: 16 }
+  - { subject: "Build the online application", type: Task, start: 17, finish: 34 }
+  - { subject: "Data protection assessment", type: Task, start: 12, finish: 24 }
+  - { subject: "Go-live", type: Milestone, start: 42, finish: 42 }
+events:
+  - key: privacy
+    day: 14
+    kind: issue
+    title: "The data protection officer has questions"
+    text: "The data protection officer will not sign off until it is clear where scanned drawings are stored."
+    choices:
+      - { key: later, label: "Deal with it after go-live", points: 0, feedback: "Without the sign-off there is no go-live. It is an issue now, not later." }
+      - { key: issue, label: "Log it as an issue with an owner and a date, and plan the answer", points: 10, feedback: "An issue with an owner and a date is managed; the steering committee can see it." }
+      - { key: escalate, label: "Take it to the steering committee at once", points: 4, feedback: "Visible, but you can solve this yourself first. Escalate when it threatens your tolerances." }
+  - key: scale_up
+    day: 28
+    kind: change
+    title: "Two more offices want to join"
+    text: "Two regional offices ask to use the system from day one. It would make the project large."
+    choices:
+      - { key: yes, label: "Take them on, more users is better", points: 0, feedback: "A larger project needs more method and more money. Growing silently breaks both." }
+      - { key: request, label: "Record a change request and let the steering committee decide, with what it means for the method", points: 10, feedback: "A change of size is a change of tailoring too: the steering committee decides with both in view." }
+      - { key: phase_two, label: "Offer them a second phase", points: 5, feedback: "A sensible answer, but it is the steering committee's to give." }
+checks:
+  - { key: phases, day: 6, fact: phases_dated, op: ">=", value: 4, points: 15, element: "Phases and gates", label: "All four phases have dates", why: "Each gate needs a phase with an end." }
+  - { key: risks, day: 12, fact: risks, op: ">=", value: 2, points: 15, element: "Risk management", label: "The risk log holds at least two risks", why: "Even a medium project names its risks early." }
+  - { key: issues, day: 20, fact: issues, op: ">=", value: 1, points: 10, element: "Issue management", label: "The issue is logged", why: "What blocks the project is recorded with an owner." }
+  - { key: decisions, day: 34, fact: decisions, op: ">=", value: 1, points: 10, element: "Steering committee", label: "A decision of the steering committee is on record", why: "Its decisions are what the project answers to." }
+  - { key: on_plan, day: 44, fact: overdue_open, op: "<=", value: 2, points: 10, element: "Monitoring and control", label: "At most two work items are overdue", why: "The plan shows what is true today." }
+covers:
+  - { element: "Phases and gates", where: "Project overview: phases; Project life cycle" }
+  - { element: "Tailoring to size", where: "New project: the way of working sets the modules it needs" }
+  - { element: "Steering committee", where: "Decisions and the steering committee on the overview" }
+  - { element: "Risk management", where: "Logs: risks" }
+  - { element: "Issue management", where: "Logs: issues" }
+  - { element: "Monitoring and control", where: "Roadmaps, Budgets, status on the overview" }

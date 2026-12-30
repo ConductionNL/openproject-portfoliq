@@ -1,0 +1,14 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% w = d[:w] %>
+<ol class="planniq-wphases" style="--planniq-cols: <%= w[:stages].length %>">
+  <% w[:stages].each do |item| %>
+    <% state = OpenProject::Planniq::Agifall.state(item, w[:current]) %>
+    <li class="planniq-wphases__phase planniq-wphases__phase--<%= state %>">
+      <span class="planniq-waterfall__bar"><span style="width: <%= item.progress.to_i.clamp(0, 100) %>%"></span></span>
+      <span><strong><%= item.name %></strong> <span class="planniq-chip"><%= t("planniq.overview.agifall.states.#{state}") %></span></span>
+      <span class="planniq-list__meta"><%= item.progress %> %<%= " · #{item.gate}" if item.gate.present? %></span>
+    </li>
+  <% end %>
+</ol>
+<% end %>

@@ -1,0 +1,56 @@
+<%# Account settings as OpAccount draws them. See OpenProject::Planniq::AccountPage. %>
+<% html_title t("planniq.account.title") %>
+<div class="planniq-agile planniq-account" data-test-selector="planniq-account">
+  <header class="planniq-agile__head">
+    <div><h1 class="planniq-overview__title"><%= t("planniq.account.title") %></h1>
+      <p class="planniq-overview__explanation"><%= t("planniq.account.intro") %></p></div>
+    <div class="planniq-agile__actions"><button type="submit" form="planniq-account-form" class="button -primary"><%= t("planniq.account.save") %></button></div>
+  </header>
+  <div class="planniq-account__columns">
+    <nav class="planniq-card planniq-account__nav" aria-label="<%= t("planniq.account.title") %>" data-account-nav>
+      <%# A group heading over the sections, as Administration's menu (OpAccount, OpAdmin). %>
+      <span class="planniq-account__group"><%= t("planniq.account.title") %></span>
+      <% %w[profile notifications appearance security language].each_with_index do |key, i| %><a href="#<%= key %>" aria-current="<%= i.zero? %>" data-turbo="false"><%= t("planniq.account.#{key}") %></a><% end %>
+    </nav>
+    <div class="planniq-account__sections">
+      <%= form_with url: "/my/account", method: :patch, id: "planniq-account-form", data: password_confirmation_data_attribute({ turbo: false }) do %>
+        <section class="planniq-card" id="profile">
+          <h2 class="planniq-card__title"><%= t("planniq.account.profile") %></h2>
+          <p class="planniq-list__meta"><%= t("planniq.account.profile_note") %></p>
+          <div class="planniq-account__grid">
+            <label><%= t("planniq.account.first_name") %> <input type="text" name="user[firstname]" value="<%= @user.firstname %>" class="form--text-field" required></label>
+            <label><%= t("planniq.account.last_name") %> <input type="text" name="user[lastname]" value="<%= @user.lastname %>" class="form--text-field" required></label>
+            <label><%= t("planniq.account.mail") %> <input type="email" value="<%= @user.mail %>" class="form--text-field" readonly>
+              <span class="planniq-list__meta"><%= t("planniq.account.mail_note") %></span></label>
+            <% @planniq_fields.each do |field| %>
+              <label><%= field[:name] %> <input type="text" name="user[custom_field_values][<%= field[:id] %>]" value="<%= field[:value] %>" class="form--text-field"></label>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+      <section class="planniq-card" id="notifications">
+        <h2 class="planniq-card__title"><%= t("planniq.account.notifications") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.account.notifications_note") %></p>
+        <ul class="planniq-account__alerts">
+          <% @planniq_alerts.each do |key, on| %><li class="<%= "is-on" if on %>"><span aria-hidden="true"><%= on ? "✓" : "" %></span><span><%= t("planniq.account.alerts.#{key}") %></span><span class="sr-only"><%= on ? t("planniq.account.on") : t("planniq.account.off") %></span></li><% end %>
+        </ul>
+        <%= link_to t("planniq.account.change"), my_notifications_path, class: "button" %>
+      </section>
+      <section class="planniq-card" id="appearance">
+        <h2 class="planniq-card__title"><%= t("planniq.account.appearance") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.account.appearance_note") %></p>
+        <%= link_to t("planniq.account.change"), my_interface_path, class: "button" %>
+      </section>
+      <section class="planniq-card" id="security">
+        <h2 class="planniq-card__title"><%= t("planniq.account.security") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.account.security_note") %></p>
+        <%= link_to t("planniq.account.change"), my_security_path, class: "button" %>
+      </section>
+      <section class="planniq-card" id="language">
+        <h2 class="planniq-card__title"><%= t("planniq.account.language") %></h2>
+        <p class="planniq-list__meta"><%= t("planniq.account.language_note") %></p>
+        <%= link_to t("planniq.account.change"), my_locale_path, class: "button" %>
+      </section>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<ul class="planniq-home__items">
+  <% d[:w][:roles].each do |row| %>
+    <li class="planniq-home__item">
+      <% if row[:user] %><%= avatar(row[:user], size: "mini", hide_name: true, hover_card: { active: false }) %><% end %>
+      <span class="planniq-home__what"><span><%= row[:name] %></span><span class="planniq-list__meta"><%= row[:role] %></span></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

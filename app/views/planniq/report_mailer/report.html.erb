@@ -1,0 +1,6 @@
+<h2><%= @name %></h2>
+<ul>
+  <% @figures.each do |name, value| %><li><%= name %>: <strong><%= value %></strong></li><% end %>
+</ul>
+<p><%= t("planniq.money.reports.mail_rows", count: @rows) %></p>
+<p><a href="<%= @url %>"><%= @name %></a></p>

@@ -1,0 +1,18 @@
+<%# Releases (16 November 2026, design-system ADR 0039): the coming releases, then the last that shipped, each with its
+    date, how much of its work is done and how far it got. Locals: d { items: }. %>
+<% w = "planniq.home.w.delivery" %>
+<% if d[:items].blank? %><p class="planniq-card__empty"><%= t("#{w}.no_releases") %></p><% else %>
+<ul class="planniq-wdel">
+  <% d[:items].each do |r| %>
+    <li class="planniq-wdel__row">
+      <span class="planniq-wmeet__tile"><span class="planniq-wmeet__day"><%= l(r[:date], format: "%b") %></span><span class="planniq-wmeet__date"><%= r[:date].day %></span></span>
+      <span class="planniq-wdel__text">
+        <%= link_to r[:version].name, version_path(r[:version]), class: "planniq-wdel__title" %>
+        <span class="planniq-wdel__meta"><%= safe_join([(r[:project].name if r[:project] != @project), (r[:total].positive? ? t("#{w}.ready", done: r[:done], total: r[:total]) : t("#{w}.no_work"))].compact, " · ") %></span>
+        <% if r[:ready] %><span class="planniq-wdel__bar" role="img" aria-label="<%= r[:ready] %> %"><span style="--p: <%= r[:ready] %>"></span></span><% end %>
+      </span>
+      <span class="planniq-chip planniq-wdel__state is-<%= r[:state] %>"><%= t("#{w}.release_states.#{r[:state]}") %></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

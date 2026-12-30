@@ -1,0 +1,14 @@
+# People's availability, time off and allocations of the twin (OpResources), taken once from the screen (change
+# resources). Read by rake planniq:demo and planniq:demo_resources. Hours are a week; time off is days from the
+# Monday of the week the seed runs (0 is that Monday). An open role is a placeholder user.
+people:
+  - { name: "Olivia Brandt", contract: 40, preferred: 40, max_on_one: 60, allocations: { "Northwind rollout Lyon": 13, "Workplace ART": 8, "Product": 4 } }
+  - { name: "Tom Achterberg", contract: 40, preferred: 30, allocations: { "Northwind rollout Lyon": 36, "Team Lyon": 8 }, note: "Committed 6 h a day to Lyon until the go-live" }
+  - { name: "Priya Raman", contract: 40, allocations: { "Northwind rollout Lyon": 12, "Team Core": 10, "Netzausbau Nord": 10 } }
+  - { name: "Lars Jensen", contract: 40, allocations: { "Team Core": 30 }, time_off: [[4, 4, "Training"]] }
+  - { name: "Nina Vogt", contract: 32, allocations: { "Team Core": 8 } }
+  - { name: "Jana Köhler", contract: 40, allocations: { "Netzausbau Nord": 30, "Website relaunch Kiel": 17 } }
+  - { name: "Henrik Vogel", contract: 32, preferred: 32, allocations: { "Website relaunch Kiel": 8, "Team Lyon": 4 } }
+roles:
+  - { name: "Developer (open role)", project: "Team Lyon", hours: 20 }
+  - { name: "UX designer (open role)", project: "Website relaunch Kiel", hours: 16 }

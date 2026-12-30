@@ -1,0 +1,8 @@
+<%= link_to t("planniq.home.log_time"), dialog_time_entries_path, class: "button -primary planniq-wlog", data: { controller: "async-dialog" } %>
+<p class="planniq-list__meta"><%= t("planniq.home.w.this_week", hours: planniq_hours(d[:total])) %></p>
+<ul class="planniq-list">
+  <% d[:latest].each do |e| %>
+    <li class="planniq-home__row"><span><%= e.entity.respond_to?(:subject) ? e.entity.subject : e.project&.name %><span class="planniq-list__meta"> <%= l(e.spent_on, format: "%a %-d %b") %></span></span>
+      <span><%= planniq_hours(e.hours) %></span></li>
+  <% end %>
+</ul>

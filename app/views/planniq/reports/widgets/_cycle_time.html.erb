@@ -1,0 +1,11 @@
+<% rows = d[:rows] || {} %>
+<% if rows.empty? %><p class="planniq-card__empty"><%= t("planniq.reports.no_cycle") %></p><% else %>
+  <% top = [rows.values.max.to_f, 1].max %>
+  <ul class="planniq-reports__meters">
+    <% rows.each do |type, days| %>
+      <li style="<%= planniq_colour_style("type", planniq_type_colours[type]) %>"><span class="planniq-reports__type"><%= type %></span>
+        <span class="planniq-reports__meter"><span class="planniq-reports__fill planniq-reports__fill--type" style="width: <%= (days / top * 100).round %>%"></span></span>
+        <strong><%= t("planniq.reports.days", days:) %></strong></li>
+    <% end %>
+  </ul>
+<% end %>

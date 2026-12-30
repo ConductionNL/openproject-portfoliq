@@ -1,0 +1,51 @@
+<%# The dashboards of Finances (OpFinances): the switcher, Share, Save as and which widgets show. Locals: chosen, saved, shows. %>
+<% s = "planniq.money.dashboard" %>
+<% widgets = OpenProject::Planniq::FinanceDashboard::WIDGETS %>
+<% mine = chosen&.editable_by?(User.current) %>
+<div class="planniq-fin__bar" data-test-selector="planniq-fin-bar">
+  <details class="planniq-menu" data-test-selector="planniq-fin-switcher">
+    <summary class="button"><%= chosen&.name || t("#{s}.overview") %></summary>
+    <div class="planniq-menu__list planniq-add__panel">
+      <input type="search" class="form--text-field" aria-label="<%= t("#{s}.search") %>" placeholder="<%= t("#{s}.search") %>" data-list-search=".planniq-fin__pick">
+      <span class="planniq-fin__vis" role="group" aria-label="<%= t("#{s}.visibility") %>">
+        <% [["", "all", saved.length], ["public", "public", saved.count(&:shared)], ["private", "private", saved.reject(&:shared).length]].each do |value, key, count| %>
+          <button type="button" class="button -small" aria-pressed="<%= value.empty? %>" data-list-vis="<%= value %>" data-list-target=".planniq-fin__pick"><%= t("#{s}.#{key}") %> <%= count %></button>
+        <% end %>
+      </span>
+      <%= link_to t("#{s}.overview"), planniq_finances_path(tab: "dashboards"), class: "planniq-fin__pick", data: { vis: "public" } %>
+      <% [[true, "yours"], [false, "shared_with_you"]].each do |own, group| %>
+        <% list = saved.select { |d| (d.user_id == User.current.id) == own } %>
+        <% next if list.empty? %>
+        <h3 class="planniq-workflows__group"><%= t("planniq.reports.#{group}") %></h3>
+        <% list.each do |d| %>
+          <%= link_to planniq_finances_path(tab: "dashboards", dashboard: d.id), class: "planniq-fin__pick", data: { vis: d.shared ? "public" : "private" } do %><span><%= d.name %></span> <span class="planniq-chip"><%= t(d.shared ? "#{s}.public" : "#{s}.private") %></span><% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </details>
+  <span class="planniq-fin__space"></span>
+  <% if mine %>
+    <%= button_to t(chosen.shared ? "#{s}.unshare" : "#{s}.share"), planniq_finance_dashboard_path(chosen), method: :patch, params: { shared: chosen.shared ? "0" : "1" }, class: "button", form_class: "planniq-inline", data: { turbo: false } %>
+    <details class="planniq-menu" data-test-selector="planniq-fin-widgets"><summary class="button"><%= t("#{s}.widgets") %></summary>
+      <div class="planniq-menu__list planniq-add__panel">
+        <%= form_with url: planniq_finance_dashboard_path(chosen), method: :patch, data: { turbo: false } do %>
+          <% widgets.each do |key| %><label class="planniq-add__option"><input type="checkbox" name="widgets[]" value="<%= key %>" <%= "checked" if shows.include?(key) %>> <%= t("#{s}.widget_names.#{key}") %></label><% end %>
+          <button type="submit" class="button -primary -small"><%= t("#{s}.save") %></button>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+  <details class="planniq-menu" data-test-selector="planniq-fin-save-as"><summary class="button"><%= t("#{s}.save_as") %></summary>
+    <div class="planniq-menu__list planniq-add__panel">
+      <%= form_with url: planniq_finance_dashboards_path, method: :post, class: "planniq-goal__form", data: { turbo: false } do %>
+        <% shows.each do |key| %><input type="hidden" name="widgets[]" value="<%= key %>"><% end %>
+        <label><%= t("#{s}.name") %> <input type="text" name="name" required maxlength="120" class="form--text-field" value="<%= t("#{s}.copy_of", name: chosen&.name || t("#{s}.overview")) %>"></label>
+        <label class="planniq-add__option"><input type="checkbox" name="shared" value="1"> <%= t("#{s}.public_hint") %></label>
+        <button type="submit" class="button -primary -small"><%= t("#{s}.save_as") %></button>
+      <% end %>
+    </div>
+  </details>
+  <% if mine %>
+    <%= button_to planniq_finance_dashboard_path(chosen), method: :delete, class: "planniq-canvas__remove", form_class: "planniq-inline", title: t("#{s}.delete"), "aria-label": t("#{s}.delete"), form: { data: { turbo_confirm: t("#{s}.delete_confirm"), turbo: true } } do %>×<% end %>
+  <% end %>
+</div>

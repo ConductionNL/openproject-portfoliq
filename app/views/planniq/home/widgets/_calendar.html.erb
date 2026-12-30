@@ -1,0 +1,9 @@
+<p class="planniq-list__meta"><strong><%= l(d[:month], format: "%B %Y") %></strong></p>
+<div class="planniq-wcal">
+  <% d[:days].first(7).each do |day| %><span class="planniq-wcal__dow"><%= l(day, format: "%a") %></span><% end %>
+  <% d[:days].each do |day| %>
+    <% items = d[:items][day].to_a %>
+    <span class="planniq-wcal__day <%= "is-other" if day.month != d[:month].month %> <%= "is-today" if day == d[:today] %>" title="<%= items.map(&:subject).join(", ") %>">
+      <span class="planniq-wcal__num"><%= day.day %></span><% if items.any? %><span class="planniq-wcal__dot"><%= items.length %></span><% end %></span>
+  <% end %>
+</div>

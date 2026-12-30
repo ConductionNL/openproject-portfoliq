@@ -1,0 +1,132 @@
+<%# Tests: suites and cases, manual and pipeline runs with their results; a failed case opens a bug. %>
+<% run = d[:runs].find { |r| r.id == params[:run].to_i } || d[:runs].first %>
+<% results = run ? run.results.index_by(&:test_case_id) : {} %>
+<% view = %w[cases runs].include?(params[:view]) ? params[:view] : "plans" %>
+<% view = "cases" if params[:run].present? && view == "plans" %>
+<% lead = d[:lead] %>
+<div class="planniq-test-tiles" data-test-selector="planniq-test-tiles">
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= lead ? t("planniq.delivery.tests.plan_of", name: lead[:plan].name) : t("planniq.delivery.tests.plans") %></span><strong class="planniq-tile__value"><%= lead ? "#{lead[:row]["rate"]} %" : "–" %></strong>
+    <span class="planniq-tile__note"><%= lead ? t("planniq.delivery.tests.passed_of", passed: lead[:row]["passed"], cases: lead[:row]["cases"]) : t("planniq.delivery.tests.no_plans") %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.delivery.tests.results.failed") %></span><strong class="planniq-tile__value"><%= lead ? lead[:row]["failed"] : 0 %></strong>
+    <span class="planniq-tile__note"><%= t("planniq.delivery.tests.bugs_open", count: d[:open_bugs]) %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.delivery.tests.results.not_run") %></span><strong class="planniq-tile__value"><%= lead ? lead[:row]["not_run"] : 0 %></strong>
+    <span class="planniq-tile__note"><%= lead&.dig(:plan)&.sign_off_on ? t("planniq.delivery.tests.sign_off_due", date: l(lead[:plan].sign_off_on, format: "%a %-d %b")) : "–" %></span></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.delivery.tests.automated") %></span><strong class="planniq-tile__value"><%= d[:automated] %> %</strong>
+    <span class="planniq-tile__note"><%= t("planniq.delivery.tests.automated_note") %></span></div>
+</div>
+<nav class="planniq-test-views" aria-label="<%= t("planniq.delivery.tabs.tests") %>">
+  <% [["plans", d[:plans].length], ["cases", d[:cases].length], ["runs", d[:runs].length]].each do |key, count| %>
+    <%= link_to planniq_project_delivery_path(project, tab: "tests", view: key), "aria-current": (key == view ? "page" : nil) do %><%= t("planniq.delivery.tests.views.#{key}") %> <span class="planniq-tabs__count"><%= count %></span><% end %>
+  <% end %>
+</nav>
+<% if view == "plans" %>
+  <% if @can_edit %>
+    <details class="planniq-menu planniq-test-new" data-test-selector="planniq-new-plan"><summary class="button"><%= t("planniq.delivery.tests.new_plan") %></summary>
+      <div class="planniq-menu__list planniq-add__panel">
+        <%= form_with url: planniq_test_plans_path(project), method: :post, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.delivery.tests.plan_name") %> <input type="text" name="name" required class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.release") %> <input type="text" name="release" class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.sign_off") %> <input type="text" name="sign_off" class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.sign_off_on") %> <input type="date" name="sign_off_on" class="form--text-field"></label>
+          <% d[:suites].each_key do |suite| %><label class="planniq-add__option"><input type="checkbox" name="suites[]" value="<%= suite %>"> <%= suite %></label><% end %>
+          <button type="submit" class="button -small -primary"><%= t("planniq.delivery.tests.create_plan") %></button>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+  <section class="planniq-card planniq-card--table" data-test-selector="planniq-test-plans">
+    <% if d[:plans].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.tests.no_plans") %></p><% else %>
+      <table class="planniq-subprojects planniq-test-plans">
+        <thead><tr><th><%= t("planniq.delivery.packages.columns.id") %></th><th><%= t("planniq.delivery.tests.plan_suite") %></th><% %w[cases passed failed blocked not_run].each do |k| %><th class="planniq-finance__n"><%= t("planniq.delivery.tests.columns.#{k}") %></th><% end %><th><%= t("planniq.delivery.tests.progress") %></th><th><%= t("planniq.delivery.state") %></th></tr></thead>
+        <tbody>
+          <% n = 0 %>
+          <% d[:plans].each_with_index do |entry, i| %>
+            <% [[nil, entry[:row]], *entry[:suites].map { |x| [x[:name], x[:row]] }].each do |suite, row| %>
+              <% n += 1 if suite %>
+              <tr class="<%= suite ? "planniq-test-plans__suite" : "planniq-test-plans__plan" %>" data-test-selector="planniq-test-plan-row">
+                <td><%= suite ? "TS-#{n}" : "TP-#{i + 1}" %></td>
+                <td><strong><%= suite || entry[:plan].name %></strong><% unless suite %><br><span class="planniq-list__meta"><%= [entry[:plan].release, (t("planniq.delivery.tests.sign_off_by", name: entry[:plan].sign_off, date: l(entry[:plan].sign_off_on, format: "%a %-d %b")) if entry[:plan].sign_off && entry[:plan].sign_off_on)].compact.join(" · ") %></span><% end %></td>
+                <% %w[cases passed failed blocked not_run].each do |k| %><td class="planniq-finance__n"><%= row[k] %></td><% end %>
+                <td><span class="planniq-test-plans__bar"><i class="is-passed" style="width: <%= row["cases"].zero? ? 0 : row["passed"] * 100 / row["cases"] %>%"></i><i class="is-failed" style="width: <%= row["cases"].zero? ? 0 : row["failed"] * 100 / row["cases"] %>%"></i><i class="is-blocked" style="width: <%= row["cases"].zero? ? 0 : row["blocked"] * 100 / row["cases"] %>%"></i></span></td>
+                <td><span class="planniq-test-plans__state planniq-test-plans__state--<%= row["state"] %>"><%= t("planniq.delivery.tests.plan_states.#{row["state"]}") %></span>
+                  <% if !suite && @can_edit %><%= button_to "×", planniq_test_plan_path(project, entry[:plan].id), method: :delete, class: "planniq-canvas__remove", form_class: "planniq-inline", title: t("planniq.delivery.tests.delete_plan"), "aria-label": t("planniq.delivery.tests.delete_plan"), form: { data: { turbo_confirm: t("planniq.delivery.tests.delete_plan_confirm"), turbo: true } } %><% end %></td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
+<% elsif view == "runs" %>
+  <section class="planniq-card" data-test-selector="planniq-test-run-list">
+    <ul class="planniq-list">
+      <% d[:runs].each do |r| %>
+        <li><%= link_to r.name, planniq_project_delivery_path(project, tab: "tests", view: "cases", run: r.id) %> <span class="planniq-list__meta"><%= t("planniq.delivery.tests.sources.#{r.source}") %> · <%= format_time(r.created_at) %><%= " · #{t('planniq.delivery.tests.rate', rate: d[:summaries][r.id]['rate'])}" if d[:summaries][r.id]["rate"] %></span></li>
+      <% end %>
+    </ul>
+  </section>
+<% else %>
+<div class="planniq-delivery">
+  <section class="planniq-card planniq-delivery__main" data-test-selector="planniq-test-run">
+    <% if run %>
+      <% s = d[:summaries][run.id] %>
+      <h2 class="planniq-card__title"><%= run.name %> <span class="planniq-list__meta"><%= t("planniq.delivery.tests.sources.#{run.source}") %> · <%= format_time(run.created_at) %></span></h2>
+      <p class="planniq-delivery__summary" data-test-selector="planniq-test-summary">
+        <% %w[passed failed blocked not_run].each do |k| %><span class="planniq-chip planniq-chip--<%= k %>"><%= t("planniq.delivery.tests.results.#{k}") %> <%= s[k] %></span> <% end %>
+        <% if s["rate"] %><strong><%= t("planniq.delivery.tests.rate", rate: s["rate"]) %></strong><% end %></p>
+    <% else %>
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.tests.cases") %></h2>
+    <% end %>
+    <% if d[:cases].empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.tests.no_cases") %></p><% end %>
+    <% d[:suites].each do |suite, cases| %>
+      <h3 class="planniq-workflows__group"><%= suite %></h3>
+      <ul class="planniq-list">
+        <% cases.each do |c| %>
+          <% r = results[c.id] %>
+          <li class="planniq-delivery__row" data-test-selector="planniq-test-case">
+            <span><%= c.title %><% if r %> <span class="planniq-chip planniq-chip--<%= r.state %>"><%= t("planniq.delivery.tests.results.#{r.state}") %></span><% end %>
+              <% if r&.bug %> <%= link_to t("planniq.delivery.tests.bug", id: r.bug.id), work_package_path(r.bug) %><% end %></span>
+            <% if run && run.source == "manual" && @can_edit %>
+              <span class="planniq-agile__actions">
+                <% %w[passed failed blocked].each do |state| %>
+                  <%= button_to t("planniq.delivery.tests.mark.#{state}"), planniq_test_result_path(project, run.id, c.id, state:), method: :post,
+                                class: "button -small", form_class: "planniq-inline", data: { turbo: false } %>
+                <% end %>
+              </span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+  <aside class="planniq-workflows__side">
+    <section class="planniq-card" data-test-selector="planniq-test-runs">
+      <h2 class="planniq-card__title"><%= t("planniq.delivery.tests.runs") %></h2>
+      <ul class="planniq-list">
+        <% d[:runs].each do |r| %>
+          <li><%= link_to r.name, planniq_project_delivery_path(project, tab: "tests", run: r.id), "aria-current": (r == run ? "true" : nil) %>
+            <span class="planniq-list__meta"><%= t("planniq.delivery.tests.sources.#{r.source}") %><%= " · #{t('planniq.delivery.tests.rate', rate: d[:summaries][r.id]['rate'])}" if d[:summaries][r.id]["rate"] %></span></li>
+        <% end %>
+      </ul>
+      <% if @can_edit %>
+        <%= form_with url: planniq_test_runs_path(project), method: :post, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.delivery.tests.run_name") %> <input type="text" name="name" class="form--text-field"></label>
+          <button type="submit" class="button -small -primary"><%= t("planniq.delivery.tests.start_run") %></button>
+        <% end %>
+      <% end %>
+    </section>
+    <% if @can_edit %>
+      <section class="planniq-card" data-test-selector="planniq-add-case">
+        <h2 class="planniq-card__title"><%= t("planniq.delivery.tests.add_case") %></h2>
+        <%= form_with url: planniq_test_cases_path(project), method: :post, class: "planniq-workflows__form", data: { turbo: false } do %>
+          <label><%= t("planniq.delivery.tests.suite") %> <input type="text" name="suite" class="form--text-field" list="planniq-suites"></label>
+          <datalist id="planniq-suites"><% d[:suites].each_key do |s| %><option value="<%= s %>"><% end %></datalist>
+          <label><%= t("planniq.delivery.tests.case_title") %> <input type="text" name="title" required class="form--text-field"></label>
+          <label><%= t("planniq.delivery.tests.steps") %> <textarea name="steps" rows="3" class="form--text-area"></textarea></label>
+          <button type="submit" class="button -small"><%= t("planniq.delivery.tests.add") %></button>
+        <% end %>
+      </section>
+    <% end %>
+  </aside>
+</div>
+<% end %>

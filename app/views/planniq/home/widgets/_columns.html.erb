@@ -1,0 +1,13 @@
+<%# A small board: a column per status with its count and first cards. Locals: columns. %>
+<% if columns.empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_open_work") %></p><% else %>
+<div class="planniq-wcols" style="--planniq-cols: <%= columns.length %>">
+  <% columns.each do |c| %>
+    <div class="planniq-wcols__col">
+      <span class="planniq-wcols__head"><%= planniq_status_pill(c[:status]) %> <span class="planniq-tabs__count"><%= c[:count] %></span></span>
+      <% c[:items].each do |wp| %>
+        <%= link_to work_package_path(wp), class: "planniq-wcols__card" do %><span class="planniq-list__meta"><%= wp.type&.name %> <%= OpenProject::Planniq::ItemKeys.of(wp) %></span><span><%= wp.subject %></span><% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<% end %>

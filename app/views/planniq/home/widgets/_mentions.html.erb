@@ -1,0 +1,9 @@
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_mentions") %></p><% else %>
+<ul class="planniq-list">
+  <% d[:items].each do |n| %>
+    <li><%= n.resource.respond_to?(:subject) ? link_to(n.resource.subject, work_package_path(n.resource_id)) : n.resource_type %>
+      <span class="planniq-list__meta"><%= format_time(n.created_at) %></span></li>
+  <% end %>
+</ul>
+<% end %>
+<%= link_to t("planniq.home.all_notifications"), notifications_path %>

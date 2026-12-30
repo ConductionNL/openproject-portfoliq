@@ -1,0 +1,46 @@
+<%# A decision as OpDecisions opens it (change decisions-intake): its recommendation, documents and the chain of
+    approvers; the approver whose turn it is approves, asks for changes or rejects. %>
+<% d = @decision %>
+<% wp = d[:wp] %>
+<% html_title wp.subject, t("planniq.decisions.title") %>
+<div class="planniq-overview" data-test-selector="planniq-decision">
+  <header class="planniq-overview__head">
+    <div><span class="planniq-overview__kind"><%= link_to t("planniq.decisions.title"), planniq_decisions_path %> · <%= wp.type&.name %> · <%= wp.project&.name %></span>
+      <h1 class="planniq-overview__title"><%= wp.subject %></h1>
+      <span class="planniq-chip planniq-chip--<%= d[:state] %>" data-test-selector="planniq-decision-state"><%= t("planniq.decisions.states.#{d[:state]}") %></span></div>
+    <%= link_to t("planniq.goals.as_work_item"), work_package_path(wp), class: "button" %>
+  </header>
+  <div class="planniq-cards">
+    <section class="planniq-card">
+      <h2 class="planniq-card__title"><%= t("planniq.decisions.recommendation") %></h2>
+      <div class="planniq-card__text"><%= wp.description.present? ? format_text(wp.description) : t("planniq.decisions.no_recommendation") %></div>
+      <% if d[:attachments].any? %>
+        <h3 class="planniq-activity__day"><%= t("planniq.decisions.documents") %></h3>
+        <ul class="planniq-list"><% d[:attachments].each do |a| %><li><%= link_to a.filename, attachment_path(a) %></li><% end %></ul>
+      <% end %>
+    </section>
+    <section class="planniq-card" data-test-selector="planniq-chain">
+      <h2 class="planniq-card__title"><%= t("planniq.decisions.chain") %></h2>
+      <ol class="planniq-list">
+        <% d[:steps].each do |s| %>
+          <li class="planniq-home__row"><span><%= planniq_person(s.user) %><% if s.phase %> <span class="planniq-list__meta"><%= t("planniq.decisions.gate_of", phase: s.phase.definition.name) %></span><% end %>
+            <% if s.comment.present? %><br><span class="planniq-home__text"><%= s.comment %></span><% end %></span>
+            <span class="planniq-chip planniq-chip--<%= s.state %>"><%= t("planniq.decisions.steps.#{s.state}") %></span></li>
+        <% end %>
+      </ol>
+      <% if d[:current] && d[:current][:user_id] == User.current.id %>
+        <%= form_with url: planniq_decide_path(wp), method: :post, class: "planniq-goal__form", data: { test_selector: "planniq-decide-form" } do %>
+          <label class="sr-only" for="decision-comment"><%= t("planniq.decisions.comment") %></label>
+          <textarea id="decision-comment" name="comment" rows="2" class="form--text-area" placeholder="<%= t("planniq.decisions.comment") %>"></textarea>
+          <div class="planniq-agile__actions">
+            <button type="submit" name="outcome" value="rejected" class="button"><%= t("planniq.decisions.reject") %></button>
+            <button type="submit" name="outcome" value="changes" class="button"><%= t("planniq.decisions.ask_changes") %></button>
+            <button type="submit" name="outcome" value="approved" class="button -primary"><%= t("planniq.decisions.approve") %></button>
+          </div>
+        <% end %>
+      <% elsif d[:current] %>
+        <p class="planniq-list__meta"><%= t("planniq.decisions.waits_for", name: d[:steps].find { |s| s.id == d[:current][:id] }&.user&.name) %></p>
+      <% end %>
+    </section>
+  </div>
+</div>

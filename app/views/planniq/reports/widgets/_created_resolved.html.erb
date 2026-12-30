@@ -1,0 +1,15 @@
+<% weeks = d[:weeks] || [] %>
+<% agile = OpenProject::Planniq::Agile %>
+<% top = [weeks.flat_map { |w| [w[:created], w[:resolved]] }.max.to_i, 1].max %>
+<% size = { width: 380, height: 170, margin: 20 } %>
+<svg class="planniq-chart" viewBox="0 0 380 170" width="100%" height="170" role="img" aria-label="<%= t("planniq.reports.widgets.created_resolved") %>">
+  <% [20, 85, 150].each do |y| %><line class="planniq-chart__grid" x1="20" x2="360" y1="<%= y %>" y2="<%= y %>"></line><% end %>
+  <polyline class="planniq-chart__line planniq-chart__line--created" points="<%= agile.polyline(weeks.map { |w| w[:created] }, n: weeks.length, max: top, **size) %>"></polyline>
+  <polyline class="planniq-chart__line planniq-chart__line--resolved" points="<%= agile.polyline(weeks.map { |w| w[:resolved] }, n: weeks.length, max: top, **size) %>"></polyline>
+  <% weeks.each_with_index do |w, i| %><text class="planniq-chart__label" x="<%= (20 + (i * 340.0 / [weeks.length - 1, 1].max)).round %>" y="166" text-anchor="middle"><%= l(w[:week], format: "%-d/%-m") %></text><% end %>
+</svg>
+<ul class="planniq-chart__legend planniq-chart__legend--left">
+  <li><span class="planniq-chart__key planniq-chart__key--created"></span><%= t("planniq.reports.created") %></li>
+  <li><span class="planniq-chart__key planniq-chart__key--resolved"></span><%= t("planniq.reports.resolved") %></li>
+  <li><strong><%= t("planniq.reports.created_resolved_note", created: weeks.sum { |w| w[:created] }, resolved: weeks.sum { |w| w[:resolved] }) %></strong></li>
+</ul>

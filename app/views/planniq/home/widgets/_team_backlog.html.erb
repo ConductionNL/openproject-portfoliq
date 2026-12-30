@@ -1,0 +1,9 @@
+<% team = d[:project] && d[:team] %>
+<% if team.nil? || team[:backlog].empty? %><p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p><% else %>
+  <ol class="planniq-list">
+    <% team[:backlog].first(5).each do |row| %>
+      <li><span class="planniq-backlog__rank"><%= row[:rank] %></span> <%= link_to row[:subject], work_package_path(row[:id]) %> <span class="planniq-list__meta"><%= planniq_points(row[:points]) %></span></li>
+    <% end %>
+  </ol>
+  <%= link_to t("planniq.agile.all_backlogs"), project_backlogs_backlog_path(d[:project]) %>
+<% end %>

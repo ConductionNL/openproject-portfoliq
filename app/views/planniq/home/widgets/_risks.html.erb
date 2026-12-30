@@ -1,0 +1,11 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<ul class="planniq-list">
+  <% d[:rows].each do |r| %>
+    <li class="planniq-home__row"><span><%= planniq_type_label(r[:wp].type&.name) %> <%= link_to r[:wp].subject, work_package_path(r[:wp]) %>
+      <span class="planniq-list__meta"> <%= r[:wp].assigned_to&.name %></span></span>
+      <% if r[:rating] %><span class="planniq-chip planniq-wrating planniq-wrating--<%= r[:rating].to_i >= 15 ? "high" : (r[:rating].to_i >= 8 ? "mid" : "low") %>"><%= r[:rating] %></span><% end %></li>
+  <% end %>
+</ul>
+<%= link_to t("planniq.home.all_count", count: d[:total]), project_path(d[:context]) %>
+<% end %>

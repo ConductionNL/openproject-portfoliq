@@ -1,0 +1,26 @@
+<%# On a project's Overview: the table of its Work items page, drawn by thematiq's list (10 November 2026). %>
+<% if d[:list] %>
+  <% @planniq_within = d[:project] %>
+  <% if d[:rows].empty? %>
+    <p class="planniq-card__empty"><%= t("planniq.home.nothing_assigned") %></p>
+  <% elsif defined?(Thematiq::Components::ListTableComponent) %>
+    <%= render(Thematiq::Components::ListTableComponent.new(
+          id: "planniq-overview-work-items", label: t("planniq.work_items.title"), columns: planniq_work_item_columns,
+          rows: planniq_work_item_rows(d[:rows], d[:assignees]), groups: planniq_work_item_groups(d[:groups]))) %>
+  <% end %>
+  <%= link_to t("planniq.home.all_count", count: d[:total]), project_work_packages_path(d[:project]) %>
+<% else %>
+<% if d[:items].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_assigned") %></p><% else %>
+<table class="planniq-subprojects planniq-wtable">
+  <thead><tr><th><%= t("planniq.home.w.id") %></th><th><%= t("planniq.home.w.type") %></th><th><%= t("planniq.home.w.subject") %></th><th><%= t("planniq.home.w.status") %></th><th><%= t("planniq.home.w.assignee") %></th><th><%= t("planniq.home.w.due") %></th></tr></thead>
+  <tbody>
+    <% d[:items].each do |wp| %>
+      <tr><td><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp) %></td><td><%= planniq_type_label(wp.type&.name) %></td>
+        <td><%= link_to wp.subject, work_package_path(wp) %></td><td><%= planniq_status_pill(wp.status&.name) %></td>
+        <td><%= wp.assigned_to&.name || "–" %></td><td class="<%= "planniq-bcard__due--late" if wp.due_date && wp.due_date < Date.today %>"><%= wp.due_date ? l(wp.due_date, format: "%-d %b") : "–" %></td></tr>
+    <% end %>
+  </tbody>
+</table>
+<% end %>
+<%= link_to t("planniq.home.all_count", count: d[:total]), work_packages_path %>
+<% end %>

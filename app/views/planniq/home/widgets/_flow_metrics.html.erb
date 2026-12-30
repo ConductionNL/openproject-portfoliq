@@ -1,0 +1,9 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<div class="planniq-tiles planniq-wtiles">
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.w.velocity") %></span><strong class="planniq-tile__value"><%= d[:flow][:velocity] %></strong></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.w.predictability") %></span><strong class="planniq-tile__value"><%= d[:flow][:predictability] ? "#{d[:flow][:predictability]} %" : "–" %></strong></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.w.load") %></span><strong class="planniq-tile__value"><%= d[:flow][:load] %></strong></div>
+  <div class="planniq-tile"><span class="planniq-tile__label"><%= t("planniq.home.w.done") %></span><strong class="planniq-tile__value"><%= d[:done] %>/<%= d[:total] %></strong></div>
+</div>
+<% end %>

@@ -1,0 +1,11 @@
+<% if d[:bars].empty? %><p class="planniq-card__empty"><%= t("planniq.home.no_projects") %></p><% else %>
+<% span = [(d[:last] - d[:first]).to_f, 1].max %>
+<div class="planniq-wtime" style="--planniq-today: <%= ((d[:today] - d[:first]) / span).round(4) %>">
+  <span class="planniq-wtime__today" aria-hidden="true"></span>
+  <% d[:bars].each do |b| %>
+    <div class="planniq-wtime__row"><%= link_to b[:row][:name], project_path(b[:row][:identifier]), class: "planniq-wtime__name" %>
+      <span class="planniq-wtime__track"><span class="planniq-wtime__bar" title="<%= planniq_date_range(b[:from], b[:to]) %>" style="--planniq-from: <%= ((b[:from] - d[:first]) / span).round(4) %>; --planniq-to: <%= ((b[:to] - d[:first]) / span).round(4) %>"></span></span></div>
+  <% end %>
+</div>
+<p class="planniq-list__meta"><%= planniq_date_range(d[:first], d[:last]) %></p>
+<% end %>

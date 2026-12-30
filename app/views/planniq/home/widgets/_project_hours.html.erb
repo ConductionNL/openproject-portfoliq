@@ -1,0 +1,10 @@
+<%# Hours of a project this month per person (a project's Overview). %>
+<% if d[:rows].empty? %><p class="planniq-card__empty"><%= t("planniq.home.nothing_yet") %></p><% else %>
+<p class="planniq-list__meta"><%= t("planniq.project_widgets.hours_note", month: l(d[:month], format: "%B"), hours: planniq_hours(d[:total])) %></p>
+<ul class="planniq-bars">
+  <% top = [d[:rows].map { |r| r[:hours] }.max.to_f, 1].max %>
+  <% d[:rows].each do |r| %>
+    <li class="planniq-bars__row"><span class="planniq-bars__label"><%= r[:user].name %></span><span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= (r[:hours] / top * 100).round %>%"></span></span><span class="planniq-bars__count"><%= planniq_hours(r[:hours]) %></span></li>
+  <% end %>
+</ul>
+<% end %>

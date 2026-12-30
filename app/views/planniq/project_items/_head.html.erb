@@ -1,0 +1,14 @@
+<%# The head of a project's work items: title, lead, pills, Filter, All filters and + Work item. Locals: lead, filter. %>
+<% d = @planniq_items %>
+<%= planniq_page_head(t("planniq.work_items.title"), description: lead) do %>
+  <%= link_to t("planniq.project_items.all_filters"), project_work_packages_path(@project, classic: 1), class: "button" %>
+  <% if User.current.allowed_in_project?(:add_work_packages, @project) %><%= link_to "+ #{t("planniq.project_items.new")}", new_project_work_packages_path(@project), class: "button -primary" %><% end %>
+<% end %>
+<div class="planniq-items__bar">
+  <nav class="planniq-tabs planniq-tabs--pills" aria-label="<%= t("planniq.work_items.title") %>" data-test-selector="planniq-items-views">
+    <% OpenProject::Planniq::ProjectItems::VIEWS.each do |name| %>
+      <%= link_to project_work_packages_path(@project, view: name), class: "planniq-tabs__tab", "aria-current": (name == d[:view] ? "page" : nil) do %><%= t("planniq.project_items.views.#{name}") %> <span class="planniq-tabs__count"><%= d[:counts][name] %></span><% end %>
+    <% end %>
+  </nav>
+  <%= filter %>
+</div>

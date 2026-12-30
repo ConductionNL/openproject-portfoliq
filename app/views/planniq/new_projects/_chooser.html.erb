@@ -1,0 +1,129 @@
+<%# The first page of New project, as the twin's OpCreateProject draws it: what you create, the way of working that
+    fits it, and what it switches on, in a panel like the twin's dialog. Continue sends the person to OpenProject's own
+    wizard, which asks the details (name, template, attributes). The script only filters the ways of working and the
+    summary; without it every way shows and the server still checks the choice. Colours are Primer's variables, so
+    thematiq's design system applies. %>
+<% check = '<svg class="planniq-np__check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>'.html_safe %>
+
+
+<%= form_tag(planniq_new_project_path, method: :post, id: "planniq-new-project", class: "planniq-np", role: "dialog",
+             "aria-labelledby": "planniq-np-title") do %>
+  <div class="planniq-np__head">
+    <div>
+      <h1 class="planniq-np__title" id="planniq-np-title"><%= t("planniq.new_project.title") %></h1>
+      <span class="planniq-np__lead"><%= t("planniq.new_project.lead") %></span>
+    </div>
+    <% close_icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>'.html_safe %>
+    <% if local_assigns[:dialog_id] %>
+      <button type="button" class="planniq-np__close" data-planniq-close="<%= dialog_id %>" aria-label="<%= t("planniq.new_project.close") %>"><%= close_icon %></button>
+    <% else %>
+      <%= link_to close_icon, projects_path, class: "planniq-np__close", "aria-label": t("planniq.new_project.close") %>
+    <% end %>
+  </div>
+
+  <div class="planniq-np__body">
+    <fieldset>
+      <legend><%= t("planniq.new_project.what") %></legend>
+      <div class="planniq-np__grid planniq-np__grid--3">
+        <% @choices.each do |choice| %>
+          <label class="planniq-np__opt">
+            <%= radio_button_tag :choice, choice.key, choice.key == :project %>
+            <span class="planniq-np__row">
+              <span class="planniq-np__icon planniq-np__icon--<%= choice.key %>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= choice.icon %>"></path></svg></span>
+              <strong class="planniq-np__label"><%= choice.label %></strong><%= check %>
+            </span>
+            <span class="planniq-np__help"><%= choice.help %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><%= t("planniq.new_project.way") %></legend>
+      <div class="planniq-np__grid planniq-np__grid--3">
+        <% @ways.each do |way| %>
+          <label class="planniq-np__opt" data-planniq-fits="<%= way.choices.join(" ") %>">
+            <%= radio_button_tag :way, way.key, way.key == :waterfall %>
+            <span class="planniq-np__row"><span class="planniq-np__family planniq-family--<%= way.family.downcase.tr(" ", "-") %>"><%= way.family %></span><%= check %></span>
+            <strong class="planniq-np__label"><%= way.label %></strong>
+            <span class="planniq-np__help"><%= way.help %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><%= t("planniq.new_project.where") %></legend>
+      <div class="planniq-np__grid planniq-np__grid--2">
+        <label class="planniq-np__field" data-planniq-only="portfolio">
+          <%= t("planniq.new_project.portfolio_level") %>
+          <%= select_tag :portfolio_level, options_for_select([["Portfolio", "portfolio"], ["Program", "program"], ["Solution train", "solution_train"]]) %>
+          <span class="planniq-np__hint"><%= t("planniq.new_project.portfolio_level_hint") %></span>
+        </label>
+        <% if @parents.any? %>
+          <label class="planniq-np__field">
+            <%= t("planniq.new_project.parent") %>
+            <%= select_tag :parent_id, options_for_select([[t("planniq.new_project.no_parent"), ""]] + @parents.map { |p| [p.name, p.id] }, @parent_id) %>
+            <span class="planniq-np__hint"><%= t("planniq.new_project.parent_hint") %></span>
+          </label>
+        <% elsif @parent_id.present? %>
+          <%= hidden_field_tag :parent_id, @parent_id %>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <section class="planniq-np__gets" aria-label="<%= t("planniq.new_project.gets") %>">
+      <span class="planniq-np__gets-title"><%= t("planniq.new_project.gets") %></span>
+      <% @ways.each do |way| %>
+        <div class="planniq-np__chips" data-planniq-gets="<%= way.key %>" <%= "hidden" unless way.key == :waterfall %>>
+          <% way.summary.each do |name| %>
+            <span class="planniq-np__chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><%= name %></span>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <div class="planniq-np__foot">
+    <span class="planniq-np__foot-note"><%= t("planniq.new_project.later") %></span>
+    <% if local_assigns[:dialog_id] %>
+      <button type="button" class="Button Button--secondary" data-planniq-close="<%= dialog_id %>"><%= t("planniq.new_project.cancel") %></button>
+    <% else %>
+      <%= link_to t("planniq.new_project.cancel"), projects_path, class: "Button Button--secondary" %>
+    <% end %>
+    <button type="submit" class="Button Button--primary" data-planniq-submit
+            data-labels="<%= { portfolio: t("planniq.new_project.create.portfolio"), project: t("planniq.new_project.create.project"),
+                               team: t("planniq.new_project.create.team"), subproject: t("planniq.new_project.create.subproject") }.to_json %>">
+      <%= t("planniq.new_project.continue") %>
+    </button>
+  </div>
+<% end %>
+
+<%= nonced_javascript_tag do %>
+  (() => {
+    const form = document.getElementById('planniq-new-project');
+    if (!form) { return; }
+    const submit = form.querySelector('[data-planniq-submit]');
+    const labels = JSON.parse(submit.dataset.labels || '{}');
+    const update = () => {
+      const choice = form.querySelector('input[name="choice"]:checked')?.value;
+      let way = null;
+      form.querySelectorAll('[data-planniq-fits]').forEach((row) => {
+        const fits = row.dataset.planniqFits.split(' ').includes(choice);
+        const input = row.querySelector('input');
+        row.hidden = !fits;
+        input.disabled = !fits;
+        if (fits && input.checked) { way = input; }
+      });
+      if (!way) {
+        way = form.querySelector('[data-planniq-fits]:not([hidden]) input');
+        if (way) { way.checked = true; }
+      }
+      form.querySelectorAll('[data-planniq-gets]').forEach((el) => { el.hidden = !way || el.dataset.planniqGets !== way.value; });
+      form.querySelectorAll('[data-planniq-only]').forEach((el) => { el.hidden = el.dataset.planniqOnly !== choice; });
+      if (labels[choice]) { submit.textContent = labels[choice]; }
+    };
+    form.addEventListener('change', update);
+    update();
+  })();
+<% end %>

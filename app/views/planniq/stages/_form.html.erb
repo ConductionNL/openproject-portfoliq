@@ -1,0 +1,16 @@
+<%# The fields of a stage. Locals: stage, url, method, submit. %>
+<% scope = "planniq.overview.agifall.fields" %>
+<%= form_with model: stage, scope: :stage, url:, method:, class: "planniq-stages__form", data: { turbo: false } do |f| %>
+  <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{scope}.name") %></span><%= f.text_field :name, required: true %></label>
+  <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{scope}.delivers") %></span><%= f.text_field :delivers %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.starts_on") %></span><%= f.date_field :starts_on %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.ends_on") %></span><%= f.date_field :ends_on %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.tolerance_days") %></span><%= f.number_field :tolerance_days, min: 0 %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.tolerance_percent") %></span><%= f.number_field :tolerance_percent, min: 0 %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.budget") %></span><%= f.number_field :budget, min: 0, step: "0.01" %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.actual_cost") %></span><%= f.number_field :actual_cost, min: 0, step: "0.01" %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.forecast_cost") %></span><%= f.number_field :forecast_cost, min: 0, step: "0.01" %></label>
+  <label class="planniq-stages__field"><span><%= t("#{scope}.progress") %></span><%= f.number_field :progress, min: 0, max: 100 %></label>
+  <label class="planniq-stages__field planniq-stages__field--wide"><span><%= t("#{scope}.gate") %></span><%= f.text_field :gate %></label>
+  <div class="planniq-stages__submit"><%= f.submit submit, class: "button -primary" %></div>
+<% end %>

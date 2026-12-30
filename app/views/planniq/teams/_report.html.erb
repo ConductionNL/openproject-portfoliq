@@ -1,0 +1,64 @@
+<%# Sprint report of a team (9 November 2026, ADR 0039). Locals: r (TeamReports.report). %>
+<% agile = OpenProject::Planniq::Agile %>
+<% if r[:sprints].empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.team_tabs.no_sprints") %></p>
+<% else %>
+  <% s = r[:sprint] %>
+  <div class="planniq-report__nav" data-test-selector="planniq-sprint-report">
+    <% if r[:previous] %><%= link_to "‹ #{r[:previous].name}", project_backlogs_sprints_path(@project, tab: "reports", sprint: r[:previous].id), class: "button" %><% end %>
+    <h2 class="planniq-card__title"><%= t("planniq.team_tabs.report_of", name: s.name) %></h2>
+    <% if r[:following] %><%= link_to "#{r[:following].name} ›", project_backlogs_sprints_path(@project, tab: "reports", sprint: r[:following].id), class: "button" %><% end %>
+    <span class="planniq-list__meta"><%= planniq_sprint_range(s.start_date, s.finish_date) %> · <%= s.completed? ? t("planniq.team_tabs.completed") : t("planniq.team_tabs.active") %></span>
+  </div>
+  <% bd = r[:burn]; max = [bd[:total], r[:scope].map(&:last).max.to_i, 1].max %>
+  <div class="planniq-report__charts">
+    <section class="planniq-card">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.burndown") %></h2><span class="planniq-list__meta"><%= t("planniq.team_tabs.burndown_note") %></span></div>
+      <svg class="planniq-burndown" viewBox="0 0 700 180" width="100%" height="180" role="img" aria-label="<%= t("planniq.team_tabs.burndown") %>">
+        <line class="planniq-burndown__axis" x1="20" y1="160" x2="680" y2="160"></line>
+        <polyline class="planniq-burndown__ideal" points="<%= agile.polyline(bd[:ideal].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+        <polyline class="planniq-burndown__line" points="<%= agile.polyline(bd[:left].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+      </svg>
+    </section>
+    <section class="planniq-card">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.burnup") %></h2><span class="planniq-list__meta"><%= t("planniq.team_tabs.burnup_note") %></span></div>
+      <svg class="planniq-burndown" viewBox="0 0 700 180" width="100%" height="180" role="img" aria-label="<%= t("planniq.team_tabs.burnup") %>">
+        <line class="planniq-burndown__axis" x1="20" y1="160" x2="680" y2="160"></line>
+        <polyline class="planniq-report__scope" points="<%= agile.polyline(r[:scope].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+        <polyline class="planniq-report__done" points="<%= agile.polyline(r[:done].map(&:last), n: bd[:days].length, max:) %>"></polyline>
+      </svg>
+    </section>
+    <section class="planniq-card">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.created_resolved") %></h2><span class="planniq-list__meta"><%= t("planniq.team_tabs.created_resolved_note") %></span></div>
+      <% cr = r[:created_resolved]; top = [cr.map { |x| [x[:created], x[:resolved]].max }.max.to_i, 1].max %>
+      <svg viewBox="0 0 700 180" width="100%" height="180" role="img" aria-label="<%= t("planniq.team_tabs.created_resolved") %>">
+        <% cr.each_with_index do |x, i| %><% left = 40 + i * 95 %>
+          <rect x="<%= left %>" y="<%= 160 - x[:created] * 140 / top %>" width="34" height="<%= x[:created] * 140 / top %>" class="planniq-report__created"><title><%= x[:sprint].name %>: <%= x[:created] %></title></rect>
+          <rect x="<%= left + 38 %>" y="<%= 160 - x[:resolved] * 140 / top %>" width="34" height="<%= x[:resolved] * 140 / top %>" class="planniq-report__resolved"><title><%= x[:sprint].name %>: <%= x[:resolved] %></title></rect>
+          <text x="<%= left %>" y="176" class="planniq-report__label"><%= x[:sprint].name.split.last %></text>
+        <% end %>
+      </svg>
+    </section>
+    <section class="planniq-card">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.epics") %></h2></div>
+      <% if r[:epics].empty? %><p class="planniq-card__empty"><%= t("planniq.dependencies.none") %></p><% end %>
+      <ul class="planniq-list"><% r[:epics].each do |e| %>
+        <li><%= link_to "#{OpenProject::Planniq::ItemKeys.of(e[:epic])} #{e[:epic].subject}", work_package_path(e[:epic]) %>
+          <span class="planniq-bars__track"><span class="planniq-bars__fill" style="width: <%= e[:total].positive? ? e[:done] * 100 / e[:total] : 0 %>%"></span></span>
+          <span class="planniq-list__meta"><%= t("planniq.team_tabs.children_done", done: e[:done], total: e[:total]) %></span></li>
+      <% end %></ul>
+    </section>
+  </div>
+  <section class="planniq-card planniq-card--table">
+    <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("planniq.team_tabs.items") %></h2></div>
+    <% { completed: r[:completed], unfinished: r[:unfinished], added: r[:added] }.each do |key, list| %>
+      <h3 class="planniq-deps__side"><%= t("planniq.team_tabs.#{key}") %> (<%= list.length %>)</h3>
+      <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.dependencies.none") %></p><% else %>
+        <table class="planniq-reports__table"><tbody><% list.each do |wp| %>
+          <tr><td><%= link_to OpenProject::Planniq::ItemKeys.of(wp), work_package_path(wp) %></td><td><%= wp.subject %></td><td><%= wp.status&.name %></td>
+            <td><%= wp.assigned_to&.name %></td><td class="planniq-people__num"><%= wp.story_points ? planniq_points(wp.story_points) : "–" %></td></tr>
+        <% end %></tbody></table>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>

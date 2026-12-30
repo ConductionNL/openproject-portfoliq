@@ -1,0 +1,12 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<ul class="planniq-list planniq-wtree">
+  <% d[:rows].each do |r| %>
+    <li class="planniq-home__row planniq-wtree__row" style="--planniq-depth: <%= r[:depth] %>">
+      <span><%= planniq_kind_cell(r[:row]) %> <%= link_to r[:project].name, project_path(r[:project]) %></span>
+      <span><%= planniq_status_cell(r[:row]) %></span>
+    </li>
+  <% end %>
+</ul>
+<%= link_to t("planniq.home.all_count", count: d[:total]), planniq_portfolios_path %>
+<% end %>

@@ -1,0 +1,24 @@
+<%# The sprint on a team's page (OpTeam): ID, type, subject with where it comes from, status, assignee, points. Locals: items. %>
+<% if items.empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.agile.no_items") %></p>
+<% else %>
+  <table class="planniq-subprojects planniq-team__sprint">
+    <thead><tr>
+      <th><%= t("planniq.projects.columns.id") %></th><th><%= t("planniq.work_items.columns.type") %></th><th><%= t("planniq.work_items.columns.subject") %></th>
+      <th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.work_items.columns.assignee") %></th><th><%= t("planniq.agile.points_head") %></th>
+    </tr></thead>
+    <tbody>
+      <% items.each do |row| %>
+        <tr data-test-selector="planniq-backlog-row" data-wp-id="<%= row[:id] %>">
+          <td class="planniq-backlog__id"><%= link_to "#{OpenProject::Planniq::ItemKeys.of(row[:id])}", work_package_path(row[:id]) %></td>
+          <td><%= planniq_type_label(row[:type]) %></td>
+          <td class="planniq-team__item"><%= link_to row[:subject], work_package_path(row[:id]), class: "planniq-team__subject", title: row[:subject] %>
+            <% if row[:parent] %><span class="planniq-list__meta"><%= row[:parent] %></span><% end %></td>
+          <td><%= planniq_status_pill(row[:status]) %></td>
+          <td><%= row[:assignee]&.name %></td>
+          <td class="planniq-team__points"><span class="planniq-team__point"><%= row[:points] || "–" %></span></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

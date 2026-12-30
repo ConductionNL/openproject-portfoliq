@@ -1,0 +1,62 @@
+<%# The Goals page as OpGoals and OpEcGoals draw it (change goals): every goal as a card, and the tabs Key results,
+    Leads and contributes and Check-ins. %>
+<% d = @goals %>
+<% html_title t("planniq.goals.title") %>
+<div class="planniq-agile" data-test-selector="planniq-goals">
+  <% sparkle = (render(Thematiq::Components::InsightsToggleComponent.new) if defined?(Thematiq::Components::InsightsToggleComponent)) %>
+  <%= planniq_page_head(t("planniq.goals.title"), crumbs: false, chips: [sparkle], description: t("planniq.goals.intro")) do %>
+    <%= planniq_filter_button("planniq-goals-filter", "[data-test-selector=planniq-goals]", { t("planniq.work_items.columns.project") => d[:goals].map { |g| g[:goal].project&.name } }) %>
+    <% if (first = d[:goals].first) %><%= link_to t("planniq.goals.check_in"), planniq_goal_path(first[:goal], anchor: "check-in"), class: "button" %><% end %>
+    <% if (n = d[:new_goal]) %><%= planniq_icon_button(:plus, t("planniq.goals.new_goal"), new_project_work_packages_path(n[:project], type: n[:type].id), class: "button -primary") %><% end %>
+  <% end %>
+  <% if d[:goals].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.none") %></p><% end %>
+  <% case d[:tab] %>
+  <% when "goals" %>
+    <div class="planniq-goals__grid"><% d[:goals].each_with_index do |c, i| %><%= render "planniq/goals/card", c:, number: i + 1 %><% end %></div>
+  <% when "key_results" %>
+    <section class="planniq-card" data-test-selector="planniq-goal-results">
+      <table class="planniq-subprojects">
+        <thead><tr><th><%= t("planniq.goals.goal") %></th><th><%= t("planniq.goals.key_result") %></th><th><%= t("planniq.goals.measure") %></th><th><%= t("planniq.goals.progress_head") %></th><th><%= t("planniq.goals.owner") %></th></tr></thead>
+        <tbody>
+          <% d[:goals].each do |c| %>
+            <% c[:results].each_with_index do |kr, i| %>
+              <tr><td><%= link_to c[:goal].subject, planniq_goal_path(c[:goal]) if i.zero? %></td><td><%= link_to kr[:wp].subject, work_package_path(kr[:wp]) %></td>
+                <td><%= kr[:text] || "–" %></td><td><%= kr[:percent] ? "#{kr[:percent]} %" : "–" %></td><td><%= kr[:wp].assigned_to&.name || "–" %></td></tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% when "leads" %>
+    <section class="planniq-card" data-test-selector="planniq-goal-leads">
+      <table class="planniq-subprojects">
+        <thead><tr><th><%= t("planniq.goals.goal") %></th><th><%= t("planniq.goals.leads") %></th><th><%= t("planniq.goals.contributes") %></th></tr></thead>
+        <tbody>
+          <% d[:goals].each do |c| %>
+            <% lead = c[:links].select { |l| l.role == "leads" }.map(&:project) %>
+            <% lead = [c[:portfolio]] if lead.empty? %>
+            <tr><td><%= link_to c[:goal].subject, planniq_goal_path(c[:goal]) %></td>
+              <td><%= safe_join(lead.compact.map { |p| link_to(p.name, project_path(p)) }, ", ") %></td>
+              <td><%= safe_join(c[:links].select { |l| l.role == "contributes" }.map { |l| link_to(l.project.name, project_path(l.project)) }, ", ").presence || "–" %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% when "check_ins" %>
+    <section class="planniq-card" data-test-selector="planniq-goal-check-ins">
+      <h2 class="planniq-card__title"><%= t("planniq.goals.recent", weeks: OpenProject::Planniq::Goals::WEEKS) %></h2>
+      <% if d[:check_ins].empty? %><p class="planniq-card__empty"><%= t("planniq.goals.no_check_ins") %></p><% end %>
+      <ul class="planniq-list">
+        <% d[:check_ins].each do |ci| %>
+          <li><span class="planniq-list__meta"><%= format_date(ci.date) %> · <%= ci.user&.name %></span> <%= planniq_goal_status(ci.status) %>
+            <%= link_to ci.work_package.subject, planniq_goal_path(ci.work_package) %><br><span class="planniq-home__text"><%= ci.text %></span></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+  <p class="planniq-goals__views" data-test-selector="planniq-goal-tabs"><span class="planniq-list__meta"><%= t("planniq.goals.other_views") %></span>
+    <% OpenProject::Planniq::Goals::TABS.each do |tab| %>
+      <%= link_to t("planniq.goals.tabs.#{tab}"), planniq_goals_path(tab:), "aria-current": (tab == d[:tab] ? "page" : nil) %>
+    <% end %>
+  </p>
+</div>

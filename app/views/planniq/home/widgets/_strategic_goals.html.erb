@@ -1,0 +1,6 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:list].empty? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_goals") %></p><% else %>
+<%= render "planniq/portfolios/goals", list: d[:list] %>
+<% end %>
+<% end %>

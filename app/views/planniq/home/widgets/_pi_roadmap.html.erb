@@ -1,0 +1,15 @@
+<% if d[:context].nil? %><p class="planniq-card__empty"><%= t("planniq.home.w.no_context") %></p><% else %>
+<%= render "planniq/home/widgets/context", project: d[:context] %>
+<% if d[:columns].empty? %><p class="planniq-card__empty"><%= t("planniq.pi.no_pi") %></p><% else %>
+<div class="planniq-wcols" style="--planniq-cols: <%= d[:columns].length %>">
+  <% d[:columns].each do |c| %>
+    <div class="planniq-wcols__col">
+      <span class="planniq-wcols__head"><strong><%= c[:pi].name %></strong> <span class="planniq-list__meta"><%= planniq_date_range(c[:pi].start_date, c[:pi].end_date) %></span></span>
+      <% c[:items].each do |wp| %>
+        <%= link_to work_package_path(wp), class: "planniq-wcols__card #{"is-done" if wp.status&.is_closed}" do %><span class="planniq-list__meta"><%= wp.type&.name %></span><span><%= wp.subject %></span><% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<% end %>
+<% end %>

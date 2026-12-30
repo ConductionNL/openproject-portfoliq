@@ -1,0 +1,151 @@
+<%# Changing a work item in the list (16 November 2026, design-system ADR 0039), on the global Work items and on every
+    project's: a click on the type, status, assignee, priority, start or due date opens a small picker under the value;
+    a click on the subject turns it into a text field, Enter or a click elsewhere keeps it and Escape leaves it as it
+    was. The change goes through OpenProject's API with the work item's lock version, and the list is drawn again. %>
+<% e = "planniq.work_items.edit" %>
+<%= nonced_javascript_tag do %>
+  (() => {
+    const table = document.getElementById('planniq-work-items-list');
+    if (!table || table.dataset.editReady) return;
+    table.dataset.editReady = '1';
+    const T = <%= raw({ search: t("#{e}.search"), nobody: t("#{e}.nobody"), noDate: t("#{e}.no_date"), save: t("#{e}.save"), cancel: t("#{e}.cancel"),
+                        notAllowed: t("#{e}.not_allowed"), failed: t("#{e}.failed", message: "%{m}"), loading: t("#{e}.loading") }.to_json) %>;
+    const headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    const api = (path, opts) => fetch(path, Object.assign({ credentials: 'same-origin', headers }, opts || {})).then(async (r) => {
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.message || r.statusText);
+      return body;
+    });
+    const FIELD = { type: 'type', status: 'status', priority: 'priority', assignee: 'assignee' };
+
+    // After a save the list is drawn again where it was.
+    try { const y = sessionStorage.getItem('planniq-wi-scroll'); if (y) { sessionStorage.removeItem('planniq-wi-scroll'); window.scrollTo(0, +y); } } catch (x) {}
+    const redraw = () => { try { sessionStorage.setItem('planniq-wi-scroll', String(window.scrollY)); } catch (x) {} window.location.reload(); };
+    const save = async (id, change) => {
+      const wp = await api(`/api/v3/work_packages/${id}`);
+      await api(`/api/v3/work_packages/${id}`, { method: 'PATCH', body: JSON.stringify(Object.assign({ lockVersion: wp.lockVersion }, change)) });
+      redraw();
+    };
+
+    let open = null;
+    const close = () => { if (open) { open.pop.remove(); open.val.setAttribute('aria-expanded', 'false'); open = null; } };
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    const said = (pop, text) => { let p = pop.querySelector('.planniq-wi-pop__said'); if (!p) { p = el('p', 'planniq-wi-pop__said'); pop.appendChild(p); } p.textContent = text; };
+    const fail = (pop) => (err) => said(pop, T.failed.replace('%{m}', err.message));
+
+    // The colour a type or status has in this list, taken from a value of the same name on the page.
+    const colourOf = (field, name) => {
+      const cls = field === 'type' ? '.planniq-type' : '.planniq-status';
+      const same = Array.from(table.querySelectorAll(cls)).find((n) => n.textContent.trim() === name);
+      return same ? same.getAttribute('style') || '' : '';
+    };
+
+    const pickFrom = (pop, field, options, current, onPick) => {
+      const list = el('ul', 'planniq-wi-pop__list');
+      list.setAttribute('role', 'listbox');
+      options.forEach((o) => {
+        const li = el('li', 'planniq-wi-pop__option' + (o.title === current ? ' is-current' : ''));
+        li.setAttribute('role', 'option'); li.tabIndex = 0;
+        if (field === 'type' || field === 'status') {
+          const chip = el('span', field === 'type' ? 'planniq-type' : 'planniq-status', o.title);
+          const style = colourOf(field, o.title); if (style) chip.setAttribute('style', style);
+          li.appendChild(chip);
+        } else li.textContent = o.title;
+        li.dataset.text = o.title.toLowerCase();
+        const go = () => onPick(o);
+        li.addEventListener('click', go);
+        li.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); go(); } });
+        list.appendChild(li);
+      });
+      pop.appendChild(list);
+      return list;
+    };
+
+    const openPicker = async (val) => {
+      close();
+      const field = val.dataset.wiEdit, id = val.dataset.wiId, td = val.closest('td');
+      const pop = el('div', 'planniq-wi-pop');
+      pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', val.getAttribute('aria-label'));
+      td.classList.add('planniq-wi-cell'); td.appendChild(pop);
+      open = { pop, val }; val.setAttribute('aria-expanded', 'true');
+      pop.addEventListener('click', (x) => x.stopPropagation());
+
+      if (field === 'start' || field === 'due') {
+        const key = field === 'start' ? 'startDate' : 'dueDate';
+        const input = el('input', 'planniq-wi-pop__date'); input.type = 'date'; input.value = val.dataset.wiDate || '';
+        const row = el('div', 'planniq-wi-pop__buttons');
+        const none = el('button', 'button', T.noDate); none.type = 'button';
+        const ok = el('button', 'button -primary', T.save); ok.type = 'button';
+        none.addEventListener('click', () => save(id, { [key]: null }).catch(fail(pop)));
+        ok.addEventListener('click', () => save(id, { [key]: input.value || null }).catch(fail(pop)));
+        input.addEventListener('keydown', (k) => { if (k.key === 'Enter') ok.click(); });
+        row.append(none, ok); pop.append(input, row); input.focus();
+        return;
+      }
+
+      said(pop, T.loading);
+      try {
+        const wp = await api(`/api/v3/work_packages/${id}`);
+        const form = await api(`/api/v3/work_packages/${id}/form`, { method: 'POST', body: JSON.stringify({ lockVersion: wp.lockVersion }) });
+        const schema = form._embedded.schema[FIELD[field]];
+        pop.querySelector('.planniq-wi-pop__said').remove();
+        if (!schema || schema.writable === false) { said(pop, T.notAllowed); return; }
+        const current = (wp._links[FIELD[field]] || {}).title || '';
+        const link = (o) => save(id, { _links: { [FIELD[field]]: { href: o.href } } }).catch(fail(pop));
+        if (field === 'assignee') {
+          const search = el('input', 'planniq-wi-pop__search'); search.type = 'search'; search.placeholder = T.search;
+          pop.appendChild(search);
+          const people = await api(schema._links.allowedValues.href + (schema._links.allowedValues.href.includes('?') ? '&' : '?') + 'pageSize=200');
+          const options = [{ title: T.nobody, href: null }].concat((people._embedded.elements || []).map((u) => ({ title: u.name, href: u._links.self.href })));
+          const list = pickFrom(pop, field, options, current || T.nobody, link);
+          search.addEventListener('input', () => {
+            const words = search.value.toLowerCase().trim();
+            list.querySelectorAll('li').forEach((li) => { li.hidden = !!words && !li.dataset.text.includes(words); });
+          });
+          search.focus();
+        } else {
+          const options = ((schema._embedded || {}).allowedValues || []).map((o) => ({ title: o.name, href: o._links.self.href }));
+          const list = pickFrom(pop, field, options, current, link);
+          const first = list.querySelector('.is-current') || list.querySelector('li'); if (first) first.focus();
+        }
+      } catch (err) { fail(pop)(err); }
+    };
+
+    // The subject in place: a text field where the title was.
+    const editSubject = (title) => {
+      close();
+      const row = title.closest('tr'), id = (row.querySelector('td.thematiq-list__id[data-sort]') || {}).dataset.sort;
+      if (!id || title.dataset.editing) return;
+      title.dataset.editing = '1';
+      const before = title.textContent.trim();
+      const input = el('input', 'planniq-wi-subject'); input.type = 'text'; input.value = before;
+      input.setAttribute('aria-label', <%= raw t("planniq.work_items.edit.change", field: t("planniq.work_items.columns.subject")).to_json %>);
+      title.hidden = true; title.after(input); input.focus(); input.select();
+      let done = false;
+      const finish = (keep) => {
+        if (done) return; done = true;
+        const text = input.value.trim();
+        if (!keep || !text || text === before) { input.remove(); title.hidden = false; delete title.dataset.editing; return; }
+        input.disabled = true;
+        save(id, { subject: text }).catch((err) => { input.disabled = false; done = false; input.title = T.failed.replace('%{m}', err.message); input.classList.add('is-failed'); });
+      };
+      input.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); finish(true); } else if (k.key === 'Escape') { k.preventDefault(); finish(false); } });
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('click', (x) => { x.preventDefault(); x.stopPropagation(); });
+    };
+
+    table.addEventListener('click', (event) => {
+      const val = event.target.closest('.planniq-wi-val');
+      if (val && table.contains(val)) { event.preventDefault(); event.stopPropagation(); if (open && open.val === val) close(); else openPicker(val); return; }
+      // A plain click on the subject changes it; with a modifier key it opens as a link. The key opens the work item.
+      const title = event.target.closest('a.thematiq-list__title');
+      if (title && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button)) { event.preventDefault(); event.stopPropagation(); editSubject(title); }
+    }, true);
+    table.addEventListener('keydown', (event) => {
+      const val = event.target.closest('.planniq-wi-val');
+      if (val && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openPicker(val); }
+    });
+    document.addEventListener('click', (event) => { if (open && !open.pop.contains(event.target)) close(); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && open) { const v = open.val; close(); v.focus(); } });
+  })();
+<% end %>

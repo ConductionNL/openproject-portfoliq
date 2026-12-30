@@ -1,0 +1,45 @@
+<%# A project's status board as OpBoards draws it (change boards-backlogs-teams, ADR 0039): the title opens a menu of
+    the project's boards and New board, the head holds Swimlanes, and the status board fills the page with WIP limits
+    and swimlanes by assignee, type or none. OpenProject's own boards open from the menu as they are. %>
+<% b = @planniq_board %>
+<% html_title t("planniq.agile.status_board"), @project.name %>
+<div class="planniq-agile planniq-boards" data-test-selector="planniq-project-board">
+  <header class="planniq-head">
+    <div class="planniq-head__row">
+      <details class="planniq-menu planniq-boards__switch" data-test-selector="planniq-board-switch">
+        <summary><h1 class="planniq-head__title"><%= t("planniq.agile.status_board") %></h1><span class="planniq-boards__chevron" aria-hidden="true"></span>
+          <span class="sr-only"><%= t("planniq.agile.your_boards") %></span></summary>
+        <ul class="planniq-menu__list" role="menu" aria-label="<%= t("planniq.agile.your_boards") %>">
+          <li role="none"><span class="planniq-menu__item" role="menuitemradio" aria-checked="true"><%= t("planniq.agile.status_board") %></span></li>
+          <% b[:boards].each do |grid| %>
+            <li role="none"><%= link_to grid.name, project_work_package_board_path(@project, grid), class: "planniq-menu__item", role: "menuitemradio", "aria-checked": "false" %></li>
+          <% end %>
+          <% if User.current.allowed_in_project?(:manage_board_views, @project) %>
+            <li role="none"><%= link_to "+ #{t("planniq.agile.new_board")}", new_project_work_package_board_path(@project), class: "planniq-menu__item planniq-menu__item--new", role: "menuitem" %></li>
+          <% end %>
+        </ul>
+      </details>
+      <div class="planniq-head__actions">
+        <%# Search on key, subject and assignee (9 November 2026), in the browser, as on the twin's board. %>
+        <input type="search" class="planniq-board__search" data-planniq-board-search placeholder="<%= t("planniq.agile.search_board") %>" aria-label="<%= t("planniq.agile.search_board") %>">
+        <%= render "planniq/boards/lanes_menu", board: b, choices: OpenProject::Planniq::Agile::PROJECT_LANES %>
+        <%= planniq_filter_button("planniq-board-filter", "[data-test-selector=planniq-board]", { t("planniq.work_items.columns.type") => b[:all].map(&:type), t("planniq.work_items.columns.project") => b[:all].map(&:project_name),
+                                                                                                 t("planniq.work_items.columns.assignee") => b[:all].map { |c| c.assignee_name.presence || t("planniq.agile.not_set") } }) %>
+        <% if User.current.allowed_in_project?(:manage_board_views, @project) %><%= planniq_icon_button(:save, t("planniq.agile.save_board"), new_project_work_package_board_path(@project), class: "button") %><% end %></div>
+    </div>
+    <div class="planniq-head__description"><%= t("planniq.agile.project_intro", count: b[:all].length, project: @project.name) %></div>
+  </header>
+  <%= render "planniq/boards/board", cards: b[:all], board: b.merge(show_project: false) %>
+</div>
+<%= nonced_javascript_tag do %>
+  (function () {
+    var input = document.querySelector("[data-planniq-board-search]");
+    if (!input) return;
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      document.querySelectorAll("[data-test-selector=planniq-bcard]").forEach(function (card) {
+        card.classList.toggle("planniq-bcard--nomatch", !!q && (card.dataset.search || "").indexOf(q) === -1);
+      });
+    });
+  })();
+<% end %>

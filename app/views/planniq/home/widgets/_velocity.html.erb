@@ -1,0 +1,27 @@
+<%# Velocity made for a widget (16 November 2026, design-system ADR 0039): per sprint a narrow bar for the points
+    committed and one for those done, with their numbers, the running sprint dashed, and the average as a line; a fixed
+    height at the widget's width and a legend. %>
+<% team = d[:project] && d[:team] %>
+<% sv = team && team[:sprint] %>
+<% running = sv && sv[:sprint] && { name: t("planniq.home.w.chart.now", name: sv[:sprint].name), planned: sv[:planned], done: sv[:done] } %>
+<% c = team && team[:velocity].present? && OpenProject::Planniq::WidgetCharts.velocity(team[:velocity], average: team[:average], running:) %>
+<% if !c %><p class="planniq-card__empty"><%= t("planniq.home.no_team_sprint") %></p><% else %>
+  <% w = "planniq.home.w.chart" %>
+  <div class="planniq-wvel" role="img" aria-label="<%= t("#{w}.velocity_label") %>">
+    <div class="planniq-wvel__plot">
+      <% c[:bars].each do |bar| %>
+        <span class="planniq-wvel__group" title="<%= t("#{w}.bar_title", name: bar[:name], planned: bar[:planned], done: bar[:done]) %>">
+          <span class="planniq-wvel__bar planniq-wvel__bar--planned" style="--h: <%= bar[:planned_h] %>"><b><%= bar[:planned] %></b></span>
+          <span class="planniq-wvel__bar planniq-wvel__bar--done <%= "is-now" if bar[:now] %>" style="--h: <%= bar[:done_h] %>"><b><%= bar[:done] %></b></span>
+        </span>
+      <% end %>
+      <% if c[:average_h] %><span class="planniq-wvel__average" style="--h: <%= c[:average_h] %>" title="<%= t("#{w}.average", points: c[:average]) %>"></span><% end %>
+    </div>
+    <div class="planniq-wvel__names" aria-hidden="true"><% c[:bars].each do |bar| %><span><%= bar[:name] %></span><% end %></div>
+  </div>
+  <div class="planniq-wchart__legend">
+    <span><i class="planniq-wchart__key planniq-wchart__key--planned" aria-hidden="true"></i><%= t("#{w}.committed") %></span>
+    <span><i class="planniq-wchart__key planniq-wchart__key--done" aria-hidden="true"></i><%= t("#{w}.done") %></span>
+    <% if c[:average] %><span><i class="planniq-wchart__key planniq-wchart__key--average" aria-hidden="true"></i><%= t("#{w}.average", points: c[:average]) %></span><% end %>
+  </div>
+<% end %>

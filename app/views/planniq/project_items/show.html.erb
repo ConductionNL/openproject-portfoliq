@@ -1,0 +1,17 @@
+<%# A project's work items as OpWorkPackages: pills, the Filter, and the items grouped by status. See ProjectItemsPage. %>
+<% d = @planniq_items %>
+<% html_title t("planniq.work_items.title"), @project.name %>
+<div class="planniq-overview planniq-items" data-test-selector="planniq-items">
+  <% filter = planniq_filter_button("planniq-items-filter", "[data-test-selector=planniq-items]", { t("planniq.work_items.columns.type") => d[:rows].map { |r| r[:type] }, t("planniq.work_items.columns.status") => d[:rows].map { |r| r[:status] } }) %>
+  <%= render "planniq/project_items/head", lead: t("planniq.project_items.lead", count: d[:rows].length), filter: %>
+  <% if d[:groups].empty? %><p class="planniq-card__empty"><%= t("planniq.project_items.empty") %></p><% end %>
+  <% d[:groups].each do |status, rows| %>
+    <section class="planniq-card" data-test-selector="planniq-items-group">
+      <div class="planniq-card__head"><h2 class="planniq-card__title"><%= planniq_status_pill(status) %> <span class="planniq-tabs__count"><%= rows.length %></span></h2></div>
+      <table class="planniq-reports__table" data-thematiq-sortable>
+        <thead><tr><th>ID</th><th><%= t("planniq.work_items.columns.subject") %></th><th><%= t("planniq.work_items.columns.type") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.project_items.assignee") %></th><th><%= t("planniq.project_items.due") %></th></tr></thead>
+        <tbody><% rows.each do |row| %><%= render "planniq/project_items/row", row: %><% end %></tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

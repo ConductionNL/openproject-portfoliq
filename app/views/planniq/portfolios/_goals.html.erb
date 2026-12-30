@@ -1,0 +1,21 @@
+<%# The strategic goals of a portfolio with their key results and who moves them (OpPortfolios, OpPortfolioPage). Locals: list. %>
+<ul class="planniq-goals">
+  <% list.each do |g| %>
+    <li class="planniq-goals__goal" data-test-selector="planniq-goal">
+      <div class="planniq-home__row">
+        <span><%= planniq_type_label("Goal") %> <%= link_to g[:goal].subject, planniq_goal_path(g[:goal]) %>
+          <span class="planniq-list__meta"><%= OpenProject::Planniq::ItemKeys.of(g[:goal]) %><%= " · #{t("planniq.portfolios.owner_named", name: g[:goal].assigned_to.name)}" if g[:goal].assigned_to %></span></span>
+        <span class="planniq-home__end"><%= planniq_status_pill(g[:goal].status&.name) %> <%= g[:goal].done_ratio.to_i %> %</span>
+      </div>
+      <% if g[:results].any? %>
+        <ul class="planniq-list planniq-goals__results">
+          <% g[:results].each do |kr| %>
+            <li class="planniq-home__row"><span><%= link_to kr.subject, work_package_path(kr) %></span>
+              <span class="planniq-home__end"><span class="planniq-bars__track planniq-goals__track"><span class="planniq-bars__fill" style="width: <%= kr.done_ratio.to_i %>%"></span></span> <%= kr.done_ratio.to_i %> %</span></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if g[:by].any? %><p class="planniq-list__meta"><%= t("planniq.portfolios.moved_by", names: g[:by].to_sentence) %></p><% end %>
+    </li>
+  <% end %>
+</ul>

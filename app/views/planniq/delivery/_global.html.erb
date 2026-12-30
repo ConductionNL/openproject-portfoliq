@@ -1,0 +1,37 @@
+<%# A tab of global Delivery (OpDelivery): one table across the projects, each row leading to that project's Delivery.
+    Packages are what Forgejo's registry holds for these repositories. Locals: tab, list. %>
+<% if tab == "pipelines" && @runs.any? %>
+  <section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-runs">
+    <h2 class="planniq-card__title"><%= t("planniq.delivery.runs") %></h2>
+    <table class="planniq-reports__table">
+      <thead><tr><th><%= t("planniq.delivery.code.repository") %></th><th><%= t("planniq.delivery.run_name") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
+      <tbody><% @runs.each do |run| %><tr><td><%= link_to run["repo"], planniq_project_delivery_path(run["project"], tab: "pipelines") %></td><td><%= run["display_title"] || run["name"] %></td>
+        <td><span class="planniq-delivery-all__pipe planniq-delivery-all__pipe--<%= run["status"] == "failure" ? "failing" : (run["status"] == "success" ? "healthy" : "none") %>"><%= run["status"] %></span></td>
+        <td><%= run["created_at"].to_s[0, 10] %></td></tr><% end %></tbody>
+    </table>
+  </section>
+<% end %>
+<section class="planniq-card planniq-delivery-all" data-test-selector="planniq-delivery-<%= tab %>">
+  <h2 class="planniq-card__title"><%= t("planniq.delivery.tabs.#{tab}") %></h2>
+  <% if list.empty? %><p class="planniq-card__empty"><%= t("planniq.delivery.nothing_yet") %></p><% else %>
+    <table class="planniq-reports__table">
+      <% case tab %>
+      <% when "releases" %>
+        <thead><tr><th><%= t("planniq.delivery.release") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.delivery.target_date") %></th></tr></thead>
+        <tbody><% list.each do |v| %><tr><td><%= v.name %></td><td><%= link_to v.project.name, planniq_project_delivery_path(v.project, tab: "releases") %></td><td><%= v.status %></td><td><%= v.effective_date ? l(v.effective_date, format: "%a %-d %b %Y") : "–" %></td></tr><% end %></tbody>
+      <% when "code" %>
+        <thead><tr><th><%= t("planniq.delivery.code.repository") %></th><th><%= t("planniq.work_items.columns.project") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.open_pulls") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.branches") %></th><th><%= t("planniq.delivery.last_commit") %></th></tr></thead>
+        <tbody><% list.each do |r| %><tr><td><%= link_to r[:repo], r[:web], target: "_blank", rel: "noopener" %></td><td><%= link_to r[:project].name, planniq_project_delivery_path(r[:project], tab: "code") %></td><td class="planniq-finance__n"><%= r[:pulls] %></td><td class="planniq-finance__n"><%= r[:branches] %></td><td><%= r[:commit]&.dig("commit", "message").to_s.lines.first %></td></tr><% end %></tbody>
+      <% when "pipelines" %>
+        <thead><tr><th><%= t("planniq.delivery.version") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.delivery.environment") %></th><th><%= t("planniq.work_items.columns.status") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
+        <tbody><% list.each do |dep| %><tr><td><%= dep.version %></td><td><%= link_to dep.project.name, planniq_project_delivery_path(dep.project, tab: "pipelines") %></td><td><%= dep.environment %></td><td><%= dep.state %></td><td><%= l(dep.created_at.to_date, format: "%-d %b") %></td></tr><% end %></tbody>
+      <% when "packages" %>
+        <thead><tr><th><%= t("planniq.delivery.tabs.packages") %></th><th><%= t("planniq.delivery.version") %></th><th><%= t("planniq.work_items.columns.project") %></th><th><%= t("planniq.delivery.packages.columns.release") %></th><th><%= t("planniq.delivery.packages.columns.published") %></th></tr></thead>
+        <tbody><% list.each do |row| %><tr><td><strong><%= row[:pkg]["name"] %></strong> <span class="planniq-list__meta"><%= t("planniq.delivery.packages.types.#{row[:pkg]["type"]}", default: row[:pkg]["type"].to_s) %></span></td><td><%= row[:pkg]["version"] %></td><td><%= row[:project] ? link_to(row[:project].name, planniq_project_delivery_path(row[:project], tab: "packages")) : "–" %></td><td><%= row[:fact]&.release || "–" %></td><td class="planniq-list__meta"><%= format_date(row[:pkg]["created_at"].to_s[0, 10].to_date) %></td></tr><% end %></tbody>
+      <% when "tests" %>
+        <thead><tr><th><%= t("planniq.delivery.run") %></th><th><%= t("planniq.work_items.columns.project") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.passed") %></th><th class="planniq-finance__n"><%= t("planniq.delivery.failed") %></th><th><%= t("planniq.delivery.when") %></th></tr></thead>
+        <tbody><% list.each do |run| %><tr><td><%= run.name %></td><td><%= link_to run.project.name, planniq_project_delivery_path(run.project, tab: "tests") %></td><td class="planniq-finance__n"><%= run.results.count { |x| x.state == "passed" } %></td><td class="planniq-finance__n"><%= run.results.count { |x| x.state == "failed" } %></td><td><%= l(run.created_at.to_date, format: "%-d %b") %></td></tr><% end %></tbody>
+      <% end %>
+    </table>
+  <% end %>
+</section>

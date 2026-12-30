@@ -1,0 +1,17 @@
+<%# A Scrum team's Overview (OpTeam): its head with Sprint board and a new story, then its widgets (ADR 0039). %>
+<% d = @planniq_team %>
+<% agile = OpenProject::Planniq::Agile %>
+<% s = d[:sprint] %>
+<% html_title @project.name %>
+<div class="planniq-overview planniq-team" data-test-selector="planniq-team">
+  <%= planniq_page_head(@project.name, kind: :scrum_team, chips: [t("planniq.agile.long_lived"), t("planniq.agile.people_homes", count: d[:members].length, homes: d[:members].filter_map { |m| m[:home] }.uniq.length)],
+                        description: (format_text(@project.description) if @project.description.present?)) do %>
+    <%= planniq_favourite_button(@project) %>
+    <%= planniq_icon_button(:board, t("planniq.agile.sprint_board"), s ? project_backlogs_sprint_taskboard_path(@project, s[:sprint]) : project_backlogs_backlog_path(@project), class: "button") %>
+    <% if User.current.allowed_in_project?(:add_work_packages, @project) %>
+      <%= planniq_icon_button(:plus, t("planniq.agile.story"), new_project_work_packages_path(@project, type: ::Type.find_by(name: "User story")&.id), class: "button -primary") %>
+    <% end %>
+  <% end %>
+  <%# An Overview holds only widgets under its head (10 November 2026, ADR 0039): the boxes it had are widgets to add. %>
+  <% if @planniq_widget_layout %><%= render "planniq/overviews/widgets", project: @project, layout: @planniq_widget_layout, data: @planniq_widget_data %><% end %>
+</div>

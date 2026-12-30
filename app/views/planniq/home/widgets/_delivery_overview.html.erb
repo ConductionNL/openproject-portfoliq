@@ -1,0 +1,22 @@
+<%# Delivery overview (16 November 2026, design-system ADR 0039): the project and the projects under it, or on Home every
+    team, each with its next release, its pipeline, its tests and what runs in production. Locals: d { rows: }. %>
+<% w = "planniq.home.w.delivery" %>
+<% if d[:rows].blank? %><p class="planniq-card__empty"><%= t("#{w}.none") %></p><% else %>
+<ul class="planniq-wdel">
+  <% d[:rows].each do |r| %>
+    <% live = r[:environments] && r[:environments]["production"] %>
+    <% pipe = (r[:pipeline] || {})[:state] || :none %>
+    <li class="planniq-wdel__row">
+      <span class="planniq-wdel__text">
+        <%= link_to r[:project].name, planniq_project_delivery_path(r[:project]), class: "planniq-wdel__title" %>
+        <span class="planniq-wdel__meta"><%= safe_join([
+          (r[:next_release] ? t("#{w}.next", name: r[:next_release].name, date: l(r[:next_release].effective_date, format: "%-d %b")) : t("#{w}.no_next")),
+          (live ? t("#{w}.production", version: live[:version]) : t("#{w}.not_live")),
+          (t("#{w}.tests", rate: r[:tests]["rate"]) if r[:tests] && r[:tests]["rate"])
+        ].compact, " · ") %></span>
+      </span>
+      <span class="planniq-chip planniq-wdel__pipe is-<%= pipe %>"><%= t("#{w}.pipeline_states.#{pipe}") %></span>
+    </li>
+  <% end %>
+</ul>
+<% end %>

@@ -1,0 +1,265 @@
+<%# A status board with swimlanes (change boards-backlogs-teams, OpBoards and OpAllBoards, ADR 0039): a column per
+    status, its head a pill with the status colour and its count against the WIP limit; a lane per value of the chosen
+    attribute, folding, with its count per column on the right; cards edged in their type's colour.
+    A card dragged to another column changes its status through OpenProject's API. Locals: cards, board. %>
+<% agile = OpenProject::Planniq::Agile %>
+<% statuses = agile.statuses_of(cards, order: board[:statuses]) %>
+<%# Steps are columns even when empty; statuses only when a card is in them. %>
+<% statuses = (board[:titles].keys + statuses).uniq if board[:titles] %>
+<%# A saved board may have its columns by assignee, type or project (10 November 2026, ADR 0039). %>
+<% by = board[:by].presence || "status" %>
+<% none = t("planniq.agile.not_set") %>
+<%# Any field of a work item (11 November 2026, BoardFields): team, train, portfolio, version, priority, due and the rest. %>
+<% fields = OpenProject::Planniq::BoardFields %>
+<% val = ->(c) { by == "status" ? (c.status.presence || none) : fields.value(c, by) } %>
+<% columns = if by == "status" then agile.columns(cards, statuses:, limits: board[:limits])
+             else groups = cards.group_by(&val); fields.order(groups.keys, by).map { |k| { status: k, count: groups[k].length, limit: nil } } end %>
+<% drop_ids = case by
+              when "assignee" then cards.each_with_object({}) { |c, h| h[c.assignee_name.presence || none] = c.assignee_id || "none" }
+              when "type" then ::Type.pluck(:name, :id).to_h
+              when "priority" then ::IssuePriority.pluck(:name, :id).to_h
+              when "status" then board[:status_ids]
+              else {} end %>
+<%# Rows by a field of their own where the board's lanes do not know it (version, priority, due). %>
+<% lanes = if board[:lanes].to_s == "none" || agile::LANES.include?(board[:lanes].to_s) then agile.lanes(cards, by: board[:lanes], order: board[:lane_order])
+           else groups = cards.group_by { |c| fields.value(c, board[:lanes]) }
+                fields.order(groups.keys, board[:lanes]).map { |k| { key: k.parameterize, title: k, count: groups[k].length, counts: groups[k].group_by(&:status).transform_values(&:length), cards: groups[k] } } end %>
+<% people = ::User.where(id: cards.map(&:assignee_id).compact.uniq).index_by(&:id) %>
+<%# An iteration column says its dates (12 November 2026): the first and last day of the sprint of that name. %>
+<% fmt = ->(a, b) { a.month == b.month ? "#{a.day} – #{l(b, format: "%-d %b")}" : "#{l(a, format: "%-d %b")} – #{l(b, format: "%-d %b")}" } %>
+<% sprint_dates = by == "pi" ? OpenProject::Planniq::AgilePages.program_increments.to_h { |n, a, z| [n, fmt.(a, z)] } : by == "version" ? ::Sprint.where(name: columns.map { |c| c[:status] }).where.not(start_date: nil, finish_date: nil).group_by(&:name).transform_values { |ss| fmt.(ss.map(&:start_date).min, ss.map(&:finish_date).max) } : {} %>
+<%# A column or row that is a project, team, train or portfolio has its kind's icon before its name (11 November 2026):
+    the tile of its initials, which the project icons script draws as the icon. %>
+<% projectish = %w[project team train portfolio] %>
+<%# Under a row that is a project, program, train or team: what it is (12 November 2026), not how many cards it has. %>
+<% kind_of_lane = lambda do |name|
+     project = name && ::Project.find_by(name: name.to_s)
+     kind = project && OpenProject::Planniq::Attributes.kind_of(project)
+     kind && (OpenProject::Planniq::Hierarchy.label(kind) || kind.to_s.tr("_", " ").capitalize)
+   end %>
+<% ini = ->(name) { name.to_s.split.first(2).map { |w| w[0] }.join.upcase.presence || "?" } %>
+<% none_label = t("planniq.agile.not_set") %>
+<% if cards.empty? %>
+  <p class="planniq-card__empty" data-test-selector="planniq-board-empty"><%= t("planniq.agile.no_cards") %></p>
+<% else %>
+  <%# On the board builder the rows sit in a column on the left, a cell per row, as on a program board (11 November 2026). %>
+  <% side = board[:side] && board[:lanes].to_s != "none" %>
+  <div class="planniq-board<%= " planniq-board--side" if side %>" data-planniq-board style="--planniq-columns: <%= columns.length %>" data-test-selector="planniq-board"
+       <% if board[:rows_key] && board[:lanes].to_s != "none" %>data-rows-key="<%= board[:rows_key] %>"<% end %>
+       <% if board[:scenario] %>data-scenario="<%= board[:scenario] %>" data-by="<%= by %>"<% end %>
+       <% if board[:deps_pairs] %>data-deps="<%= board[:deps_pairs].to_json %>" data-deps-on="<%= board[:deps_on] ? 1 : 0 %>" data-needs="<%= t("planniq.agile.saved.needs") %>"<% end %>>
+    <div class="planniq-board__heads" role="presentation">
+      <% if side %><div class="planniq-board__side-head"><%= t("planniq.agile.saved.fields.#{board[:lanes]}", default: board[:lanes].to_s.humanize) %></div><% end %>
+      <% columns.each do |column| %>
+        <div class="planniq-board__head" data-test-selector="planniq-column">
+          <% if by == "status" %><span class="planniq-board__dot planniq-status--<%= column[:status].to_s.parameterize %>" aria-hidden="true"
+                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) %>"></span><% end %>
+          <%# A board may name its columns by step, with the status they hold under it (OpValueStreamBoards). %>
+          <% step = board[:titles] && board[:titles][column[:status].to_s] %>
+          <% if step %><span class="planniq-board__title planniq-board__title--step"><%= step %><span class="planniq-board__status"><%= t("planniq.agile.status_of", status: column[:status].to_s.downcase) %></span></span>
+          <% else %><% if projectish.include?(by) && column[:status] != none_label %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(column[:status]) %></span><% end %><% if (span = sprint_dates[column[:status]]) %><span class="planniq-board__title planniq-board__title--dated"><%= column[:status] %><span class="planniq-board__dates" data-test-selector="planniq-iteration-dates"><%= span %></span></span><% else %><span class="planniq-board__title"><%= column[:status] %></span><% end %><% end %>
+          <%= planniq_wip_count(column[:count], column[:limit]) %>
+          <% if board[:hide_col] %><%= link_to board[:hide_col].(column[:status].to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_column"), "aria-label": "#{t("planniq.agile.saved.hide_column")} #{column[:status]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
+        </div>
+      <% end %>
+    </div>
+    <% lanes.each do |lane| %>
+      <% lane = lane.merge(counts: lane[:cards].group_by(&val).transform_values(&:length)) unless by == "status" %>
+      <% if side %>
+      <div class="planniq-lane planniq-lane--side" data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
+        <div class="planniq-lane__side<%= " planniq-lane__side--kind" if projectish.include?(board[:lanes].to_s) && lane[:title] %>"><% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-home__initials planniq-kind-tile" aria-hidden="true"><%= ini.(lane[:title]) %></span><% end %><strong><%= lane[:title] || t("planniq.agile.not_set") %></strong><span class="planniq-list__meta"><%= (projectish.include?(board[:lanes].to_s) && kind_of_lane.(lane[:title])) || t("planniq.agile.cards", count: lane[:count]) %></span>
+          <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %></div>
+      <% else %>
+      <details class="planniq-lane" open data-test-selector="planniq-lane" data-lane-title="<%= lane[:title] || t("planniq.agile.not_set") %>" data-lane-count="<%= lane[:count] %>">
+      <% end %>
+        <% if board[:lanes] != "none" && !side %>
+          <summary class="planniq-lane__head">
+            <% if projectish.include?(board[:lanes].to_s) && lane[:title] %><span class="planniq-lane__badge" aria-hidden="true"><%= lane[:title].to_s.split.first(2).map { |w| w[0] }.join.upcase %></span><% end %>
+            <span class="planniq-lane__title"><%= lane[:title] || t("planniq.agile.lanes.unset.#{board[:lanes]}", default: t("planniq.agile.not_set")) %></span>
+            <span class="planniq-lane__count"><%= lane[:count] %></span>
+            <% if board[:hide_row] %><%= link_to board[:hide_row].((lane[:title] || t("planniq.agile.not_set")).to_s), class: "planniq-hide", title: t("planniq.agile.saved.hide_row"), "aria-label": "#{t("planniq.agile.saved.hide_row")} #{lane[:title]}" do %><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><% end %><% end %>
+            <span class="planniq-lane__counts"><%= columns.map { |col| col[:status] }.filter_map { |s| "#{lane[:counts][s]} #{by == "status" ? s.downcase : s}" if lane[:counts][s] }.join(" · ") %></span>
+            <span class="planniq-lane__per-column" aria-hidden="true">
+              <% columns.each do |column| %><span class="planniq-lane__n<%= " planniq-status--#{column[:status].to_s.parameterize}" if lane[:counts][column[:status]].to_i.positive? %>"
+                style="<%= planniq_colour_style("status", planniq_status_colours[column[:status].to_s]) if lane[:counts][column[:status]].to_i.positive? %>"><%= lane[:counts][column[:status]].to_i %></span><% end %>
+            </span>
+          </summary>
+        <% end %>
+        <div class="planniq-lane__cells">
+          <% columns.each do |column| %>
+            <ol class="planniq-board__cell" data-drop-by="<%= by %>" data-drop-id="<%= drop_ids[column[:status]] %>" data-status-id="<%= board[:status_ids][column[:status]] if by == "status" %>" aria-label="<%= column[:status] %>">
+              <% lane[:cards].select { |c| val.(c) == column[:status] }.each do |c| %>
+                <% if c.locked %>
+                  <%# A card of a shared board in a project you may not see (11 November 2026): grey, its type only. %>
+                  <li class="planniq-bcard planniq-bcard--locked" data-test-selector="planniq-bcard-locked" title="<%= t("planniq.agile.share.no_access_title") %>">
+                    <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %></span>
+                    <span class="planniq-bcard__subject"><%= t("planniq.agile.share.no_access") %></span>
+                  </li>
+                  <% next %>
+                <% end %>
+                <li class="planniq-bcard planniq-bcard--<%= c.type.to_s.parameterize %>" draggable="<%= !board[:flat] %>" <%= planniq_filter_attrs(t("planniq.work_items.columns.type") => c.type, t("planniq.work_items.columns.project") => c.project_name, t("planniq.work_items.columns.assignee") => c.assignee_name.presence || t("planniq.agile.not_set"), t("planniq.work_items.columns.status") => c.status) %>
+                    data-search="<%= "#{OpenProject::Planniq::ItemKeys.of(c)} #{c.subject} #{c.assignee_name}".downcase %>"
+                    style="<%= planniq_colour_style("type", planniq_type_colours[c.type.to_s]) %>" data-wp-id="<%= c.id %>" data-test-selector="planniq-bcard">
+                  <span class="planniq-bcard__meta"><%= planniq_type_label(c.type) %> <span><%= OpenProject::Planniq::ItemKeys.of(c) %></span>
+                    <% if board[:show_project] && board[:lanes] != "project" %><span class="planniq-bcard__project"><%= c.project_name %></span><% end %></span>
+                  <% if board[:flat] %><span class="planniq-bcard__subject"><%= c.subject %></span><% else %><%= link_to c.subject, work_package_path(c.id), class: "planniq-bcard__subject" %><% end %>
+                  <span class="planniq-bcard__foot">
+                    <% soon = c.due && c.due >= Date.today && c.due <= Date.today + 2 %>
+                    <span class="<%= ["planniq-bcard__due", ("planniq-bcard__due--late" if c.due && c.due < Date.today), ("planniq-bcard__due--soon" if soon)].compact.join(" ") %>"><%= c.due ? l(c.due, format: "%-d %b") : t("planniq.agile.no_date") %></span>
+                    <% if (person = people[c.assignee_id]) %>
+                      <span class="planniq-bcard__person" title="<%= person.name %>"><%= avatar(person, size: "mini", hide_name: true, hover_card: { active: false }) %></span>
+                    <% end %>
+                  </span>
+                </li>
+              <% end %>
+            </ol>
+          <% end %>
+        </div>
+      <% if side %></div><% else %></details><% end %>
+    <% end %>
+  </div>
+  <%= nonced_javascript_tag do %>
+    // Dependencies (11 November 2026): a card that waits for another says "needs …"; with Dependencies on, a line from
+    // the card it waits for to it. Visible cards only, so the Filter decides too.
+    (function () {
+      var board = document.querySelector("[data-planniq-board][data-deps]");
+      if (!board) return;
+      var pairs = JSON.parse(board.dataset.deps || "[]"), on = board.dataset.depsOn === "1";
+      // A scenario board's own dependencies (12 November 2026), kept in this browser: [delivering, waiting].
+      if (board.dataset.scenario) { try { (JSON.parse(localStorage.getItem("planniq-scenario-" + board.dataset.scenario) || "{}").__deps || []).forEach(function (p) { pairs.push([p[1], p[0]]); }); } catch (e) {} }
+      function card(id) { return board.querySelector('[data-wp-id="' + id + '"]'); }
+      // The key of a card: the last span of its meta line that is not its project (the first is its type).
+      function key(c) { var m = c && c.querySelector(".planniq-bcard__meta"), sp = m ? Array.prototype.filter.call(m.children, function (x) { return !x.classList.contains("planniq-bcard__project"); }) : []; return sp.length ? sp[sp.length - 1].textContent.trim() : ""; }
+      pairs.forEach(function (p) {
+        var w = card(p[0]), d = card(p[1]); if (!w || !d) return;
+        var k = p[2] || "needs", b = document.createElement("span"); b.className = "planniq-dep-badge is-" + k; b.textContent = ({ needs: board.dataset.needs, blocked: "blocked by", follows: "after" })[k] + " " + key(d); w.appendChild(b);
+      });
+      if (!on) return;
+      board.style.position = "relative";
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "planniq-dep-lines"); svg.setAttribute("aria-hidden", "true");
+      board.appendChild(svg);
+      function draw() {
+        var box = board.getBoundingClientRect(), d = "", zoom = (board.offsetWidth && box.width / board.offsetWidth) || 1;
+        svg.setAttribute("width", board.scrollWidth); svg.setAttribute("height", board.scrollHeight);
+        pairs.forEach(function (p) {
+          var w = card(p[0]), f = card(p[1]); if (!w || !f || !w.offsetParent || !f.offsetParent) return;
+          // From the screen to the board's own pixels (16 November 2026, design-system ADR 0039): the page is drawn at
+          // 90 %, so a line measured on the screen without the zoom ended beside its cards.
+          var a = f.getBoundingClientRect(), z = w.getBoundingClientRect(), x1, x2, c;
+          var X = function (v) { return (v - box.left) / zoom + board.scrollLeft; }, Y = function (v) { return (v - box.top) / zoom + board.scrollTop; };
+          var y1 = Y(a.top + a.height / 2), y2 = Y(z.top + z.height / 2);
+          if (z.left >= a.right - 4) { x1 = X(a.right); x2 = X(z.left); c = (x1 + x2) / 2; }
+          else if (z.right <= a.left + 4) { x1 = X(a.left); x2 = X(z.right); c = (x1 + x2) / 2; }
+          // In the same column: out of the right side of the one, through the gap beside the column, into the right
+          // side of the other, the arrow pointing at it.
+          else { x1 = X(a.right); x2 = X(z.right); c = Math.max(x1, x2) + 16; }
+          var k = p[2] || "needs";
+          d += '<path class="is-' + k + '" marker-end="url(#planniq-dep-' + k + ')" d="M' + x1 + " " + y1 + " C" + c + " " + y1 + " " + c + " " + y2 + " " + x2 + " " + y2 + '"/>';
+        });
+        // An arrowhead per kind of dependency, in its colour (12 November 2026).
+        svg.innerHTML = '<defs>' + [["needs", "#3669a5"], ["blocked", "#cc0000"], ["follows", "#7048e8"]].map(function (m) { return '<marker id="planniq-dep-' + m[0] + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:' + m[1] + ';stroke:none"/></marker>'; }).join("") + '</defs>' + d;
+      }
+      draw();
+      window.addEventListener("resize", draw);
+      document.addEventListener("change", function () { setTimeout(draw, 50); });
+      // The filter hides cards after this script and a scenario moves them (12 November 2026): draw again once they settle.
+      var soon = null; new MutationObserver(function (ms) { if (!ms.some(function (m) { return m.target !== svg && !svg.contains(m.target); })) return; clearTimeout(soon); soon = setTimeout(draw, 60); }).observe(board, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+      window.addEventListener("load", draw); setTimeout(draw, 300);
+    })();
+    // Draw a dependency (12 November 2026): a dot on the right of a card under the pointer; drag it to the card that
+    // needs this one. On a live board that is OpenProject's relation "needs" (requires); on a scenario board it stays on
+    // that board, in this browser. The board then opens with its dependencies as arrows.
+    (function () {
+      var board = document.querySelector("[data-planniq-board][data-deps]");
+      if (!board || window.planniqConnect === board) return;
+      window.planniqConnect = board;
+      var handle = document.createElement("span"); handle.className = "planniq-dep-handle"; handle.title = "<%= j t("planniq.agile.deps.drag") %>"; handle.hidden = true;
+      document.body.appendChild(handle);
+      var conn = null;
+      // The page is drawn at 90 % (16 November 2026): the screen's pixels divided by that are the handle's own.
+      function zoom() { var w = board.getBoundingClientRect().width; return (board.offsetWidth && w / board.offsetWidth) || 1; }
+      board.addEventListener("mouseover", function (e) {
+        // Only with Relations › Dependencies on (12 November 2026).
+        if (conn || board.dataset.depsOn !== "1") return;
+        var c = e.target.closest("[data-wp-id]"); if (!c) return;
+        var r = c.getBoundingClientRect(), zm = zoom(); handle.from = c.dataset.wpId;
+        handle.style.left = (r.right / zm) + "px"; handle.style.top = ((r.top + r.height / 2) / zm) + "px"; handle.hidden = false;
+      });
+      document.addEventListener("mouseover", function (e) { if (!conn && !board.contains(e.target) && e.target !== handle) handle.hidden = true; });
+      function reopen() { var u = new URL(window.location.href); u.searchParams.set("deps", "1"); window.location.href = u.toString(); }
+      handle.addEventListener("mousedown", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var x0 = parseFloat(handle.style.left), y0 = parseFloat(handle.style.top), ns = "http://www.w3.org/2000/svg", ov = document.createElementNS(ns, "svg");
+        ov.setAttribute("class", "planniq-dep-drag"); document.body.appendChild(ov); conn = { from: handle.from }; document.body.style.cursor = "crosshair";
+        var zm = zoom();
+        function move(ev) { var x = ev.clientX / zm, y = ev.clientY / zm, mx = (x0 + x) / 2; ov.innerHTML = '<path d="M' + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y + " " + x + " " + y + '"/><circle cx="' + x + '" cy="' + y + '" r="4"/>'; }
+        function up(ev) {
+          document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+          ov.remove(); document.body.style.cursor = ""; var from = conn.from; conn = null; handle.hidden = true;
+          var t = document.elementFromPoint(ev.clientX, ev.clientY), c = t && t.closest && t.closest("[data-planniq-board] [data-wp-id]");
+          var to = c && c.dataset.wpId; if (!to || to === from) return;
+          if (board.dataset.scenario) {
+            var k = "planniq-scenario-" + board.dataset.scenario, sc = {}; try { sc = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (x) {}
+            sc.__deps = (sc.__deps || []).filter(function (p) { return !(p[0] === from && p[1] === to); }).concat([[from, to]]);
+            try { localStorage.setItem(k, JSON.stringify(sc)); } catch (x) {}
+            reopen(); return;
+          }
+          fetch("/api/v3/work_packages/" + to + "/relations", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+            body: JSON.stringify({ type: "requires", _links: { to: { href: "/api/v3/work_packages/" + from } } }) })
+            .then(function (r) { if (r.ok) { reopen(); return; } return r.json().then(function (b) { window.alert(b.message || "<%= j t("planniq.agile.deps.failed") %>"); }); });
+        }
+        document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+      });
+    })();
+    // A scenario board (11 November 2026): a move puts the card in the other cell and is kept in this browser for this
+    // board, not sent to OpenProject. Every load puts the moved cards back where they were played to.
+    function planniqScenario(board, cardSel, by) {
+      var key = "planniq-scenario-" + board.dataset.scenario, cells = function () { return board.querySelectorAll(".planniq-lane__cells, .planniq-board__cells"); };
+      function load() { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; } }
+      function where(cell) { var rows = Array.prototype.slice.call(cells()), row = cell.parentElement; return { by: by, lane: rows.indexOf(row), col: Array.prototype.indexOf.call(row.children, cell) }; }
+      function place(card, at) { var rows = cells(), row = rows[at.lane], cell = row && row.children[at.col]; if (cell && cell.matches(".planniq-board__cell")) { cell.appendChild(card); card.classList.add("planniq-bcard--played"); } }
+      var kept = load();
+      Object.keys(kept).forEach(function (id) { var c = board.querySelector(cardSel(id)); if (c && kept[id].by === by) place(c, kept[id]); });
+      Array.prototype.forEach.call(board.querySelectorAll("[data-wp-id], [data-project-id]"), function (c) { c.draggable = true; });
+      return function (card, cell, id) { var all = load(); all[id] = where(cell); try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {} place(card, all[id]); };
+    }
+    (function () {
+      var board = document.querySelector("[data-planniq-board]");
+      if (!board) return;
+      var dragged = null;
+      var play = board.dataset.scenario ? planniqScenario(board, function (id) { return '[data-wp-id="' + id + '"]'; }, board.dataset.by) : null;
+      board.addEventListener("dragstart", function (e) {
+        var card = e.target.closest(".planniq-bcard");
+        if (!card) return;
+        dragged = card; card.setAttribute("aria-grabbed", "true");
+        e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.dataset.wpId);
+      });
+      board.addEventListener("dragend", function () { if (dragged) dragged.removeAttribute("aria-grabbed"); dragged = null; });
+      board.addEventListener("dragover", function (e) { var c = e.target.closest(".planniq-board__cell"); if (dragged && c && (c.dataset.dropId || play)) e.preventDefault(); });
+      board.addEventListener("drop", function (e) {
+        var cell = e.target.closest(".planniq-board__cell");
+        if (!cell || !dragged) return;
+        if (play) { e.preventDefault(); play(dragged, cell, dragged.dataset.wpId); document.dispatchEvent(new CustomEvent("planniq:scenario")); return; }
+        if (!cell.dataset.dropId) return;
+        e.preventDefault();
+        // The field the columns are by: status, assignee (none takes it off) or type; a card keeps its project.
+        var id = dragged.dataset.wpId, by = cell.dataset.dropBy, to = cell.dataset.dropId, links = {};
+        if (by === "assignee") links.assignee = { href: to === "none" ? null : "/api/v3/users/" + to };
+        else if (by === "type") links.type = { href: "/api/v3/types/" + to };
+        else if (by === "priority") links.priority = { href: "/api/v3/priorities/" + to };
+        else links.status = { href: "/api/v3/statuses/" + to };
+        var headers = { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" };
+        fetch("/api/v3/work_packages/" + id, { headers: headers, credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (wp) {
+            return fetch("/api/v3/work_packages/" + id, { method: "PATCH", headers: headers, credentials: "same-origin",
+              body: JSON.stringify({ lockVersion: wp.lockVersion, _links: links }) });
+          })
+          .then(function (r) {
+            if (r.ok) { window.location.reload(); return; }
+            return r.json().then(function (body) { window.alert(body.message || "<%= j t("planniq.agile.move_failed") %>"); });
+          });
+      });
+    })();
+  <% end %>
+<% end %>

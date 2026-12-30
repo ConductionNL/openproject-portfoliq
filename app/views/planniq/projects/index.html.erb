@@ -1,0 +1,146 @@
+<%# The Projects list as the twin's OpProjects draws it (change projects-list): grouped by portfolio, each level one
+    step in, with tabs like Portfolios (All, Milestones, Phases and gates, Risks and issues, Budgets; ProjectTabs). Thematiq's components draw the insights, filter, view pills and list; without thematiq a plain
+    table shows the same rows. New project opens as a dialog. See OpenProject::Planniq::ProjectsPage. %>
+<% html_title t("planniq.projects.title") %>
+<% thematiq = defined?(Thematiq::Components::ListTableComponent) %>
+<% rows = @planniq_rows %>
+<% active = rows.reject { |row| %i[archived requested].include?(row[:status_key]) } %>
+<% counted = active.reject { |row| OpenProject::Planniq::ProjectRows::LONG_LIVED_KINDS.include?(row[:kind]) } %>
+<% attention = active.select { |row| OpenProject::Planniq::ProjectRows::ATTENTION.include?(row[:status_key]) } %>
+<% by_phase = @planniq_group_by != "portfolio" %>
+<% portfolios = by_phase ? rows.map { |row| row[:facets]["Portfolio"] }.uniq - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] : @planniq_groups.keys - [OpenProject::Planniq::ProjectRows::NO_PORTFOLIO] %>
+<% grouped = t("planniq.projects.group_by.grouped.#{@planniq_group_by}") %>
+
+
+<div class="planniq-projects" data-test-selector="planniq-projects">
+  <section class="planniq-projects__head">
+    <div>
+      <h1 class="planniq-projects__title"><%= t("planniq.projects.title") %>
+        <% if thematiq %><%= render(Thematiq::Components::InsightsToggleComponent.new) %><% end %></h1>
+      <p class="planniq-projects__lead"><%= t("planniq.projects.lead") %> <%= render "planniq/shared/all_projects" %></p>
+    </div>
+    <div class="planniq-projects__actions">
+      <%= link_to planniq_projects_export_path(format: :csv), class: "Button Button--secondary Button--medium" do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><%= t("planniq.projects.export") %>
+      <% end %>
+      <% if User.current.allowed_globally?(:add_project) || @parents.any? %>
+        <button type="button" class="Button Button--primary Button--medium" data-planniq-open="planniq-new-project-dialog"
+                data-test-selector="planniq-new-project-button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><%= t("planniq.new_project.title") %></button>
+      <% end %>
+    </div>
+  </section>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::InsightsComponent.new) do %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(
+            value: counted.length, label: t("planniq.projects.insights.active"),
+            advice: t("planniq.projects.insights.active_advice", portfolios: portfolios.length))) %>
+      <%= render(Thematiq::Components::InsightTileComponent.new(
+            value: attention.length, label: t("planniq.projects.insights.attention"),
+            advice: t("planniq.projects.insights.attention_advice",
+                      at_risk: attention.count { |r| r[:status_key] == :at_risk }, off_track: attention.count { |r| r[:status_key] == :off_track }))) %>
+    <% end %>
+  <% end %>
+
+  <%# No tabs on Projects (12 November 2026): the page is what All was. %>
+  <div class="planniq-projects__bar">
+    <div class="planniq-projects__tools">
+      <input type="search" class="planniq-projects__search" placeholder="<%= t("planniq.projects.search") %>"
+             aria-label="<%= t("planniq.projects.search") %>" data-planniq-search="#planniq-projects-list">
+      <% if thematiq %>
+        <%= render(Thematiq::Components::FilterComponent.new(
+              id: "planniq-projects-filter", target: "#planniq-projects-list", facets: @planniq_facets,
+              mode: @planniq_server_filter ? :server : :browser, url: projects_path, params: params[:filter] || {},
+              toggle: { name: t("planniq.projects.group_by.grouped_by"),
+                        choices: %w[portfolio portfolio_phase phase].map { |key|
+                          # the pressed choice clicked again leaves the list without groups (group=none)
+                          target = @planniq_group_by == key ? "none" : key
+                          { label: t("planniq.projects.group_by.#{key}"), on: @planniq_group_by == key,
+                            href: projects_path(target == "portfolio" ? request.query_parameters.except("group") : request.query_parameters.merge("group" => target)) } } })) %>
+      <% end %>
+      <%= link_to t("planniq.projects.clear_all"), projects_path, class: "planniq-projects__clear" %>
+    </div>
+    <div class="planniq-projects__tools">
+      <%# Grouped by portfolio or by phase (12 November 2026, ADR 0039): the choice sits in the Filter, under Grouped by.
+          Phases are those of OpenProject's project life cycle, for classic and hybrid projects only; agile teams sit in
+          the phase of the project they belong to. %>
+      <span class="planniq-projects__grouped"><%= grouped %></span>
+      <% saved = params[:view].present? ? @planniq_my_views[params[:view].to_i] : nil %>
+      <% if thematiq %>
+        <details class="planniq-menu planniq-projects__save" data-test-selector="planniq-save-view">
+          <summary class="button"><%= t("planniq.projects.save_view") %></summary>
+          <%= form_with url: planniq_project_views_path, method: :post, class: "planniq-menu__list planniq-add__panel", data: { "thematiq-save-view": "planniq-projects-filter-panel", turbo: false } do %>
+            <label><%= t("planniq.reports.name") %> <input type="text" name="name" required maxlength="60" class="form--text-field"></label>
+            <input type="hidden" name="state" value="">
+            <%= submit_tag t("planniq.projects.save_view"), class: "button -primary -small", name: nil %>
+          <% end %>
+        </details>
+        <% if saved %>
+          <span hidden data-thematiq-filter-state="<%= saved["state"] %>" data-filter-panel="planniq-projects-filter-panel"></span>
+          <%= button_to t("planniq.projects.remove_view"), planniq_project_view_path(params[:view].to_i), method: :delete, class: "button -small", form_class: "planniq-inline", form: { data: { turbo: false } } %>
+        <% end %>
+      <% end %>
+      <%# Saved project lists of OpenProject as pills; they open OpenProject's own list for now. Your own views filter this page. %>
+      <% if thematiq && (@planniq_views.any? || @planniq_my_views.any?) %>
+        <%= render(Thematiq::Components::ViewPillsComponent.new(current: saved ? "mine-#{params[:view].to_i}" : "all", views:
+              [{ key: "all", label: t("planniq.projects.views.all"), href: projects_path }] +
+              @planniq_my_views.each_with_index.map { |view, index| { key: "mine-#{index}", label: view["name"], href: projects_path(view: index) } } +
+              @planniq_views.map { |view| { key: view.id, label: view.name, href: projects_path(query_id: view.id) } })) %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if thematiq %>
+    <%= render(Thematiq::Components::ListTableComponent.new(
+          id: "planniq-projects-list", label: t("planniq.projects.title"), columns: planniq_columns,
+          rows: planniq_table_rows(rows, @planniq_leads), groups: planniq_table_groups(@planniq_groups))) %>
+  <% else %>
+    <table id="planniq-projects-list" class="Box width-full">
+      <thead><tr><th>ID</th><% planniq_columns.each do |column| %><th><%= column[:label] %></th><% end %></tr></thead>
+      <tbody>
+        <% planniq_table_rows(rows, @planniq_leads).each do |row| %>
+          <tr data-filter-row>
+            <td>#<%= row[:id] %></td>
+            <td style="padding-left: <%= row[:level] * 34 %>px"><%= link_to row[:name], row[:href] %><br><small><%= row[:line] %></small></td>
+            <% planniq_columns.drop(1).each do |column| %><td><%= row[:cells][column[:key]] %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+
+  <% if User.current.admin? %>
+    <p><%= link_to t("planniq.projects.advanced"), projects_path(filters: "[]"), data: { turbo: false } %></p>
+  <% end %>
+</div>
+
+<% content_for :planniq_np_dialog, "1" %>
+<dialog id="planniq-new-project-dialog" class="planniq-np-dialog" aria-label="<%= t("planniq.new_project.title") %>"
+        <%= "data-planniq-open-now" if params[:new].present? %>>
+  <%= render partial: "planniq/new_projects/chooser", locals: { dialog_id: "planniq-new-project-dialog" } %>
+</dialog>
+
+<%= nonced_javascript_tag do %>
+  (() => {
+    // New project as a dialog: open on its button or at once after the plus menu (?new=1), close on Cancel and the cross.
+    const dialog = document.getElementById('planniq-new-project-dialog');
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('[data-planniq-open="planniq-new-project-dialog"]') && !dialog.open) dialog.showModal();
+      if (event.target.closest('[data-planniq-close="planniq-new-project-dialog"]')) dialog.close();
+    });
+    if (dialog.hasAttribute('data-planniq-open-now')) dialog.showModal();
+
+    // Search on name, identifier and lead, in the browser.
+    const search = document.querySelector('[data-planniq-search]');
+    const list = search && document.querySelector(search.dataset.planniqSearch);
+    if (search && list) {
+      search.addEventListener('input', () => {
+        const words = search.value.trim().toLowerCase();
+        list.querySelectorAll('tbody tr[data-filter-row]').forEach((row) => {
+          row.classList.toggle('planniq-searched-out', words !== '' && !row.textContent.toLowerCase().includes(words));
+        });
+      });
+    }
+  })();
+<% end %>

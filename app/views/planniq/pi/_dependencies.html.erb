@@ -1,0 +1,15 @@
+<%# Dependencies of a train, checked against the providing sprint's real end (OpPiPlanning, OpEcPiPlanner). Locals: dependencies. %>
+<% if dependencies.empty? %>
+  <p class="planniq-card__empty"><%= t("planniq.pi.no_dependencies") %></p>
+<% else %>
+  <ul class="planniq-list">
+    <% dependencies.each do |dep| %>
+      <li data-test-selector="planniq-dependency">
+        <span class="planniq-status planniq-status--<%= { late: "off-track", tight: "at-risk", planned: "on-track" }[dep[:state]] %>"><%= t("planniq.pi.dep_states.#{dep[:state]}") %></span>
+        <%= link_to dep[:needer].subject, work_package_path(dep[:needer]) %> <span class="planniq-list__meta"><%= dep[:needer].project&.name %></span>
+        <%= t("planniq.timelines.follows") %> <%= link_to dep[:provider].subject, work_package_path(dep[:provider]) %> <span class="planniq-list__meta"><%= dep[:provider].project&.name %></span>
+        <br><span class="planniq-list__meta"><%= t("planniq.pi.slack", ends: dep[:provider_end] ? format_date(dep[:provider_end]) : "–", needed: dep[:needed_by] ? format_date(dep[:needed_by]) : "–", days: dep[:slack] || "–") %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

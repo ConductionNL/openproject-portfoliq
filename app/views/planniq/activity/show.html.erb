@@ -1,0 +1,31 @@
+<%# A project's Activity as OpProjectActivity draws it: what shows as pills, then the days as cards. See OpenProject::Planniq::ActivityPage. %>
+<% page = OpenProject::Planniq::ActivityPage %>
+<% html_title t("planniq.activity.title"), @project.name %>
+<div class="planniq-agile planniq-activity" data-test-selector="planniq-activity">
+  <%= planniq_page_head(t("planniq.activity.title"), crumbs: false, description: t("planniq.activity.intro", project: @project.name, from: l(@date_from.to_date, format: "%-d %B"), to: l(@date_to.to_date, format: "%-d %B"))) %>
+  <nav class="planniq-activity__show" aria-label="<%= t("planniq.activity.show") %>">
+    <span class="planniq-list__meta"><%= t("planniq.activity.show") %></span>
+    <% @activity.event_types.each do |type| %>
+      <%= link_to t("planniq.activity.types.#{page.kind(type)}"), project_activity_index_path(@project, "event_types[]": type), class: "planniq-pill", "aria-pressed": @activity.scope.map(&:to_s).include?(type.to_s).to_s %>
+    <% end %>
+  </nav>
+  <% if @planniq_events.empty? %><p class="planniq-card__empty"><%= t("planniq.activity.none") %></p><% end %>
+  <% @planniq_events.group_by { |e| e.event_datetime.to_date }.each do |day, events| %>
+    <h2 class="planniq-meetings__day"><%= [(t("planniq.activity.today") if day == Date.today), l(day, format: "%A %-d %B")].compact.join(", ") %></h2>
+    <section class="planniq-card planniq-activity__daycard">
+      <% events.each do |event| %>
+        <% kind = page.kind(event.event_type) %>
+        <article class="planniq-activity__row" data-test-selector="planniq-activity-row">
+          <span class="planniq-activity__icon planniq-activity__icon--<%= kind %>" aria-hidden="true"></span>
+          <span class="planniq-activity__what">
+            <span><span class="planniq-activity__type planniq-activity__type--<%= kind %>"><%= t("planniq.activity.types_one.#{kind}") %></span> <%= link_to event.event_title, event.event_path %></span>
+            <span class="planniq-list__meta"><%= t("planniq.activity.by", name: event.event_author&.name, time: event.event_datetime.in_time_zone.strftime("%H:%M")) %></span>
+            <% lines = page.changes(event) %>
+            <% if lines.any? %><ul class="planniq-activity__changes"><% lines.each do |line| %><li><%= strip_tags(line.to_s) %></li><% end %></ul><% end %>
+            <% if event.event_description.present? %><span class="planniq-activity__note"><%= strip_tags(event.event_description.to_s).truncate(220) %></span><% end %>
+          </span>
+        </article>
+      <% end %>
+    </section>
+  <% end %>
+</div>

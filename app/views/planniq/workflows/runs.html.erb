@@ -1,0 +1,27 @@
+<%# The runs of a workflow (change workflows): each run on a work item, where it stands, and the log of every step. %>
+<% html_title t("planniq.workflows.runs"), @workflow.name %>
+<div class="planniq-agile" data-test-selector="planniq-workflow-runs">
+  <header class="planniq-agile__head"><h1 class="planniq-overview__title"><%= t("planniq.workflows.runs_of", name: @workflow.name) %></h1>
+    <div class="planniq-agile__actions"><%= link_to t("planniq.workflows.back"), planniq_workflows_path(id: @workflow.id), class: "button" %></div></header>
+  <section class="planniq-card">
+    <% if @runs.empty? %><p class="planniq-card__empty"><%= t("planniq.workflows.no_runs") %></p><% end %>
+    <table class="planniq-subprojects">
+      <thead><tr><th><%= t("planniq.workflows.work_item") %></th><th><%= t("planniq.workflows.state_label") %></th><th><%= t("planniq.workflows.log") %></th><th><%= t("planniq.workflows.started") %></th></tr></thead>
+      <tbody>
+        <% @runs.each do |r| %>
+          <tr data-test-selector="planniq-run">
+            <td><%= r.work_package ? link_to("#{OpenProject::Planniq::ItemKeys.of(r.work_package.id)} #{r.work_package.subject}", work_package_path(r.work_package)) : "—" %>
+              <br><span class="planniq-list__meta"><%= r.place&.name %></span></td>
+            <td><span class="planniq-chip planniq-chip--<%= r.state %>"><%= t("planniq.workflows.run_states.#{r.state}") %></span></td>
+            <td><ol class="planniq-workflows__log">
+              <% Array(r.log).each do |l| %>
+                <li data-test-selector="planniq-run-step"><span class="planniq-chip planniq-chip--<%= l["outcome"] %>"><%= t("planniq.workflows.outcomes.#{l["outcome"]}", default: l["outcome"].to_s) %></span> <%= l["note"] %></li>
+              <% end %>
+            </ol></td>
+            <td><%= format_time(r.created_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+</div>

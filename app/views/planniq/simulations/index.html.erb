@@ -1,0 +1,69 @@
+<%# A simulation server's front page: the scenarios and one's own runs, what each method covers, and the trainer's view. %>
+<% s = "planniq.simulations" %>
+<% html_title t("#{s}.title") %>
+<div class="planniq-agile" data-test-selector="planniq-simulations">
+  <header class="planniq-agile__head"><div><h1 class="planniq-overview__title"><%= t("#{s}.title") %></h1></div></header>
+  <p class="planniq-overview__explanation"><%= t("#{s}.intro") %></p>
+  <nav class="planniq-tabs" aria-label="<%= t("#{s}.title") %>">
+    <% Planniq::SimulationsController::TABS.each do |tab| %>
+      <% next if tab == "trainer" && !@trainer %>
+      <%= link_to t("#{s}.tabs.#{tab}"), planniq_simulations_path(tab:), class: "planniq-tabs__tab", "aria-current": (@tab == tab ? "page" : nil) %>
+    <% end %>
+  </nav>
+
+  <% if @tab == "library" %>
+    <% if @runs.any? %>
+      <section class="planniq-card" data-test-selector="planniq-sim-mine">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= t("#{s}.yours") %></h2></div>
+        <ul class="planniq-list">
+          <% @runs.each do |run| %>
+            <% data = run.scenario_data %>
+            <li><%= link_to data ? data["title"] : run.scenario, planniq_simulation_path(run) %>
+              <span class="planniq-list__meta"><%= run.finished? ? t("#{s}.finished") : t("#{s}.day_of", day: run.day, of: data && data["length"]) %></span></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+    <div class="planniq-sim__library">
+      <% @scenarios.each do |scenario| %>
+        <section class="planniq-card" data-test-selector="planniq-sim-scenario">
+          <div class="planniq-card__head"><h2 class="planniq-card__title"><%= scenario["title"] %></h2><span class="planniq-chip"><%= scenario["method"] %></span></div>
+          <p><%= scenario["summary"] %></p>
+          <p class="planniq-list__meta"><%= t("#{s}.facts", role: scenario["role"], days: scenario["length"], events: Array(scenario["events"]).length, checks: Array(scenario["checks"]).length) %></p>
+          <%= button_to t("#{s}.start"), planniq_simulations_path, params: { scenario: scenario["key"] }, class: "button -primary", form_class: "planniq-inline" %>
+        </section>
+      <% end %>
+    </div>
+  <% elsif @tab == "coverage" %>
+    <p class="planniq-overview__explanation"><%= t("#{s}.coverage_intro") %></p>
+    <% @coverage.each do |method, rows| %>
+      <section class="planniq-card planniq-card--table" data-test-selector="planniq-sim-coverage">
+        <div class="planniq-card__head"><h2 class="planniq-card__title"><%= method %></h2></div>
+        <table class="planniq-subprojects">
+          <thead><tr><th><%= t("#{s}.element") %></th><th><%= t("#{s}.where") %></th><th><%= t("#{s}.shown_in") %></th><th><%= t("#{s}.measured") %></th></tr></thead>
+          <tbody>
+            <% rows.each do |row| %>
+              <tr><td><strong><%= row["element"] %></strong></td><td><%= row["where"] %></td><td><%= row["scenario"] %></td>
+                <td><%= row["checked"] ? t("#{s}.measured_yes") : t("#{s}.measured_no") %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
+  <% else %>
+    <section class="planniq-card planniq-card--table" data-test-selector="planniq-sim-trainer">
+      <table class="planniq-subprojects">
+        <thead><tr><th><%= t("#{s}.person") %></th><th><%= t("#{s}.scenario") %></th><th><%= t("#{s}.progress") %></th><th><%= t("#{s}.score") %></th></tr></thead>
+        <tbody>
+          <% @overview.each do |row| %>
+            <tr><td><%= link_to row[:run].user.name, planniq_simulation_path(row[:run]) %></td>
+              <td><%= row[:scenario] ? row[:scenario]["title"] : row[:run].scenario %></td>
+              <td><%= row[:run].finished? ? t("#{s}.finished") : t("#{s}.day_of", day: row[:run].day, of: row[:scenario] && row[:scenario]["length"]) %></td>
+              <td><%= row[:score] ? "#{row[:score][:percent]} %" : "–" %></td></tr>
+          <% end %>
+          <% if @overview.empty? %><tr><td colspan="4"><%= t("#{s}.nobody") %></td></tr><% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

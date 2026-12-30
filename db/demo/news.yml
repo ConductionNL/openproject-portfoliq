@@ -1,0 +1,129 @@
+_: The news of the twin's OpNews board, for the demo (change meetings-wiki-news). days_ago counts back from the day the demo runs; the image is in db/demo/news. A news item of the top portfolio is for everyone.
+news:
+- project: Northwind rollout Lyon
+  author: Olivia Brandt
+  days_ago: 0
+  time: "07:40"
+  title: 🚀 Lyon is go for 2 November
+  summary: Marc Dubois confirmed the date this morning 🎉. The kick-off moves to the afternoon; a task is open for it. Team Lyon plans the last stories in Sprint 21.
+  image: lyon-is-go.png
+  image_alt: A rocket lifting off over the roofs of Lyon
+  comments:
+  - author: Tom Achterberg
+    text: The last two stories are in the sprint. We are ready.
+  - author: Priya Raman
+    text: The Keycloak realm is live for Lyon.
+  - author: Jana Köhler
+    text: Great news. I will tell the folder owners.
+- project: Digital Schleswig-Holstein
+  author: Olivia Brandt
+  days_ago: 1
+  time: "09:00"
+  title: ⏰ October hours by Friday
+  summary: Submit your time entries before Friday 17:00 🙏, so the costs per budget are right for the October report.
+  image: october-hours.png
+  image_alt: A clock at almost five on Friday
+  comments: []
+- project: Workplace solution train
+  author: Maren Clausen
+  days_ago: 3
+  time: '11:15'
+  title: Both trains plan together from PI 27.1
+  summary: From January the Workplace ART and the Identity ART plan one PI as a solution train. Pre-PI planning is on 5 January; bring the capabilities you want in the solution backlog.
+  image: trains-plan-together.png
+  image_alt: Two trains side by side on parallel tracks
+  comments:
+  - author: Olivia Brandt
+    text: Good. Lyon phase 3 goes in the solution backlog.
+  - author: Tom Achterberg
+    text: Do we keep our own iteration reviews?
+  - author: Maren Clausen
+    text: Yes, the teams keep their reviews; the system demo is shared.
+  - author: Bernd Krüger
+    text: Kiel wants a seat at pre-PI planning.
+  - author: Maren Clausen
+    text: You have one. The invite follows.
+- project: Team Core
+  author: Tom Achterberg
+  days_ago: 3
+  time: '14:30'
+  title: Release 16.5 scope review on Wednesday
+  summary: The epic goes into review. Bring the Gantt export bug and the Keycloak feature to the meeting; what is not ready moves to 16.6.
+  image: release-scope-review.png
+  image_alt: A scope list under a magnifying glass
+  comments:
+  - author: Olivia Brandt
+    text: Lyon needs the Keycloak feature in 16.5.
+  - author: Tom Achterberg
+    text: Noted. It is first on the list.
+- project: Server migration Kiel
+  author: Bernd Krüger
+  days_ago: 4
+  time: '10:05'
+  title: Build stage forecast to end 18 days late
+  summary: Four switches arrive late. The time tolerance of stage 3 will be exceeded, so an exception report goes to the project board before 5 November.
+  image: build-stage-late.png
+  image_alt: A server rack next to a calendar with a red mark
+  comments:
+  - author: Petra Lange
+    text: Does this move the cut-over of the network?
+  - author: Bernd Krüger
+    text: Only by a week. The plan follows in the exception report.
+  - author: Maren Clausen
+    text: Thanks for raising it early.
+  - author: Bernd Krüger
+    text: The supplier confirmed the new date this afternoon.
+- project: Data centre move Kiel
+  author: Bernd Krüger
+  days_ago: 5
+  time: "08:30"
+  title: Tranche 2 of the program has started
+  summary: Server migration Kiel is building hall B and Network migration is in design. The program board meets on 12 November, after the end stage assessment.
+  image: tranche-2.png
+  image_alt: A crane above a new data centre hall
+  comments:
+  - author: Petra Lange
+    text: The design of the network is on schedule.
+- project: Records archive migration
+  author: Petra Lange
+  days_ago: 5
+  time: '15:20'
+  title: 'Scanning pilot done: 12,000 files in a week'
+  summary: The pilot in Schleswig met its quality target 💪. Scanning and indexing asks to be ready for executing at the gate of 30 November, with a higher cost estimate.
+  image: scanning-pilot.png
+  image_alt: Stacks of archive boxes and a scanned page
+  comments:
+  - author: Bernd Krüger
+    text: Impressive. What does the higher estimate cover?
+  - author: Petra Lange
+    text: A second scanner and two more weeks of indexing.
+- project: Workplace ART
+  author: Tom Achterberg
+  days_ago: 6
+  time: '13:00'
+  title: 🎬 System demo of iteration I1 on 23 October
+  summary: Both Scrum teams show what they finished in the first iteration of PI 26.4. Business owners, please rate the PI objectives afterwards ⭐
+  image: system-demo.png
+  image_alt: A demo on a big screen with people watching
+  comments: []
+- project: Digital Schleswig-Holstein
+  author: Olivia Brandt
+  days_ago: 7
+  time: "09:30"
+  title: A Ways of working page in every wiki
+  summary: 'Every project, train and team now has a Ways of working page: how they work, their roles, events and gates. Read the one of your team, and change it when the way you work changes.'
+  image: ways-of-working.png
+  image_alt: An open handbook
+  comments:
+  - author: Tom Achterberg
+    text: Team Core updated theirs today.
+  - author: Maren Clausen
+    text: The ART page now lists the PI events.
+  - author: Bernd Krüger
+    text: Kiel follows this week.
+  - author: Petra Lange
+    text: Records archive migration has its gates on the page.
+  - author: Jana Köhler
+    text: Very useful for new colleagues.
+  - author: Olivia Brandt
+    text: Thanks all!
