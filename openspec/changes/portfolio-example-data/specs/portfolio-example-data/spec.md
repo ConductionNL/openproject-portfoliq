@@ -7,7 +7,7 @@ An administrator MUST be able to load an example set (region, ministry or commis
 #### Scenario: Load the region set
 - GIVEN an empty instance with the setup done
 - WHEN an administrator runs the task with region
-- THEN Portfolio steering MUST show the portfolio "Digital region" with its solution train, release trains and teams, and Team Lyon's sprint MUST run today
+- THEN core's Portfolios page MUST show the portfolio "Digital region" with its solution train, release trains and teams, and Team Lyon's sprint MUST run today
 
 #### Scenario: No token
 - GIVEN an instance without a valid Enterprise token
@@ -39,5 +39,5 @@ Every page MUST look the same whichever set is loaded: the font, ground and size
 
 #### Scenario: Ministry data
 - GIVEN the ministry set is loaded under the token set conduction-new
-- WHEN a user opens Portfolio steering
+- WHEN a user opens core's Portfolios page
 - THEN the page MUST use the token set's font and ground, not a system font or a white page

@@ -140,7 +140,7 @@ When OpenProject reports that an Enterprise feature a part needs is not allowed,
 
 #### Scenario: No token
 - GIVEN an instance whose Enterprise token was removed
-- WHEN an administrator opens Portfolio steering
+- WHEN an administrator opens core's Portfolios page
 - THEN the page MUST show the notice naming `portfolio_management` with the link to core's Enterprise page, and MUST NOT raise an error
 
 #### Scenario: A member without a token

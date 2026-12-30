@@ -18,7 +18,7 @@ Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Rea
 
 ## Finances
 
-- `/finances`, global menu item "Finances", for users with `view_budgets` in at least one project. Grouped by portfolio as on Portfolio steering; rows: project, funding, budget, spent, forecast, left, state; a project name opens its Budgets page. Totals per portfolio. Filter: portfolio, state, funding. CSV export.
+- `/finances`, global menu item "Finances", for users with `view_budgets` in at least one project. Grouped by portfolio as on core's Portfolios page; rows: project, funding, budget, spent, forecast, left, state; a project name opens its Budgets page. Totals per portfolio. Filter: portfolio, state, funding. CSV export.
 
 ## Lean budget
 

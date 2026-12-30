@@ -39,7 +39,7 @@ The owner of a goal or whoever may edit it MUST be able to add a dated check-in 
 
 ### Requirement: A goal opens with its key results and the work under them
 
-Opening a goal MUST show, above core's tabs, its key results as cards and the tree of the work under them, folding per level, with the dependencies of that work. Portfolio steering MUST have a Strategic goals tab and the portfolio overview a goals tile.
+Opening a goal MUST show, above core's tabs, its key results as cards and the tree of the work under them, folding per level, with the dependencies of that work. Core's Portfolios page MUST have a Strategic goals tab and the portfolio overview a goals tile.
 
 #### Scenario: The tree
 - GIVEN a key result with two epics, one with three features

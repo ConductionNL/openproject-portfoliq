@@ -10,7 +10,7 @@ A release train plans a program increment (PI): about ten weeks of iterations in
 - **Dependencies**: core relations between features of different teams, listed with their state and the iteration they are needed in.
 - **ROAM board**: the PI's risks (type Risk with the ROAM field) in four columns.
 - **Confidence vote**: each member of the train votes 1 to 5 per team and for the train once per PI.
-- **On a portfolio**: PI planner across its release trains, the Release trains tab on Portfolio steering, and the portfolio roadmap by PI (epics as bars over the PIs they span).
+- **On a portfolio**: PI planner across its release trains, the Release trains tab on core's Portfolios page, and the portfolio roadmap by PI (epics as bars over the PIs they span).
 - **Backlogs by level**: the portfolio backlog of epics ranked by WSJF (from `portfolio-intake-and-decisions`), the ART backlog of features against the train's capacity.
 
 ## Enterprise features needed
@@ -23,5 +23,5 @@ A release train plans a program increment (PI): about ten weeks of iterations in
 
 ## Impact
 
-- Tables `portfoliq_capacities`, `portfoliq_votes` (a PI and its iterations are core's versions and sprints); setup keys for the type PI objective and the fields Business value planned, Business value actual, Committed.
+- A PI and its iterations are core's versions and sprints; the extension `portfoliq_increment_details` (1:1, keyed by `version_id`) holds its iteration pattern and when its vote closed. Tables `portfoliq_capacities`, `portfoliq_votes`, `portfoliq_sprint_changes`. Gina's `planniq_program_increments` and `planniq_confidence_votes` are migrated into versions, extensions and votes, then dropped; setup keys for the type PI objective and the fields Business value planned, Business value actual, Committed.
 - `Portfoliq::PiPlanningController`, `Portfoliq::Increment` (pure date math).

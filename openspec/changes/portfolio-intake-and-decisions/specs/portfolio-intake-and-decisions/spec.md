@@ -40,7 +40,7 @@ A global page Decisions MUST show Waiting for you, Waiting for others and Decisi
 
 ### Requirement: The portfolio kanban limits work in progress
 
-Portfolio steering MUST have a Portfolio kanban tab with the portfolio's epics and project requests in Funnel, Reviewing, Analyzing, Portfolio backlog, Implementing and Done, a swimlane per portfolio item, and a WIP limit per column shown amber at the limit and red over it.
+Core's Portfolios page MUST have a Portfolio kanban tab with the portfolio's epics and project requests in Funnel, Reviewing, Analyzing, Portfolio backlog, Implementing and Done, a swimlane per portfolio item, and a WIP limit per column shown amber at the limit and red over it.
 
 #### Scenario: Over the limit
 - GIVEN Implementing has a limit of 4 and holds 5 epics
@@ -55,3 +55,12 @@ An approved request of kind Project MUST offer to open the New project dialog pr
 - GIVEN the approved request #9 "Book appointments online" of kind Epic
 - WHEN the portfolio manager presses Create the epic
 - THEN an epic "Book appointments online" MUST exist in the portfolio, related to #9
+
+### Requirement: Gina's approvals keep their chain
+
+Everything that waits for a decision MUST be a work package of the setup's types, and the chain of approvers MUST be the only data of the plugin's own, keyed by the work package id. A reversible migration MUST bring Gina's approvals to that shape with every chain, its order and its outcomes intact.
+
+#### Scenario: A pending chain survives
+- GIVEN Gina's request #212 has approvals Anke Petersen (approved) and Tom Bakker (pending)
+- WHEN the migration runs
+- THEN Decisions MUST show #212 waiting for Tom Bakker AND Anke Petersen's approval MUST show with its date

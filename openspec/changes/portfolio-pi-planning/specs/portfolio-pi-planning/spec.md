@@ -54,7 +54,7 @@ The PI planner MUST have a ROAM tab with the PI's risks in Resolved, Owned, Acce
 
 ### Requirement: A portfolio plans across its trains
 
-A portfolio MUST have a PI planner across its release trains for the PI of the same name, each train folding to its teams and opening its own planner, and Portfolio steering MUST have a Release trains tab with each train's current PI and business value. A portfolio's Roadmaps MUST offer a tab By PI with its epics as bars over the PIs they span, done, committed or forecast.
+A portfolio MUST have a PI planner across its release trains for the PI of the same name, each train folding to its teams and opening its own planner, and Core's Portfolios page MUST have a Release trains tab with each train's current PI and business value. A portfolio's Roadmaps MUST offer a tab By PI with its epics as bars over the PIs they span, done, committed or forecast.
 
 #### Scenario: Two trains
 - GIVEN "Digital services" holds "Workplace ART" and "Citizen ART", both with PI 26.4
@@ -65,3 +65,22 @@ A portfolio MUST have a PI planner across its release trains for the PI of the s
 - GIVEN a portfolio without release trains
 - WHEN its PI planner opens
 - THEN it MUST say "This portfolio has no release trains."
+
+### Requirement: Gina's program increments move to core versions
+
+A PI MUST be a core version of the train with a 1:1 extension row keyed by the version id, and nothing else. One reversible data migration MUST turn every program increment in Gina's table into such a version with its extension, move her confidence votes and sprint change requests onto that version, and then drop her tables. A row it cannot place MUST be listed in the migration's report.
+
+#### Scenario: A program increment becomes a version
+- GIVEN the release train "Citizen ART" has Gina's program increment "PI 26.4" from 5 October 2026 with 5 iterations of 2 weeks and 3 IP weeks
+- WHEN the migration runs
+- THEN "Citizen ART" MUST have a core version "PI 26.4" from 5 October 2026 to 3 January 2027, shared with its subprojects, with an extension row of 5, 2 and 3 AND the PI planner MUST offer it
+
+#### Scenario: Votes follow the PI
+- GIVEN 12 confidence votes on Gina's "PI 26.4"
+- WHEN the migration runs
+- THEN the Confidence tab of "PI 26.4" MUST count 12 votes for the train
+
+#### Scenario: A version without an extension is not a PI
+- GIVEN the train has a core version "Release 3" without an extension row
+- WHEN the PI picker renders
+- THEN "Release 3" MUST NOT be offered
