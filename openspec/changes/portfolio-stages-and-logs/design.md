@@ -37,9 +37,9 @@ Ruben, 30 Dec 2026: Gina's own tables become core objects plus plugin extensions
 
 The setup creates, only where missing and remembered in `portfoliq_keys`: types Risk, Issue, Decision, Change request (the Logs tabs), Benefit, Quality check, Product, Dependency (the PRINCE2 registers Gina kept as register items), Checkpoint report; fields Likelihood, Impact, ROAM, Rating (calculated), Register state (list: Open, In progress, Met, Not met, Closed), Reported on (date), Work done, Next work, Issues raised (long text), Tolerance warning (boolean). Logs gets the tabs Benefits, Quality, Products and Dependencies for PRINCE2, Waterfall and Agifall projects, and Checkpoints for PRINCE2.
 
-### From Gina's tables (one reversible data migration, `PortfoliqStagesToCore`)
+### From Gina's tables (two reversible data migrations)
 
-Runs after the rename (#54), so it reads `portfoliq_stages`, `portfoliq_register_items` and `portfoliq_checkpoints`. Every row it cannot place is written to the migration's report (Rails log and the plugin's admin page, "Moved from earlier stages") and never silently dropped.
+`PortfoliqStagesToCore` moves `portfoliq_stages` (the rows from `stages` below; story #27). `PortfoliqRegistersToCore` moves `portfoliq_register_items` and `portfoliq_checkpoints` (the rows from `register_items` and `checkpoints`; story #30). Both run after the rename (#54), so they read the `portfoliq_` names. Every row they cannot place is written to the migration's report (Rails log and the plugin's admin page, "Moved from earlier stages") and never silently dropped.
 
 | Her table and column | Goes to |
 |---|---|
@@ -54,4 +54,4 @@ Runs after the rename (#54), so it reads `portfoliq_stages`, `portfoliq_register
 | kinds `benefit`, `check`, `artefact`, `dependency` | a work package of type Benefit, Quality check, Product, Dependency in the project: subject = `name`, description = `detail` and `note`, Register state from `state`, ordered by `position` |
 | `checkpoints` row | a work package of type Checkpoint report: subject "Checkpoint <package> <reported_on>", author by name or the system user, Reported on, Work done, Next work, Issues raised, Tolerance warning |
 
-Down: recreates the three tables from the extension, the work packages and memberships it made (it keeps the ids it created in `portfoliq_migrated_records` for the rollback, dropped with the next minor release).
+Down: each recreates its tables from the extension, the work packages, memberships and budgets it made (both keep the ids they created in `portfoliq_migrated_records` for the rollback, dropped with the next minor release).

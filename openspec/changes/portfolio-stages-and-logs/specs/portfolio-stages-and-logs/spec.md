@@ -67,7 +67,7 @@ Classic, PM² and hybrid projects, programs and portfolios MUST have Logs (Regis
 
 ### Requirement: Gina's stages and registers move to core objects
 
-One reversible data migration MUST move Gina's stages onto core's phases, budgets and the phase extension, her register items into work packages of the setup's types, project attributes and memberships, and her checkpoint reports into work packages of type Checkpoint report, and MUST then drop her three tables. A row it cannot place MUST be listed in the migration's report and MUST NOT be lost silently.
+Reversible data migrations MUST move Gina's stages onto core's phases, budgets and the phase extension, her register items into work packages of the setup's types, project attributes and memberships, and her checkpoint reports into work packages of type Checkpoint report, and MUST then drop her three tables. A row it cannot place MUST be listed in the migration's report and MUST NOT be lost silently.
 
 #### Scenario: A stage becomes a phase with its tolerance
 - GIVEN the project "Server migration Kiel" has Gina's stage "Test" with a tolerance of 5 days and 10 %, and core's phase "Test"

@@ -10,7 +10,7 @@ Ruben decided on 30 Dec 2026: **stages are core's project phases**, with customi
 - **Waterfall and PRINCE2 frame** on the overview: the phases with the current one and the next gate, tiles (current phase, budget, SPI, CPI, open logs), earned value (BAC, PV, EV, AC, SV, CV, EAC) from core budgets per phase, the phases' dates and work package progress, and core's costs; tolerances for time and cost (per phase, in the phase extension) with a warning when one is forecast out; the project board by role.
 - **Agifall frame**: the phases on top, the current phase's sprints (sprints whose start falls in the phase), phase time and cost tiles, velocity, and a phase burndown with the forecast date against the phase end and its time tolerance.
 - **Programme frame**: a program workspace's projects with ID, way of working, current phase, SPI, CPI, budget and finish.
-- **Gina's data moves**: one reversible data migration moves `planniq_stages` onto core phases, budgets and the phase extension, `planniq_register_items` and `planniq_checkpoints` into work packages and memberships, and then drops the three tables.
+- **Gina's data moves**: two reversible data migrations move `planniq_stages` onto core phases, budgets and the phase extension, and `planniq_register_items` and `planniq_checkpoints` into work packages, project attributes and memberships, then drop those tables.
 - **Logs** (nl: "Logboeken", PRINCE2: "Registers"): tabs Risks, Issues, Decisions and Changes, lists of work packages of the setup's types, with a 3 by 3 heat map of open risks; rating as a calculated field.
 
 ## Enterprise features needed
