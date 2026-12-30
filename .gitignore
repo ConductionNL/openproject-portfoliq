@@ -1,0 +1,11 @@
+# Local logs, screenshots and scratch output of build lanes
+/.lane/
+/tmp/
+*.log
+*.gem
+/pkg/
+/.bundle/
+Gemfile.lock
+__pycache__/
+# Written by the frontend target of docker/Dockerfile
+/frontend-build.json

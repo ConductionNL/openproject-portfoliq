@@ -1,0 +1,18 @@
+schema: spec-driven
+
+context: |
+  Project: openproject-portfoliq
+  Repo: ConductionNL/openproject-portfoliq
+  Type: OpenProject plugin (Ruby on Rails engine, server rendered with Primer ViewComponents, small vanilla JS)
+  Description: Portfolio planning on OpenProject Community edition: ways of working, levels (portfolio, programme,
+    solution train, release train, team, project, subproject), steering pages, roadmaps and timelines, hours with approval,
+    Home blocks, pages across projects, stages and logs, PI planning, goals, finances, intake and decisions, example data.
+  Target: OpenProject 17.9.x Community edition, the same pinned image as openproject-thematiq. Never reads or works around
+    EnterpriseToken. Every override of a core file is a guarded Module#prepend (checksum in core_guard.rb).
+  Look: none of its own. openproject-thematiq (a soft dependency) styles Primer components and renders the shell;
+    without it every page works in OpenProject's stock look.
+  Storage: OpenProject's own objects first (projects, work packages, versions, sprints, time entries, budgets, meetings,
+    wiki pages); plugin tables prefixed portfoliq_ only for data core has no place for; fields found by stored id.
+  Rules: the fleet ADRs (hydra/openspec/architecture), Ruby and OpenProject variants pending; generic code named by
+    what it does; boards on identity.conduction.nl/screens are the UI canon; copy in English and Dutch, no em-dashes, no
+    Title Case; "work package" and OpenProject's numeric #id.
