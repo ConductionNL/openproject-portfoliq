@@ -53,7 +53,21 @@ A global page Timelines MUST list the user's projects in the order and hierarchy
 - WHEN the user opens the Milestones tab
 - THEN the overdue one MUST come first under Overdue, and each MUST name its project and portfolio
 
-#### Scenario: No baseline or capacity
-- GIVEN an instance without an Enterprise token
+#### Scenario: No token
+- GIVEN an instance without a valid Enterprise token
 - WHEN Timelines renders
-- THEN it MUST NOT offer a capacity, scenario or baseline tab
+- THEN it MUST NOT offer the Capacity tab or the baseline date, and an administrator MUST see the notice
+
+### Requirement: Timelines shows capacity and compares with a baseline
+
+With resource management allowed, Timelines MUST have a Capacity tab showing per project and week the hours allocated in core's resource management against the allocated people's availability, red over capacity, each row opening core's resource planner. With baseline comparison allowed, the Gantt tab MUST offer a date and outline each project's span on that date from core's baseline data.
+
+#### Scenario: Over capacity
+- GIVEN "Northwind rollout Lyon" has 92 h allocated in week 43 against 80 h of availability
+- WHEN a manager opens Timelines, Capacity
+- THEN that cell MUST read "92 of 80 h" in red
+
+#### Scenario: A baseline
+- GIVEN the user picks 1 October as the baseline
+- WHEN the Gantt tab renders
+- THEN each bar MUST show an outline of the project's span on 1 October

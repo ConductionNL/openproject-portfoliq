@@ -1,16 +1,16 @@
 ## Context
 
-Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Goals live in projects of level Portfolio (a goal elsewhere still counts, grouped under its project).
+Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Goals live in portfolio workspaces (a goal elsewhere still counts, grouped under its project).
 
 ## Data
 
-- Types Goal and Key result, created by the setup with core's default workflow of the type Task copied, enabled in projects of level Portfolio when the setup runs and in new portfolios through the preset.
-- Fields (work package custom fields, float): Start value, Target value, Current value; text: Unit ("users", "%"). Enabled for Key result only.
+- Types Goal and Key result, created by the setup with core's default workflow of the type Task copied, enabled in portfolio workspaces when the setup runs and in new portfolios through the preset.
+- Fields (work package custom fields, float): Start value, Target value, Current value; text: Unit ("users", "%"); and Progress, a calculated value (`calculated_values`) `(Current value - Start value) / (Target value - Start value) * 100`, so core's lists show a key result's progress too. Enabled for Key result only.
 - `portfoliq_check_ins`: `id`, `work_package_id` (the goal, FK cascade), `author_id`, `checked_on` date, `status` (`on_track`, `at_risk`, `off_track`), `note` text, timestamps. Also written as a journal comment on the goal ("Check-in: at risk. <note>") so it shows in core's activity.
 
 ## Progress (`Portfoliq::GoalProgress`, pure)
 
-- Key result: target equal to start counts as 100 % when current reaches target, else 0 %. A key result without values shows "not started" and counts 0. A closed key result counts 100 %.
+- Key result: core's calculated Progress, capped 0 to 100; target equal to start counts as 100 % when current reaches target, else 0 %. A key result without values shows "not started" and counts 0. A closed key result counts 100 %.
 - Goal: average of its key results, rounded to whole percent; no key results: "No key results yet".
 - "met" shows when current ≥ target (or ≤ for a falling measure, when target < start).
 

@@ -1,6 +1,6 @@
 ## Why
 
-The portfolio pages only show what they can do with data in them. Gina built three worlds: a state portfolio (Digital Schleswig-Holstein, with Customer rollouts, Product and Internal), a Ministry of Digital Affairs moving to open source (boards OpMin*) and the European Commission with 58 portfolios using every way of working at once (boards OpEc*). Ruben decided on 30 December 2026 that these become **example data sets**, not board families with their own fonts and page colours: one look for every OpenProject page, the organisation's name from the token set, and the data loadable into an instance for demos and for testing the pages at scale. **Drafted: Ruben decides before it is built.**
+The portfolio pages only show what they can do with data in them. Gina built three worlds: a state portfolio (Digital Schleswig-Holstein, with Customer rollouts, Product and Internal), a Ministry of Digital Affairs moving to open source (boards OpMin*) and the European Commission with 58 portfolios using every way of working at once (boards OpEc*). Ruben decided on 30 December 2026 that these become **example data sets**, not board families with their own fonts and page colours: one look for every OpenProject page, the organisation's name from the token set, and the data loadable into an instance for demos and for testing the pages at scale.
 
 ## What Changes
 

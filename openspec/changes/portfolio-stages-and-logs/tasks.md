@@ -1,10 +1,10 @@
-## 1. Stages
-- [ ] 1.1 Migration `portfoliq_stages`; model rules (one running, close, open again, no delete when closed)
-- [ ] 1.2 Stages page with permissions; unit tests per rule
+## 1. Phases as stages
+- [ ] 1.1 Budget per phase by name, progress per phase; Edit stages link to core's life cycle settings
+- [ ] 1.2 Setup keys for the tolerance attributes
 ## 2. Frames
 - [ ] 2.1 `Portfoliq::EarnedValue` pure with tests; stages frame with tolerances and project board
-- [ ] 2.2 Agifall frame with stage burndown and forecast
-- [ ] 2.3 Programme frame
+- [ ] 2.2 Agifall frame with phase burndown and forecast
+- [ ] 2.3 Programme frame on program workspaces
 ## 3. Logs
-- [ ] 3.1 Setup keys for the four types and the fields Likelihood, Impact, ROAM
+- [ ] 3.1 Setup keys for the four types and the fields Likelihood, Impact, ROAM, Rating (calculated value)
 - [ ] 3.2 Logs page, tabs, heat map, menu rule; e2e; docs/user-guide.md "Stages and logs"; CHANGELOG

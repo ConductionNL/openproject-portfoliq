@@ -28,6 +28,14 @@ Rendered after the grid, three per row at 1440 px, one per row on a phone. Each 
 - Read: open VTODOs of the list (REPORT with a `VTODO` filter, not completed), due date order, at most 10. Add: an input "Add a quick task and press Enter" and Add: PUT of a new VTODO with SUMMARY. Tick: sets STATUS:COMPLETED and COMPLETED. Move: a menu of the person's projects where they may add work packages; creates a work package (type Task, or the project's first type) with the task's summary and due date, then completes the task with the work package's URL in its DESCRIPTION. Every call has a 5 s timeout; a failure shows "Nextcloud did not answer. Your tasks are safe there." and the block keeps its last list.
 - The server makes the CalDAV calls (no browser to Nextcloud calls, so no CORS); requests carry the bearer token and nothing else.
 
+## Team mood
+
+- Block key `team_mood`, "How are we feeling today?" (nl: "Hoe voelen we ons vandaag?"), for the team the person picks in its head (projects of level Team they are a member of; default the first). Five buttons: Great, Good, Okay, Low, Stressed (nl: Top, Goed, Gaat wel, Matig, Gestrest), each a face icon with its word, keyboard reachable, one answer per person, team and day.
+- Storage, kept apart so no answer can be traced to a person: `portfoliq_mood_answers` (`project_id`, `day`, `value` 1 to 5, no user, no timestamp beyond the day) and `portfoliq_mood_marks` (`project_id`, `day`, `user_id`, unique) that only records that the person answered. Both written in one transaction; the answer rows are inserted in random order per day by a nightly job that also deletes marks older than 7 days.
+- Before answering: the faces and "One click, anonymous. Your team sees how the team feels, never who said what." After answering: the count per face today and "<n> of <members> colleagues answered today." Counts show only from 3 answers on; below that "Too few answers to show yet." (nl: "Nog te weinig antwoorden om te tonen.").
+- The team page (`portfolio-hierarchy`) shows the last four weeks as a small bar per week (average) for its members, with the same threshold.
+- An administrator can switch Team mood off for the instance (plugin setting `team_mood`, on by default); a project admin can switch it off for a team (project module setting).
+
 ## Welcome and tour
 
 - A person is new when their account is less than 14 days old and `onboarding.dismissed` is false. Home then starts with the welcome card: "Welcome, <first name>" and a checklist: Open a project (any project overview visited), Log your first hours (a time entry exists), Add a picture (core avatar set), Join a meeting (participant of a core meeting). Items tick themselves from core data each render. "Hide" dismisses the card.

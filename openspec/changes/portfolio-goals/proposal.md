@@ -1,6 +1,6 @@
 ## Why
 
-Managers steer portfolios by a few strategic goals with key results, and want to see how far each is, what work moves it and what its owner said last. OpenProject has no goals. Gina's boards OpGoals, OpPortfolioGoal, OpPortfolioGoalFull and the Strategic goals tab of OpPortfolios (her ADRs 0006, 0029) make goals work packages with key results as children, progress from the key results' measures, and dated check-ins by the owner. Everything except the check-ins is core data; the check-ins are a small plugin table. **Drafted: Ruben decides before it is built.**
+Managers steer portfolios by a few strategic goals with key results, and want to see how far each is, what work moves it and what its owner said last. OpenProject has no goals. Gina's boards OpGoals, OpPortfolioGoal, OpPortfolioGoalFull and the Strategic goals tab of OpPortfolios (her ADRs 0006, 0029) make goals work packages with key results as children, progress from the key results' measures, and dated check-ins by the owner. Everything except the check-ins is core data; the check-ins are a small plugin table.
 
 ## What Changes
 
@@ -10,6 +10,10 @@ Managers steer portfolios by a few strategic goals with key results, and want to
 - **Check-ins**: the owner (assignee) of a goal, or anyone who may edit it, adds a dated check-in with a status and a note.
 - **A goal opens like a work package**: core's split view and full view, plus a "Goal" panel above core's tabs with the key results as cards and the tree of work under them.
 - **Strategic goals** tab on Portfolio steering and a goals tile on the portfolio overview.
+
+## Enterprise features needed
+
+`calculated_values` (a key result's Progress), `portfolio_management` (goals in portfolio workspaces). A goal's progress, the average of its key results, is worked out by the plugin, because a calculated field cannot read children.
 
 ## Impact
 

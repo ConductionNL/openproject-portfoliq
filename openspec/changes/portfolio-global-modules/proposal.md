@@ -1,6 +1,6 @@
 ## Why
 
-A manager or a team member who works in five projects has to open each one to see its boards, meetings, wiki and news. OpenProject has a global work package list, a global meetings list and a global news list, but no boards, wiki or people across projects. Gina's boards OpAllWorkItems, OpAllBoards, OpAllMeetings, OpAllWiki, OpNews, OpPeople and OpReports (her ADRs 0022, 0027, 0033, 0034) give each module a page across all your projects in the global menu. Everything reads core data the person may already see, so it is Community.
+A manager or a team member who works in five projects has to open each one to see its boards, meetings, wiki and news. OpenProject has a global work package list, a global meetings list and a global news list, but no boards, wiki or people across projects. Gina's boards OpAllWorkItems, OpAllBoards, OpAllMeetings, OpAllWiki, OpNews, OpPeople and OpReports (her ADRs 0022, 0027, 0033, 0034) give each module a page across all your projects in the global menu. Everything reads core data the person may already see.
 
 ## What Changes
 
@@ -9,8 +9,12 @@ A manager or a team member who works in five projects has to open each one to se
 - **Meetings** across projects: core's global meetings page gets a Calendar tab (a month coloured by project) and Past shows whether minutes exist (a wiki page linked from the meeting).
 - **Wiki** across projects, `/wiki/all`: tabs Projects (a card per project wiki with page count, last edit and main pages), Recently edited and Watching.
 - **News** across projects: core's global news page gets filters on project, level (projects, programmes, trains, teams) and a search.
-- **People** (nl: "Mensen"), `/people`: everyone in your projects with their home team and every role they hold, a profile panel with their projects and open work, and cost rates only for those allowed to see them.
-- **Reports** (nl: "Rapportages"), `/reports`: report tabs Agile (velocity per team, sprint burndowns), Classic (milestone trend), Work packages (open by status and type per project), all from core data. Drafted: needs Ruben's go before building.
+- **People** (nl: "Mensen"), `/people`: everyone in your projects with their home team and every role they hold, a profile panel with their projects and open work, their allocation this week from core's resource management, and cost rates only for those allowed to see them.
+- **Reports** (nl: "Rapportages"), `/reports`: report tabs Agile (velocity per team, sprint burndowns), Classic (milestone trend), Work packages (open by status and type per project), all from core data.
+
+## Enterprise features needed
+
+`resource_management` (allocation on People). Without it People shows no allocation; the rest needs no Enterprise feature.
 
 ## Not taken from Gina's design
 

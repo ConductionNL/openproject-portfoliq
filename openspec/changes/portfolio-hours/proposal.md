@@ -1,6 +1,6 @@
 ## Why
 
-In OpenProject, time and costs share one module with cost reports; logging a week means opening a dialog per entry, and nobody approves a week. Gina's board OpTimeCosts (her ADR 0031) makes Hours a working week: a column per day with the entries logged, Log time on each day, the week total against the person's hours, Submit week to the project lead, a Team tab, and an Approvals tab where the lead approves or returns weeks. OpenProject Community has the time entries; it has no timesheet approval at all, so the submission and approval are the plugin's own data.
+In OpenProject, time and costs share one module with cost reports; logging a week means opening a dialog per entry, and nobody approves a week. Gina's board OpTimeCosts (her ADR 0031) makes Hours a working week: a column per day with the entries logged, Log time on each day, the week total against the person's hours, Submit week to the project lead, a Team tab, and an Approvals tab where the lead approves or returns weeks. OpenProject has the time entries; it has no timesheet approval at all, not even in Enterprise, so the submission and approval are the plugin's own data.
 
 ## What Changes
 
@@ -10,10 +10,15 @@ In OpenProject, time and costs share one module with cost reports; logging a wee
 - **Submit week** (nl: "Week indienen"): the person submits their week in this project to its approvers; the state line says "Not submitted · due Friday 17:00, then Anke Petersen approves".
 - **Approvals** (nl: "Goedkeuringen"): for whoever holds the new permission "Approve timesheets", the submitted weeks of the project, each with Approve or Return with a note; the person sees the outcome on their week.
 - An entry changed after its week was approved marks that week "Changed after approval" (nl: "Gewijzigd na goedkeuring"); the plugin does not block core's edits.
+- **Core's time entry restrictions** (Enterprise, `time_entry_time_restrictions`): the week shows the limit the administrator set in core ("You can log time up to 7 days back.") and offers no Log time on days core would refuse.
+
+## Enterprise features needed
+
+`time_entry_time_restrictions` (the logging limit on the week). Without it Hours works without a limit.
 
 ## Not taken from Gina's design
 
-- Locking approved entries (core's read-only rules and time entry restrictions are Enterprise: `readonly_work_packages`, `time_entry_time_restrictions`): the plugin flags, it does not lock.
+- Locking approved entries by the plugin: core's time entry restrictions (`time_entry_time_restrictions`) decide how far back people may log; the plugin follows them and flags changes after approval.
 - The project Budgets page and the global Finances page: in `portfolio-finances`.
 
 ## Impact

@@ -27,6 +27,9 @@ Part of the portfolio area (switch and rules in `portfolio-ways-of-working` desi
 - **Milestones tab**: every work package of type Milestone in the listed projects, in date order: date, subject, project, portfolio, status; overdue ones first under "Overdue".
 - One query per tab for the visible projects and their dated items, preloaded; tests count queries.
 
+- **Capacity tab** (needs `resource_management`): rows as on the other tabs; per project and week, the sum of the allocations core's resource management holds for that project against the availability of the people allocated (core's resource management data, read through its models, never written), as "62 of 80 h"; red over capacity. A row opens core's resource planner of the project. Without the feature the tab is not offered and administrators see the notice.
+- **Compare with a baseline** (needs `baseline_comparison`): a date field on the Gantt tab; each bar gets a thin outline of the project's span on that date, worked out from core's baseline query of the work packages behind the bar (start and due dates at that date). Without the feature the field is not offered.
+
 ## Risks
 
 - A large instance has thousands of projects: Timelines pages by 50 top-level rows with "Show more", and the Roadmap of a project caps lanes at 20 open versions.

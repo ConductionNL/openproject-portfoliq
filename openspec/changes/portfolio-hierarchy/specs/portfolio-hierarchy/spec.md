@@ -26,7 +26,7 @@ A project's level MUST fit its parent's level by the table in design.md, in the 
 
 ### Requirement: Portfolio steering lists every portfolio with its items
 
-A global page "Portfolio steering" MUST list, for the user's visible projects, every project of level Portfolio as a group row with its direct children as items, one row each with ID, kind icon and name with a note, level label, ways of working as chips, owner with role, budget spent of budget, status and goal count. An item MUST fold open to its next level, each level indented one step. Projects outside a portfolio MUST come last. The page MUST NOT change core's own Portfolios item or page. It MUST have Filter (status, level, way of working, owner, value stream, portfolio) kept in the URL, Export as CSV, and "Portfolio item".
+A global page "Portfolio steering" MUST list, for the user's visible projects, every portfolio workspace as a group row with its direct children as items, one row each with ID, kind icon and name with a note, level label, ways of working as chips, owner with role, budget spent of budget, status and goal count. An item MUST fold open to its next level, each level indented one step. Projects outside a portfolio MUST come last. Core's own Portfolios page MUST stay as core draws it, with a link to this page per portfolio. It MUST have Filter (status, level, way of working, owner, value stream, portfolio) kept in the URL, Export as CSV, and "Portfolio item".
 
 #### Scenario: A portfolio with trains and projects
 - GIVEN the portfolio "Digital services" holds the solution train "Workplace solution train" (with two release trains) and the PM² project "Records archive migration"
@@ -48,14 +48,14 @@ A global page "Portfolio steering" MUST list, for the user's visible projects, e
 - WHEN the page renders
 - THEN only release trains MUST show, under their portfolios, and the address MUST hold the filter
 
-#### Scenario: Core's Portfolios untouched
-- GIVEN an instance without an Enterprise token
-- WHEN a user opens core's Portfolios item
-- THEN OpenProject's own page MUST show as without the plugin
+#### Scenario: From core's Portfolios
+- GIVEN an instance with a valid Enterprise token
+- WHEN a user opens core's Portfolios page and presses Steer on "Digital services"
+- THEN Portfolio steering MUST open filtered on "Digital services"
 
 ### Requirement: Programmes are listed with their projects
 
-The tab Programmes MUST list every project of level Programme in the user's portfolios with its budget and its projects, each with ID, way of working, current phase or stage, budget and owner, each opening its overview.
+The tab Programmes MUST list every program workspace in the user's portfolios with its budget and its projects, each with ID, way of working, current phase or stage, budget and owner, each opening its overview.
 
 #### Scenario: A programme with two projects
 - GIVEN the programme "Data centre move Kiel" holds "Server migration Kiel" and "Network migration"
@@ -64,7 +64,7 @@ The tab Programmes MUST list every project of level Programme in the user's port
 
 ### Requirement: A portfolio's overview shows what it steers
 
-The overview of a project of level Portfolio MUST start with tiles (items, need attention, budget spent, next board meeting), its purpose, owner and ways of working, its items as on the steering page and its hierarchy.
+The overview of a portfolio workspace MUST start with tiles (items, need attention, budget spent, next board meeting), its purpose, owner and ways of working, its items as on the steering page and its hierarchy.
 
 #### Scenario: Need attention
 - GIVEN two items of "Digital services" have the status at risk

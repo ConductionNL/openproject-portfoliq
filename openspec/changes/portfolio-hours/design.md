@@ -10,6 +10,10 @@ Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Rea
 - **My time**: five day columns (Saturday and Sunday shown only when they hold entries or are working days in core's working day settings). Each entry: type name in its colour, `#412`, subject, hours; activity and comment on hover. "Log time" per day opens core's time entry modal (`/time_entries/dialog`) with `spent_on` and `project_id` set; the page refreshes its week through Turbo after save. Day totals and "Week total: <logged> h of <hours per week> h". Today's column is tinted.
 - **Team**: rows per member (principal with membership), columns per day, total, and "of <hours per week>"; a member under 80 % or over 100 % of their week on Friday is marked. Only time entries the viewer may see count.
 
+## Core's time entry restrictions
+
+When `time_entry_time_restrictions` is allowed and core's settings restrict how far back (or forward) time may be logged, the week shows that rule in one line under the head and leaves out Log time on days outside it; core's own validation still decides on save. Without the feature nothing is shown.
+
 ## Submission and approval
 
 Table `portfoliq_week_submissions`: `id`, `project_id` (FK, cascade), `user_id` (FK, cascade), `week_start` date (a Monday), `state` (`submitted`, `approved`, `returned`, `changed`), `hours` decimal (total at submission), `decided_by_id` (user, nullable), `decided_at`, `note` text, timestamps; unique on project, user, week_start.

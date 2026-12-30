@@ -65,3 +65,12 @@ When an entry of an approved week is created, changed or deleted through core, t
 - GIVEN Olivia's week of 12 October is approved
 - WHEN she changes Monday's 1.5 h to 2 h in core's time entry dialog
 - THEN the edit MUST save and her week MUST say "Changed after approval"
+
+### Requirement: The week follows core's time entry restrictions
+
+With time entry restrictions allowed and set by an administrator, the week MUST show the rule and MUST NOT offer Log time on days core would refuse.
+
+#### Scenario: Seven days back
+- GIVEN core allows logging up to 7 days back
+- WHEN Olivia opens the week of three weeks ago
+- THEN no Log time MUST show and the line MUST say she can log up to 7 days back

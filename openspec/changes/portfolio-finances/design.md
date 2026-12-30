@@ -20,7 +20,7 @@ Part of the portfolio area (rules in `portfolio-ways-of-working` design.md). Rea
 
 - `/finances`, global menu item "Finances", for users with `view_budgets` in at least one project. Grouped by portfolio as on Portfolio steering; rows: project, funding, budget, spent, forecast, left, state; a project name opens its Budgets page. Totals per portfolio. Filter: portfolio, state, funding. CSV export.
 
-## Lean budget (draft)
+## Lean budget
 
 - `portfoliq_guardrails`: `id`, `portfolio_project_id`, `year`, `train_project_id` (nullable for the unallocated rest), `amount` decimal, timestamps; the portfolio's lean amount per year is the sum.
 - Portfolio menu item "Budgets" on a portfolio opens "Lean budget": year pills, tiles (lean budget for the year, spent so far, forecast to year end), a bar split per train, and a table per train: guardrail, spent (the train's and its teams' spent in the year), use, state; a team row shows "Cost only". Over the guardrail shows in the danger colour.
