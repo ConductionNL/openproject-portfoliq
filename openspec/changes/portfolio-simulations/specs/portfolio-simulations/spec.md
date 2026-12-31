@@ -1,16 +1,30 @@
 ## ADDED Requirements
 
+### Requirement: Simulations ship only in the demo gem
+
+Simulations MUST ship only in the gem `openproject-portfoliq-demo` from the folder `demo/` of this repository, which MUST depend on `openproject-portfoliq`; the client gem MUST contain no simulation code and MUST NOT require or reference the demo gem, and an instance without the demo gem MUST have no simulation table, menu item, route, permission or job.
+
+#### Scenario: A client instance
+- GIVEN an OpenProject with only the gem `openproject-portfoliq`
+- WHEN its migrations have run and an administrator opens `/simulations`
+- THEN the answer MUST be 404 AND no table `portfoliq_simulation_runs` MUST exist AND no permission "View simulation runs" MUST be offered
+
+#### Scenario: The client gem's contents
+- GIVEN the client gem is built from its gemspec
+- WHEN the client test suite checks the packed files
+- THEN no packed file MUST come from `demo/` AND none MUST mention `PortfoliqDemo`
+
 ### Requirement: Simulations exist only on a simulation server
 
-Simulations MUST exist only when the environment variable `PORTFOLIQ_SIMULATION_SERVER` is `1`. Without it the global menu MUST NOT show Simulations, every simulation address MUST answer 404 and the nightly sweep MUST change nothing.
+With the demo gem installed, simulations MUST exist only when the environment variable `PORTFOLIQ_SIMULATION_SERVER` is `1`. Without it the global menu MUST NOT show Simulations, every simulation address MUST answer 404 and the nightly sweep MUST change nothing.
 
 #### Scenario: A normal instance
-- GIVEN an OpenProject without `PORTFOLIQ_SIMULATION_SERVER`
+- GIVEN an OpenProject with the demo gem and without `PORTFOLIQ_SIMULATION_SERVER`
 - WHEN an administrator opens `/simulations`
 - THEN the answer MUST be 404 and the global menu MUST NOT list Simulations
 
 #### Scenario: A simulation server
-- GIVEN an OpenProject started with `PORTFOLIQ_SIMULATION_SERVER=1`
+- GIVEN an OpenProject with the demo gem, started with `PORTFOLIQ_SIMULATION_SERVER=1`
 - WHEN a signed-in user opens the global menu
 - THEN Simulations MUST be listed and open the library
 
@@ -60,7 +74,7 @@ A check MUST compare a fact of the run's project with its value on its day, howe
 
 ### Requirement: Scenarios are data that the tests check
 
-Scenarios MUST be YAML files in `config/simulations` without code. The test suite MUST refuse a scenario with a missing key, method, way, title or length, an unknown fact or operator, a check after the end, or an event of an unknown kind or without choices.
+Scenarios MUST be YAML files in `demo/config/simulations` without code. The test suite MUST refuse a scenario with a missing key, method, way, title or length, an unknown fact or operator, a check after the end, or an event of an unknown kind or without choices.
 
 #### Scenario: A check after the end
 - GIVEN a scenario of 30 days with a check on day 40

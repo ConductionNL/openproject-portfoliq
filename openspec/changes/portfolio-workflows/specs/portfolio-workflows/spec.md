@@ -2,7 +2,7 @@
 
 ### Requirement: Builders make workflows of a trigger and steps
 
-Administrators and holders of the global permission "Manage workflows" MUST be able to list, create, change, switch on or off, save as draft and delete workflows. A workflow MUST be a trigger and a list of conditions, approvals and actions, where an approval has an Approved and a Rejected branch. A workflow MUST NOT be saved while a step has an unknown kind or action or an approval lacks a branch. Everyone else MUST get 403, whatever the menu shows.
+Administrators and holders of the global permission "Manage workflows" MUST be able to open Workflows (global menu "Workflows", path `/flows`, never core's `/workflows`), and to list, create, change, switch on or off, save as draft and delete workflows. A workflow MUST be a trigger and a list of conditions, approvals and actions, where an approval has an Approved and a Rejected branch. A workflow MUST NOT be saved while a step has an unknown kind or action or an approval lacks a branch. Everyone else MUST get 403, whatever the menu shows.
 
 #### Scenario: Not a builder
 - GIVEN a user without the permission who is not an administrator

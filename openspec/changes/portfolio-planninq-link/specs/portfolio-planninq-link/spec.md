@@ -2,7 +2,7 @@
 
 ### Requirement: OpenProject serves goals to Nextcloud
 
-The plugin MUST serve `GET /api/v3/portfoliq/goals` in API v3, acting only as the authenticated user, listing the Goal work packages that user can see with their key results, the progress and status the Goals page shows, the latest check-in and links. It MUST answer 404 without a valid Enterprise token or with the portfolio area switched off, and MUST NOT open any connection to Nextcloud.
+The plugin MUST serve `GET /api/v3/portfoliq/goals` in API v3, acting only as the authenticated user, listing the Goal work packages that user can see with their key results (each with when its current value was last measured and from where), the progress and status the Goals page shows, the latest check-in and links. It MUST answer 404 without a valid Enterprise token or with the portfolio area switched off, and MUST NOT open any connection to Nextcloud.
 
 #### Scenario: Planninq reads the goals of a portfolio
 - GIVEN the goal #58 "Open workplace for every civil servant" in the portfolio "Digital services" with one key result at 1,240 of 2,000 users
@@ -19,6 +19,36 @@ The plugin MUST serve `GET /api/v3/portfoliq/goals` in API v3, acting only as th
 - GIVEN an instance without a valid Enterprise token
 - WHEN Nextcloud calls `GET /api/v3/portfoliq/goals` with a valid user token
 - THEN the answer MUST be 404
+
+### Requirement: Nextcloud updates the current value of a key result
+
+The plugin MUST serve `PATCH /api/v3/portfoliq/key_results/{id}` that changes only the Current value of a key result the user can see and may edit, only for a linked planninq project that names the key result's goal, through core's update service as that user with a journal note naming the planninq project. A write MUST be refused with 409 and the stored value when its measurement is not newer than the stored one or when it is based on a value that changed since planninq read it. Changing any other attribute MUST answer 422.
+
+#### Scenario: Planninq updates a key result
+- GIVEN the key result #59 at 1,240 measured on 2026-12-20 under goal #58, AND "Omgevingsvisie" is linked and names #58, AND Anke may edit work packages there
+- WHEN Nextcloud patches #59 with `current` 1310, `measuredAt` 2026-12-31T09:30:00Z and `basedOn` 2026-12-20 with Anke's token
+- THEN the answer MUST be 200 and #59 MUST read 1,310
+- AND its activity MUST show "Current value 1,240 → 1,310, from planninq project Omgevingsvisie" by Anke
+
+#### Scenario: Changed in OpenProject meanwhile
+- GIVEN planninq last read #59 at 1,240 measured on 2026-12-20, AND Kees set it to 1,300 in OpenProject on 2026-12-30
+- WHEN Nextcloud patches #59 with `current` 1310 and `basedOn` 2026-12-20
+- THEN the answer MUST be 409 with `current` 1300 and Kees as the one who set it AND #59 MUST still read 1,300
+
+#### Scenario: A late retry
+- GIVEN #59 holds 1,310 measured at 2026-12-31T09:30:00Z
+- WHEN a retry arrives with `current` 1290 and `measuredAt` 2026-12-31T09:00:00Z
+- THEN the answer MUST be 409 AND #59 MUST still read 1,310
+
+#### Scenario: Only the current value
+- GIVEN the key result #59
+- WHEN Nextcloud patches it with `target` 3000
+- THEN the answer MUST be 422 AND the target MUST stay 2,000
+
+#### Scenario: A goal the project does not name
+- GIVEN "Omgevingsvisie" names only goal #58 AND the key result #71 sits under goal #70
+- WHEN Nextcloud patches #71 for "Omgevingsvisie"
+- THEN the answer MUST be 422 and #71 MUST NOT change
 
 ### Requirement: Nextcloud writes summaries of its projects into a portfolio
 
