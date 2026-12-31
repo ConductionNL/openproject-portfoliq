@@ -56,6 +56,46 @@ This is last write wins per key result, ordered by the moment of measurement rat
 
 `currentMeasuredAt` is a plugin column, not a core field: `portfoliq_key_result_measures` (`work_package_id` unique FK cascade, `measured_at`, `source` (`openproject` or `planninq`), `external_id`, `user_id`, timestamps). A change of Current value in OpenProject's own form or API updates the row through the plugin's subscription to core's work package journal event, with `measured_at` the journal's time.
 
+### Bound key results: a planninq figure moves a key result (Ruben, 31 Dec 2026)
+
+A key result can be **bound** to a figure of one linked planninq project, so planninq's push job keeps its Current value up to date without anyone typing it.
+
+**Figures** (the only values a binding can name; planninq computes them, OpenProject stores the number as is):
+
+| Figure | Value | Unit hint |
+|---|---|---|
+| `tasksDonePercent` | share of the project's tasks that are done, 0 to 100, whole percent | % |
+| `tasksDoneCount` | number of done tasks | tasks |
+| `phasesDoneCount` | number of closed phases | phases |
+| `spent` | sum of spent on the project's finance lines, in the project's currency | money |
+
+`spent` can only be bound by someone who reads the project's finance lines in planninq (planninq's D4); OpenProject shows the key result's value as any other, so the binder decides that the amount may be seen by whoever sees the key result, and planninq says so in the bind dialog. No conversion between units: the binder picks a figure that fits the key result's Start, Target and Unit; planninq shows the key result's unit beside the figure.
+
+**Who binds: a project owner or manager in planninq** who may edit the key result in OpenProject (`writable`). Reasons: the figure lives in planninq and every call goes from Nextcloud to OpenProject with the binder's own token (the plugin never calls Nextcloud), so the binder is also whose token the pushes use; OpenProject would otherwise need to know planninq's figures and projects. In OpenProject anyone who may edit the key result sees the binding and can **unbind** it; nobody binds from OpenProject.
+
+**Endpoints**
+
+- `PUT /api/v3/portfoliq/key_results/{id}/binding` with `{"source": "planninq", "externalId": "<uuid>", "figure": "tasksDonePercent"}`: the same lookups and checks as the PATCH (visible Key result, linked item names its goal, `edit_work_packages` through core's contract); an unknown figure 422. One binding per key result: a PUT for another project answers 409 "This key result is already bound to <name>." unless the caller unbinds first. Journal note on the key result: "Bound to the share of done tasks in planninq project Omgevingsvisie" (nl: "Gekoppeld aan het aandeel afgeronde taken in planninq-project Omgevingsvisie").
+- `DELETE /api/v3/portfoliq/key_results/{id}/binding` (planninq or the unbind button in OpenProject, `edit_work_packages`): removes it, journal note "Unbound from planninq project Omgevingsvisie".
+- A bound value is written with the PATCH, adding `"figure": "tasksDonePercent"`; `basedOn` is not needed for a bound write. The write is accepted only when the key result is bound to that `(source, externalId, figure)`, else 409 "This key result is not bound to this figure.", and only when `measuredAt` is newer than the stored one (the newest-measurement rule holds for bound writes too).
+- `GET goals` adds per key result `binding`: `{source, externalId, projectName, figure, boundBy, boundAt}` or null.
+
+**Bound versus manual: a manual edit unbinds.** A bound key result does not refuse manual edits; a person who changes Current value by hand (in OpenProject's form or API, or through planninq's Update) ends the binding in the same moment, with the journal note "Unbound: Current value changed by hand by <name>". Why this and not read-only: making the value read-only in OpenProject would need a guarded prepend on core's work package form and API contract for one field, the person who knows better (a recount, a correction) would be blocked by a number computed elsewhere, and an unbinding is visible in the journal and in planninq at the next push, which answers 409 and shows the binding as ended. Planninq hides Update on a bound key result and offers "Unbind and set by hand" instead, so the choice is explicit there; in OpenProject the key result shows "Set by planninq: share of done tasks in Omgevingsvisie" above the field, with Unbind. The subscription to core's journal event that keeps `portfoliq_key_result_measures` in step also does the unbinding: a Current value change whose journal is not the plugin's own bound write unbinds.
+
+**How often**: bound values travel with the push job of planninq's D3: when a figure of a project with bindings changes it is queued like a summary change, debounced to one push per project per five minutes, and the daily refresh sends every bound figure. A push writes only when the figure's value differs from the key result's Current value, so an unchanged figure adds no journal.
+
+**Journal and audit**: a bound write is made as the binder (their token, `User.current`), through `WorkPackages::UpdateService`, with the note "Current value 40 → 45, from the share of done tasks in planninq project Omgevingsvisie (bound by Anke Petersen)" (nl: "Huidige waarde 40 → 45, vanuit het aandeel afgeronde taken in planninq-project Omgevingsvisie (gekoppeld door Anke Petersen)"). `portfoliq_key_result_measures.source` is `planninq_bound`. Planninq records each bound push in its own audit log.
+
+**When the link lapses**
+
+- The binder's token is refused (401): planninq stops all pushes of that portfolio (`reconnect`, as for summaries). The binding stays in OpenProject; after 7 days without a bound write the key result shows "Last measured by planninq 12 days ago" (nl: "Laatst gemeten door planninq 12 dagen geleden") in the attention colour.
+- The binder loses the right to edit the key result (403 on a push): planninq marks the binding "needs a new owner" and stops pushing it; another owner or manager rebinds (PUT replaces the binder).
+- The project is unlinked or deleted (`DELETE linked_items`), or its summary no longer names the key result's goal: OpenProject removes the bindings of that linked item in the same request, journal note "Unbound: planninq project Omgevingsvisie no longer moves this goal". The last value stays.
+- The key result, its goal or the portfolio is removed in OpenProject: the push gets 404 and planninq drops the binding.
+- The plugin's prune task (`portfoliq:linked_items:prune`) removes bindings with the rows it prunes.
+
+Storage: `portfoliq_key_result_bindings` (`work_package_id` unique FK cascade, `linked_item_id` FK cascade, `figure`, `bound_by_id` user, `bound_at`, timestamps).
+
 ### `GET /api/v3/portfoliq/linked_items`
 
 - Filter `portfolio` (core project id) or `source` and `externalId`. Lists rows whose portfolio or programme the user may see (`Project.visible`). Money fields only with `view_budgets` in that project, else omitted.
@@ -101,6 +141,5 @@ PUT, PATCH and DELETE are throttled per user (60 a minute) with a `Rack::Attack`
 ## Not in this change
 
 - Writing goals, key result structure or check-ins from planninq; only a key result's Current value is written.
-- A key result moved automatically by a planninq figure (for example the share of done tasks); planninq writes when a person updates the value.
 - Showing OpenProject work packages inside planninq.
 - Matching people between the systems: the owner is a display name.

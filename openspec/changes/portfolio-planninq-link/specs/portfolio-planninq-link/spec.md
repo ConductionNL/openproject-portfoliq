@@ -50,6 +50,35 @@ The plugin MUST serve `PATCH /api/v3/portfoliq/key_results/{id}` that changes on
 - WHEN Nextcloud patches #71 for "Omgevingsvisie"
 - THEN the answer MUST be 422 and #71 MUST NOT change
 
+### Requirement: A key result can follow a planninq figure
+
+A user who may edit a key result MUST be able to bind it from Nextcloud to one figure (share of done tasks, done tasks, closed phases or spent) of one linked planninq project that names its goal, and anyone who may edit it MUST be able to unbind it in OpenProject or from Nextcloud. A bound write MUST be accepted only for the bound project and figure and only when its measurement is newer, MUST be journalled as the binder with the figure and project named, and a change of Current value by hand MUST end the binding. Unlinking the project, or its summary no longer naming the goal, MUST remove its bindings.
+
+#### Scenario: A bound figure moves the key result
+- GIVEN the key result #60 "Workplaces migrated" bound by Anke to the share of done tasks of "Omgevingsvisie", at 40
+- WHEN Nextcloud's push job patches #60 with `figure` `tasksDonePercent`, `current` 45 and a newer `measuredAt`
+- THEN #60 MUST read 45 AND its activity MUST show "Current value 40 → 45, from the share of done tasks in planninq project Omgevingsvisie (bound by Anke Petersen)"
+
+#### Scenario: A manual edit ends the binding
+- GIVEN #60 is bound to "Omgevingsvisie"
+- WHEN Kees sets Current value to 50 in OpenProject
+- THEN #60 MUST read 50 and no longer be bound AND the next bound push for #60 MUST answer 409
+
+#### Scenario: Only one binding
+- GIVEN #60 is bound to "Omgevingsvisie"
+- WHEN Nextcloud binds #60 to the project "Werkplek Noord"
+- THEN the answer MUST be 409 naming "Omgevingsvisie" AND the binding MUST stay
+
+#### Scenario: The project leaves the portfolio
+- GIVEN #60 is bound to "Omgevingsvisie"
+- WHEN Nextcloud deletes the linked item of "Omgevingsvisie"
+- THEN #60 MUST no longer be bound AND keep its last value
+
+#### Scenario: A lapsed binding shows its age
+- GIVEN #60 is bound and its last bound write was 12 days ago
+- WHEN a member opens goal #58
+- THEN #60 MUST show "Last measured by planninq 12 days ago"
+
 ### Requirement: Nextcloud writes summaries of its projects into a portfolio
 
 The plugin MUST serve `PUT`, `DELETE` and `GET /api/v3/portfoliq/linked_items/{source}/{externalId}` to store one summary per planninq project (name, status, progress, budget, spent, owner, dates, goal ids, an https url and `changedAt`) in a portfolio or programme workspace. A write MUST require the permission "Manage linked items" in that workspace, MUST be idempotent, MUST ignore a `changedAt` older than the stored one, and MUST keep only goal ids the caller can see. Money MUST be answered only to users who may view budgets.
