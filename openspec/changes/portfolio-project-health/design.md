@@ -23,6 +23,7 @@ Gina's code counted a risk high at probability × impact ≥ 15 on a 1 to 5 scal
 - An SVG plant with `role="img"` and the label "Project health: <state>, <score> of 100"; state, score, note and factors as text beside it. Colours from tokens per state; the sway stops under `prefers-reduced-motion`.
 - Notes: Thriving "Everything is on course: on track, in time and within budget.", Healthy "Doing well, with a thing or two to watch.", Thirsty "Needs attention before it gets worse.", Wilting "Several things are going wrong at once.", Withered "In trouble: act now."
 - Default first widget on the overview of every kind of project.
+- Ruben, 31 Dec 2026: Gina's plant stays as the picture, always with the state as visible text beside it and still under reduced motion; the text, not the picture, carries the meaning.
 
 ## Plugin check (`Portfoliq::Health`, `rake portfoliq:health`)
 

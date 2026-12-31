@@ -19,6 +19,11 @@ The health of a project MUST be 100 less penalties for its status, its share of 
 
 The overview of every project, train, team and portfolio MUST offer the Project health widget, first by default: a plant in the state's look with a text label for screen readers, the state, the score out of 100, the state's note and at most four factors, largest first. The plant MUST NOT move when the person prefers reduced motion.
 
+#### Scenario: Reduced motion
+- GIVEN a person whose system asks for reduced motion
+- WHEN they open the overview of a Thirsty project
+- THEN the plant MUST stand still AND the state "Thirsty", the score and the note MUST show as text beside it
+
 #### Scenario: A withered project
 - GIVEN a project off track with half its work overdue and two missed milestones
 - WHEN its overview renders

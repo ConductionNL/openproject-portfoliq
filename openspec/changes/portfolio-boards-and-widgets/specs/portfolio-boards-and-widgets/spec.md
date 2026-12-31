@@ -68,12 +68,17 @@ On the boards across projects a person MUST be able to save a board with its sco
 
 ### Requirement: A board is shared with people and by link
 
-The owner MUST be able to share a saved board with people as viewer or editor, and to set its link to off, for contributors, or public. A contributor link MUST require signing in and then add the person as editor. A public link MUST work only while an administrator allows public board links, MUST be read only, MUST show only number, subject, type, status, project and assignee name of the cards, and MUST answer 404 when the token is unknown, the link is off or public links are not allowed. Tokens MUST be stored as a digest, compared in constant time, and the link MUST be throttled per source and answer GET and HEAD only. Sharing a default tab with a person MUST save it as a board of the sharer first.
+The owner MUST be able to share a saved board with people as viewer or editor, and to set its link to off, for contributors, or public. A contributor link MUST require signing in and then add the person as editor. A public link MUST work only while an administrator allows public board links, a setting that MUST be off on a new instance, MUST be read only, MUST show only number, subject, type, status, project and assignee name of the cards, and MUST answer 404 when the token is unknown, the link is off or public links are not allowed. Tokens MUST be stored as a digest, compared in constant time, and the link MUST be throttled per source and answer GET and HEAD only. Sharing a default tab with a person MUST save it as a board of the sharer first.
 
 #### Scenario: Contributor link
 - GIVEN "Lyon by train" has a contributor link
 - WHEN Jan, signed out, opens it
 - THEN he MUST be asked to sign in AND after signing in MUST be an editor of the board AND see only what he may see
+
+#### Scenario: Off on a new instance
+- GIVEN a new instance where nobody changed the plugin's settings
+- WHEN the owner of "Lyon by train" opens the link choices
+- THEN Public MUST show as not available with "Public links are off on this instance" AND the setting "Allow public board links" MUST be off
 
 #### Scenario: Public links not allowed
 - GIVEN "Lyon by train" has a public link and the administrator has not allowed public board links

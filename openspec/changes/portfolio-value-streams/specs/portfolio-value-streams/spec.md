@@ -2,7 +2,7 @@
 
 ### Requirement: A value stream is one list of labels on trains and on epics
 
-The setup MUST make a project attribute "Value stream" and a filterable work package field "Value stream", both lists, MUST give each every option of the other, and MUST find them afterwards by stored id only. The setup MUST NOT ship labels of its own. A value stream MUST NOT have a page or a menu of its own.
+The setup MUST make a project attribute "Value stream" and a filterable work package field "Value stream", both lists, MUST give each every option of the other, and MUST find them afterwards by stored id only. The setup MUST NOT ship labels of its own. A value stream MUST stay a label: it MUST NOT become a project and nothing MUST be stored for it beyond the two fields.
 
 #### Scenario: A label added on the project side
 - GIVEN an administrator adds the option "Water" to the project attribute Value stream
@@ -46,6 +46,35 @@ The overview of a portfolio workspace with trains below it MUST show, for the wo
 - GIVEN a member of the portfolio without "View budgets"
 - WHEN they open the overview
 - THEN the train rows MUST show "–" for budget
+
+### Requirement: Every value stream has a page with five views
+
+Value streams MUST list every label with the trains that carry it, and a value stream's page MUST show the work of that label, only what the person may see, in the views Overview, Work packages, Boards, Backlogs and Roadmaps, opened inside the label's portfolio with that portfolio's menu leading to the label's views when the person may see the portfolio. An unknown label MUST answer 404, and the pages MUST NOT write anything.
+
+#### Scenario: The list
+- GIVEN the label "Grid and infrastructure" on the train "Grid ART" and "Water" on no train
+- WHEN a member opens Value streams
+- THEN "Grid and infrastructure" MUST show with "Grid ART" AND come before "Water", which MUST show "–"
+
+#### Scenario: Inside its portfolio
+- GIVEN "Grid ART" sits under the portfolio "Digital region", which the member may see
+- WHEN they open the value stream "Grid and infrastructure"
+- THEN the menu of "Digital region" MUST show AND its item Work packages MUST open the label's Work packages view AND the page MUST carry the badge "Value stream · Grid and infrastructure"
+
+#### Scenario: Work of the label only
+- GIVEN the epic #41 in "Team Kiel" under "Grid ART" without a label of its own, and the epic #44 in "Team Kiel" labelled "Citizen services"
+- WHEN the member opens the Work packages view of "Grid and infrastructure"
+- THEN #41 MUST show under Epics AND #44 MUST NOT
+
+#### Scenario: The board's columns
+- GIVEN the feature #61 of the label with status In development
+- WHEN the member opens Boards
+- THEN #61 MUST show in the column Implementing
+
+#### Scenario: An unknown label
+- GIVEN no label "Space"
+- WHEN someone opens `/value_streams/space`
+- THEN the answer MUST be 404
 
 ### Requirement: Home shows the flow of the person's portfolio
 

@@ -6,5 +6,5 @@
 - [ ] 2.2 Teams, Epics by WSJF with #id, hierarchy, Flow; tests for flow and progress
 - [ ] 2.3 Home blocks Flow metrics and Epics through the Home block registry
 ## 3. Clean-up and docs
-- [ ] 3.1 Remove the unreachable per-label code
+- [ ] 3.1 Value streams list and a value stream's page inside its portfolio: Overview, Work packages, Boards, Backlogs, Roadmaps, from Gina's code at c020322^
 - [ ] 3.2 en and nl keys; e2e; docs/user-guide.md "Value streams"; CHANGELOG

@@ -11,7 +11,7 @@ Finances MUST have a tab "Billing and commitments" for people who may view budge
 - AND the 30,000 invoice MUST be in Open invoices with its due date in the attention colour
 
 #### Scenario: Time and material
-- GIVEN a time and material contract with an unbilled amount of 8,400
+- GIVEN a time and material contract with an opening unbilled amount of 0 and unbilled counting time entries worth 8,400
 - WHEN the tab renders
 - THEN to invoice MUST read 8,400
 
@@ -22,7 +22,7 @@ Finances MUST have a tab "Billing and commitments" for people who may view budge
 
 ### Requirement: Only who may edit a project's budgets changes its billing
 
-Adding a contract, an invoice or an order, marking an invoice paid and marking an order invoiced MUST need "Edit budgets" in that project or administrator rights, MUST load the record through the projects the person may see, and MUST be a POST. A record of a project the person cannot see MUST answer 404, one they may see without the right 403.
+Adding a contract, an invoice or an order, invoicing the hours, changing a contract's rates, marking an invoice paid and marking an order invoiced MUST need "Edit budgets" in that project or administrator rights, MUST load the record through the projects the person may see, and MUST be a POST. A record of a project the person cannot see MUST answer 404, one they may see without the right 403.
 
 #### Scenario: Mark an invoice paid
 - GIVEN the unpaid invoice "2026-041" of "Grid portal" and a user with "Edit budgets" there
@@ -39,6 +39,41 @@ Adding a contract, an invoice or an order, marking an invoice paid and marking a
 - GIVEN a user who is not a member of "Grid portal"
 - WHEN they post "Paid" for one of its invoices
 - THEN the answer MUST be 404
+
+### Requirement: Time and material is billed from logged time
+
+The unbilled amount of a time and material contract MUST be the sum, over the counting time entries not yet billed, of hours times the contract's rate for the person on that date, else the highest rate of their roles in the project, else the contract's default rate, each entry rounded half up to the cent in the contract's currency. Counting entries MUST be the entries on the contract's project and the projects below it without a contract of their own, from the contract's start up to today, not running, not of an activity the contract excludes, and of an approved week where week approval is used. An entry without a rate MUST NOT count and MUST be listed as hours without a rate. "Invoice the hours" MUST make one invoice of the unbilled counting entries up to a date and mark each as billed with its amount, and an entry MUST count as billed while it is on an invoice.
+
+#### Scenario: Person and role rates
+- GIVEN a time and material contract on "Grid portal" in EUR with the role rate Developer 95.00 and the person rate for Anke 110.00
+- AND Anke, a Developer, logged 7.5 hours and Jan, a Developer, logged 3.25 hours this week
+- WHEN the tab renders
+- THEN unbilled MUST read 825.00 + 308.75 = 1,133.75
+
+#### Scenario: Rounding per entry
+- GIVEN a rate of 97.50 and two entries of 0.33 hours
+- WHEN the unbilled amount is worked out
+- THEN each entry MUST count 32.18 and the sum MUST be 64.36
+
+#### Scenario: No rate
+- GIVEN Kees logged 4 hours on "Grid portal" and the contract has no rate for him, his roles or a default
+- WHEN the tab renders
+- THEN his 4 hours MUST NOT count AND MUST show under "Hours without a rate"
+
+#### Scenario: Invoice the hours
+- GIVEN unbilled entries worth 1,133.75 up to 31 December
+- WHEN a user with "Edit budgets" presses "Invoice the hours" with end date 31 December, number "2026-050" and a due date
+- THEN an invoice "2026-050" of 1,133.75 MUST exist AND unbilled MUST read 0.00 AND those entries MUST count as billed
+
+#### Scenario: Changed after billing
+- GIVEN Anke's billed entry of 7.5 hours at 110.00
+- WHEN she changes it to 8 hours
+- THEN the invoice MUST keep 825.00 AND the entry MUST show under "Changed after billing" with a difference of 55.00
+
+#### Scenario: Excluded activity
+- GIVEN the contract excludes the activity "Internal meeting" AND Jan logged 2 hours of it
+- WHEN the tab renders
+- THEN those 2 hours MUST NOT count
 
 ### Requirement: Open commitments count in the forecast
 

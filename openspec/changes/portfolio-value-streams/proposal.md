@@ -8,7 +8,7 @@ A SAFe portfolio funds and steers its work by value stream: the trains that deli
 - **A team carries its train's label**: on the All tab of core's Portfolios page and in its filter a project without a label of its own shows the label of the train it sits under; work without any shows under "No value stream".
 - **The portfolio's trains** (below the portfolio frame of `portfolio-hierarchy`): Release trains (name, value stream chip, status, PI progress, budget spent of its guardrail), Teams (cards: train, current sprint with planned points of capacity, the first three members with their role), Epics ranked by WSJF (#id, subject, project, value stream chip, WSJF), the hierarchy (portfolio, trains, teams) and Flow (velocity, features in progress, predictability).
 - **Home blocks** Flow metrics and Epics for a person in a portfolio with trains (through the Home block registry of openproject-thematiq).
-- **No value stream pages.** A value stream has no page or menu of its own; Gina's per-label pages had no route left and are removed.
+- **Value stream pages** (Ruben, 31 Dec 2026: build Gina's per-stream pages too, not only the label). Value streams (nl: "Waardestromen") lists every label with its trains; a value stream's page opens inside its portfolio and shows the portfolio's work filtered on the label in five views: Overview, Work packages, Boards, Backlogs and Roadmaps (her boards OpValueStream, OpValueStreamWorkItems, OpValueStreamBoards, OpValueStreamBacklogs, OpValueStreamRoadmaps). A value stream stays a label: it is not a project, it has no members and nothing is stored for it.
 
 ## Enterprise features needed
 
@@ -16,5 +16,5 @@ A SAFe portfolio funds and steers its work by value stream: the trains that deli
 
 ## Impact
 
-- `Portfoliq::ValueStreams` (labels, setup of the two fields, inherited labels, flow, PI progress, the portfolio's trains); setup keys `stream_field` and `stream_wp_field`; the trains partial of the portfolio overview; two Home blocks.
+- `Portfoliq::ValueStreams` (labels, setup of the two fields, inherited labels, flow, PI progress, the portfolio's trains, and the views of one label); setup keys `stream_field` and `stream_wp_field`; the trains partial of the portfolio overview; two Home blocks; `Portfoliq::ValueStreamsController` with routes `/value_streams` and `/value_streams/:key`.
 - No tables. Labels for the example organisations move to `portfolio-example-data`.
